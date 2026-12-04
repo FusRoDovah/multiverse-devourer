@@ -47,7 +47,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/tower.js`, `scripts/allies.js`.
 
-## 2. Game-state schema (save version 6)
+## 2. Game-state schema (save version 7)
 
 ```js
 {
@@ -77,6 +77,7 @@ Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/towe
   realm.progress[realmId].lastZone                                                                                                                 // v4
   sage.research.levels:{ [repeatableId]: n } · expeditions:{ slots:[{ realm, zone, since, carry, earned }] } ·
   guild:{ quests:[…], rank, completed, rerollAt } · flags:{ veldoraFreed, … }                                                                      // v5
+  insight:{ [enemyId]: n }   // Re:Zero 'learning': +1 per defeat by that enemy, capped by stats.insightCap                                     // v7
   log:       [ { t, type, text } ]                                   // last 60 entries
 }
 ```
@@ -162,6 +163,15 @@ Research projects can carry `needs` (generic requirements), a UI `group`, and `r
 (levels live in `sage.research.levels`). Abilities can carry a magic `tier`; enemies with `magicImmunity.maxTier`
 nullify tiered abilities at or below it (`tierBonus` raises your effective tier). Other Phase 3b traits: undying,
 fearAura, drain, `charge.instantDeath`.
+
+Phase 3c (Re:Zero) adds the realm modifier `learning` (also active in Re:Zero raids): telegraphs are hidden below 50%
+analysis, defeats give triple analysis, and each defeat by an enemy grants **Insight** against it (`MD.combat.insight()`:
++6% damage dealt and −6% damage taken per point, cap 5, Adaptive Memory +3, White Whale's Horn +2 bonus).
+New traits: `unseen` (charges hidden below 75% analysis unless Spirit Sight; cannot be dodged), `curse {chance, limit}`
+(stacking marks that kill at the limit; Curse Ward raises it, Curse Cleansing makes marks expire), `possession {times, hpPct}`
+(reforms in a new body unless fully analysed), `charge.erase` (wipes buffs, mana and cooldowns on hit). New statuses:
+`blind` (50% miss) and the player stat `playerEvasion` (cap 40%). `drops` may now list materials (`{ item, chance, n }`).
+`MD.combat.chargeVisible(en)` decides whether a charge is shown/logged and whether auto-cast reacts to it.
 
 Raids (`data/raids.js`) are ordered phases of waves, run by `raids.js` on top of the normal combat engine
 (`rt.raid`). Raid-exclusive rewards must have no other source — a test enforces this.

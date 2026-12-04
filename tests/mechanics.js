@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm');const root=path.joi
 const html=fs.readFileSync(root+'/index.html','utf8');const files=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(f=>!/ui\.js|main\.js/.test(f));
 const ctx={console,Date,Math,JSON,TextEncoder,TextDecoder,btoa:s=>Buffer.from(s,'binary').toString('base64'),atob:s=>Buffer.from(s,'base64').toString('binary')};ctx.window=ctx;vm.createContext(ctx);
 for(const f of files)vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
-const MD=ctx.MD;let fails=0;const ok=(c,m)=>{console.log((c?'  ok   ':'  FAIL ')+m);if(!c)fails++;};
+const MD=ctx.MD;let fails=0;const origRandom=Math.random;const ok=(c,m)=>{console.log((c?'  ok   ':'  FAIL ')+m);if(!c)fails++;};
 function fresh(){MD.newGame();MD.combat.reset();MD.state.player.level=30;MD.stats.invalidate();MD.state.player.hp=MD.stats.get().maxHp;MD.state.player.mana=1e4;MD.state.upgrades.manaVessel=200;MD.stats.invalidate();MD.state.player.mana=MD.stats.get().maxMana;}
 function fight(id){MD.combat.spawn(id);return MD.combat.rt.fight.enemy;}
 const C=MD.combat,rt=C.rt,E=MD.evolution;
@@ -175,8 +175,8 @@ MD.state.sage.research.done.mentalFortitude=true;MD.stats.invalidate();rt.player
 overlord();en=fight('thanatos');MD.state.player.hp=MD.stats.get().maxHp;C.enemyAttack(2,'The Goal of All Life Is Death',true);ok(MD.state.player.hp<=0,'instant death kills without protection');
 overlord();MD.abilities.acquire('undying');MD.stats.invalidate();en=fight('thanatos');C.enemyAttack(2,'X',true);C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(MD.state.player.hp===1,'Undying survives instant death at 1 HP');
 overlord();MD.state.sage.research.done.deathWard=true;MD.stats.invalidate();en=fight('thanatos');MD.state.player.hp=1e7;const hpT=MD.state.player.hp;C.enemyAttack(2,'X',true);ok(MD.state.player.hp>0&&MD.state.player.hp<hpT,'Death Ward turns instant death into normal damage');
-overlord();en=fight('skeletonWarrior');const pr=MD.stats.get();const hpp=MD.state.player.hp;C.enemyAttack(1);const d1=hpp-MD.state.player.hp;MD.state.sage.analysis.skeletonWarrior=100;MD.state.player.hp=hpp;C.enemyAttack(1);const d2=hpp-MD.state.player.hp;
-ok(d1>d2*1.1,'Preparation modifier: unanalysed enemies hit harder ('+d1.toFixed(0)+' vs '+d2.toFixed(0)+')');
+overlord();Math.random=()=>0.5;en=fight('skeletonWarrior');const pr=MD.stats.get();const hpp=MD.state.player.hp;C.enemyAttack(1);const d1=hpp-MD.state.player.hp;MD.state.sage.analysis.skeletonWarrior=100;MD.state.player.hp=hpp;C.enemyAttack(1);const d2=hpp-MD.state.player.hp;
+Math.random=origRandom;ok(d1>d2*1.1,'Preparation modifier: unanalysed enemies hit harder ('+d1.toFixed(0)+' vs '+d2.toFixed(0)+')');
 // death spell
 overlord();MD.abilities.acquire('death');MD.state.loadout=['death',null,null];en=fight('theocracyKnight');en.hp=en.maxHp*0.3;let killed=false;for(let i=0;i<20&&!killed;i++){rt.cooldowns={};MD.state.player.mana=1e4;C.cast('death',true);killed=en.hp<=0;}ok(killed,'Death executes a weakened ordinary foe');
 en=fight('skeletonWarrior');en.hp=en.maxHp*0.3;rt.cooldowns={};MD.state.player.mana=1e4;C.cast('death',true);ok(en.hp>0,'undead cannot die twice (Death fails on undead)');
@@ -194,5 +194,50 @@ const kz=Cz.kills(1);Cz.addKills(1,3);ok(MD.state.realm.progress.jura.zoneKills.
 const v5=JSON.parse(JSON.stringify(MD.state));v5.version=5;v5.realm.zone=2;v5.realm.progress.jura={maxZone:2,zoneKills:{0:15,1:30},bossesDefeated:{}};v5.expeditions.slots=[{realm:'jura',zone:0,since:0,carry:{},earned:{essence:0,kills:0}}];
 const m6=MD.stateSchema.sanitize(v5);
 ok(m6.realm.progress.jura.zoneKills.sealedCave===15&&m6.realm.progress.jura.zoneKills.caveDepths===30&&m6.realm.progress.jura.frontier==='forestEdge'&&m6.realm.zone==='forestEdge'&&m6.expeditions.slots[0].zone==='sealedCave','v5 index progress converts to IDs using the frozen pre-v6 zone order (secret zone inserted since)');
+}
+// ---- Phase 3c: economy + Re:Zero + White Whale ----
+{
+// economy
+fresh();MD.state.predator.level=40;ok(Math.abs(MD.predator.levelMaterialBonus()-0.6)<1e-9,'Predator level material bonus capped at +60%');
+MD.state.predator.level=11;ok(Math.abs(MD.predator.levelMaterialBonus()-0.3)<1e-9,'Predator level material bonus +3% per level');
+fresh();MD.abilities.acquire('duplicate');MD.state.realm.progress.jura.zoneKills={sealedCave:99};MD.state.resources.essence=1e9;MD.state.player.mana=1e9;MD.state.predator.level=21;MD.expeditions.deploy('jura',0);
+const herbs0=MD.resources.itemCount('hipokute');const res=MD.expeditions.simulate(3600);const herbs=MD.resources.itemCount('hipokute')-herbs0;
+ok(res.kills<=320&&herbs>=5&&herbs<=120,'duplicate yields a modest haul (' + res.kills + ' fights, ' + herbs + ' herbs in 1h)');
+function rezero(){fresh();MD.state.realm.unlocked.rezero=true;MD.realms.ensureProgress('rezero');MD.realms.travel('rezero');}
+// hidden telegraphs
+rezero();en=fight('guiltylowe');en.charging={name:'Pounce',t:2,total:2,mult:3};ok(!C.chargeVisible(en),'Encounter Learning hides telegraphs below 50% analysis');
+MD.state.sage.analysis.guiltylowe=50;ok(C.chargeVisible(en),'telegraph visible at 50% analysis');
+en=fight('cultFinger');MD.state.sage.analysis.cultFinger=60;en.charging={name:'Unseen Hand',t:2,total:2,mult:2.5};ok(!C.chargeVisible(en),'unseen charges stay hidden below 75%');
+MD.state.sage.research.done.spiritSight=true;MD.stats.invalidate();ok(C.chargeVisible(en),'Spirit Sight reveals unseen charges');
+// unseen ignores Shadow Motion evade
+rezero();MD.abilities.acquire('shadowMotion');MD.state.loadout=['shadowMotion',null,null];en=fight('cultFinger');MD.state.player.hp=1e9;C.cast('shadowMotion',true);const hpU=MD.state.player.hp;C.enemyAttack(1);ok(MD.state.player.hp<hpU,'unseen attacks cannot be dodged');
+// insight
+rezero();en=fight('mabeastWolgarm');MD.state.player.hp=0;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(MD.state.insight.mabeastWolgarm===1,'defeat in Re:Zero grants Insight');
+const base=(function(){const e2=fight('mabeastWolgarm');e2.hp=e2.maxHp=1e12;MD.state.player.hp=1e12;const h=MD.state.player.hp;Math.random=()=>0.5;C.enemyAttack(1);return h-MD.state.player.hp;})();
+MD.state.insight.mabeastWolgarm=5;const withI=(function(){const e2=fight('mabeastWolgarm');MD.state.player.hp=1e12;const h=MD.state.player.hp;C.enemyAttack(1);return h-MD.state.player.hp;})();Math.random=origRandom;
+ok(withI<base*0.8,'Insight reduces damage taken ('+base.toFixed(0)+' → '+withI.toFixed(0)+')');
+MD.state.insight.mabeastWolgarm=9;ok(C.insight('mabeastWolgarm')===5,'Insight capped at 5');MD.state.sage.research.done.adaptiveMemory=true;MD.stats.invalidate();ok(C.insight('mabeastWolgarm')===8,'Adaptive Memory raises the cap to 8');
+// curse marks
+rezero();en=fight('mabeastWolgarm');MD.state.player.hp=1e12;Math.random=()=>0.01;for(let k=0;k<5;k++)C.enemyAttack(1);Math.random=origRandom;ok(MD.state.player.hp<=0,'5 curse marks kill');
+rezero();MD.abilities.acquire('curseWard');MD.stats.invalidate();en=fight('mabeastWolgarm');MD.state.player.hp=1e12;Math.random=()=>0.01;for(let k=0;k<5;k++)C.enemyAttack(1);Math.random=origRandom;ok(MD.state.player.hp>0,'Curse Ward raises the curse limit');
+// possession
+rezero();en=fight('archbishopSloth');en.hp=0;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(rt.fight&&en.possessions===1&&en.hp>0,'Archbishop possesses another body when not fully analysed');
+MD.state.sage.analysis.archbishopSloth=99.9;MD.sage.analyze('archbishopSloth',10);ok(MD.abilities.owned('unseenHand'),'full analysis replicates Unseen Hand');
+en=fight('archbishopSloth');en.hp=0;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(!rt.fight||rt.fight.enemy!==en,'fully analysed: the true body dies');
+// erase
+rezero();MD.abilities.acquire('waterBlade');MD.state.loadout=['waterBlade',null,null];en=fight('fogWhale');MD.state.player.hp=1e12;MD.state.player.mana=100;rt.cooldowns={};rt.playerStatuses.push({id:'feast',t:10,max:10,power:2,srcAtk:0});
+rt.fight.erasing=true;C.enemyAttack(1.6,'Mist Breath');ok(MD.state.player.mana===0&&!rt.playerStatuses.some(x=>x.id==='feast')&&rt.cooldowns.waterBlade>0,'erasing breath wipes mana, buffs and cooldowns');
+// Erasing Fog ability
+rezero();MD.abilities.acquire('erasingFog');MD.state.loadout=['erasingFog',null,null];en=fight('guiltylowe');en.enraged=true;en.atkStacks=0.5;en.charging={name:'Pounce',t:1,total:2,mult:3};MD.state.player.mana=1e4;C.cast('erasingFog',true);
+ok(!en.charging&&!en.enraged&&en.atkStacks===0&&en.statuses.some(x=>x.id==='stun'),'Erasing Fog: charge cancelled, frenzy and buffs erased, stunned');
+// blind
+rezero();MD.abilities.acquire('shamak');MD.state.loadout=['shamak',null,null];en=fight('guiltylowe');MD.state.player.mana=1e4;C.cast('shamak',true);let misses=0;MD.state.player.hp=1e12;for(let k=0;k<200;k++){const h=MD.state.player.hp;C.enemyAttack(1);if(MD.state.player.hp===h)misses++;}ok(misses>70&&misses<130,'Shamak makes ~half the attacks miss ('+misses+'/200)');
+// item drop
+rezero();const gp=MD.resources.itemCount('gospelPage');MD.equipment.rollDrops(MD.data.enemies.archbishopSloth);ok(MD.resources.itemCount('gospelPage')===gp+1,'enemies can drop materials');
+// White Whale raid exclusive
+rezero();MD.state.realm.progress.rezero.bossesDefeated.cultCave=true;MD.resources.addItem('expeditionWrit',1);ok(MD.raids.enter('whiteWhale'),'White Whale raid enters');
+rt.raid.phase=2;C.startRaidPhase();rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(MD.abilities.owned('erasingFog')&&MD.equipment.owned('whaleHorn'),'White Whale grants Erasing Fog + White Whale\'s Horn');
+// raid failure in Re:Zero grants insight
+rezero();MD.state.realm.progress.rezero.bossesDefeated.cultCave=true;MD.resources.addItem('expeditionWrit',1);MD.raids.enter('whiteWhale');rt.raid.phase=1;C.startRaidPhase();MD.state.player.hp=0;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(MD.state.insight.whiteWhale===1,'failing the White Whale grants Insight against it');
 }
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

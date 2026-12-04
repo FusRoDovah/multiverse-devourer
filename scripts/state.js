@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 6;
+  const SAVE_VERSION = 7;
 
   function createState() {
     const now = Date.now();
@@ -36,6 +36,7 @@
       expeditions: { slots: [] },
       guild: { quests: [], rank: 0, completed: 0, refreshAt: 0 },
       flags: {},
+      insight: {},
       log: []
     };
   }
@@ -113,6 +114,7 @@
     if (!Array.isArray(st.expeditions.slots)) st.expeditions.slots = [];
     st.expeditions.slots = st.expeditions.slots.filter(x => x && MD.data.realms[x.realm] && MD.data.realms[x.realm].zones.some(z => z.id === x.zone));
     if (!Array.isArray(st.guild.quests)) st.guild.quests = [];
+    for (const k in st.insight) if (!MD.data.enemies[k]) delete st.insight[k]; else st.insight[k] = MD.num.clamp(Math.floor(st.insight[k]), 0, 10);
     for (const k in st.sage.research.levels) if (!MD.data.research[k] || !MD.data.research[k].repeatable) delete st.sage.research.levels[k];
     // Zone progress is keyed by zone ID (v6). Drop unknown IDs, repair frontier and current zone.
     for (const rid in st.realm.progress) {
@@ -164,6 +166,8 @@
     3(st) {},
     // v4 → v5 (Phase 3b): research levels, expeditions, guild, flags — all filled by defaults.
     4(st) {},
+    // v6 → v7 (Phase 3c): Insight stacks per enemy — filled by defaults.
+    6(st) {},
     // v5 → v6: zone progress keyed by zone ID instead of position, so zones can be inserted/reordered.
     5(st) {
       // Zone order as it was when saves stored positions (frozen: later zone additions must not shift old saves)

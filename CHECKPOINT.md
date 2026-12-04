@@ -1,9 +1,9 @@
-# Development Checkpoint — end of Phase 3b
+# Development Checkpoint — end of Phase 3c
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · **3b Overlord, research+, Duplicate, Veldora, Guild ✅** · 3c Re:Zero · 3d JoJo · 4 Endgame (+ Tempest town, allies) · 5 Polish (+ titles & achievements)
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · **3c Re:Zero, White Whale, economy fix ✅** · 3d JoJo · 4 Endgame (+ Tempest town, allies) · 5 Polish (+ titles & achievements)
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -17,6 +17,28 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+
+## Phase 3c — Re:Zero, White Whale raid, material economy fix (save v7)
+- **Re:Zero** (unlocks after Thanatos): Capital Slums → Earlham Forest → Cult Approach → Witch Cult Cave (boss: Archbishop of Sloth).
+  Realm rule **Encounter Learning**: enemy wind-ups are hidden until 50% analysis, each defeat gives ×3 analysis and +1
+  **Insight** against that enemy (+6% damage dealt, −6% damage taken per point; cap 5, +3 from *Adaptive Memory*).
+  Dying is how you learn this realm.
+- **New mechanics:** unseen attacks (hidden until 75% analysis or *Spirit Sight*; can't be dodged), curse marks
+  (Wolgarm: 5 marks = death; *Curse Ward* raises the limit, *Curse Cleansing* makes marks expire), possession
+  (Archbishop takes a new body 3× unless 100% analysed), erasing breath (wipes buffs, mana, cooldowns), blind, player evasion.
+- **New abilities:** Shamak (blind, copied from Cult Fingers), Unseen Hand (copied from the Archbishop), Feral Instinct
+  (passive evasion), **Erasing Fog** (raid-exclusive: cancels charges, erases frenzy/buffs, stuns).
+- **New research:** Spirit Sight, Curse Cleansing, Adaptive Memory. **New gear:** Assassin's Kukri (drop), Mabeast Charm,
+  Guiltylowe Cloak, Witch's Gospel (hidden effect), White Whale's Horn (raid-exclusive, +2 Insight everywhere).
+- **Raid: Subjugation of the White Whale** (key: Expedition Writ, crafted after the Archbishop): 3 Fog Clones →
+  the White Whale (erasing breath) → Frenzy (60 s deadline). Raid defeats also grant Insight.
+- **Economy fix (measured, `dupmat.js`):** Predator level material bonus is now +3%/level capped at +60% (was +10%/level
+  uncapped); duplicates absorb 1 in 10 kills without the level bonus and need at least 12 s per fight.
+  Result: one duplicate brings **~10–80 materials per hour** (was 1,000–5,000).
+- **Balance:** the bot sim doesn't reach Re:Zero, so it was tuned with the odds model against the end of Overlord:
+  regular Re:Zero enemies are ~2× harder than Overlord's last zone before Insight and roughly equal at full Insight;
+  the Archbishop (fully analysed, full Insight) ≈ Thanatos; the White Whale ≈ 1.4× the Great Tomb's final boss.
+  Needs real-play feedback.
 
 ## Interim — zone IDs, secret zone, tab bar (save v6)
 - Zone progress is keyed by zone ID; saves migrate automatically (frozen legacy order). Adding/inserting zones is now safe.
@@ -60,16 +82,9 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 - Offline combat estimate ignores branch/synergy special effects (uses base damage model).
 - Tower and Prestige tabs are honest "not implemented" pages; other realms listed but not enterable.
 
-## Next: Phase 3c (Re:Zero + White Whale raid), then 3d (JoJo + DIO's Mansion)
+## Next: Phase 3d (JoJo + DIO's Mansion raid, The World raid-exclusive), then Phase 4
+Open question: rename the Burning Ruins boss "Flame Spirit" to Ifrit (asked, not yet answered).
 
-### Bundled into 3c by request: material economy fix (measured)
-Measured with real code (level 34, Predator 21, duplicate at 59% power): one duplicate farmed ~3,500 fights/h and
-**~1,000–5,000 materials/h** in safe zones; recipes cost 2–20. Root cause: Predator's +10% materials per level is uncapped
-(~4× at level 21), applied to every absorption, by the player and duplicates alike.
-1. Predator level material bonus → **+3% per level, capped at +60%**.
-2. Duplicates absorb **~1 in 4 kills** and do **not** get the Predator level bonus.
-3. Duplicates take a **fixed minimum time per fight** (travel/looting), so trivial zones stop yielding thousands per hour.
-Target: a duplicate brings **~20–60 of a zone's materials per hour**. Re-measure with the same script after the change.
 ## (older notes below kept for reference)
 
 ### Added to Phase 3b by request

@@ -63,6 +63,20 @@
     guildStaff: { id: 'guildStaff', name: 'Guild Weapon of the Great Tomb', slot: 'weapon', rarity: 'legendary', realm: 'overlord', source: 'raid', raidOnly: 'greatTomb',
       desc: 'Raid-exclusive. A staff of seven jewelled serpents. Enormous magical power, hungry for mana.',
       mods: { atkPct: 0.3, abilityDmgPct: 0.25, tierBonus: 2, manaCostPct: -0.15 } }
+,
+
+    /* ---- Re:Zero ---- */
+    assassinKukri: { id: 'assassinKukri', name: 'Bowel Hunter\'s Kukri', slot: 'weapon', rarity: 'epic', realm: 'rezero', source: 'drop',
+      desc: 'A curved blade that finds the soft parts.', mods: { atkPct: 0.25, crit: 0.1, critMult: 0.2 } },
+    mabeastCharm: { id: 'mabeastCharm', name: 'Mabeast Horn Charm', slot: 'accessory', rarity: 'rare', realm: 'rezero', source: 'craft',
+      desc: 'Horns arranged to turn curses back.', mods: { curseTime: 0.4, playerEvasion: 0.05 } },
+    guiltyloweCloak: { id: 'guiltyloweCloak', name: 'Guiltylowe Mantle', slot: 'armor', rarity: 'epic', realm: 'rezero', source: 'craft',
+      desc: 'A mane mantle nearly nothing cuts through.', mods: { hpPct: 0.25, defPct: 0.2 } },
+    witchGospel: { id: 'witchGospel', name: 'Gospel of the Witch', slot: 'artifact', rarity: 'epic', realm: 'rezero', source: 'craft',
+      desc: 'Its pages show what will happen. Great Sage reads them avidly.', mods: { analysisPct: 0.5, spiritSight: 1 },
+      hidden: { text: 'The Gospel remembers your failures: Insight caps +2', mods: { insightCap: 2 } } },
+    whaleHorn: { id: 'whaleHorn', name: 'White Whale\'s Horn', slot: 'accessory', rarity: 'legendary', realm: 'rezero', source: 'raid', raidOnly: 'whiteWhale',
+      desc: 'Raid-exclusive. The fog cannot erase what it touches. Everything you face counts as 2 Insight stacks more familiar.', mods: { insightBonus: 2, analysisPct: 0.5 } }
   };
 
   // Realm set bonuses: wearing N pieces from the same realm
@@ -87,6 +101,10 @@
     deathKnightPlate: { out: { equip: 'deathKnightPlate' }, cost: { boneDust: 20, cursedSteel: 6, essence: 500000 }, discover: [{ type: 'analysis', enemy: 'deathKnight', value: 100 }] },
     dragonboneBlade: { out: { equip: 'dragonboneBlade' }, cost: { dragonBone: 8, boneDust: 10, essence: 700000 }, discover: [{ type: 'analysis', enemy: 'skeletalDragon', value: 100 }] },
     tombInvitation: { out: { item: 'tombInvitation' }, cost: { boneDust: 12, soulShard: 3, dragonBone: 2, essence: 400000 }, discover: [{ type: 'boss', enemy: 'thanatos' }] },
-        emergencyNotice: { out: { item: 'emergencyNotice' }, cost: { toadHide: 6, cursedSteel: 3, manatite: 1, essence: 60000 }, discover: [{ type: 'boss', enemy: 'headlessKnight' }] }
+        mabeastCharm: { out: { equip: 'mabeastCharm' }, cost: { mabeastHorn: 10, essence: 3e6 }, discover: [{ type: 'analysis', enemy: 'mabeastWolgarm', value: 100 }] },
+    guiltyloweCloak: { out: { equip: 'guiltyloweCloak' }, cost: { guiltyloweMane: 6, mabeastHorn: 6, essence: 5e6 }, discover: [{ type: 'analysis', enemy: 'guiltylowe', value: 100 }] },
+    witchGospel: { out: { equip: 'witchGospel' }, cost: { gospelPage: 12, essence: 6e6 }, discover: [{ type: 'analysis', enemy: 'cultFinger', value: 100 }] },
+    expeditionWrit: { out: { item: 'expeditionWrit' }, cost: { mabeastHorn: 10, guiltyloweMane: 4, gospelPage: 4, essence: 4e6 }, discover: [{ type: 'boss', enemy: 'archbishopSloth' }] },
+    emergencyNotice: { out: { item: 'emergencyNotice' }, cost: { toadHide: 6, cursedSteel: 3, manatite: 1, essence: 60000 }, discover: [{ type: 'boss', enemy: 'headlessKnight' }] }
   };
 })(window.MD);

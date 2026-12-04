@@ -20,6 +20,11 @@
     orcTusk: { id: 'orcTusk', name: 'Orc Lord Tusk', icon: '🦴', desc: 'Raid material from the Orc Disaster. Upgrades raid gear.' },
     destroyerPlate: { id: 'destroyerPlate', name: 'Destroyer Plating', icon: '🔩', desc: 'Raid material from the Destroyer. Upgrades raid gear.' },
     stormCrystal: { id: 'stormCrystal', name: 'Storm Crystal', icon: '⚡', desc: 'Crystallised storm magicules from the secret Storm Cavern.' },
+    mabeastHorn: { id: 'mabeastHorn', name: 'Mabeast Horn', icon: '🦴', desc: 'The horn that channels a mabeast\'s curse.' },
+    guiltyloweMane: { id: 'guiltyloweMane', name: 'Guiltylowe Mane', icon: '🦁', desc: 'Thick, nearly cut-proof mane.' },
+    gospelPage: { id: 'gospelPage', name: 'Gospel Page', icon: '📖', desc: 'A page from a Witch Cult Gospel. It describes things that have not happened yet.' },
+    expeditionWrit: { id: 'expeditionWrit', name: 'Subjugation Writ', icon: '📜', desc: 'Raid key: join the White Whale subjugation. Consumed on entry.' },
+    whaleBaleen: { id: 'whaleBaleen', name: 'Whale Baleen', icon: '🐋', desc: 'Raid material from the White Whale.' },
     boneDust: { id: 'boneDust', name: 'Bone Dust', icon: '🦴', desc: 'Ground undead bone. Overlord crafting base.' },
     angelFeather: { id: 'angelFeather', name: 'Angel Feather', icon: '🪶', desc: 'Still warm with summoned light.' },
     dragonBone: { id: 'dragonBone', name: 'Dragon Bone', icon: '🐉', desc: 'Magic-proof bone from a skeletal dragon.' },
@@ -135,6 +140,13 @@
       desc: 'Mind protection: fear auras can no longer stun you.' },
     deathWard: { id: 'deathWard', name: 'Death Ward', group: 'realm', sage: 8, cost: 5000, time: 1200, req: ['mentalFortitude'], needs: [{ type: 'analysis', enemy: 'soulEater', value: 100 }],
       desc: 'Instant-death magic no longer kills you outright (it still hits hard).' },
+
+    spiritSight: { id: 'spiritSight', name: 'Spirit Sight', group: 'realm', sage: 9, cost: 8000, time: 1200, req: [], needs: [{ type: 'realm', realm: 'rezero' }],
+      desc: 'See mana directly: telegraphs are always visible (even unseen ones) and unseen attacks can be dodged.' },
+    curseCleansing: { id: 'curseCleansing', name: 'Curse Cleansing', group: 'realm', sage: 9, cost: 9000, time: 1200, req: [], needs: [{ type: 'analysis', enemy: 'mabeastWolgarm', value: 50 }],
+      desc: 'Curse Marks fade after 12 seconds instead of lasting the whole fight.' },
+    adaptiveMemory: { id: 'adaptiveMemory', name: 'Adaptive Memory', group: 'realm', sage: 10, cost: 15000, time: 1800, req: [], needs: [{ type: 'realm', realm: 'rezero' }],
+      desc: 'Insight stacks cap at 8 instead of 5.' },
 
     /* ---- Repeatable: never runs out. Cost and time grow per level. ---- */
     recursiveOpt: { id: 'recursiveOpt', name: 'Recursive Optimisation', group: 'repeat', sage: 6, cost: 500, time: 300, req: [], repeatable: { growth: 1.6, timeGrowth: 1.2 },

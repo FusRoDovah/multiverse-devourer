@@ -73,6 +73,7 @@
       B.on('expeditions:changed', () => U.markDirty('duplicates'));
       B.on('guild:changed', () => U.markDirty('raids'));
       B.on('veldora:freed', () => U.toast('The Storm Dragon is free! <b>Black Lightning</b> acquired.', 'level'));
+      B.on('insight:gained', () => U.markDirty('sage'));
       B.on('evolution:mode', () => U.markDirty('abilities', 'combat'));
       B.on('evolution:synergy', p => { U.toast('Synergy discovered: <b>' + esc(MD.data.synergies[p.id].name) + '</b>', 'sage'); U.flagTab('abilities'); });
       B.on('evolution:ep', () => { U.markDirty('evolution', 'overview'); U.flagTab('evolution'); });
@@ -423,7 +424,7 @@
     return list.map(x => {
       const d = MD.data.statuses[x.id];
       const good = isPlayer ? x.id === 'evade' : x.id !== 'evade';
-      return '<span class="chip status ' + (good ? 'good' : 'bad') + '" data-tip="' + esc(d.desc) + '">' + d.icon + ' ' + d.name + ' ' + x.t.toFixed(1) + 's</span>';
+      return '<span class="chip status ' + (good ? 'good' : 'bad') + '" data-tip="' + esc(d.desc) + '">' + d.icon + ' ' + d.name + (x.id === 'curseMark' ? ' ×' + x.power : x.t < 999 ? ' ' + x.t.toFixed(1) + 's' : '') + '</span>';
     }).join('');
   }
   function affinityChips(e) {
@@ -561,9 +562,12 @@
         if (en.stolen > 0) bits.push('Holding ' + fmt(en.stolen) + ' of your Essence');
         if (en.atkStacks > 0) bits.push('Gorged: ATK ×' + (1 + en.atkStacks).toFixed(1));
         if (rt.raid && tr.devour) bits.push('Corpses left: ' + rt.raid.corpses);
+        const insg = MD.combat.insight(en.id); if (insg > 0) bits.push('Insight ' + insg + ' (+' + (6 * insg) + '% dmg, −' + (6 * insg) + '% taken)');
+        if (tr.possession && en.possessions) bits.push('Possessed ' + en.possessions + '/' + tr.possession.times + ' times');
+        if (en.charging && !MD.combat.chargeVisible(en)) bits.push('…something is building up');
         setText(E.tm, bits.join(' · '));
         setHTML(E.st, statusChips(en.statuses, false) + (en.enraged ? '<span class="chip status bad">⚡ Enraged' + (en.statuses.some(x => x.id === 'weaken') ? ' (suppressed)' : '') + '</span>' : '') + (en.reforms ? '<span class="chip status bad">Reformed ' + en.reforms + '×</span>' : ''));
-        if (en.charging) {
+        if (en.charging && MD.combat.chargeVisible(en)) {
           if (E.tele._c !== en.charging) {
             E.tele._c = en.charging;
             E.tele.innerHTML = '<div class="telegraph">⚠ Charging ' + esc(en.charging.name) + ' — interrupt or dodge!<div class="bar danger"><i></i></div></div>';
@@ -686,7 +690,7 @@
         '<div class="stack"><div class="card"><div class="card-head"><h2>Objectives</h2></div><ul class="objectives">' + PANELS.overview.objectives().map(o => '<li>' + esc(o) + '</li>').join('') + '</ul></div>' +
         '<div class="card"><div class="card-head"><h2>' + esc(MD.evolution.uniqueName('predator')) + '</h2><span class="kicker">Lv ' + pr.level + '</span></div>' +
         '<div class="bar-label"><span>Absorption mastery</span><b>' + fmt(pr.xp) + ' / ' + fmt(MD.predator.xpToLevel(pr.level)) + '</b></div>' + bar('xp', 'prxp') +
-        '<p class="muted" style="margin-top:8px;font-size:13px">' + st.stats.absorbs + ' absorptions. Absorbs needed reduced ' + MD.fmtPct(Math.min(0.6, 0.08 * (pr.level - 1))) + ' · mana cost ×' + Math.pow(0.95, pr.level - 1).toFixed(2) + ' · +' + MD.fmtPct(s.materialPct + 0.1 * (pr.level - 1)) + ' materials.</p></div>' +
+        '<p class="muted" style="margin-top:8px;font-size:13px">' + st.stats.absorbs + ' absorptions. Absorbs needed reduced ' + MD.fmtPct(Math.min(0.6, 0.08 * (pr.level - 1))) + ' · mana cost ×' + Math.pow(0.95, pr.level - 1).toFixed(2) + ' · +' + MD.fmtPct(s.materialPct + MD.predator.levelMaterialBonus()) + ' materials.</p></div>' +
         '<div class="card"><div class="card-head"><h2>' + esc(MD.evolution.uniqueName('greatSage')) + '</h2><span class="kicker">Lv ' + sg.level + '</span></div>' +
         '<div class="bar-label"><span>Computation</span><b>' + fmt(sg.xp) + ' / ' + fmt(MD.sage.xpToLevel(sg.level)) + '</b></div>' + bar('research', 'sgxp') +
         '<p class="muted" style="margin-top:8px;font-size:13px">Analysis ×' + MD.sage.analysisMult().toFixed(2) + ' · research speed ×' + MD.sage.researchSpeed().toFixed(2) + '. ' + (act ? 'Researching <b>' + esc(sg.research.slots.map(x => MD.data.research[x.id].name).join(', ')) + '</b>.' : 'No active research.') + '</p></div></div>' +
@@ -919,7 +923,9 @@
     stealPct: v => '+' + MD.fmtPct(v) + ' steal chance', essencePct: v => '+' + MD.fmtPct(v) + ' Essence', xpPct: v => '+' + MD.fmtPct(v) + ' XP', materialPct: v => '+' + MD.fmtPct(v) + ' materials',
     accuracy: v => '+' + MD.fmtPct(v) + ' accuracy', speedPct: v => '+' + MD.fmtPct(v) + ' attack speed', absorbHealPct: v => 'Absorbing heals ' + MD.fmtPct(v), cooldownPct: v => '−' + MD.fmtPct(v) + ' cooldowns',
     overheat: () => 'Overheats: sitting on full mana for 5s burns 3% HP/s',
-    mindProtection: () => 'Mind protection (immune to fear)', tierBonus: v => '+' + v.toFixed(0) + ' effective magic tier vs immunities',
+    mindProtection: () => 'Mind protection (immune to fear)',
+    playerEvasion: v => '+' + MD.fmtPct(v) + ' chance to dodge attacks', spiritSight: () => 'Spirit Sight: see every telegraph', insightCap: v => '+' + v + ' Insight cap', insightBonus: v => '+' + v + ' Insight against every enemy',
+    analysisPct: v => '+' + MD.fmtPct(v) + ' analysis speed', tierBonus: v => '+' + v.toFixed(0) + ' effective magic tier vs immunities',
     manaCostPct: v => v < 0 ? 'Abilities cost ' + MD.fmtPct(-v) + ' more mana' : 'Abilities cost ' + MD.fmtPct(v) + ' less mana'
   };
   function modText(mods, f) {

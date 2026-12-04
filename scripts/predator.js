@@ -4,6 +4,8 @@
 
   const P = MD.predator = {
     xpToLevel(l) { return Math.floor(30 * Math.pow(1.7, l - 1)); },
+    /** Material bonus from Predator's level: +3% per level, capped at +60% (Phase 3c economy fix). */
+    levelMaterialBonus() { return Math.min(0.6, 0.03 * (MD.state.predator.level - 1)); },
 
     /** Absorptions needed to decode a granted ability, reduced by Predator level. */
     required(grant) {
@@ -57,7 +59,7 @@
       for (const id in e.absorb.items) {
         const [lo, hi] = e.absorb.items[id];
         let n = lo + Math.floor(Math.random() * (hi - lo + 1));
-        const bonus = (s.materialPct + 0.1 * (st.predator.level - 1)) * n;
+        const bonus = (s.materialPct + P.levelMaterialBonus()) * n;
         n += Math.floor(bonus) + (Math.random() < bonus % 1 ? 1 : 0);
         if (n > 0) { MD.resources.addItem(id, n); gained.push(n + '× ' + MD.data.items[id].name); }
       }
@@ -90,7 +92,7 @@
       st.stats.absorbs += n;
       for (const id in e.absorb.items) {
         const [lo, hi] = e.absorb.items[id];
-        const avg = (lo + hi) / 2 * (1 + s.materialPct + 0.1 * (st.predator.level - 1)) * n;
+        const avg = (lo + hi) / 2 * (1 + s.materialPct) * n; // duplicates do not get Predator's level bonus
         const got = Math.floor(avg) + (Math.random() < avg % 1 ? 1 : 0);
         if (got > 0) MD.resources.addItem(id, got);
       }

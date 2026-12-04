@@ -21,6 +21,10 @@
      fearAura: { every, dur }                  periodically paralyses you with fear (Mental Fortitude prevents it)
      drain: { pct }                            heals for pct of the damage it deals
      charge.instantDeath                       the charged attack kills outright unless dodged, interrupted, Death Ward or Undying
+     unseen: true                              its attacks cannot be dodged; its charges are invisible until 75% analysis or Spirit Sight
+     curse: { chance, limit }                  hits add Curse Marks; at the limit the curse kills (Curse Ward raises it)
+     possession: { times, hpPct }              on death possesses another body unless Great Sage has fully analysed it
+     erase: true                               (charges) a hit wipes your buffs, mana and resets your cooldowns
    copy: { ability, analysis }                 Great Sage replicates this sapient's skill at that analysis %
    drops: [{ equip, chance }]                  equipment dropped on defeat (chance scaled by luck)
    absorb: { mana, conditions:[...], grants:[{ability, req}], items:{ id:[min,max] } } or null
@@ -351,6 +355,78 @@
       affinity: { lightning: 0, water: 1.4 }, traits: { onHit: { status: 'stun', chance: 0.2, dur: 1.0 }, charge: { name: 'Thunder Coil', every: 4, windup: 2.0, mult: 2.8 } }, analysisRate: 9,
       absorb: { mana: 12, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { stormCrystal: [1, 1] } },
       hidden: 'Its crystals make a charm that channels the storm.'
+    },
+
+    /* ======================= Re:Zero ======================= */
+    bowelHunter: {
+      id: 'bowelHunter', name: 'Bowel Hunter', kind: 'sapient', icon: '🗡',
+      desc: 'A smiling assassin with a curved blade. Strikes first, dodges a lot, bleeds you.',
+      hp: 120, atk: 13, def: 4, interval: 1.1, element: 'physical', xp: 120, essence: 160,
+      affinity: {}, traits: { firstStrike: true, evasion: 0.25, onHit: { status: 'poison', chance: 0.3, dur: 4, power: 0.3 } }, analysisRate: 7,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'An assassin, not prey.' }], grants: [], items: {} },
+      drops: [{ equip: 'assassinKukri', chance: 0.02 }],
+      hidden: 'Accuracy and unevadable attacks beat her footwork.'
+    },
+    mabeastWolgarm: {
+      id: 'mabeastWolgarm', name: 'Wolgarm', kind: 'beast', icon: '🐕',
+      desc: 'A mabeast pup whose bite leaves a curse mark. Too many marks and the curse kills.',
+      hp: 130, atk: 11, def: 5, interval: 1.3, element: 'physical', xp: 110, essence: 140,
+      affinity: { holy: 1.4, fire: 1.2 }, traits: { curse: { chance: 0.35, limit: 5 } }, analysisRate: 7,
+      absorb: { mana: 30, conditions: [{ type: 'analysis', value: 50 }], grants: [{ ability: 'feralInstinct', req: 6 }], items: { mabeastHorn: [1, 1] } },
+      hidden: 'Kill it fast or blind it; Curse Ward and Curse Cleansing buy time.'
+    },
+    guiltylowe: {
+      id: 'guiltylowe', name: 'Guiltylowe', kind: 'beast', icon: '🦁',
+      desc: 'A huge lion-like mabeast with a crushing pounce.',
+      hp: 210, atk: 13, def: 9, interval: 2.0, element: 'physical', xp: 220, essence: 300,
+      affinity: { fire: 1.3 }, traits: { charge: { name: 'Pounce', every: 3, windup: 2.0, mult: 3.0 }, enrage: { below: 0.3, atkMult: 1.4, speedMult: 1.2 } }, analysisRate: 7,
+      absorb: { mana: 35, conditions: [{ type: 'analysis', value: 50 }, { type: 'predatorLevel', value: 18 }], grants: [], items: { guiltyloweMane: [1, 1], mabeastHorn: [0, 1] } },
+      hidden: 'Its mane makes formidable armour.'
+    },
+    cultFinger: {
+      id: 'cultFinger', name: 'Witch Cult Finger', kind: 'sapient', icon: '🧥',
+      desc: 'A hooded zealot of the Witch Cult. Strikes with hands you cannot see.',
+      hp: 130, atk: 11, def: 6, interval: 1.5, element: 'physical', xp: 150, essence: 200,
+      affinity: { holy: 1.3 }, traits: { unseen: true, charge: { name: 'Unseen Hand', every: 3, windup: 2.0, mult: 2.5 } }, analysisRate: 7,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A cultist. Great Sage studies their magic instead.' }], grants: [], items: {} },
+      copy: { ability: 'shamak', analysis: 100 },
+      drops: [{ item: 'gospelPage', chance: 0.2 }],
+      hidden: 'They carry pages of their Gospel.'
+    },
+    archbishopSloth: {
+      id: 'archbishopSloth', name: 'Archbishop of Sloth', kind: 'sapient', icon: '🤪', boss: true,
+      desc: 'Boss. A twitching archbishop who fights with invisible hands and jumps to another body when killed — unless Great Sage knows which body is really him.',
+      hp: 380, atk: 9, def: 6, interval: 1.6, element: 'physical', xp: 8000, essence: 30000,
+      affinity: { holy: 1.5 },
+      traits: { unseen: true, charge: { name: 'Unseen Hands', every: 3, windup: 2.5, mult: 3.0 }, possession: { times: 3, hpPct: 0.4 } },
+      analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'Not a meal. Replicate his authority by analysing him fully.' }], grants: [], items: {} },
+      copy: { ability: 'unseenHand', analysis: 100 },
+      drops: [{ item: 'gospelPage', chance: 1 }],
+      hidden: 'Full analysis lets you destroy the true body the first time.'
+    },
+
+    /* ---- Raid: Subjugation of the White Whale ---- */
+    fogWhale: {
+      id: 'fogWhale', name: 'Fog Clone', kind: 'beast', icon: '🌫', raid: true,
+      desc: 'Raid. A copy of the whale made of mist. Its breath erases.',
+      hp: 300, atk: 9, def: 6, interval: 1.8, element: 'physical', xp: 300, essence: 600,
+      affinity: { fire: 1.3 }, traits: { unseen: true, charge: { name: 'Mist Breath', every: 3, windup: 2.2, mult: 1.6, erase: true } }, analysisRate: 20, absorb: null,
+      hidden: 'Interrupt the breath or lose everything you built up.'
+    },
+    whiteWhale: {
+      id: 'whiteWhale', name: 'The White Whale', kind: 'beast', icon: '🐋', raid: true, boss: true,
+      desc: 'Raid boss. One of the Three Great Mabeasts. Its fog erases buffs, mana and memory alike.',
+      hp: 1000, atk: 10, def: 9, interval: 2.0, element: 'physical', xp: 6000, essence: 20000,
+      affinity: { fire: 1.2, holy: 1.2 }, traits: { charge: { name: 'Erasing Fog', every: 4, windup: 3.0, mult: 1.5, erase: true }, drain: { pct: 0.2 } }, analysisRate: 15, absorb: null,
+      hidden: 'Each failed attempt teaches you (Insight). Keep an interrupt ready for the fog.'
+    },
+    whaleFrenzy: {
+      id: 'whaleFrenzy', name: 'The White Whale (Frenzied)', kind: 'beast', icon: '🐋', raid: true, boss: true,
+      desc: 'Raid. Wounded and desperate, the whale thrashes. It will flee into the fog if you are too slow.',
+      hp: 600, atk: 13, def: 8, interval: 1.4, element: 'physical', xp: 6000, essence: 20000,
+      affinity: { fire: 1.2, holy: 1.2 }, traits: { enrage: { below: 0.5, atkMult: 1.3, speedMult: 1.3 }, deadline: { sec: 60, text: 'The whale vanishes into the fog.' } }, analysisRate: 20, absorb: null,
+      hidden: 'Pure burst. Sixty seconds.'
     }
   };
 })(window.MD);

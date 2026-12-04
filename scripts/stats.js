@@ -34,7 +34,9 @@
       // Phase 3
       luck: 0, xpPct: 0, chargeReduce: 0, curseTime: 0, stealPct: 0, explosionMult: 0, devourBonus: 0, overheat: 0,
       // Phase 3b
-      tierBonus: 0, tieredDmgPct: 0, mindProtection: 0, deathResist: 0, undying: 0, enemyAtkReduce: 0, dmgPct: 0, raidDmgPct: 0, defeatAnalysis: 1, duplicatePower: 0
+      tierBonus: 0, tieredDmgPct: 0, mindProtection: 0, deathResist: 0, undying: 0, enemyAtkReduce: 0, dmgPct: 0, raidDmgPct: 0, defeatAnalysis: 1, duplicatePower: 0,
+      // Phase 3c
+      playerEvasion: 0, spiritSight: 0, insightCap: 5, insightBonus: 0, curseCleansing: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -117,6 +119,7 @@
       if (p.hpPct) hpPct += p.hpPct * pw;
       if (p.undying) s.undying = 1;
       if (p.enemyAtkReduce) s.enemyAtkReduce += p.enemyAtkReduce * pw;
+      if (p.playerEvasion) s.playerEvasion += p.playerEvasion * pw;
     }
 
     // Research
@@ -141,6 +144,9 @@
     if (R.mentalFortitude) s.mindProtection += 1;
     if (R.deathWard) s.deathResist += 1;
     if (R.duplicateRefine) s.duplicatePower += 0.15;
+    if (R.spiritSight) s.spiritSight += 1;
+    if (R.curseCleansing) s.curseCleansing = 1;
+    if (R.adaptiveMemory) s.insightCap += 3;
     const RL = MD.sage.rlevel;
     s.dmgPct += 0.03 * RL('recursiveOpt');
     s.essencePct += 0.05 * RL('magiculeTheory');
@@ -177,6 +183,7 @@
     s.manaCostPct = Math.min(0.6, s.manaCostPct);
     s.statusTakenPct = Math.min(0.8, s.statusTakenPct);
     s.enemyAtkReduce = Math.min(0.3, s.enemyAtkReduce);
+    s.playerEvasion = Math.min(0.4, s.playerEvasion);
     s.essenceRate *= Math.max(0.1, 1 + s.essencePct);
     return s;
   }

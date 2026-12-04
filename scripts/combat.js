@@ -100,6 +100,18 @@
       if (rt.raid || !d.absorb || d.traits.reform || d.absorb.conditions.some(c => c.type === 'killingBlow' || c.type === 'never')) return false;
       return MD.predator.eligibility(d.id, null).ok;
     },
+    /* ---------- Re:Zero: insight, hidden telegraphs ---------- */
+    insight(enemyId) { const s = MD.stats.get(); return Math.min(s.insightCap, MD.state.insight[enemyId] || 0) + s.insightBonus; },
+    /** Can the player see this enemy's charge coming? (Unseen: 75% analysis; Encounter Learning: 50%; Spirit Sight: always.) */
+    chargeVisible(en) {
+      if (MD.stats.get().spiritSight >= 1) return true;
+      const a = MD.sage.analysis(en.id);
+      if (en.def.traits.unseen && a < 75) return false;
+      if (MD.realms.has('learning') && a < 50) return false;
+      return true;
+    },
+    learning() { return MD.realms.has('learning') || (rt.raid && MD.data.raids[rt.raid.id].realm === 'rezero'); },
+
     /* ---------- Raids ---------- */
     startRaidPhase() {
       const ph = MD.raids.phase(); if (!ph) return;
@@ -163,6 +175,7 @@
       dmg *= N.rand(0.9, 1.1);
       if (MD.sage.analysis(en.id) >= 100) dmg *= 1 + s.analysedBonus;
       dmg *= 1 + s.dmgPct + (rt.raid ? s.raidDmgPct : 0);
+      dmg *= 1 + 0.06 * C.insight(en.id);
       C.dealEnemy(dmg, element, opts.source || 'basic');
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       const label = opts.name ? opts.name : 'You hit';
@@ -209,7 +222,10 @@
     },
     enemyAttack(mult, label, instantDeath) {
       const f = rt.fight, en = f.enemy, s = MD.stats.get(), p = MD.state.player;
-      const evade = rt.playerStatuses.find(x => x.id === 'evade');
+      const unseen = en.def.traits.unseen && s.spiritSight < 1;
+      if (has(en.statuses, 'blind') && N.chance(0.5)) { clog(en.name + ' swings blindly and misses.', 'good'); return 0; }
+      if (!unseen && s.playerEvasion > 0 && N.chance(s.playerEvasion)) { clog('You dodge ' + (label || en.name + '\'s attack') + ' on instinct.', 'good'); MD.state.stats.tempo++; return 0; }
+      const evade = !unseen && rt.playerStatuses.find(x => x.id === 'evade');
       if (evade) {
         rt.playerStatuses.splice(rt.playerStatuses.indexOf(evade), 1);
         C.onDodge(label, mult);
@@ -225,7 +241,7 @@
         clog('☠ ' + label + ' — instant death!', 'danger');
         p.hp = 0; return Infinity;
       }
-      let raw = en.atk * mult * (1 + en.atkStacks) * (1 - s.enemyAtkReduce);
+      let raw = en.atk * mult * (1 + en.atkStacks) * (1 - s.enemyAtkReduce) * Math.max(0.2, 1 - 0.06 * C.insight(en.id));
       if (MD.realms.has('prepared') && MD.sage.analysis(en.id) < 50) raw *= 1.25;
       if (has(en.statuses, 'disarmed')) raw *= 0.6;
       if (label) raw *= 1 - Math.min(0.6, s.chargeReduce);
@@ -238,6 +254,24 @@
       if (en.def.traits.drain && dmg > 0) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
       C.adapt(el);
       clog((label ? en.name + ' unleashes ' + label : en.name + ' hits you') + ' for ' + MD.fmt(dmg, 1) + '.', label ? 'danger' : 'hurt');
+      // Curse marks (Re:Zero mabeasts)
+      const cu = en.def.traits.curse;
+      if (cu && dmg > 0 && N.chance(cu.chance)) {
+        let mk = rt.playerStatuses.find(x => x.id === 'curseMark');
+        if (!mk) { mk = { id: 'curseMark', t: s.curseCleansing ? 12 : 9999, max: 12, power: 0, srcAtk: 0 }; rt.playerStatuses.push(mk); }
+        mk.power++; if (s.curseCleansing) mk.t = 12;
+        const limit = Math.floor(cu.limit * (1 + s.curseTime));
+        clog('A curse mark burns into you (' + mk.power + '/' + limit + ').', 'hurt');
+        if (mk.power >= limit) { clog('☠ The curse marks consume you!', 'danger'); p.hp = 0; }
+      }
+      // Erasing attacks: lose buffs, mana and ability progress
+      if (f.erasing && dmg > 0) {
+        f.erasing = false;
+        rt.playerStatuses = rt.playerStatuses.filter(x => x.id === 'curseMark' || x.id === 'poison' || x.id === 'burn');
+        p.mana = 0;
+        for (const id of MD.state.loadout) if (id) rt.cooldowns[id] = MD.abilities.activeInfo(id).cooldown;
+        clog('🌫 The fog erases you: buffs gone, mana gone, every cooldown restarted.', 'danger');
+      }
       const th = en.def.traits.thief;
       if (th && dmg > 0) {
         const take = Math.min(MD.state.resources.essence, MD.state.resources.essence * th.pct);
@@ -301,6 +335,11 @@
       } else clog((echo ? 'Echo: ' : 'You use ') + name + '.', 'skill');
       if ((act.tags || []).indexOf('steal') >= 0) C.trySteal(en, s);
       if ((act.tags || []).indexOf('death') >= 0) C.deathSpell(id, en, s, info);
+      if ((act.tags || []).indexOf('erase') >= 0) {
+        if (en.charging) { clog('The fog erases ' + en.charging.name + ' from its mind.', 'good'); en.charging = null; en.timer = 0; }
+        en.enraged = false; en.atkStacks = 0; en.statuses = en.statuses.filter(x => x.id !== 'regen');
+        clog(en.name + ' forgets what it was doing.', 'good');
+      }
       const im = en.def.traits.magicImmunity;
       if (info.tier && im && info.tier + s.tierBonus <= im.maxTier) { if (act.kind !== 'damage') clog(en.name + ' nullifies ' + name + '.', 'miss'); return; }
       const durScale = 1 + 0.5 * (info.power - 1);
@@ -394,7 +433,7 @@
       }
       if (tags.indexOf('interrupt') >= 0 || tags.indexOf('dodge') >= 0) {
         if (!predict) return true;
-        if (!en.charging) return false;
+        if (!en.charging || !C.chargeVisible(en)) return false;
         if (tags.indexOf('dodge') >= 0) return en.charging.t < 1.2 && !has(rt.playerStatuses, 'evade');
         return true;
       }
@@ -539,15 +578,15 @@
         if (en.enraged && !has(en.statuses, 'weaken')) speed *= tr.enrage.speedMult;
         if (en.charging) {
           en.charging.t -= dt * speed;
-          if (en.charging.t <= 0) { const c = en.charging; en.charging = null; C.enemyAttack(c.mult, c.name, c.instantDeath); }
+          if (en.charging.t <= 0) { const c = en.charging; en.charging = null; f.erasing = !!c.erase; C.enemyAttack(c.mult, c.name, c.instantDeath); f.erasing = false; }
         } else {
           en.timer += dt * speed;
           if (en.timer >= en.def.interval) {
             en.timer -= en.def.interval; en.attacks++;
             if (tr.charge && en.attacks % tr.charge.every === 0) {
               const wind = tr.charge.windup * (1 + s.windupPct);
-              en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult, instantDeath: !!tr.charge.instantDeath };
-              clog('⚠ ' + en.name + ' is charging ' + tr.charge.name + '!', 'danger');
+              en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult, instantDeath: !!tr.charge.instantDeath, erase: !!tr.charge.erase };
+              if (C.chargeVisible(en)) clog('⚠ ' + en.name + ' is charging ' + tr.charge.name + '!', 'danger');
               MD.bus.emit('combat:telegraph', { name: tr.charge.name });
             } else C.enemyAttack(1);
           }
@@ -568,6 +607,10 @@
       // Resolution — enemy death checked first
       if (en.hp <= 0 && tr.undying && !en.undyingUsed && en.killingElement !== 'steal') { en.undyingUsed = true; en.hp = 1; clog(en.name + ' refuses to die! (Undying)', 'danger'); }
       if (p.hp <= 0 && en.hp > 0 && s.undying && !f.undyingUsed) { f.undyingUsed = true; p.hp = 1; clog('Undying: you endure the killing blow at 1 HP!', 'good'); }
+      if (en.hp <= 0 && tr.possession && (en.possessions || 0) < tr.possession.times) {
+        if (MD.sage.analysis(en.id) >= 100) { if (!en.trueBody) { en.trueBody = true; clog('Great Sage: "That is the true body." There is nowhere left to possess.', 'sage'); } }
+        else { en.possessions = (en.possessions || 0) + 1; en.hp = en.maxHp * tr.possession.hpPct; en.charging = null; clog(en.name + ' laughs — and possesses another body! (' + en.possessions + '/' + tr.possession.times + ') Full analysis would reveal the true one.', 'danger'); return; }
+      }
       if (en.hp <= 0) {
         if (tr.reform && en.killingElement !== tr.reform.element && en.reforms < tr.reform.times) {
           en.reforms++; en.hp = en.maxHp * tr.reform.hpPct;
@@ -643,6 +686,15 @@
       }
     },
 
+    /** Encounter Learning: each defeat grants Insight against that enemy (capped). */
+    gainInsight(en) {
+      if (!C.learning()) return;
+      const cap = MD.stats.get().insightCap, cur = MD.state.insight[en.id] || 0;
+      if (cur >= cap) return;
+      MD.state.insight[en.id] = cur + 1;
+      MD.log('Insight gained against ' + en.name + ' (' + (cur + 1) + '/' + cap + '): you will hit harder and take less from it.', 'sage');
+      MD.bus.emit('insight:gained', { id: en.id });
+    },
     /** A fleeing enemy got away: no rewards, but Great Sage still learned something. */
     escape() {
       const en = rt.fight.enemy;
@@ -653,15 +705,16 @@
     defeat(reason) {
       const st = MD.state, en = rt.fight.enemy;
       st.stats.deaths++;
+      C.gainInsight(en);
       if (rt.raid) {
-        MD.sage.analyze(en.id, en.def.analysisRate * MD.stats.get().defeatAnalysis);
+        MD.sage.analyze(en.id, en.def.analysisRate * MD.stats.get().defeatAnalysis * (C.learning() ? 3 : 1));
         MD.raids.fail(reason);
         clog('The raid is lost. Reforming…', 'danger');
         rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
         MD.bus.emit('combat:defeat', { id: en.id, raid: true });
         return;
       }
-      MD.sage.analyze(en.id, en.def.analysisRate * 0.5 * MD.stats.get().defeatAnalysis);
+      MD.sage.analyze(en.id, en.def.analysisRate * 0.5 * MD.stats.get().defeatAnalysis * (C.learning() ? 3 : 1));
       MD.log('Defeated by ' + en.name + '. Great Sage recorded what it learned.', 'warn');
       clog('You were defeated by ' + en.name + '. Reforming…', 'danger');
       if (en.boss) rt.bossRetry = BOSS_RETRY;
@@ -700,23 +753,26 @@
         pDps += 0.7 * raw * raw / (raw + armor * (1 - (info.active.pierce || 0))) * aff * dmgMult / info.cooldown;
       }
       if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
+      const ins = C.insight(d.id);
+      pDps *= 1 + 0.06 * ins;
       pDps -= hp * (tr.regen || 0);
       let eDps = 0;
       if (d.interval > 0) {
         const per = atk * atk / (atk + s.def) * (1 - (s.resist[d.element] || 0)) * (MD.data.realms[MD.state.realm.current].modifiers || []).reduce((m, x) => x.id === 'prepared' && MD.sage.analysis(d.id) < 50 ? m * 1.25 : m, 1);
         const ch = tr.charge ? (tr.charge.every - 1 + tr.charge.mult * (1 - Math.min(0.6, s.chargeReduce))) / tr.charge.every : 1;
-        eDps = per * ch / d.interval;
+        eDps = per * ch / d.interval * Math.max(0.2, 1 - 0.06 * ins) * (tr.unseen && s.spiritSight < 1 ? 1 : 1 - s.playerEvasion);
         if (tr.enrage) eDps *= 1 + (tr.enrage.atkMult * tr.enrage.speedMult - 1) * tr.enrage.below;
         if (tr.drain) pDps -= eDps * tr.drain.pct;
       }
       if (tr.aura) eDps += atk * tr.aura.dps * (1 - (s.resist[tr.aura.element] || 0));
       const maxHp = s.maxHp * power;
       eDps -= (s.regen + s.regenPct * s.maxHp) * power;
-      const hpMult = tr.undying ? 1.05 : 1;
+      const hpMult = (tr.undying ? 1.05 : 1) * (tr.possession && MD.sage.analysis(d.id) < 100 ? 1 + tr.possession.times * tr.possession.hpPct : 1);
       const ttk = pDps > 0 ? hp * hpMult / pDps : Infinity;
       let tte = eDps > 0 ? maxHp / eDps : Infinity;
       if (tr.deadline) tte = Math.min(tte, tr.deadline.sec * (tr.deadline.curse ? 1 + s.curseTime : 1));
       if (tr.flee) tte = Math.min(tte, tr.flee.after);
+      if (tr.curse) tte = Math.min(tte, Math.floor(tr.curse.limit * (1 + s.curseTime)) / tr.curse.chance * d.interval * (s.curseCleansing ? 3 : 1));
       if (tr.charge && tr.charge.instantDeath && s.deathResist < 1 && !counters) tte = Math.min(tte, d.interval * tr.charge.every + tr.charge.windup * (s.undying ? 2 : 1));
       if (tr.barrier && !MD.state.loadout.some(id => id && (MD.abilities.activeInfo(id) || {}).mult >= tr.barrier.minMult)) tte = 0;
       return { win: ttk < tte, ttk, tte, margin: tte / Math.max(ttk, 1e-6) };

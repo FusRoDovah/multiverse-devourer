@@ -197,6 +197,11 @@
         if (tr.fearAura) out.push({ k: s.mindProtection >= 1 ? 'good' : 'bad', t: 'Fear aura every ' + tr.fearAura.every + 's. ' + (s.mindProtection >= 1 ? 'Your mind is protected.' : 'Research Mental Fortitude or wear a mind-protection amulet.') });
         if (tr.drain) out.push({ k: 'warn', t: 'Heals for ' + MD.fmtPct(tr.drain.pct) + ' of the damage it deals.' });
         if (tr.charge && tr.charge.instantDeath) out.push({ k: s.deathResist >= 1 ? 'good' : 'bad', t: tr.charge.name + ' is INSTANT DEATH. ' + (s.deathResist >= 1 ? 'Death Ward protects you.' : 'Interrupt or dodge it, carry Undying, or research Death Ward.') });
+        if (tr.unseen) out.push({ k: s.spiritSight >= 1 ? 'good' : 'warn', t: 'Unseen attacks: they cannot be dodged' + (s.spiritSight >= 1 ? ' — but Spirit Sight lets you see them.' : ', and its charges stay invisible until 75% analysis (or Spirit Sight).') });
+        if (tr.curse) out.push({ k: 'bad', t: 'Each bite may leave a Curse Mark; at ' + Math.floor(tr.curse.limit * (1 + s.curseTime)) + ' marks the curse kills. ' + (s.curseCleansing ? 'Curse Cleansing makes them fade.' : 'Curse Ward raises the limit; Curse Cleansing research makes them fade.') });
+        if (tr.possession) out.push({ k: MD.sage.analysis(e.id) >= 100 ? 'good' : 'warn', t: 'Possession: jumps to another body ' + tr.possession.times + ' times when killed. ' + (MD.sage.analysis(e.id) >= 100 ? 'Fully analysed — Great Sage will point out the true body.' : 'Full analysis reveals the true body.') });
+        if (tr.charge && tr.charge.erase) out.push({ k: 'bad', t: tr.charge.name + ' erases your buffs, mana and cooldowns if it lands. Interrupt or dodge it.' });
+        if (MD.combat.insight(e.id) > 0) out.push({ k: 'good', t: 'Insight ' + MD.combat.insight(e.id) + ': you hit it ' + (6 * MD.combat.insight(e.id)) + '% harder and take ' + (6 * MD.combat.insight(e.id)) + '% less.' });
         if (e.copy) out.push({ k: 'tip', t: 'Its skill can be replicated at ' + e.copy.analysis + '% analysis: ' + MD.data.abilities[e.copy.ability].name + '.' });
         if (tr.regen) out.push({ k: 'tip', t: 'Regenerates ' + MD.fmtPct(tr.regen, 0) + ' health per second. Sustained damage beats it.' });
         // Absorption
