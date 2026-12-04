@@ -15,7 +15,7 @@
       for (const rid in MD.state.realm.progress) {
         const r = MD.data.realms[rid], p = MD.state.realm.progress[rid];
         if (!r) continue;
-        for (let i = 0; i < r.zones.length; i++) if (r.zones[i].boss === enemyId && p.bossesDefeated[i]) return true;
+        for (const z of r.zones) if (z.boss === enemyId && p.bossesDefeated[z.id]) return true;
       }
       return false;
     },

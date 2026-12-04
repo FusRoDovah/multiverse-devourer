@@ -19,6 +19,7 @@
     emergencyNotice: { id: 'emergencyNotice', name: 'Emergency Quest Notice', icon: '📜', desc: 'Raid key: "All adventurers to the gate!" Consumed on entry.' },
     orcTusk: { id: 'orcTusk', name: 'Orc Lord Tusk', icon: '🦴', desc: 'Raid material from the Orc Disaster. Upgrades raid gear.' },
     destroyerPlate: { id: 'destroyerPlate', name: 'Destroyer Plating', icon: '🔩', desc: 'Raid material from the Destroyer. Upgrades raid gear.' },
+    stormCrystal: { id: 'stormCrystal', name: 'Storm Crystal', icon: '⚡', desc: 'Crystallised storm magicules from the secret Storm Cavern.' },
     boneDust: { id: 'boneDust', name: 'Bone Dust', icon: '🦴', desc: 'Ground undead bone. Overlord crafting base.' },
     angelFeather: { id: 'angelFeather', name: 'Angel Feather', icon: '🪶', desc: 'Still warm with summoned light.' },
     dragonBone: { id: 'dragonBone', name: 'Dragon Bone', icon: '🐉', desc: 'Magic-proof bone from a skeletal dragon.' },

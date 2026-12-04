@@ -20,7 +20,7 @@
     },
     ensureProgress(id) {
       const p = MD.state.realm.progress;
-      if (!p[id]) p[id] = { maxZone: 0, zoneKills: {}, bossesDefeated: {}, lastZone: 0 };
+      if (!p[id]) p[id] = { frontier: MD.data.realms[id].zones[0].id, zoneKills: {}, bossesDefeated: {}, lastZone: MD.data.realms[id].zones[0].id };
       return p[id];
     },
     travel(id) {
@@ -31,7 +31,8 @@
       RM.ensureProgress(st.realm.current).lastZone = st.realm.zone;
       st.realm.current = id;
       const p = RM.ensureProgress(id);
-      st.realm.zone = Math.min(p.lastZone || 0, p.maxZone);
+      const li = MD.combat.zoneIndexOf(id, p.lastZone);
+      st.realm.zone = li >= 0 && MD.combat.zoneOpen(li, id) ? p.lastZone : (p.frontier || MD.data.realms[id].zones[0].id);
       MD.combat.reset(true);
       MD.stats.invalidate();
       MD.log('Travelled to ' + r.name + '.', 'info');

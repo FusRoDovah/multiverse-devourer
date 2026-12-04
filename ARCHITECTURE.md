@@ -47,7 +47,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/tower.js`, `scripts/allies.js`.
 
-## 2. Game-state schema (save version 5)
+## 2. Game-state schema (save version 6)
 
 ```js
 {
@@ -64,8 +64,8 @@ Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/towe
   predator:  { level, xp, autoAbsorb, absorbed:{ [enemyId]: n } },
   sage:      { level, xp, analysis:{ [enemyId]: 0..100 },
                research:{ slots:[{id,progress}], queue:[id], done:{ [id]:true } } },   // v2 (v1 had `active`)
-  realm:     { current, zone, unlocked:{ [realmId]:true },
-               progress:{ [realmId]: { maxZone, zoneKills:{ [zoneIdx]: n }, bossesDefeated:{ [zoneIdx]: true } } } },
+  realm:     { current, zone: zoneId, unlocked:{ [realmId]:true },
+               progress:{ [realmId]: { frontier: zoneId, lastZone: zoneId, zoneKills:{ [zoneId]: n }, bossesDefeated:{ [zoneId]: true } } } }, // v6: by ID
   combat:    { autoAdvance, autoBoss },                               // toggles; live fight is transient, never saved
   stats:     { kills, deaths, absorbs, essenceEarned, killsBy:{ [enemyId]: n }, tempo, spellCasts },
   evolution: { species, uniques:{ greatSage, predator }, nodes:{ [track]: 0..5 },
@@ -146,6 +146,11 @@ array. A zone lists its enemy pool with weights, a level multiplier, kills neede
 optional boss. Enemies are data with mechanics expressed as trait objects (`evasion`, `charge`,
 `enrage`, `onHit`, `aura`, `resist`, `weak`, `regen`, `reform`) that the combat engine interprets,
 so new realms add data, not code, unless they bring a genuinely new rule.
+
+**Zones are saved by ID (v6).** Zones can be appended, inserted or reordered without breaking saves; runtime code
+uses indices through `MD.combat` helpers (`zi()`, `kills()`, `addKills()`, `bossDone()`, `maxZone()`, `zoneOpen()`,
+`nextMain()`). Main zones form the unlock chain (`frontier`); **secret zones** (`secret: [req]`, `secretHint`) sit outside
+it and open by their requirements. The v5→v6 migration uses a frozen copy of the pre-v6 zone order — never edit it.
 
 Realm order (fixed): Jura Forest (start) → KonoSuba → Overlord → Re:Zero → JoJo → further realms.
 Realms unlock through requirement lists (same checker as evolution: boss, item, raid, analysis…), and the

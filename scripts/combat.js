@@ -28,16 +28,31 @@
   const C = MD.combat = {
     rt, clog,
     realm() { return MD.data.realms[MD.state.realm.current]; },
-    progress() { const st = MD.state; return st.realm.progress[st.realm.current]; },
-    zone(i) { return C.realm().zones[i == null ? MD.state.realm.zone : i]; },
-    zoneCleared(i) {
-      const z = C.zone(i), p = C.progress();
-      return (p.zoneKills[i] || 0) >= z.killsToClear && (!z.boss || !!p.bossesDefeated[i]);
+    progress(realmId) { const st = MD.state; return st.realm.progress[realmId || st.realm.current]; },
+
+    /* ---- Zone progress is stored by zone ID (save v6), so zones can be added, inserted or reordered safely.
+       Runtime APIs still take indices into realm.zones; these helpers translate. ---- */
+    zoneIndexOf(realmId, zoneId) { return MD.data.realms[realmId].zones.findIndex(z => z.id === zoneId); },
+    zi() { const i = C.zoneIndexOf(MD.state.realm.current, MD.state.realm.zone); return i < 0 ? 0 : i; },
+    zone(i) { return C.realm().zones[i == null ? C.zi() : i]; },
+    kills(i, realmId) { const r = realmId || MD.state.realm.current, z = MD.data.realms[r].zones[i], p = C.progress(r); return (z && p && p.zoneKills[z.id]) || 0; },
+    addKills(i, n, realmId) { const r = realmId || MD.state.realm.current, z = MD.data.realms[r].zones[i], p = C.progress(r); p.zoneKills[z.id] = (p.zoneKills[z.id] || 0) + n; return p.zoneKills[z.id]; },
+    bossDone(i, realmId) { const r = realmId || MD.state.realm.current, z = MD.data.realms[r].zones[i], p = C.progress(r); return !!(z && p && p.bossesDefeated[z.id]); },
+    /** Index of the frontier (furthest unlocked main zone) in a realm. */
+    maxZone(realmId) { const r = realmId || MD.state.realm.current, p = C.progress(r); if (!p) return 0; const i = C.zoneIndexOf(r, p.frontier); return i < 0 ? 0 : i; },
+    /** Main zones form the unlock chain; secret zones open by their own requirements. */
+    nextMain(i, realmId) { const zs = MD.data.realms[realmId || MD.state.realm.current].zones; for (let j = i + 1; j < zs.length; j++) if (!zs[j].secret) return j; return -1; },
+    secretOpen(z) { return !!z.secret && MD.evolution.checkAll(z.secret).ok; },
+    zoneOpen(i, realmId) {
+      const r = realmId || MD.state.realm.current, z = MD.data.realms[r].zones[i];
+      if (!z) return false;
+      return z.secret ? C.secretOpen(z) : i <= C.maxZone(r);
     },
+    zoneCleared(i) { return C.zoneClearedIn(MD.state.realm.current, i == null ? C.zi() : i); },
     bossAvailable(i) {
-      if (i == null) i = MD.state.realm.zone;
-      const z = C.zone(i), p = C.progress();
-      return !!z.boss && (p.zoneKills[i] || 0) >= z.killsToClear;
+      if (i == null) i = C.zi();
+      const z = C.zone(i);
+      return !!z.boss && C.kills(i) >= z.killsToClear;
     },
     automation() { return MD.sage.has('autoAdvance'); },
 
@@ -64,7 +79,7 @@
     nextEncounter() {
       const st = MD.state;
       if (rt.raid) { C.startRaidPhase(); return; }
-      if (C.bossAvailable() && C.automation() && st.combat.autoBoss && rt.bossRetry <= 0 && (!C.progress().bossesDefeated[st.realm.zone] || C.bossAbsorbPending())) {
+      if (C.bossAvailable() && C.automation() && st.combat.autoBoss && rt.bossRetry <= 0 && (!C.bossDone(C.zi()) || C.bossAbsorbPending())) {
         // Combat Routine only challenges when Great Sage projects a win; otherwise it keeps farming.
         const z = C.zone(), odds = C.estimate(MD.data.enemies[z.boss], z.mult);
         rt.bossRetry = BOSS_RETRY;
@@ -77,7 +92,7 @@
       const r = MD.data.realms[realmId], p = MD.state.realm.progress[realmId];
       if (!r || !p || !r.zones[i]) return false;
       const z = r.zones[i];
-      return (p.zoneKills[i] || 0) >= z.killsToClear && (!z.boss || !!p.bossesDefeated[i]);
+      return (p.zoneKills[z.id] || 0) >= z.killsToClear && (!z.boss || !!p.bossesDefeated[z.id]);
     },
     /** Gluttony may only devour targets with no element/killing-blow requirements that Predator could absorb. */
     devourable(en) {
@@ -106,9 +121,8 @@
     },
     selectZone(i) {
       if (rt.raid) return false;
-      const p = C.progress();
-      if (i < 0 || i > p.maxZone || i >= C.realm().zones.length) return false;
-      MD.state.realm.zone = i;
+      if (i < 0 || i >= C.realm().zones.length || !C.zoneOpen(i)) return false;
+      MD.state.realm.zone = C.realm().zones[i].id;
       rt.fight = null; rt.phase = 'resting'; rt.timer = 0.5; rt.consecutiveDefeats = 0;
       clog('Moved to ' + C.zone().name + '.', 'info');
       MD.bus.emit('zone:changed');
@@ -566,7 +580,7 @@
 
     victory() {
       const st = MD.state, en = rt.fight.enemy, d = en.def, mult = rt.fight.zoneMult, s = MD.stats.get();
-      const zi = st.realm.zone, z = C.zone(), prog = C.progress();
+      const zi = C.zi(), z = C.zone(), prog = C.progress();
       const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult);
       MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult);
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
@@ -583,18 +597,17 @@
         return;
       }
       if (d.boss) {
-        if (!prog.bossesDefeated[zi]) {
-          prog.bossesDefeated[zi] = true;
+        if (!prog.bossesDefeated[z.id]) {
+          prog.bossesDefeated[z.id] = true;
           MD.stats.invalidate();
           MD.log('Boss defeated: ' + d.name + '!', 'level');
           C.unlockNext(zi);
         }
       } else {
-        const before = prog.zoneKills[zi] || 0;
-        prog.zoneKills[zi] = before + 1;
-        if (before < z.killsToClear && prog.zoneKills[zi] >= z.killsToClear) {
+        const before = C.kills(zi), after = C.addKills(zi, 1);
+        if (before < z.killsToClear && after >= z.killsToClear) {
           if (z.boss) MD.log(z.name + ' explored. The boss ' + MD.data.enemies[z.boss].name + ' can now be challenged.', 'level');
-          else { MD.log(z.name + ' cleared!', 'level'); C.unlockNext(zi); }
+          else { MD.log(z.name + ' cleared!', 'level'); if (!z.secret) C.unlockNext(zi); else MD.stats.invalidate(); }
         }
       }
 
@@ -610,21 +623,22 @@
 
       // Auto-advance
       // Only advances toward the frontier (next zone not yet cleared), so farming an older zone is left alone.
-      if (C.automation() && st.combat.autoAdvance && rt.advanceHold <= 0 && C.zoneCleared(zi) && zi < prog.maxZone && !C.zoneCleared(zi + 1)) {
-        C.selectZone(zi + 1);
+      const nxt = C.nextMain(zi);
+      if (C.automation() && st.combat.autoAdvance && rt.advanceHold <= 0 && !z.secret && C.zoneCleared(zi) && nxt >= 0 && nxt <= C.maxZone() && !C.zoneCleared(nxt)) {
+        C.selectZone(nxt);
         MD.log('Combat Routine: advancing to ' + C.zone().name + '.', 'sage');
         return;
       }
       rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME;
     },
-    unlockNext(zi) {
-      const prog = C.progress(), zones = C.realm().zones;
-      if (zi + 1 < zones.length && prog.maxZone < zi + 1) {
-        prog.maxZone = zi + 1;
+    unlockNext(zi, realmId) {
+      const r = realmId || MD.state.realm.current, prog = C.progress(r), zones = MD.data.realms[r].zones, nxt = C.nextMain(zi, r);
+      if (nxt >= 0 && C.maxZone(r) < nxt) {
+        prog.frontier = zones[nxt].id;
         MD.stats.invalidate();
-        MD.log('New zone unlocked: ' + zones[zi + 1].name + '.', 'level');
-        MD.bus.emit('zone:unlocked', { zone: zi + 1 });
-      } else if (zi + 1 >= zones.length) {
+        MD.log('New zone unlocked: ' + zones[nxt].name + '.', 'level');
+        MD.bus.emit('zone:unlocked', { zone: nxt });
+      } else if (nxt < 0) {
         MD.log(C.realm().name + ' conquered!', 'level');
       }
     },
@@ -652,8 +666,8 @@
       clog('You were defeated by ' + en.name + '. Reforming…', 'danger');
       if (en.boss) rt.bossRetry = BOSS_RETRY;
       rt.consecutiveDefeats++;
-      if (C.automation() && st.combat.autoAdvance && rt.consecutiveDefeats >= 3 && st.realm.zone > 0) {
-        const z = st.realm.zone - 1;
+      if (C.automation() && st.combat.autoAdvance && rt.consecutiveDefeats >= 3 && C.zi() > 0 && !C.zone().secret) {
+        let z = C.zi() - 1; while (z > 0 && C.zone(z).secret) z--;
         C.selectZone(z);
         rt.advanceHold = ADVANCE_HOLD;
         MD.log('Combat Routine: three defeats in a row. Retreating to ' + C.zone().name + ' to grow stronger (auto-advance paused ' + ADVANCE_HOLD / 60 + ' min).', 'sage');

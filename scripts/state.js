@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 5;
+  const SAVE_VERSION = 6;
 
   function createState() {
     const now = Date.now();
@@ -24,8 +24,8 @@
       predator: { level: 1, xp: 0, autoAbsorb: true, absorbed: {} },
       sage: { level: 1, xp: 0, analysis: {}, research: { slots: [], queue: [], done: {}, levels: {} } },
       realm: {
-        current: 'jura', zone: 0, unlocked: { jura: true },
-        progress: { jura: { maxZone: 0, zoneKills: {}, bossesDefeated: {} } }
+        current: 'jura', zone: 'sealedCave', unlocked: { jura: true },
+        progress: { jura: { frontier: 'sealedCave', zoneKills: {}, bossesDefeated: {}, lastZone: 'sealedCave' } }
       },
       combat: { autoAdvance: true, autoBoss: true },
       stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0 },
@@ -111,13 +111,29 @@
     for (const id in eqs.recipes) if (!MD.data.recipes[id]) delete eqs.recipes[id];
     if (st.raids.inProgress && !MD.data.raids[st.raids.inProgress]) st.raids.inProgress = null;
     if (!Array.isArray(st.expeditions.slots)) st.expeditions.slots = [];
-    st.expeditions.slots = st.expeditions.slots.filter(x => x && MD.data.realms[x.realm] && MD.data.realms[x.realm].zones[x.zone]);
+    st.expeditions.slots = st.expeditions.slots.filter(x => x && MD.data.realms[x.realm] && MD.data.realms[x.realm].zones.some(z => z.id === x.zone));
     if (!Array.isArray(st.guild.quests)) st.guild.quests = [];
     for (const k in st.sage.research.levels) if (!MD.data.research[k] || !MD.data.research[k].repeatable) delete st.sage.research.levels[k];
-    const prog = st.realm.progress[st.realm.current] || (st.realm.progress[st.realm.current] = { maxZone: 0, zoneKills: {}, bossesDefeated: {} });
-    const zones = MD.data.realms[st.realm.current].zones;
-    prog.maxZone = Math.min(Math.floor(prog.maxZone), zones.length - 1);
-    st.realm.zone = MD.num.clamp(Math.floor(st.realm.zone), 0, prog.maxZone);
+    // Zone progress is keyed by zone ID (v6). Drop unknown IDs, repair frontier and current zone.
+    for (const rid in st.realm.progress) {
+      const r = MD.data.realms[rid], p = st.realm.progress[rid];
+      if (!r || !r.zones.length || !p || typeof p !== 'object') { delete st.realm.progress[rid]; continue; }
+      fillDefaults(p, { frontier: r.zones[0].id, zoneKills: {}, bossesDefeated: {}, lastZone: r.zones[0].id });
+      const ids = r.zones.map(z => z.id);
+      for (const k in p.zoneKills) if (ids.indexOf(k) < 0) delete p.zoneKills[k];
+      for (const k in p.bossesDefeated) if (ids.indexOf(k) < 0) delete p.bossesDefeated[k];
+      const fz = r.zones.find(z => z.id === p.frontier);
+      if (!fz || fz.secret) p.frontier = r.zones[0].id;
+      if (ids.indexOf(p.lastZone) < 0) p.lastZone = p.frontier;
+    }
+    if (!st.realm.progress[st.realm.current]) { const z0 = MD.data.realms[st.realm.current].zones[0].id; st.realm.progress[st.realm.current] = { frontier: z0, zoneKills: {}, bossesDefeated: {}, lastZone: z0 }; }
+    {
+      const r = MD.data.realms[st.realm.current], p = st.realm.progress[st.realm.current];
+      const zi = r.zones.findIndex(z => z.id === st.realm.zone), fi = r.zones.findIndex(z => z.id === p.frontier);
+      const z = r.zones[zi];
+      const open = z && (z.secret ? MD.evolution.checkAll(z.secret).ok : zi <= fi);
+      if (!open) st.realm.zone = p.frontier;
+    }
 
     const R = st.sage.research;
     if (!Array.isArray(R.slots)) R.slots = [];
@@ -148,6 +164,28 @@
     3(st) {},
     // v4 → v5 (Phase 3b): research levels, expeditions, guild, flags — all filled by defaults.
     4(st) {},
+    // v5 → v6: zone progress keyed by zone ID instead of position, so zones can be inserted/reordered.
+    5(st) {
+      // Zone order as it was when saves stored positions (frozen: later zone additions must not shift old saves)
+      const LEGACY = {
+        jura: ['sealedCave', 'caveDepths', 'forestEdge', 'wolfTerritory', 'burningRuins'],
+        konosuba: ['axelPlains', 'cabbageSeason', 'castleRoad', 'abandonedCastle'],
+        overlord: ['carneVillage', 'katzePlains', 'tombSurface', 'tombEntrance']
+      };
+      const toId = (rid, i) => (LEGACY[rid] && LEGACY[rid][i]) || null;
+      const re = st.realm || {};
+      for (const rid in re.progress || {}) {
+        const p = re.progress[rid], r = MD.data.realms[rid]; if (!r || !p) continue;
+        const zk = {}, bd = {};
+        for (const k in p.zoneKills || {}) { const id = /^\d+$/.test(k) ? toId(rid, +k) : k; if (id) zk[id] = p.zoneKills[k]; }
+        for (const k in p.bossesDefeated || {}) { const id = /^\d+$/.test(k) ? toId(rid, +k) : k; if (id) bd[id] = p.bossesDefeated[k]; }
+        p.zoneKills = zk; p.bossesDefeated = bd;
+        p.frontier = toId(rid, Math.max(0, Math.floor(p.maxZone || 0))) || r.zones[0].id; delete p.maxZone;
+        p.lastZone = typeof p.lastZone === 'number' ? (toId(rid, p.lastZone) || p.frontier) : (p.lastZone || p.frontier);
+      }
+      if (typeof re.zone === 'number') re.zone = toId(re.current || 'jura', re.zone) || 'sealedCave';
+      for (const x of (st.expeditions && st.expeditions.slots) || []) if (typeof x.zone === 'number') x.zone = toId(x.realm, x.zone);
+    },
     // v2 → v3: branches become owned sets (modes). The single chosen branch is owned and active; its EP is recorded for refunds.
     2(st) {
       const ev = st.evolution; if (!ev) return;

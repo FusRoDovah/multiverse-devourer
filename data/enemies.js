@@ -333,6 +333,24 @@
       traits: { magicImmunity: { maxTier: 5 }, fearAura: { every: 8, dur: 1.5 }, deadline: { sec: 120, text: 'Super-tier magic completes: Fallen Down.' }, charge: { name: 'Grasp Heart', every: 4, windup: 3.0, mult: 2.0, instantDeath: true } },
       analysisRate: 20, absorb: null,
       hidden: 'Fear, instant death and a two-minute clock: every Overlord lesson at once.'
+    },
+
+    /* ---- Secret zone: Storm Cavern (Jura) ---- */
+    stormSlime: {
+      id: 'stormSlime', name: 'Storm-Touched Slime', kind: 'beast', icon: '🫧',
+      desc: 'A slime soaked in the dragon\'s leaking magicules. Slippery and crackling.',
+      hp: 60, atk: 7, def: 2, interval: 1.2, element: 'lightning', xp: 30, essence: 40,
+      affinity: { lightning: 0, physical: 0.8 }, traits: { evasion: 0.25 }, analysisRate: 10,
+      absorb: { mana: 8, conditions: [{ type: 'analysis', value: 25 }], grants: [{ ability: 'stormSaturation', req: 8 }], items: { stormCrystal: [0, 1] } },
+      hidden: 'A fellow slime. Absorbing them saturates you with storm magicules.'
+    },
+    tempestSerpent: {
+      id: 'tempestSerpent', name: 'Tempest Serpent', kind: 'beast', icon: '🐉',
+      desc: 'A serpent grown huge on storm magicules. Its bite stuns.',
+      hp: 110, atk: 10, def: 5, interval: 1.6, element: 'lightning', xp: 45, essence: 60,
+      affinity: { lightning: 0, water: 1.4 }, traits: { onHit: { status: 'stun', chance: 0.2, dur: 1.0 }, charge: { name: 'Thunder Coil', every: 4, windup: 2.0, mult: 2.8 } }, analysisRate: 9,
+      absorb: { mana: 12, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { stormCrystal: [1, 1] } },
+      hidden: 'Its crystals make a charm that channels the storm.'
     }
   };
 })(window.MD);

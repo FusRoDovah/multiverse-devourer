@@ -397,6 +397,14 @@
       active: { kind: 'status', cost: 35, cooldown: 25, mult: 0, element: 'arcane', statuses: [], tags: ['death', 'grasp'] },
       passive: null, slottable: true, scaling: { perLevel: 0.06, perMastery: 0.03 }, upgrade: { base: 90000, growth: 1.7, maxLevel: 10 },
       counters: ['Bosses'], synergies: [], restrictions: ['Raid-exclusive'], evolutionBranches: []
+    },
+    stormSaturation: {
+      id: 'stormSaturation', name: 'Storm Saturation', rarity: 'epic', category: 'resource', element: null,
+      description: 'Absorbed storm-touched slimes left you brimming with magicules. More mana, faster regeneration.',
+      source: { type: 'absorb', enemy: 'stormSlime' },
+      active: null, passive: { manaPct: 0.2, essencePct: 0.05 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 5000, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: ['blackLightning'], restrictions: ['Found only in a secret zone'], evolutionBranches: []
     }
   };
 })(window.MD);

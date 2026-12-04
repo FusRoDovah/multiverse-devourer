@@ -20,10 +20,11 @@
 .hdr-res { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 
 .tabs {
-  display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  display: flex; flex-wrap: wrap; gap: 4px;
   padding: 10px 0; margin-bottom: 8px; border-bottom: 1px solid var(--line);
 }
-.tabs::-webkit-scrollbar { display: none; }
+.tabs::-webkit-scrollbar { height: 4px; }
+.tabs::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 4px; }
 .tabs button {
   flex: 0 0 auto; background: transparent; border: 1px solid transparent; color: var(--muted);
   padding: 7px 12px; border-radius: 999px; cursor: pointer; font-weight: 500; white-space: nowrap;
@@ -57,6 +58,9 @@
   .hdr-res { grid-column: 1 / -1; justify-content: flex-start; }
 }
 @media (max-width: 760px) {
+  /* Phones: one scrollable row with a visible scrollbar and an edge fade, so nothing is silently cut off */
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin;
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 24px; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
   .topbar { grid-template-columns: 1fr auto; gap: 8px 12px; padding-block: 8px; }
   .hdr-player { grid-column: 1 / -1; order: 3; }

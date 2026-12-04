@@ -69,7 +69,7 @@ let threw = false; try { MD.saveManager.importString('not base64!!'); } catch (e
 ok(threw, 'bad import rejected');
 // Corrupt data sanitised
 const bad = MD.stateSchema.sanitize({ player: { level: -3, hp: NaN }, resources: { essence: Infinity }, loadout: 'x', realm: { zone: 99 } });
-ok(bad.player.level === 1 && bad.resources.essence === 0 && Array.isArray(bad.loadout) && bad.realm.zone === 0, 'sanitize repairs broken values');
+ok(bad.player.level === 1 && bad.resources.essence === 0 && Array.isArray(bad.loadout) && bad.realm.zone === 'sealedCave', 'sanitize repairs broken values');
 
 // Offline
 MD.newGame(); MD.combat.reset();
@@ -116,9 +116,8 @@ let lastBot = 0;
 function bot() {
   const S = st();
   // move to frontier zone manually until auto-advance exists
-  const prog = MD.combat.progress();
-  if (!MD.combat.automation() && S.realm.zone < prog.maxZone && MD.combat.zoneCleared(S.realm.zone)) MD.combat.selectZone(prog.maxZone);
-  if (MD.combat.bossAvailable() && !prog.bossesDefeated[S.realm.zone] && MD.combat.rt.phase === 'resting' && MD.combat.rt.bossRetry <= 0) {
+  if (!MD.combat.automation() && MD.combat.zi() < MD.combat.maxZone() && MD.combat.zoneCleared(MD.combat.zi())) MD.combat.selectZone(MD.combat.maxZone());
+  if (MD.combat.bossAvailable() && !MD.combat.bossDone(MD.combat.zi()) && MD.combat.rt.phase === 'resting' && MD.combat.rt.bossRetry <= 0) {
     const odds = MD.combat.estimate(MD.data.enemies[MD.combat.zone().boss], MD.combat.zone().mult);
     if (odds.win && odds.margin > 1.1) MD.combat.challengeBoss();
   }
@@ -206,7 +205,7 @@ while (t < end) {
 }
 const S = st();
 console.log('  --- after ' + minutes + ' min ---');
-console.log('  level', S.player.level, '| predator', S.predator.level, '| sage', S.sage.level, '| zone', MD.combat.zone().name, '(max ' + MD.combat.progress().maxZone + ')');
+console.log('  level', S.player.level, '| predator', S.predator.level, '| sage', S.sage.level, '| zone', MD.combat.zone().name, '(frontier ' + MD.combat.progress().frontier + ')');
 console.log('  kills', S.stats.kills, 'deaths', S.stats.deaths, 'absorbs', S.stats.absorbs, '| essence', MD.fmt(S.resources.essence), '/s', MD.fmt(MD.stats.get().essenceRate, 1));
 console.log('  EP left', S.resources.evoPoints, '| species', MD.evolution.species().name, '| uniques', MD.evolution.uniqueName('predator') + '/' + MD.evolution.uniqueName('greatSage'), '| title', MD.evolution.title(), '| nodes', JSON.stringify(S.evolution.nodes), '| branches', JSON.stringify(S.evolution.branches), '| synergies', Object.keys(S.evolution.synergies).join(','));
 console.log('  guild', MD.guild.rankName(), S.guild.completed, '| dups', S.expeditions.slots.map(x => x.realm + x.zone + ':' + MD.fmt(x.earned.essence)).join(','), '| repeat', JSON.stringify(S.sage.research.levels), '| sage', S.sage.level);

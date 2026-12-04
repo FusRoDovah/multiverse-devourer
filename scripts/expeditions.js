@@ -1,5 +1,6 @@
 /* expeditions.js — Duplicate (Body Double): send copies of yourself to farm cleared zones in the background.
-   state.expeditions.slots = [{ realm, zone, since, carry:{ [enemyId]: fractional kills }, earned:{ essence, kills } }]
+   state.expeditions.slots = [{ realm, zone: zoneId, since, carry:{ [enemyId]: fractional kills }, earned:{ essence, kills } }]
+   (public functions take zone indices; slots store zone IDs so zones can be reordered)
    Duplicates fight at a share of your power (see power()), use Great Sage's odds model, run offline too,
    absorb on your behalf (counts toward decoding) and can be destroyed if sent somewhere too dangerous. */
 (function (MD) {
@@ -13,6 +14,7 @@
       return 1 + (MD.sage.has('parallelBodies') ? 1 : 0) + (MD.evolution.ev().species >= 2 ? 1 : 0);
     },
     slots() { return MD.state.expeditions.slots; },
+    idx(slot) { return MD.combat.zoneIndexOf(slot.realm, slot.zone); },
     power() {
       const s = MD.stats.get();
       return Math.min(0.9, 0.3 + 0.03 * MD.abilities.masteryLevel('duplicate') + s.duplicatePower + 0.05 * MD.evolution.ev().species);
@@ -32,7 +34,7 @@
     canDeploy(realm, zone) {
       if (X.slots().length >= X.slotCount()) return false;
       if (!MD.combat.zoneClearedIn(realm, zone)) return false;
-      if (X.slots().some(x => x.realm === realm && x.zone === zone)) return false;
+      if (X.slots().some(x => x.realm === realm && x.zone === MD.data.realms[realm].zones[zone].id)) return false;
       const c = X.deployCost(realm, zone);
       return MD.resources.canAfford('essence', c.essence) && MD.state.player.mana >= c.mana;
     },
@@ -40,7 +42,7 @@
       if (!X.canDeploy(realm, zone)) return false;
       const c = X.deployCost(realm, zone);
       MD.resources.spend('essence', c.essence); MD.resources.spendMana(c.mana);
-      X.slots().push({ realm, zone, since: Date.now(), carry: {}, earned: { essence: 0, kills: 0 } });
+      X.slots().push({ realm, zone: MD.data.realms[realm].zones[zone].id, since: Date.now(), carry: {}, earned: { essence: 0, kills: 0 } });
       MD.log('A duplicate splits off and heads for ' + MD.data.realms[realm].zones[zone].name + ' (' + MD.data.realms[realm].name + ').', 'absorb');
       MD.bus.emit('expeditions:changed');
       return true;
@@ -48,7 +50,7 @@
     recall(i) {
       const x = X.slots()[i]; if (!x) return false;
       X.slots().splice(i, 1);
-      MD.log('Duplicate recalled from ' + MD.data.realms[x.realm].zones[x.zone].name + ' (earned ' + MD.fmt(x.earned.essence) + ' Essence, ' + x.earned.kills + ' kills).', 'info');
+      MD.log('Duplicate recalled from ' + MD.data.realms[x.realm].zones[X.idx(x)].name + ' (earned ' + MD.fmt(x.earned.essence) + ' Essence, ' + x.earned.kills + ' kills).', 'info');
       MD.bus.emit('expeditions:changed');
       return true;
     },
@@ -58,8 +60,8 @@
       const st = MD.state, out = { essence: 0, kills: 0, lost: 0 };
       if (!X.unlocked() || !X.slots().length) return out;
       for (let i = X.slots().length - 1; i >= 0; i--) {
-        const x = X.slots()[i], z = MD.data.realms[x.realm].zones[x.zone];
-        const o = X.odds(x.realm, x.zone), r = o.rates;
+        const x = X.slots()[i], xi = X.idx(x), z = MD.data.realms[x.realm].zones[xi];
+        const o = X.odds(x.realm, xi), r = o.rates;
         // Danger: each lost encounter destroys the duplicate
         const lossPerSec = o.lossShare * r.encountersPerSec;
         if (lossPerSec > 0 && Math.random() < 1 - Math.exp(-lossPerSec * dt)) {

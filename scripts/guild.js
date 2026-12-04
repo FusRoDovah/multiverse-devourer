@@ -19,7 +19,7 @@
       const types = ['kill', 'kill', 'absorb'];
       if (MD.abilities.owned('steal')) types.push('steal');
       if (Object.keys(st.equipment.recipes).length) types.push('craft');
-      if (MD.combat.zoneClearedIn('konosuba', 3) || (st.realm.progress.konosuba && st.realm.progress.konosuba.maxZone >= 3)) types.push('boss');
+      if (st.realm.progress.konosuba && MD.combat.maxZone('konosuba') >= 3) types.push('boss');
       const type = types[Math.floor(Math.random() * types.length)], scale = 1 + G.g().rank * 0.15;
       let q;
       if (type === 'kill') { const t = pools[Math.floor(Math.random() * pools.length)]; q = { type, target: t, need: Math.round((15 + Math.random() * 20) * scale), text: 'Defeat ' + MD.data.enemies[t].name + 's' }; }
