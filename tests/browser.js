@@ -171,7 +171,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // ---- Phase 3b: research groups, duplicates, guild, Overlord ----
   await page.evaluate(() => { MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.sage.level = Math.max(8, MD.state.sage.level); MD.state.resources.research = 1e6; MD.state.sage.analysis.caveSpring = 100; MD.stats.invalidate(); MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="sage"]'); await page.waitForTimeout(300);
-  await page.click('[data-action="research"][data-id="bodyDouble"]');
+  await page.locator('.mx-st[data-id="bodyDouble"]').click(); await page.waitForTimeout(300);
+  await page.click('.metro-det [data-action="research"][data-id="bodyDouble"]');
   await page.evaluate(() => { MD.sage.tickResearch(1e6); MD.ui.markDirty('*'); });
   ok(await page.evaluate(() => MD.abilities.owned('duplicate')), 'Body Double research via UI grants Duplicate');
   await page.screenshot({ path: path.join(out, '15-research.png'), fullPage: true });
@@ -297,6 +298,13 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.tabs [data-tab="sage"]');
   await page.waitForTimeout(300);
   ok((await page.textContent('.tabs [data-tab="sage"]')).includes('Research'), 'the Great Sage tab is now called Research');
+  // Research network (metro map) is the default view
+  ok(await page.evaluate(() => document.querySelectorAll('.mx-st').length === Object.keys(MD.data.research).length && document.querySelectorAll('.mx-linehead').length >= 8), 'Research shows a metro-style network: every project is a station, every group a line');
+  ok(await page.evaluate(() => [...document.querySelectorAll('.mx-transfer')].length > 0), 'cross-line requirements are drawn as transfers');
+  await page.locator('.mx-st[data-id="analysisOpt"]').click(); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.ui.rsel === 'analysisOpt' && /Analysis Optimisation/.test(document.querySelector('.metro-det').textContent)), 'clicking a station shows its details');
+  await page.screenshot({ path: path.join(out, '05b-research-network.png'), fullPage: true });
+  await page.click('[data-action="resMode"][data-v="list"]'); await page.waitForTimeout(400);
   await page.click('[data-action="resFilter"][data-v="done"]'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => { const rows = [...document.querySelectorAll('.panel.active .rgroup .item-row')]; return rows.length > 0 && rows.every(r => r.classList.contains('done')); }), 'Completed filter lists only completed research');
   await page.click('[data-action="resFilter"][data-v="available"]'); await page.waitForTimeout(500);
@@ -383,8 +391,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);
   await page.click('[data-action="evolveSkill"][data-id="senseHeat"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.abilities.displayName('senseHeat')) === 'Magic Sense', 'evolve a passive via UI');
+  await page.click('[data-action="abView"][data-v="fusions"]'); await page.waitForTimeout(300);
   await page.click('[data-action="fuseSkill"][data-id="universalDetection"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.abilities.owned('universalDetection') && MD.abilities.merged('senseHeat') === 'universalDetection'), 'fuse skills via UI');
+  await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(300);
   ok((await page.textContent('.panel.active')).includes('Contains'), 'fused skill lists what it contains');
   await page.click('[data-action="abCls"][data-v="unique"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active .card.ability:not(.locked)')].every(c => c.classList.contains('unique'))) && await page.$('.panel.active .card.ability.extra') === null, 'filter abilities by class');
@@ -464,6 +474,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.fate.np < 100), 'key N releases the Noble Phantasm');
   await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);
   ok(await page.$('[data-action="dismissServant"]') !== null, 'Abilities tab: Servant card with contract button');
+  await page.click('[data-action="abView"][data-v="synergies"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /Synergies/.test(document.querySelector('.panel.active h2').textContent) && !document.querySelector('.panel.active .ability')), 'Synergies subtab');
+  await page.click('[data-action="abView"][data-v="fusions"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /Skill Fusion/.test(document.querySelector('.panel.active h2').textContent)), 'Fusions subtab');
+  await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(300);
   await page.evaluate(() => { MD.resources.addItem('dragonTooth', 5000); MD.state.resources.essence += 1e12; MD.ui.markDirty('upgrades'); });
   await page.click('.tabs [data-tab="upgrades"]'); await page.waitForTimeout(400);
   const vs0 = await page.evaluate(() => MD.resources.upgradeLevel('viscousStrike'));
