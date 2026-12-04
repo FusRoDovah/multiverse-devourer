@@ -192,6 +192,14 @@
     if (!Array.isArray(R.slots)) R.slots = [];
     if (!Array.isArray(R.queue)) R.queue = [];
     R.slots = R.slots.filter(x => x && MD.data.research[x.id] && !R.done[x.id]).slice(0, 3);
+    // Research paths (constellation): anything finished, running or queued keeps its whole path. Saves from before the
+    // minor nodes existed get those prerequisites for free, so the tree stays connected.
+    {
+      const RS = MD.data.research, close = id => { for (const q of (RS[id] && RS[id].req) || []) if (!R.done[q]) { R.done[q] = true; close(q); } };
+      for (const id in R.done) if (RS[id]) close(id); else delete R.done[id];
+      for (const x of R.slots) close(x.id);
+      for (const id of R.queue || []) close(id);
+    }
     R.queue = R.queue.filter(id => MD.data.research[id] && !R.done[id] && !R.slots.some(x => x.id === id)).slice(0, 3);
     if (!st.automation.autoBuy || typeof st.automation.autoBuy !== 'object') st.automation.autoBuy = {};
 

@@ -171,7 +171,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // ---- Phase 3b: research groups, duplicates, guild, Overlord ----
   await page.evaluate(() => { MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.sage.level = Math.max(8, MD.state.sage.level); MD.state.resources.research = 1e6; MD.state.sage.analysis.caveSpring = 100; MD.stats.invalidate(); MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="sage"]'); await page.waitForTimeout(300);
-  await page.locator('.mx-st[data-id="bodyDouble"]').click(); await page.waitForTimeout(300);
+  await page.evaluate(() => { for (const id of ['cogitation1', 'cogitation2', 'mitosis']) MD.state.sage.research.done[id] = true; MD.ui.markDirty('sage'); }); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.querySelectorAll('.ct-node').length === Object.keys(MD.data.research).length && !!document.querySelector('.ct-hub')), 'Research opens on the constellation: every project is a node around Great Sage');
+  await page.locator('.ct-node[data-id="bodyDouble"]').click(); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.ui.rsel === 'bodyDouble' && /Body Double/.test(document.querySelector('.metro-det').textContent)), 'clicking a constellation node shows its details');
+  await page.screenshot({ path: path.join(out, '15b-constellation.png') });
   await page.click('.metro-det [data-action="research"][data-id="bodyDouble"]');
   await page.evaluate(() => { MD.sage.tickResearch(1e6); MD.ui.markDirty('*'); });
   ok(await page.evaluate(() => MD.abilities.owned('duplicate')), 'Body Double research via UI grants Duplicate');
@@ -298,7 +302,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.tabs [data-tab="sage"]');
   await page.waitForTimeout(300);
   ok((await page.textContent('.tabs [data-tab="sage"]')).includes('Research'), 'the Great Sage tab is now called Research');
-  // Research network (metro map) is the default view
+  await page.click('[data-action="resMode"][data-v="map"]'); await page.waitForTimeout(400);
+  // Research network (metro map) view
   ok(await page.evaluate(() => document.querySelectorAll('.mx-st').length === Object.keys(MD.data.research).length && document.querySelectorAll('.mx-linehead').length >= 8), 'Research shows a metro-style network: every project is a station, every group a line');
   ok(await page.evaluate(() => [...document.querySelectorAll('.mx-transfer')].length > 0), 'cross-line requirements are drawn as transfers');
   await page.locator('.mx-st[data-id="analysisOpt"]').click(); await page.waitForTimeout(400);
