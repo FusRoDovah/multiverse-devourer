@@ -397,6 +397,29 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="adminRevoke"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !MD.admin.on() && document.querySelector('.tabs [data-tab="admin"]').hidden && !MD.admin.god()), 'remove admin access via UI');
 
+  // ---- Phase 4c: Tempest + background ----
+  ok(await page.evaluate(() => !!document.getElementById('bg-canvas') && document.body.dataset.sage === 'sage'), 'Great Sage background is shown');
+  await page.evaluate(() => { MD.state.evolution.uniques.greatSage = 1; MD.bus.emit('evolution:changed', { kind: 'unique', skill: 'greatSage' }); });
+  await page.waitForTimeout(600);
+  ok(await page.evaluate(() => document.body.dataset.sage === 'raphael'), 'the background turns into Raphael\'s');
+  await page.screenshot({ path: path.join(out, '33-raphael-bg.png') });
+  await page.evaluate(() => { MD.state.evolution.uniques.greatSage = 0; MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.realm.progress.jura.bossesDefeated.wolfTerritory = true; MD.state.resources.essence += 1e9; ['spiderSilk', 'magicOre'].forEach(k => MD.resources.addItem(k, 50)); MD.bus.emit('evolution:changed', {}); MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="tempest"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="tpBuild"][data-id="residential"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.tempest.level('residential') === 1), 'build in Tempest via UI');
+  await page.click('[data-action="tpName"][data-id="ranga"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.tempest.named('ranga') && MD.tempest.inParty('ranga')), 'name Ranga via UI');
+  await page.selectOption('select[data-change="tpPost"][data-b="residential"]', 'ranga'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.state.tempest.posts.residential === 'ranga' && !MD.tempest.inParty('ranga')), 'post an ally to a building via UI');
+  await page.screenshot({ path: path.join(out, '34-tempest.png'), fullPage: true });
+  await page.click('[data-action="tpJoin"][data-id="ranga"]'); await page.waitForTimeout(200);
+  await page.click('.tabs [data-tab="combat"]'); await page.waitForTimeout(500);
+  ok(await page.$('.party-row') !== null, 'combat shows the party');
+  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="toggleSetting"][data-key="animatedBg"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.getElementById('bg-canvas').style.display === 'none'), 'animated background can be turned off');
+  await page.click('[data-action="toggleSetting"][data-key="animatedBg"]');
+
   // ---- Phase 4b: reincarnation ----
   await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.player.level = 50; MD.state.resources.prestige = 100; MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="prestige"]'); await page.waitForTimeout(300);

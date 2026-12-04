@@ -115,7 +115,7 @@
     gainMastery(id, pts) {
       const a = MD.state.abilities[id]; if (!a) return;
       const before = A.masteryLevel(id);
-      a.mastery += pts * (MD.state.sage.research.done.masteryAccel ? 1.5 : 1);
+      a.mastery += pts * (MD.state.sage.research.done.masteryAccel ? 1.5 : 1) * (1 + MD.stats.get().masteryPct);
       const after = A.masteryLevel(id);
       if (after > before) {
         MD.stats.invalidate();
