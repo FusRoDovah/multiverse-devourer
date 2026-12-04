@@ -160,7 +160,7 @@
       const owned = id => MD.abilities.owned(id);
       const equipped = id => st.loadout.indexOf(id) >= 0;
       const abilityName = id => MD.data.abilities[id].name;
-      const ownedActives = Object.keys(st.abilities).filter(id => MD.data.abilities[id].active);
+      const ownedActives = Object.keys(st.abilities).filter(id => MD.data.abilities[id].active && !MD.data.abilities[id].stand && !MD.data.abilities[id].servant && !st.abilities[id].mergedInto);
 
       if (t === 0) out.push({ k: 'info', t: 'Insufficient data on ' + e.name + '. Analysis continues with every encounter. Focus Analysis speeds it up.' });
 

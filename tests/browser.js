@@ -500,6 +500,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(300);
   await page.evaluate(() => { MD.resources.addItem('dragonTooth', 5000); MD.state.resources.essence += 1e12; MD.ui.markDirty('upgrades'); });
   await page.click('.tabs [data-tab="upgrades"]'); await page.waitForTimeout(400);
+  await page.hover('[data-action="buyUpgradeN"][data-id="viscousStrike"][data-n="10"]');
+  await page.evaluate(() => { window.__hb = document.querySelector('[data-action="buyUpgradeN"][data-id="viscousStrike"][data-n="10"]'); MD.resources.addItem('dragonTooth', 1); });
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => window.__hb.isConnected && window.__hb.matches(':hover') && document.querySelector('#tooltip').classList.contains('show')), 'a panel refresh keeps the hovered button and its tooltip (no flicker)');
   const vs0 = await page.evaluate(() => MD.resources.upgradeLevel('viscousStrike'));
   await page.click('[data-action="buyUpgradeN"][data-id="viscousStrike"][data-n="10"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(v => MD.resources.upgradeLevel('viscousStrike') === v + 10, vs0), 'upgrade ×10 via UI');

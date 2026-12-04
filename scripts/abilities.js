@@ -103,6 +103,14 @@
       return true;
     },
 
+    /** Does this owned ability's passive apply right now? Stands and Servants only while they are in their slot. */
+    passiveActive(id) {
+      const st = MD.state, d = A.def(id), eff = A.effective(id);
+      if (!st.abilities[id] || !d || !eff || !eff.passive) return false;
+      if (d.stand && st.stand !== id) return false;
+      if (d.servant && st.servant !== id) return false;
+      return true;
+    },
     masteryLevel(id) {
       const a = MD.state.abilities[id]; if (!a) return 0;
       let l = 0; while (l < MASTERY.length && a.mastery >= MASTERY[l]) l++;
