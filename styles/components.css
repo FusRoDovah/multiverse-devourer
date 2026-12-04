@@ -460,6 +460,16 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .doll .btn { align-self: flex-start; }
 .doll.freed { border-color: rgba(110, 231, 160, .4); }
 .doll.locked { opacity: .55; }
+.event-strip { margin-bottom: 10px; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(132, 204, 22, .5); background: rgba(132, 204, 22, .09); font-size: 13px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cv-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.cv-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.cv-form select { width: 100%; text-align: left; }
+.cv-est { font-size: 13px; margin: 6px 0 10px; }
+.cv-board { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cv-board th, .cv-board td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.cv-board tr.on td { background: rgba(96, 165, 250, .08); }
+.cv-trip { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 13px; }
+@media (max-width: 700px) { .cv-form { grid-template-columns: 1fr; } }
 .grail-banner { border-color: rgba(250, 204, 21, .55); }
 /* Holy Grail War Tournament */
 .grail-card { border-color: rgba(250, 204, 21, .35); }

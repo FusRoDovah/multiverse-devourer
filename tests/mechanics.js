@@ -899,8 +899,42 @@ const er=C.rt.playerStatuses.find(x=>x.id==='erosion');ok(er&&er.power===TC.eros
 C.rt.playerStatuses=[];MD.abilities.acquire('fearEater');st.equipment.owned.alienHull={level:1,quality:1,analysed:false};MD.equipment.equip('alienHull');MD.stats.invalidate();Math.random=()=>0.5;for(let i=0;i<12;i++)HX.onHit(en,10);Math.random=R0;
 ok(MD.stats.get().fearResist>=0.85&&!C.rt.playerStatuses.find(x=>x.id==='erosion'),'Fear resistance (Fear Eater, Alien Hull) stops the erosion');
 ok(MD.abilities.view('fearEater')&&MD.data.enemies.fearSplit.absorb.grants[0].ability==='fearEater','Predator can absorb Fear Eater from Fear Splits');
-const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.trust.value===st.trust.value&&sv.hero==='lightningPunch'&&MD.SAVE_VERSION===21,'Trust and the Hero slot survive save/load (save v21)');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.trust.value===st.trust.value&&sv.hero==='lightningPunch'&&MD.SAVE_VERSION>=21,'Trust and the Hero slot survive save/load (save v21+)');
 const bad=JSON.parse(JSON.stringify(st));bad.trust.value=99999;bad.hero='waterBlade';const sb=MD.stateSchema.sanitize(bad);ok(sb.trust.value===TC.max&&sb.hero===null,'damaged Trust and Hero slot are repaired');
 st.evolution.species=3;MD.realms.travel('jura');const best=st.trust.best;MD.prestige.reincarnate();ok(st.trust.value===0&&st.trust.best===best&&st.hero==='lightningPunch'&&MD.abilities.owned('perfectFlight'),'reincarnation: Trust resets (best kept), hero powers and the Hero slot stay');
 ok(!MD.realms.unlocked('herox'),'reincarnation: the secret realm has to be found again');}
+// ---------- Batch: Cabbage Season and Trade Caravans ----------
+{const CB=MD.cabbage,CC=MD.data.cabbageConfig;fresh();const st=MD.state;
+ok(!CB.unlocked(),'Cabbage Season: needs KonoSuba');st.realm.unlocked.konosuba=true;MD.realms.travel('konosuba');
+const P=CB.period(),k=1000,t0=k*P;ok(CB.active(t0+60000)&&!CB.active(t0+CC.durationMin*60000+1)&&CB.nextStart(t0+CC.durationMin*60000+1)===t0+P,'Cabbage Season: 30 minutes every 4 hours, the same for everyone');
+const realNow=Date.now;Date.now=()=>t0+60000;MD.combat.reset(true);
+ok(CB.encounter(()=>0)==='seasonCabbage'&&CB.encounter(()=>0.99)===null,'during the season, 40% of KonoSuba encounters are Season\'s Cabbages');
+MD.combat.spawn('seasonCabbage');ok(MD.combat.rt.fight.enemy.rewardMult>=CC.rewardMult,'Season\'s Cabbages are worth ×5');
+MD.bus.emit('combat:victory',{id:'seasonCabbage'});ok(st.cabbage.caught===1&&st.cabbage.lastSeason===k,'catching one counts for this season');
+MD.realms.travel('jura');ok(CB.encounter(()=>0)===null,'no cabbages outside KonoSuba');
+st.cabbage.checked=k;Date.now=()=>t0+P*4+10;CB.tick();ok(st.items.cabbageHeart===3*CC.missedHearts&&st.cabbage.checked===k+4,'missed seasons leave Cabbage Hearts in cold storage (attended ones do not)');
+Date.now=()=>t0+P*40;CB.tick();ok(st.items.cabbageHeart===3*CC.missedHearts+CC.missedCap*CC.missedHearts,'consolation is capped');Date.now=realNow;
+ok(MD.data.upgrades.cabbageDiet&&MD.data.recipes.goldenCabbage&&MD.data.ingredients.cabbageHeart,'Cabbage Hearts: upgrade, recipe, kitchen ingredient');}
+{const CV=MD.caravans,KC=MD.data.caravanConfig;fresh();const st=MD.state;
+ok(!CV.unlocked()&&!CV.canSend({dest:'jura',cargo:'wolfFang',qty:1}),'caravans: need the Market District');
+st.evolution.species=1;st.tempest.buildings.market=5;st.realm.unlocked.konosuba=true;st.realm.unlocked.overlord=true;MD.stats.invalidate();
+ok(CV.unlocked()&&CV.slots()===2&&CV.capacity()===KC.capacity+5*KC.capacityPerLevel,'caravans: slots and capacity grow with the Market District');
+ok(CV.routes().join()==='jura,konosuba,overlord'&&CV.goods().indexOf('fearParticle')<0,'caravans: only to realms you have reached, only their goods');
+const t=Date.now();ok(CV.price('wolfFang','jura',t)<CV.price('wolfFang','overlord',t)*0.85,'prices: cheap at home, dearer far away');
+ok(CV.price('wolfFang','konosuba',t)===CV.price('wolfFang','konosuba',t)&&CV.price('wolfFang','konosuba',t)!==CV.price('wolfFang','konosuba',t+3600000*5),'prices: deterministic, drifting over the hours');
+st.items.wolfFang=100;const o={dest:'overlord',cargo:'wolfFang',qty:60,ret:'boneDust',escort:null};
+ok(!CV.canSend({dest:'rezero',cargo:'wolfFang',qty:5})&&!CV.canSend({dest:'overlord',cargo:'wolfFang',qty:999}),'caravans: no locked routes, no more than capacity or stock');
+const c=CV.send(o);ok(c&&st.items.wolfFang===40&&st.caravans.list.length===1&&c.end-c.start===MD.data.caravanRoutes.overlord.min*60000,'send a caravan: cargo leaves, trip time by route');
+st.tempest.allies.souei={kills:0};st.tempest.allies.benimaru={kills:0};
+ok(CV.duration('overlord','souei')<CV.duration('overlord')&&CV.risk('overlord','benimaru')<CV.risk('overlord'),'escorts: Souei is faster, Benimaru is safer');
+CV.send({dest:'jura',cargo:'wolfFang',qty:10,escort:'souei'});ok(CV.escortsFree().indexOf('souei')<0&&!CV.canSend({dest:'jura',cargo:'wolfFang',qty:1}),'an escort travels with one caravan; slots are limited');
+const unitS=CV.price('wolfFang','overlord',c.end),unitB=CV.price('boneDust','overlord',c.end),e0=st.resources.essence;
+st.caravans.list=st.caravans.list.filter(x=>x.id!==c.id);const r=CV.settle(c,()=>0.99);
+const exp=60*unitS*CV.saleMult(null),bought=Math.floor(exp/unitB);ok(!r.ambushed&&r.bought===Math.min(bought,CV.capacity())&&st.items.boneDust===r.bought&&Math.abs(st.resources.essence-e0-(exp-r.bought*unitB))<1e-6*exp,'arrival: sells at the arrival price, buys the return goods, the change comes back as Essence');
+const c2={id:99,dest:'overlord',cargo:'wolfFang',qty:10,ret:null,escort:null,start:0,end:Date.now()};const e1=st.resources.essence;const r2=CV.settle(c2,()=>0);
+ok(r2.ambushed&&Math.abs((st.resources.essence-e1)-10*CV.price('wolfFang','overlord',c2.end)*CV.saleMult(null)*(1-KC.ambushLoss))<1e-6*e1+1,'an ambush costs 40%');
+st.caravans.list[0].end=Date.now()-1;CV.tick();ok(st.caravans.list.length===0&&st.caravans.trips===3&&st.caravans.log.length===3,'arrived caravans settle on their own (offline too)');
+CV.send({dest:'jura',cargo:'wolfFang',qty:5});const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.caravans.list.length===1&&sv.caravans.trips===3&&MD.SAVE_VERSION===22,'caravans survive save/load (save v22)');
+const bad=JSON.parse(JSON.stringify(st));bad.caravans.list.push({dest:'nowhere',cargo:'x',qty:1,start:0,end:1});const sb=MD.stateSchema.sanitize(bad);ok(sb.caravans.list.length===1,'broken caravans are dropped');
+st.evolution.species=3;MD.prestige.reincarnate();ok(st.caravans.list.length===1&&st.caravans.trips===3,'reincarnation: caravans on the road still arrive');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
