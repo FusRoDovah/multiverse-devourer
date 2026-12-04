@@ -49,7 +49,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', den: { last: null }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, abView: 'abilities', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, abView: 'abilities', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -125,6 +125,8 @@
       B.on('grailwar:changed', () => U.markDirty('raids', 'combat', 'overview'));
       B.on('kitchen:changed', () => U.markDirty('tempest', 'overview'));
       B.on('den:changed', () => U.markDirty('den'));
+      B.on('caravans:changed', () => U.markDirty('tempest', 'overview'));
+      B.on('cabbage:season', () => { U.toast('🥬 <b>Cabbage Season</b> has begun in KonoSuba! ' + MD.data.cabbageConfig.durationMin + ' minutes of flying cabbages.', 'level'); U.markDirty('combat'); });
       B.on('cloud:changed', () => U.markDirty('settings'));
       B.on('tarot:fated', p => U.toast('🃏 The cards have spoken: <b>' + esc(MD.data.enemies[p.enemy].name) + '</b> will find you in the JoJo realm.', 'level'));
       B.on('kitchen:chef', () => U.toast('Shion awakened the Unique Skill <b>Chef</b>!', 'level'));
@@ -472,6 +474,7 @@
     pierce: i => MD.arrow.can(+i),
     tarot: () => MD.tarot.can(),
     deal: i => MD.den.canDeal(+i),
+    cvSend: () => MD.caravans.canSend(PANELS.tempest.cvOrder()),
     dollGo: id => MD.den.canChallenge(id),
     denBuy: id => MD.den.canBuy(id),
     cook: () => MD.kitchen.canCook(U.kitchen.sel),
@@ -653,6 +656,9 @@
         buttons: [{ label: 'Read again', onClick: () => { if (!MD.tarot.can()) { U.toast('Not enough Tarot Cards or Essence.', 'warn'); return false; } setTimeout(() => ACTIONS.tarotRead(), 0); } }, { label: 'OK', cls: 'primary' }] });
     },
     deal: d => { if (MD.den.deal(+d.i)) U.markDirty('den'); },
+    cvSend: () => { const c = MD.caravans.send(PANELS.tempest.cvOrder()); if (c) { U.toast('🐎 Caravan on its way to ' + esc(MD.data.caravanRoutes[c.dest].name) + '.', 'good'); U.caravan.qty = 0; U.markDirty('tempest'); } },
+    cvMax: () => { const o = PANELS.tempest.cvOrder(); U.caravan.qty = Math.min(MD.caravans.capacity(o.escort), MD.resources.itemCount(o.cargo || '')); U.markDirty('tempest'); },
+    goCabbage: () => { if (MD.realms.travel('konosuba') || MD.state.realm.current === 'konosuba') U.setTab('combat'); },
     pokerAct: d => {
       const r = MD.den.act(d.v); if (!r) return;
       U.markDirty('den');
@@ -843,6 +849,11 @@
     })
   };
   const CHANGES = {
+    cvDest: v => { U.caravan.dest = v; U.markDirty('tempest'); },
+    cvCargo: v => { U.caravan.cargo = v; U.caravan.qty = 0; U.markDirty('tempest'); },
+    cvQty: v => { U.caravan.qty = Math.max(0, Math.floor(+v || 0)); U.markDirty('tempest'); },
+    cvRet: v => { U.caravan.ret = v; U.markDirty('tempest'); },
+    cvEscort: v => { U.caravan.escort = v; U.markDirty('tempest'); },
     kitchenSel: (v, el) => { U.kitchen.sel[+el.dataset.i] = v || null; U.markDirty('tempest'); },
     zone: v => MD.combat.selectZone(+v),
     numberFormat: v => { MD.state.settings.numberFormat = v === 'sci' ? 'sci' : 'suffix'; U.markDirty('*'); },
@@ -982,6 +993,7 @@
           (auto ? toggle(st.autoCast[vid], 'toggleAuto', 'Auto', 'data-id="' + vid + '"') : '') + sealBtn);
       return '<div class="grid grid-combat"><div class="stack"><div class="card">' +
         '<div data-k="raidbar"></div>' +
+        (MD.cabbage.unlocked() && MD.cabbage.active() && !MD.combat.rt.raid ? '<div class="event-strip">🥬 <b>Cabbage Season</b> in KonoSuba — <span data-k="cabbageLeft"></span> left · ' + MD.state.cabbage.caught + ' caught' + (MD.state.realm.current !== 'konosuba' ? ' <button class="btn sm" data-action="goCabbage">Go to KonoSuba</button>' : '') + '</div>' : '') +
         '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
         '<div class="zp"><div class="bar-label"><span>' + esc(z.desc) + '</span><b data-k="zkills"></b></div>' + bar('xp', 'zbar') + '</div>' +
         (z.boss ? '<button class="btn sm" data-action="boss" data-can="boss" data-k="bossbtn" data-tip="Challenge ' + esc(MD.data.enemies[z.boss].name) + '. Available after exploring the zone.">★ Challenge ' + esc(MD.data.enemies[z.boss].name) + '</button>' : '') +
@@ -1092,6 +1104,9 @@
         setCls(k.heroslot, 'nomana', p.mana < info.cost);
       }
       if (k.trustc) setText(k.trustc, String(Math.floor(MD.state.trust.value)));
+      if (k.cabbageLeft) { const left = MD.cabbage.endsAt() - Date.now(); if (left <= 0 || !MD.cabbage.active()) U.markDirty('combat'); else setText(k.cabbageLeft, MD.fmtTime(left / 1000)); }
+      else if (MD.cabbage.active() && MD.cabbage.unlocked() && !MD.combat.rt.raid && U._cabbageOn !== true) { U._cabbageOn = true; U.markDirty('combat'); }
+      if (!MD.cabbage.active()) U._cabbageOn = false;
       if (st.stand && k.standslot) {
         const sd = st.stand, cd = rt.cooldowns[sd] || 0, info = MD.abilities.activeInfo(sd);
         setText(k.standm, fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
@@ -2075,6 +2090,39 @@
         parts.push((v >= 0 ? '+' : '−') + (d.fmt === 'pct' ? MD.fmtPct(Math.abs(v)) : Math.round(Math.abs(v) * 10) / 10) + ' ' + d.text); }
       return parts.join(', ') || 'nothing at all';
     },
+    cvOrder() {
+      const CV = MD.caravans, o = U.caravan, routes = CV.routes(), goods = CV.goods().filter(it => MD.resources.itemCount(it) > 0);
+      if (!o.dest || routes.indexOf(o.dest) < 0) o.dest = routes[routes.length - 1] || null;
+      if (!o.cargo || goods.indexOf(o.cargo) < 0) o.cargo = goods[0] || null;
+      if (o.escort && CV.escortsFree().indexOf(o.escort) < 0) o.escort = '';
+      const cap = CV.capacity(o.escort), have = o.cargo ? MD.resources.itemCount(o.cargo) : 0;
+      if (!o.qty) o.qty = Math.min(cap, have);
+      return { dest: o.dest, cargo: o.cargo, qty: Math.min(o.qty, cap, have), ret: o.ret || null, escort: o.escort || null };
+    },
+    caravans() {
+      const CV = MD.caravans, st = MD.state.caravans, R = MD.data.caravanRoutes, I = MD.data.items, G = MD.data.tradeGoods;
+      const head = '<div class="section-title"><h2>🐎 Trade Caravans</h2><span class="dim">' + (CV.unlocked() ? st.list.length + '/' + CV.slots() + ' on the road · ' + st.trips + ' trips · earned ◆ ' + fmt(st.earned) : 'needs the Market District') + '</span></div>';
+      if (!CV.unlocked()) return head + '<div class="card dashed"><p class="dim" style="margin:0">Build the <b>Market District</b> and Tempest\'s merchants will start sending caravans to the realms you have reached.</p></div>';
+      const o = PANELS.tempest.cvOrder(), routes = CV.routes(), goods = CV.goods();
+      const sel = (ch, cur, opts) => '<select class="btn" data-change="' + ch + '">' + opts.map(x => '<option value="' + x[0] + '"' + (String(cur || '') === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
+      const arrow = t => t > 0 ? '<span class="c-good">▲</span>' : t < 0 ? '<span class="c-warn">▼</span>' : '<span class="dim">→</span>';
+      const form = !o.cargo ? '<p class="dim">You have no tradable goods yet — materials from the realms you have reached.</p>' :
+        '<div class="cv-form"><label>Route' + sel('cvDest', o.dest, routes.map(r => [r, R[r].icon + ' ' + R[r].name + ' (' + MD.data.realms[r].name + ')'])) + '</label>' +
+        '<label>Cargo' + sel('cvCargo', o.cargo, goods.filter(it => MD.resources.itemCount(it) > 0).map(it => [it, I[it].icon + ' ' + I[it].name + ' (have ' + fmt(MD.resources.itemCount(it)) + ')'])) + '</label>' +
+        '<label>Amount <span class="row" style="gap:4px"><input class="btn" type="number" min="1" data-change="cvQty" value="' + o.qty + '" style="width:110px;text-align:left"><button class="btn sm ghost" data-action="cvMax">Max</button></span></label>' +
+        '<label>Bring back' + sel('cvRet', o.ret || '', [['', '◆ Essence']].concat(goods.map(it => [it, I[it].icon + ' ' + I[it].name]))) + '</label>' +
+        '<label>Escort' + sel('cvEscort', o.escort || '', [['', '— none —']].concat(CV.escortsFree().map(a => [a, MD.data.allies[a].icon + ' ' + MD.data.allies[a].name]))) + '</label></div>' +
+        (o.escort ? '<div class="dim" style="font-size:12.5px">' + esc(MD.data.allies[o.escort].name) + ' ' + esc(MD.data.escorts[o.escort].text) + '.</div>' : '') +
+        (o.dest ? (() => { const unit = CV.price(o.cargo, o.dest), est = o.qty * unit * CV.saleMult(o.escort), ret = o.ret ? Math.floor(est / CV.price(o.ret, o.dest)) : 0;
+          return '<div class="cv-est">' + o.qty + '× ' + esc(I[o.cargo].name) + ' sell for about <b>◆ ' + fmt(est) + '</b> in ' + esc(R[o.dest].name) + ' at today\'s prices' + (o.ret ? ' → about <b>' + fmt(Math.min(ret, CV.capacity(o.escort))) + '× ' + esc(I[o.ret].name) + '</b>' : '') + '. Trip ' + MD.fmtTime(CV.duration(o.dest, o.escort) / 1000) + ' · ambush risk ' + Math.round(CV.risk(o.dest, o.escort) * 100) + '% · capacity ' + CV.capacity(o.escort) + '.</div>'; })() : '') +
+        '<button class="btn primary" data-action="cvSend" data-can="cvSend">Send caravan</button>';
+      // price board for the chosen cargo (and return good) across routes
+      const board = o.cargo ? '<table class="cv-board"><tr><th>Market</th><th>' + I[o.cargo].icon + ' sell</th>' + (o.ret ? '<th>' + I[o.ret].icon + ' buy</th>' : '') + '</tr>' + routes.map(r => '<tr' + (r === o.dest ? ' class="on"' : '') + '><td>' + R[r].icon + ' ' + esc(R[r].name) + (G[o.cargo].realm === r ? ' <span class="dim">(home)</span>' : '') + '</td><td>◆ ' + fmt(CV.price(o.cargo, r)) + ' ' + arrow(CV.trend(o.cargo, r)) + '</td>' + (o.ret ? '<td>◆ ' + fmt(CV.price(o.ret, r)) + ' ' + arrow(CV.trend(o.ret, r)) + '</td>' : '') + '</tr>').join('') + '</table><p class="dim" style="font-size:12px;margin:4px 0 0">Per unit, now (▲▼ = next hour). Goods are cheapest at home and dearer the further they travel; prices drift every hour. A caravan sells at the price when it arrives.</p>' : '';
+      const active = st.list.map(c => '<div class="cv-trip"><div>' + R[c.dest].icon + ' <b>' + esc(R[c.dest].name) + '</b> · ' + c.qty + '× ' + I[c.cargo].icon + (c.ret ? ' → ' + I[c.ret].icon : '') + (c.escort ? ' · ' + MD.data.allies[c.escort].icon : '') + ' <span class="dim" data-k="cv_' + c.id + '"></span></div><div class="bar xp"><i data-k="cvb_' + c.id + '"></i></div></div>').join('');
+      const log = st.log.slice(0, 5).map(e => '<li>' + R[e.dest].icon + ' ' + e.qty + '× ' + I[e.cargo].icon + ' → ' + (e.bought ? e.bought + '× ' + I[e.ret].icon + ' ' : '') + (e.essence > 1 ? '◆ ' + fmt(e.essence) : '') + (e.ambushed ? ' <span class="c-warn">ambushed</span>' : '') + (e.haggled ? ' <span class="c-good">haggled</span>' : '') + '</li>').join('');
+      return head + '<div class="card"><div class="grid grid-2"><div>' + form + '</div><div>' + board + '</div></div>' +
+        (active ? '<div class="kicker" style="margin-top:12px">On the road</div>' + active : '') + (log ? '<div class="kicker" style="margin-top:12px">Recent trips</div><ul class="fx">' + log + '</ul>' : '') + '</div>';
+    },
     kitchen() {
       const KI = MD.kitchen, C = MD.data.kitchenConfig, T = MD.data.tastes, k = MD.state.kitchen;
       const head = '<div class="section-title"><h2>🍳 Shion\'s Kitchen</h2><span class="dim">' + (KI.chef() ? 'Unique Skill Chef: every meal turns out as she intends' : 'she insists on cooking for you') + '</span></div>';
@@ -2099,7 +2147,10 @@
         '<button class="btn primary" data-action="cook" data-can="cook">Let Shion cook' + (m ? ' (replaces your meal)' : '') + '</button>' +
         (avail.length < 1 ? '<p class="dim" style="font-size:12.5px">You need ' + C.units + ' of a cookable material — most realm materials qualify.</p>' : '') + '</div></div></div>';
     },
-    live(k) { if (k.mealLeft) { const m = MD.kitchen.active(); const t = m ? MD.fmtTime((m.until - Date.now()) / 1000) : '—'; if (k.mealLeft.textContent !== t) k.mealLeft.textContent = t; } },
+    live(k) {
+      for (const c of MD.state.caravans.list) { const kt = k['cv_' + c.id], kb = k['cvb_' + c.id]; if (!kt) { U.markDirty('tempest'); break; }
+        const left = Math.max(0, c.end - Date.now()); const t = MD.fmtTime(left / 1000) + ' left'; if (kt.textContent !== t) kt.textContent = t; setW(kb, 1 - left / Math.max(1, c.end - c.start)); }
+      if (k.mealLeft) { const m = MD.kitchen.active(); const t = m ? MD.fmtTime((m.until - Date.now()) / 1000) : '—'; if (k.mealLeft.textContent !== t) k.mealLeft.textContent = t; } },
     assistText(a) {
       const as = a.assist, bits = [];
       if (as.mult) bits.push(as.mult + '× ATK ' + (as.element ? MD.data.elements[as.element].name.toLowerCase() : 'physical') + ' damage' + (as.pierce ? ', ignores ' + MD.fmtPct(as.pierce) + ' armour' : ''));
@@ -2142,7 +2193,7 @@
       const party = tp.party.map(id => MD.data.allies[id].icon + ' ' + esc(MD.data.allies[id].name)).join(', ') || '<span class="dim">nobody</span>';
       return '<div class="card"><div class="card-head"><h2>🏘 Jura Tempest Federation</h2><span class="kicker">population ' + fmt(TP.population()) + ' · ' + Object.keys(tp.allies).length + ' named</span></div>' +
         '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + '. Party members add their aura and use their assist skill on their own in every fight — raids, dungeons and the Tower included — and grow stronger with every kill. An ally can be in the party <i>or</i> posted to a building.</p></div>' +
-        PANELS.tempest.kitchen() +
+        PANELS.tempest.kitchen() + PANELS.tempest.caravans() +
         '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>' +
         '<div class="section-title"><h2>Named allies</h2><span class="dim">naming costs Essence — the magicules transform them</span></div><div class="grid grid-cards">' + allies + '</div>';
     }

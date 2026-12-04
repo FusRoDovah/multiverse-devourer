@@ -61,7 +61,7 @@
     /* ---------- Encounter lifecycle ---------- */
     spawn(enemyId, multOverride) {
       const z = C.zone(), mult = multOverride || z.mult;
-      if (!enemyId) enemyId = MD.tarot.encounter() || N.pickWeighted(z.pool).enemy; // tarot: fated Stand users in JoJo zones
+      if (!enemyId) enemyId = MD.tarot.encounter() || MD.cabbage.encounter() || N.pickWeighted(z.pool).enemy; // tarot: fated Stand users in JoJo zones
       const d = MD.data.enemies[enemyId];
       const en = {
         def: d, id: d.id, name: d.name, boss: !!d.boss,
@@ -71,6 +71,7 @@
       };
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0 };
       if (!rt.raid && !MD.tower.active()) MD.realms.onSpawn(en);
+      MD.cabbage.onSpawn(en);
       MD.evolution.autoModes(d);
       rt.playerStatuses = [];
       rt.pTimer = 0;

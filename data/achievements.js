@@ -70,6 +70,11 @@
     tournamentRaid: { cat: 'raids', name: 'Seat of X', desc: 'Win the Hero Ranking Tournament.', pts: 30, title: 'Number One', check: st => raid(st, 'heroTournament') },
     heroesAll: { cat: 'realms', name: 'Hero Collector', desc: 'Own every hero power.', pts: 25, check: st => Object.keys(MD.data.abilities).filter(id => MD.data.abilities[id].hero).every(id => !!st.abilities[id]),
       progress: st => n(Object.keys(MD.data.abilities).filter(id => MD.data.abilities[id].hero && st.abilities[id]).length, Object.keys(MD.data.abilities).filter(id => MD.data.abilities[id].hero).length) },
+    cabbage1: { cat: 'realms', name: 'Cabbage Season!', desc: 'Catch a Season\'s Cabbage.', pts: 5, check: st => st.cabbage.caught >= 1 },
+    cabbage100: { cat: 'realms', name: 'Cabbage Connoisseur', desc: 'Catch 100 Season\'s Cabbages.', pts: 15, title: 'Cabbage Hunter', check: st => st.cabbage.caught >= 100, progress: st => n(st.cabbage.caught, 100) },
+    caravan1: { cat: 'progress', name: 'First Caravan', desc: 'Complete a trade caravan.', pts: 5, check: st => st.caravans.trips >= 1 },
+    caravan50: { cat: 'progress', name: 'Trade Federation', desc: 'Complete 50 trade caravans.', pts: 15, title: 'Merchant of Tempest', check: st => st.caravans.trips >= 50, progress: st => n(st.caravans.trips, 50) },
+    caravanAmbush: { cat: 'secret', secret: true, name: 'Should Have Hired Benimaru', desc: 'Have a caravan ambushed.', pts: 5, check: st => (st.caravans.ambushed || 0) >= 1 },
     stands3: { cat: 'realms', name: 'Stand Collector', desc: 'Own 3 Stands (borrowed ones do not count).', pts: 10, check: st => stands(st) >= 3, progress: st => n(stands(st), 3) },
     /* Raids */
     orcRaid: { cat: 'raids', name: 'The Orc Disaster Ends', desc: 'Clear the Orc Disaster.', pts: 10, check: st => raid(st, 'orcDisaster') },

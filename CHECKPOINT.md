@@ -75,9 +75,26 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
 - **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
   2) ✅ Stand batch: Awakening Trials + Tarot Readings · 3) ✅ D'Arby's Gambling Hall + Terence's Game Room ·
-  4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) Cabbage Season +
+  4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
   Trade Caravans · 6) Walpurgis Banquet · 7) Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## Cabbage Season and Trade Caravans (save v22, v1.22.0)
+- Code: `data/trade.js`, `scripts/trade.js` (`MD.cabbage`, `MD.caravans`).
+- **Cabbage Season** (needs KonoSuba): 30 minutes every 4 hours of real time (same for everyone). 40% of KonoSuba zone
+  encounters become a **Season's Cabbage** (evasion 40%, flees after 7 s, ×5 rewards, always drops a **Cabbage Heart**).
+  Combat shows an event strip with the time left (and "Go to KonoSuba"); a toast when a season starts. Seasons that end
+  without a single catch leave 2 hearts each in cold storage (max 6 seasons at once, offline too). Hearts: upgrade
+  **Cabbage Diet** (+4% XP per level, max 20), crafted artifact **Golden Cabbage**, a Hearty kitchen ingredient, trade good.
+- **Trade Caravans** (Tempest tab, needs the Market District): send a material to a realm you have reached; it sells at
+  that market's price **when it arrives** and returns Essence, or that realm's goods (the change as Essence). Prices
+  (`MD.caravans.price`): goods' home market ×0.7, dearer the further they travel (+12% per realm step, max ×1.7), an
+  hourly wave ±25% and noise ±10% — deterministic, same for everyone; the board shows ▲▼ for the next hour. Routes: 15
+  (Jura) … 90 min (To Be Hero X), ambush risk 4–18% (an ambush loses 40%). Market District: 1 caravan, +1 at levels 5 and
+  10; capacity 50 + 25 per level; +3% sale per level. Escorts (named allies, one caravan each): Ranga, Souei, Benimaru,
+  Shion (may haggle +25%), Hakurou, Geld (+50% capacity), Gabiru (fast and charming, a bit reckless), Diablo (never ambushed).
+  Real time: caravans arrive offline too and survive reincarnation.
+- Achievements: Cabbage Season!, Cabbage Connoisseur (title), First Caravan, Trade Federation (title), Should Have Hired Benimaru (secret).
 
 ## Google Drive cloud save (v1.21.1)
 - **Experimental since v1.21.2:** the owner's first sign-in attempts failed, so the card and `MD.cloud.available()` need
@@ -168,6 +185,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.22.0** (2026-12-04) — Cabbage Season (KonoSuba event) and Tempest Trade Caravans.
 - **v1.21.2** (2026-12-04) — Google Drive cloud save moved behind Experimental features (sign-in not working yet).
 - **v1.21.1** (2026-12-04) — Google Drive cloud save, load a save file in Import, H in the keyboard hint.
 - **v1.21.0** (2026-12-04) — secret realm To Be Hero X: Trust, Fear Erosion, Hero slot (11 hero powers), Hero Tower, two raids, Glimmer Lab.

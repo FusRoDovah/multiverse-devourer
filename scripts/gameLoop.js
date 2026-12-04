@@ -21,6 +21,8 @@
       MD.tempest.tick(dt);
       MD.fate.tick(dt);
       MD.kitchen.tick();
+      MD.cabbage.tick();
+      MD.caravans.tick();
       MD.cloud.tick(dt);
       MD.ciel.tick(dt);
       MD.achievements.tick(dt);

@@ -670,6 +670,21 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '52-heroes-tab.png'), fullPage: true });
   await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(200);
   await page.evaluate(() => MD.realms.travel('jura'));
+  // ---- Trade Caravans and Cabbage Season ----
+  await page.evaluate(() => { MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.tempest.buildings.market = 5; MD.state.items.wolfFang = 80; MD.ui.caravan = { dest: 'konosuba', cargo: 'wolfFang', qty: 20, ret: '', escort: '' }; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
+  await page.waitForFunction(() => !!document.querySelector('[data-action="cvSend"]'), null, { timeout: 5000 });
+  ok(await page.evaluate(() => !!document.querySelector('.cv-board') && /sell for about/.test(document.querySelector('.panel.active').textContent)), 'caravans: price board and an estimate');
+  await page.click('[data-action="cvSend"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.state.caravans.list.length === 1 && MD.state.items.wolfFang === 60 && !!document.querySelector('.cv-trip')), 'caravans: send via UI, shown on the road');
+  await page.screenshot({ path: path.join(out, '53-caravans.png'), fullPage: true });
+  await page.evaluate(() => { MD.state.caravans.list[0].end = Date.now() - 1; }); await page.waitForTimeout(600);
+  ok(await page.evaluate(() => MD.state.caravans.list.length === 0 && MD.state.caravans.trips === 1), 'caravans: the caravan comes back and settles');
+  await page.evaluate(() => { const P = MD.cabbage.period(); const base = Date.now; window.__realNow = base; const t0 = Math.floor(base() / P) * P; const off = t0 + 60000 - base(); Date.now = () => base() + off; MD.realms.travel('konosuba'); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(600);
+  ok(await page.evaluate(() => !!document.querySelector('.event-strip')), 'Cabbage Season: the event strip shows during the season');
+  await page.screenshot({ path: path.join(out, '54-cabbage.png') });
+  await page.evaluate(() => { Date.now = window.__realNow; MD.realms.travel('jura'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400); await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); }); // the clock jump shows a "while you were away" summary
   await page.screenshot({ path: path.join(out, '46-kitchen.png') });
 
   // ---- Phase 4b: reincarnation ----
