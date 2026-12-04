@@ -43,6 +43,11 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
      - Overlord: Staff of Ainz Ooal Gown–style guild weapon (summons, huge mana cost), a World Item tier (one at a time, rule-bending)
      - Re:Zero: Witch's Gospel–style book (reveals enemy mechanics before the fight), Dragon Carriage charm (faster travel/auto-advance)
      - JoJo: Stone Mask (transformation with a sunlight weakness), Stand Arrow (awakens/evolves a Stand ability), Red Stone of Aja (amplifies light/sun effects)
+   - **Crafting (required by the project owner):** a real Crafting system, not just potions. Recipes use absorbed materials
+     from every realm (cross-realm recipes keep old realms useful); recipes are discovered by Great Sage analysis/research
+     or by absorbing the item first. Craftable gear has quality rolls and can be upgraded/reforged; some artifacts are
+     craft-only (e.g. a Jura "Magisteel" weapon line from Magic Ore, KonoSuba-style manatite consumables). Inventory tab
+     becomes Inventory & Crafting; automation research can queue crafts.
    - Phase 4: artifact upgrades/fusion in the Infinite Tower, prestige keeps one chosen artifact.
 
 ## Tests
