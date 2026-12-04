@@ -486,7 +486,7 @@
       const st = MD.state, prog = MD.combat.progress(), zones = MD.combat.realm().zones, z = MD.combat.zone();
       const auto = MD.sage.has('autocast'), routine = MD.combat.automation();
       let opts = '';
-      for (let i = 0; i <= prog.maxZone; i++) opts += '<option value="' + i + '"' + (i === st.realm.zone ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(zones[i].name) + (MD.combat.zoneCleared(i) ? ' ✓' : '') + '</option>';
+      zones.forEach((zz, i) => { if (MD.combat.zoneOpen(i)) opts += '<option value="' + i + '"' + (i === MD.combat.zi() ? ' selected' : '') + '>' + (zz.secret ? '✧ ' : (zones.slice(0, i + 1).filter(q => !q.secret).length) + '. ') + esc(zz.name) + (MD.combat.zoneCleared(i) ? ' ✓' : '') + '</option>'; });
       const slots = st.loadout.map((id, i) => {
         if (!id) return '<button class="slot empty" data-action="tab" data-tab="abilities"><span class="nm">Empty slot ' + (i + 1) + '</span><span class="meta">Equip in Abilities</span></button>';
         const d = MD.data.abilities[id];
@@ -525,8 +525,8 @@
     },
     live(k) {
       const st = MD.state, rt = MD.combat.rt, s = MD.stats.get(), p = st.player, z = MD.combat.zone(), prog = MD.combat.progress();
-      const zk = prog.zoneKills[st.realm.zone] || 0;
-      setText(k.zkills, Math.min(zk, z.killsToClear) + '/' + z.killsToClear + (z.boss ? (prog.bossesDefeated[st.realm.zone] ? ' · boss ✓' : ' · boss') : ''));
+      const zk = MD.combat.kills(MD.combat.zi());
+      setText(k.zkills, Math.min(zk, z.killsToClear) + '/' + z.killsToClear + (z.boss ? (MD.combat.bossDone(MD.combat.zi()) ? ' · boss ✓' : ' · boss') : ''));
       setW(k.zbar, zk / z.killsToClear);
       setText(k.psub, 'Lv ' + p.level + ' · ATK ' + fmt(s.atk, 1) + ' · DEF ' + fmt(s.def, 1));
       setText(k.php, fmt(Math.max(0, p.hp)) + ' / ' + fmt(s.maxHp));
@@ -630,12 +630,12 @@
   /* ---------------- Overview ---------------- */
   PANELS.overview = {
     objectives() {
-      const st = MD.state, out = [], z = MD.combat.zone(), prog = MD.combat.progress(), zi = st.realm.zone;
-      const zk = prog.zoneKills[zi] || 0;
+      const st = MD.state, out = [], z = MD.combat.zone(), prog = MD.combat.progress(), zi = MD.combat.zi();
+      const zk = MD.combat.kills(zi), nxt = MD.combat.nextMain(zi);
       if (zk < z.killsToClear) out.push('Explore ' + z.name + ': ' + zk + '/' + z.killsToClear + ' encounters won.');
-      else if (z.boss && !prog.bossesDefeated[zi]) out.push('Defeat the boss ' + MD.data.enemies[z.boss].name + ' (Combat → Challenge).');
-      else if (zi < prog.maxZone) out.push('Move on to ' + MD.combat.zone(zi + 1).name + '.');
-      if (prog.maxZone === MD.combat.realm().zones.length - 1 && MD.combat.zoneCleared(prog.maxZone)) out.push('Jura Forest is conquered. The KonoSuba realm arrives in development Phase 3.');
+      else if (z.boss && !MD.combat.bossDone(zi)) out.push('Defeat the boss ' + MD.data.enemies[z.boss].name + ' (Combat → Challenge).');
+      else if (nxt >= 0 && nxt <= MD.combat.maxZone()) out.push('Move on to ' + MD.combat.zone(nxt).name + '.');
+      if (MD.combat.nextMain(MD.combat.maxZone()) < 0 && MD.combat.zoneCleared(MD.combat.maxZone())) out.push(MD.combat.realm().name + ' is conquered. Check the Realms tab for what comes next.');
       if (!MD.sage.has('autocast')) out.push('Great Sage: research Parallel Thought: Auto-Cast (needs Sage level 2) to automate abilities.');
       // nearest decode
       let best = null;
@@ -996,13 +996,14 @@
           '<p class="muted" style="margin:0;font-size:13px"><i>' + esc(r.tagline) + '</i> ' + esc(r.desc) + '</p>' + mods + req + '</div>';
       }).join('');
       const zones = realm.zones.map((z, i) => {
-        const unlocked = i <= prog.maxZone, cur = i === st.realm.zone, zk = prog.zoneKills[i] || 0;
+        if (z.secret && !MD.combat.zoneOpen(i)) return '<div class="card zone-card locked secret"><div class="row between"><h3>✧ ???</h3><span class="chip">Secret</span></div><p class="dim" style="margin:0;font-size:13px">' + esc(z.secretHint || 'Something is hidden here.') + '</p></div>';
+        const unlocked = MD.combat.zoneOpen(i), cur = i === MD.combat.zi(), zk = MD.combat.kills(i);
         const pool = z.pool.map(p => { const e = MD.data.enemies[p.enemy]; return (st.stats.killsBy[e.id] || MD.sage.analysis(e.id)) ? e.icon + ' ' + esc(e.name) : '?'; }).join(' · ');
-        return '<div class="card zone-card' + (cur ? ' current' : '') + (unlocked ? '' : ' locked') + '"><div class="row between"><h3>' + (i + 1) + '. ' + esc(z.name) + '</h3><span class="chip">Threat ×' + z.mult + '</span></div>' +
+        return '<div class="card zone-card' + (cur ? ' current' : '') + (unlocked ? '' : ' locked') + (z.secret ? ' secret' : '') + '"><div class="row between"><h3>' + (z.secret ? '✧ ' : (realm.zones.slice(0, i + 1).filter(q => !q.secret).length) + '. ') + esc(z.name) + '</h3><span class="chip">' + (z.secret ? 'Secret · ' : '') + 'Threat ×' + z.mult + '</span></div>' +
           '<p class="muted" style="font-size:13px;margin:0">' + esc(z.desc) + '</p>' +
           (unlocked ? '<div class="bar-label"><span>Explored</span><b>' + Math.min(zk, z.killsToClear) + '/' + z.killsToClear + '</b></div><div class="bar xp"><i style="width:' + (100 * Math.min(1, zk / z.killsToClear)).toFixed(0) + '%"></i></div>' +
             '<div class="dim" style="font-size:12px">' + pool + '</div>' +
-            (z.boss ? '<div style="font-size:12.5px">Boss: ' + esc(MD.data.enemies[z.boss].name) + ' ' + (prog.bossesDefeated[i] ? '<span class="c-good">defeated</span>' : '<span class="c-warn">undefeated</span>') + '</div>' : '') +
+            (z.boss ? '<div style="font-size:12.5px">Boss: ' + esc(MD.data.enemies[z.boss].name) + ' ' + (MD.combat.bossDone(i) ? '<span class="c-good">defeated</span>' : '<span class="c-warn">undefeated</span>') + '</div>' : '') +
             '<div class="row">' + (cur ? '<span class="chip weak">You are here</span>' : '<button class="btn sm" data-action="travel" data-zone="' + i + '">Travel</button>') + '</div>'
             : '<p class="dim" style="margin:0">Locked. Clear the previous zone.</p>') + '</div>';
       }).join('');
@@ -1055,14 +1056,14 @@
       if (!X.unlocked()) return '<div class="card future-panel"><div class="card-head"><h2>Duplicates</h2><span class="chip">Locked</span></div><p class="muted">Research <b>Body Double</b> (Great Sage, needs the Demon Slime evolution) to split off copies of yourself and send them to farm zones you have cleared — even while you are away.</p></div>';
       const pw = X.power(), slots = X.slots();
       const active = slots.map((x, i) => {
-        const z = MD.data.realms[x.realm].zones[x.zone], o = X.odds(x.realm, x.zone);
+        const xi = X.idx(x), z = MD.data.realms[x.realm].zones[xi], o = X.odds(x.realm, xi);
         return '<div class="item-row active"><div class="ic">⧉</div><div class="body"><div class="nm">' + esc(z.name) + ' <span class="dim">· ' + esc(MD.data.realms[x.realm].name) + '</span></div><div class="ds">≈ ' + fmt(o.rates.essence * 3600) + ' Essence/h · ' + fmt(o.rates.encountersPerSec * 3600 * (1 - o.lossShare)) + ' fights/h · earned ' + fmt(x.earned.essence) + ' so far · ' + x.earned.kills + ' kills' +
           (o.lossShare > 0 ? ' · <span class="c-bad">at risk (' + MD.fmtPct(o.lossShare) + ' of fights unwinnable)</span>' : '') + '</div></div><button class="btn sm ghost" data-action="recallDup" data-i="' + i + '">Recall</button></div>';
       }).join('') || '<p class="muted">No duplicates deployed.</p>';
       const targets = MD.realms.list().filter(r => r.implemented && MD.realms.unlocked(r.id)).map(r => {
         const rows = r.zones.map((z, i) => {
           if (!MD.combat.zoneClearedIn(r.id, i)) return '';
-          const o = X.odds(r.id, i), c = X.deployCost(r.id, i), busy = slots.some(x => x.realm === r.id && x.zone === i);
+          const o = X.odds(r.id, i), c = X.deployCost(r.id, i), busy = slots.some(x => x.realm === r.id && x.zone === z.id);
           return '<div class="item-row' + (o.lossShare > 0 ? '' : '') + '"><div class="body"><div class="nm">' + esc(z.name) + ' <span class="chip">×' + z.mult + '</span></div><div class="ds">≈ ' + fmt(o.rates.essence * 3600) + ' Essence/h · ' + z.pool.map(p => MD.data.enemies[p.enemy].icon).join(' ') +
             (o.lossShare > 0 ? ' · <span class="c-bad">⚠ Great Sage: ' + MD.fmtPct(o.lossShare) + ' of fights here would destroy a duplicate</span>' : ' · <span class="c-good">safe</span>') + '</div></div>' +
             (busy ? '<span class="chip weak">Deployed</span>' : '<button class="btn sm" data-action="deployDup" data-realm="' + r.id + '" data-zone="' + i + '" data-can="deploy:' + r.id + '|' + i + '">Deploy · ◆ ' + fmt(c.essence) + ' · ' + c.mana + ' MP</button>') + '</div>';

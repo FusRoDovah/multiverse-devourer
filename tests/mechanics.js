@@ -33,7 +33,7 @@ ok(echoes>20&&echoes<70,'Spell Echo ~20% ('+echoes+'/200)');
 // Adaptation
 fresh();E.ev().nodes.chimera=5;E.ev().species=1;MD.stats.invalidate();en=fight('salamander');for(let i=0;i<10;i++)C.enemyAttack(1);ok(Math.abs(rt.fight.adapt.fire-0.3)<1e-9,'Adaptation caps at +30% fire');
 // Domain
-fresh();MD.state.realm.progress.jura.zoneKills={0:99,1:99};MD.stats.invalidate();const a0=MD.stats.get().atk;E.ev().nodes.architect=5;E.ev().species=1;MD.stats.invalidate();ok(MD.stats.get().atk>a0*1.04,'Domain: ATK from cleared zones');
+fresh();MD.state.realm.progress.jura.zoneKills={sealedCave:99,caveDepths:99};MD.stats.invalidate();const a0=MD.stats.get().atk;E.ev().nodes.architect=5;E.ev().species=1;MD.stats.invalidate();ok(MD.stats.get().atk>a0*1.04,'Domain: ATK from cleared zones');
 // Gluttony devour
 fresh();E.ev().uniques.predator=1;MD.state.sage.analysis.direWolf=100;MD.state.predator.level=5;MD.stats.invalidate();en=fight('direWolf');en.hp=en.maxHp*0.05;C.fightStep(0.1,MD.stats.get(),MD.state.player);
 ok(MD.state.stats.kills===1&&(MD.state.predator.absorbed.direWolf||0)>=1,'Gluttony devours <10% HP and absorbs');
@@ -81,7 +81,7 @@ const m3=MD.stateSchema.sanitize(v2);ok(m3.version===MD.SAVE_VERSION&&m3.evoluti
 // ---- Phase 3a ----
 function konosuba(){fresh();MD.state.realm.unlocked.konosuba=true;MD.realms.ensureProgress('konosuba');MD.realms.travel('konosuba');}
 // realm unlock + travel
-fresh();MD.state.realm.progress.jura.bossesDefeated[4]=true;MD.state.realm.progress.jura.maxZone=4;MD.resources.addItem('spiritCore',1);MD.realms.checkUnlocks();
+fresh();MD.state.realm.progress.jura.bossesDefeated.burningRuins=true;MD.state.realm.progress.jura.frontier='burningRuins';MD.resources.addItem('spiritCore',1);MD.realms.checkUnlocks();
 ok(MD.realms.unlocked('konosuba')&&MD.realms.travel('konosuba')&&MD.combat.zone().id==='axelPlains','KonoSuba unlocks and travel works');
 ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state))).realm.current==='konosuba','current realm survives save/load');
 // copy skill by analysis
@@ -116,7 +116,7 @@ EQ.gain('spiritPendant','craft');const mp0=MD.stats.get().maxMana;EQ.absorb('spi
 EQ.gain('silkCloak','craft');EQ.gain('hipokuteCharm','craft');EQ.equip('silkCloak');const hpS0=MD.stats.get().maxHp;EQ.equip('hipokuteCharm');ok(EQ.setCount('jura')===3&&MD.stats.get().maxHp>hpS0,'realm set bonus');
 const fr=MD.state.resources.fragments;EQ.gain('silkCloak','drop');ok(MD.state.resources.fragments===fr+2,'duplicate drop → fragments');
 // raids: rewards exclusive, interrupted refund, offline abort
-fresh();MD.state.realm.progress.jura.bossesDefeated[4]=true;MD.state.realm.unlocked.jura=true;MD.resources.addItem('warBanner',2);
+fresh();MD.state.realm.progress.jura.bossesDefeated.burningRuins=true;MD.state.realm.unlocked.jura=true;MD.resources.addItem('warBanner',2);
 ok(MD.raids.canEnter('orcDisaster')&&MD.raids.enter('orcDisaster')&&MD.resources.itemCount('warBanner')===1,'raid entry consumes key');
 ok(!MD.abilities.owned('starved')&&!MD.equipment.owned('orcCleaver'),'raid rewards not owned before clearing');
 rt.raid.phase=2;rt.raid.wave=0;rt.raid.corpses=3;C.startRaidPhase();en=rt.fight.enemy;MD.state.player.hp=1e12;MD.state.player.mana=1e4;rt.fight.devourT=7.95;C.fightStep(0.1,MD.stats.get(),MD.state.player);
@@ -142,23 +142,23 @@ ok(MD.sage.start('recursiveOpt'),'repeatable research can run again');
 fresh();MD.state.sage.level=8;ok(MD.sage.researchState('seal1')==='lockedNeeds','Veldora research hidden behind cave spring analysis');
 MD.state.sage.analysis.caveSpring=100;ok(MD.sage.researchState('seal1')==='available','Veldora research opens after full analysis');
 // Veldora chain
-MD.state.resources.research=1e7;MD.state.sage.level=8;MD.state.realm.progress.konosuba={maxZone:3,zoneKills:{3:99},bossesDefeated:{3:true}};MD.state.realm.unlocked.konosuba=true;
+MD.state.resources.research=1e7;MD.state.sage.level=8;MD.state.realm.progress.konosuba={frontier:'abandonedCastle',zoneKills:{abandonedCastle:99},bossesDefeated:{abandonedCastle:true},lastZone:'axelPlains'};MD.state.realm.unlocked.konosuba=true;
 MD.sage.start('seal1');MD.sage.tickResearch(1e6);MD.sage.start('seal2');MD.sage.tickResearch(1e6);ok(MD.abilities.owned('stormBlessing'),'Seal Analysis II grants Storm Dragon\'s Blessing');
 MD.sage.start('seal3');MD.sage.tickResearch(1e6);ok(MD.abilities.owned('blackLightning')&&MD.state.flags.veldoraFreed,'Seal Analysis III frees Veldora: Black Lightning');
 // duplicates
 fresh();MD.state.evolution.species=1;MD.state.sage.level=6;MD.state.resources.research=1e5;MD.sage.start('bodyDouble');MD.sage.tickResearch(1e5);
 ok(MD.abilities.owned('duplicate')&&MD.expeditions.slotCount()===1,'Body Double research grants Duplicate (1 slot)');
-MD.state.realm.progress.jura.zoneKills={0:99};MD.state.resources.essence=1e9;MD.state.player.mana=MD.stats.get().maxMana;
+MD.state.realm.progress.jura.zoneKills={sealedCave:99};MD.state.resources.essence=1e9;MD.state.player.mana=MD.stats.get().maxMana;
 ok(!MD.expeditions.canDeploy('jura',1),'cannot deploy to an uncleared zone');
 ok(MD.expeditions.deploy('jura',0),'deploy duplicate to a cleared zone');
 const e0=MD.state.resources.essence,a0=MD.state.stats.absorbs;MD.expeditions.simulate(3600);
 ok(MD.state.resources.essence>e0&&MD.state.stats.absorbs>a0&&MD.state.expeditions.slots[0].earned.kills>0,'duplicate farms essence, kills and absorbs over an hour');
 ok(MD.expeditions.power()>=0.3&&MD.expeditions.power()<=0.9,'duplicate power share '+MD.fmtPct(MD.expeditions.power()));
 // dangerous zone destroys duplicate
-MD.state.realm.progress.jura.zoneKills[4]=999;MD.state.realm.progress.jura.bossesDefeated[4]=true;MD.state.realm.progress.jura.maxZone=4;MD.expeditions.recall(0);MD.state.player.mana=1e9;
-MD.expeditions.deploy('jura',4);MD.expeditions.simulate(36000);ok(MD.expeditions.slots().length===0,'duplicate destroyed in a deadly zone (odds said so)');
+MD.state.realm.progress.jura.zoneKills.burningRuins=999;MD.state.realm.progress.jura.bossesDefeated.burningRuins=true;MD.state.realm.progress.jura.frontier='burningRuins';MD.expeditions.recall(0);MD.state.player.mana=1e9;
+MD.expeditions.deploy('jura',MD.combat.zoneIndexOf('jura','burningRuins'));MD.expeditions.simulate(36000);ok(MD.expeditions.slots().length===0,'duplicate destroyed in a deadly zone (odds said so)');
 // offline includes duplicates
-fresh();MD.abilities.acquire('duplicate');MD.state.realm.progress.jura.zoneKills={0:99};MD.state.resources.essence=1e9;MD.state.player.mana=1e9;MD.expeditions.deploy('jura',0);const sm=MD.offline.apply(3600,{});
+fresh();MD.abilities.acquire('duplicate');MD.state.realm.progress.jura.zoneKills={sealedCave:99};MD.state.resources.essence=1e9;MD.state.player.mana=1e9;MD.expeditions.deploy('jura',0);const sm=MD.offline.apply(3600,{});
 ok(sm.duplicates&&sm.duplicates.kills>0,'offline progress includes duplicates');
 // guild
 fresh();MD.state.realm.unlocked.konosuba=true;MD.realms.ensureProgress('konosuba');MD.guild.wire();MD.guild.fill();ok(MD.state.guild.quests.length===3,'guild offers 3 quests');
@@ -181,8 +181,18 @@ ok(d1>d2*1.1,'Preparation modifier: unanalysed enemies hit harder ('+d1.toFixed(
 overlord();MD.abilities.acquire('death');MD.state.loadout=['death',null,null];en=fight('theocracyKnight');en.hp=en.maxHp*0.3;let killed=false;for(let i=0;i<20&&!killed;i++){rt.cooldowns={};MD.state.player.mana=1e4;C.cast('death',true);killed=en.hp<=0;}ok(killed,'Death executes a weakened ordinary foe');
 en=fight('skeletonWarrior');en.hp=en.maxHp*0.3;rt.cooldowns={};MD.state.player.mana=1e4;C.cast('death',true);ok(en.hp>0,'undead cannot die twice (Death fails on undead)');
 // great tomb raid exclusive
-fresh();MD.state.realm.unlocked.overlord=true;MD.realms.ensureProgress('overlord');MD.state.realm.progress.overlord.bossesDefeated[3]=true;MD.realms.travel('overlord');MD.resources.addItem('tombInvitation',1);
+fresh();MD.state.realm.unlocked.overlord=true;MD.realms.ensureProgress('overlord');MD.state.realm.progress.overlord.bossesDefeated.tombEntrance=true;MD.realms.travel('overlord');MD.resources.addItem('tombInvitation',1);
 ok(MD.raids.enter('greatTomb'),'Great Tomb raid enters');rt.raid.phase=2;C.startRaidPhase();rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);
 ok(MD.abilities.owned('graspHeart')&&MD.equipment.owned('guildStaff'),'Great Tomb grants Grasp Heart + Guild Weapon');
+}
+// ---- Zone IDs & secret zone ----
+{
+fresh();const Cz=MD.combat;ok(Cz.zoneIndexOf('jura','stormCavern')===1&&!Cz.zoneOpen(1),'secret Storm Cavern exists and is hidden');
+MD.state.realm.progress.jura.zoneKills.sealedCave=99;Cz.unlockNext(0);ok(MD.state.realm.progress.jura.frontier==='caveDepths','unlock chain skips the secret zone');
+MD.state.sage.research.done.seal1=true;ok(Cz.zoneOpen(1)&&Cz.selectZone(1)&&MD.state.realm.zone==='stormCavern','secret zone opens after Seal Analysis I');
+const kz=Cz.kills(1);Cz.addKills(1,3);ok(MD.state.realm.progress.jura.zoneKills.stormCavern===kz+3,'kills stored by zone id');
+const v5=JSON.parse(JSON.stringify(MD.state));v5.version=5;v5.realm.zone=2;v5.realm.progress.jura={maxZone:2,zoneKills:{0:15,1:30},bossesDefeated:{}};v5.expeditions.slots=[{realm:'jura',zone:0,since:0,carry:{},earned:{essence:0,kills:0}}];
+const m6=MD.stateSchema.sanitize(v5);
+ok(m6.realm.progress.jura.zoneKills.sealedCave===15&&m6.realm.progress.jura.zoneKills.caveDepths===30&&m6.realm.progress.jura.frontier==='forestEdge'&&m6.realm.zone==='forestEdge'&&m6.expeditions.slots[0].zone==='sealedCave','v5 index progress converts to IDs using the frozen pre-v6 zone order (secret zone inserted since)');
 }
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

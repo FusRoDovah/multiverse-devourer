@@ -29,6 +29,9 @@
     orcCleaver: { id: 'orcCleaver', name: 'Orc Lord\'s Cleaver', slot: 'weapon', rarity: 'legendary', realm: 'jura', source: 'raid', raidOnly: 'orcDisaster',
       desc: 'Raid-exclusive. A butcher\'s blade the size of a door. Heavy hits feed you.', mods: { atkPct: 0.3, basicPct: 0.15, lifesteal: 0.05 } },
 
+    stormCharm: { id: 'stormCharm', name: 'Storm Crystal Charm', slot: 'accessory', rarity: 'epic', realm: 'jura', source: 'craft',
+      desc: 'Crackles faintly. Found only in a secret place.', mods: { crit: 0.05, speedPct: 0.05, resist: { lightning: 0.3 } } },
+
     /* ---- KonoSuba ---- */
     toadLeather: { id: 'toadLeather', name: 'Toad Leather Armour', slot: 'armor', rarity: 'uncommon', realm: 'konosuba', source: 'craft',
       desc: 'Smells awful. Bounces blows.', mods: { hpPct: 0.15, chargeReduce: 0.1 } },
@@ -74,6 +77,7 @@
     salamanderMail: { out: { equip: 'salamanderMail' }, cost: { salamanderScale: 8, essence: 4000 }, discover: [{ type: 'analysis', enemy: 'salamander', value: 100 }] },
     hipokuteCharm: { out: { equip: 'hipokuteCharm' }, cost: { hipokute: 15, essence: 500 }, discover: [{ type: 'research', id: 'potion' }] },
     spiritPendant: { out: { equip: 'spiritPendant' }, cost: { spiritCore: 2, magicOre: 10, essence: 8000 }, discover: [{ type: 'analysis', enemy: 'flameSpirit', value: 100 }] },
+    stormCharm: { out: { equip: 'stormCharm' }, cost: { stormCrystal: 6, magicOre: 10, essence: 20000 }, discover: [{ type: 'analysis', enemy: 'tempestSerpent', value: 100 }] },
     warBanner: { out: { item: 'warBanner' }, cost: { wolfFang: 4, magicOre: 8, salamanderScale: 2, essence: 5000 }, discover: [{ type: 'boss', enemy: 'flameSpirit' }] },
     toadLeather: { out: { equip: 'toadLeather' }, cost: { toadHide: 12, essence: 30000 }, discover: [{ type: 'analysis', enemy: 'giantToad', value: 100 }] },
     adventurerCard: { out: { equip: 'adventurerCard' }, cost: { toadHide: 4, essence: 20000 }, discover: [{ type: 'realm', realm: 'konosuba' }] },

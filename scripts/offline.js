@@ -39,7 +39,7 @@
       for (let left = sec; left > 0; left -= 60) researchDone.push(...MD.sage.tickResearch(Math.min(60, left)));
 
       // 3. Combat estimate in the current zone (bosses are never fought while away)
-      const zi = st.realm.zone, z = MD.combat.zone(zi), rates = MD.combat.zoneRates(zi);
+      const zi = MD.combat.zi(), z = MD.combat.zone(zi), rates = MD.combat.zoneRates(zi);
       let totalKills = 0;
       const killsBy = {};
       for (const id in rates.killRates) {
@@ -53,11 +53,10 @@
       MD.resources.add('essence', rates.essence * sec * eff);
       MD.resources.addXp(rates.xp * sec * eff);
       if (totalKills > 0) {
-        const prog = MD.combat.progress(), had = prog.zoneKills[zi] || 0;
-        prog.zoneKills[zi] = had + totalKills;
-        if (had < z.killsToClear && prog.zoneKills[zi] >= z.killsToClear) {
+        const had = MD.combat.kills(zi), now = MD.combat.addKills(zi, totalKills);
+        if (had < z.killsToClear && now >= z.killsToClear) {
           if (z.boss) MD.log(z.name + ' explored while away. Its boss can now be challenged.', 'level');
-          else MD.combat.unlockNext(zi);
+          else if (!z.secret) MD.combat.unlockNext(zi);
         }
       }
       st.player.hp = MD.stats.get().maxHp;

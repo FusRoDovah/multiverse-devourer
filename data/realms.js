@@ -1,5 +1,7 @@
 /* data/realms.js — realm and zone definitions (pure data).
-   zone: { id, name, desc, mult, pool:[{enemy, w}], killsToClear, boss|null }
+   zone: { id, name, desc, mult, pool:[{enemy, w}], killsToClear, boss|null, secret?:[req], secretHint? }
+   Progress is saved by zone id, so zones may be inserted or reordered. Secret zones sit outside the unlock chain and
+   open when their requirements are met.
    Realms with `implemented:false` are shown in the Realms tab as upcoming and cannot be entered. */
 (function (MD) {
   'use strict';
@@ -13,6 +15,9 @@
       zones: [
         { id: 'sealedCave', name: 'Sealed Cave', desc: 'Damp darkness. Springs, herbs and the odd bat.', mult: 1,
           pool: [{ enemy: 'caveSpring', w: 3 }, { enemy: 'hipokute', w: 3 }, { enemy: 'giantBat', w: 2 }], killsToClear: 15, boss: null },
+        { id: 'stormCavern', name: 'Storm Cavern', desc: 'A hidden chamber beside the dragon\'s seal. Magicules crackle in the air.', mult: 26,
+          secret: [{ type: 'research', id: 'seal1' }], secretHint: 'Great Sage senses something deep in the Sealed Cave. (Analyse the sealed dragon.)',
+          pool: [{ enemy: 'stormSlime', w: 3 }, { enemy: 'tempestSerpent', w: 2 }], killsToClear: 40, boss: null },
         { id: 'caveDepths', name: 'Cave Depths', desc: 'Serpents, spiders, ore veins and something armoured.', mult: 3,
           pool: [{ enemy: 'giantBat', w: 2 }, { enemy: 'blackSerpent', w: 3 }, { enemy: 'blackSpider', w: 3 }, { enemy: 'magicOre', w: 2 }, { enemy: 'armorsaurus', w: 1.5 }], killsToClear: 50, boss: null },
         { id: 'forestEdge', name: 'Forest Edge', desc: 'Goblin scouts watch from the trees.', mult: 8,

@@ -34,7 +34,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     for (let i = 0; i < 6000; i++) {
       MD.loop.simulate(0.1);
       if (MD.combat.rt.phase === 'fighting') for (const id of MD.state.loadout) if (id && MD.combat.canCast(id)) MD.combat.cast(id, true);
-      if (i % 10 === 0) { for (const id in MD.data.research) if (MD.sage.canStart(id)) MD.sage.start(id); const p = MD.combat.progress(); if (MD.combat.zoneCleared(MD.state.realm.zone) && MD.state.realm.zone < p.maxZone) MD.combat.selectZone(p.maxZone); }
+      if (i % 10 === 0) { for (const id in MD.data.research) if (MD.sage.canStart(id)) MD.sage.start(id); if (MD.combat.zoneCleared(MD.combat.zi()) && MD.combat.zi() < MD.combat.maxZone()) MD.combat.selectZone(MD.combat.maxZone()); }
     }
     MD.state.resources.essence += 500;
   });
@@ -89,7 +89,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     ok(await page.evaluate(() => MD.evolution.nodes('devourer')) === 0 && await page.evaluate(() => MD.state.resources.evoPoints) === ess0 + 1, 'respec refunds EP');
   } else console.log('  skip  node purchase (' + devReady + ')');
   // species: satisfy requirements, evolve through the modal
-  await page.evaluate(() => { MD.state.player.level = Math.max(15, MD.state.player.level); MD.state.realm.progress.jura.bossesDefeated[3] = true; MD.state.realm.progress.jura.maxZone = Math.max(MD.state.realm.progress.jura.maxZone, 3); MD.ui.markDirty('evolution'); });
+  await page.evaluate(() => { MD.state.player.level = Math.max(15, MD.state.player.level); MD.state.realm.progress.jura.bossesDefeated.wolfTerritory = true; if (MD.combat.maxZone('jura') < 4) MD.state.realm.progress.jura.frontier = 'wolfTerritory'; MD.ui.markDirty('evolution'); });
   await page.waitForTimeout(300);
   await page.click('[data-action="evolveSpecies"]');
   await page.click('.modal footer .btn.primary');
@@ -126,7 +126,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="equipGear"][data-id="magisteelBlade"]');
   ok(await page.evaluate(() => MD.state.equipment.equipped.weapon) === 'magisteelBlade', 'equip gear via UI');
   await page.screenshot({ path: path.join(out, '11-gear.png'), fullPage: true });
-  await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.maxZone = 4; p.bossesDefeated[4] = true; MD.resources.addItem('spiritCore', 1); MD.resources.addItem('warBanner', 1); MD.realms.checkUnlocks(); MD.ui.markDirty('*'); });
+  await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.frontier = 'burningRuins'; p.bossesDefeated.burningRuins = true; MD.resources.addItem('spiritCore', 1); MD.resources.addItem('warBanner', 1); MD.realms.checkUnlocks(); MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="realms"]'); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '12-realms.png'), fullPage: true });
   await page.click('[data-action="travelRealm"][data-id="konosuba"]');
@@ -151,7 +151,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.sage.tickResearch(1e6); MD.ui.markDirty('*'); });
   ok(await page.evaluate(() => MD.abilities.owned('duplicate')), 'Body Double research via UI grants Duplicate');
   await page.screenshot({ path: path.join(out, '15-research.png'), fullPage: true });
-  await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.zoneKills[0] = 99; MD.state.resources.essence += 1e9; MD.state.player.mana = MD.stats.get().maxMana; MD.ui.markDirty('duplicates'); });
+  await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.zoneKills.sealedCave = 99; MD.state.resources.essence += 1e9; MD.state.player.mana = MD.stats.get().maxMana; MD.ui.markDirty('duplicates'); });
   await page.click('.tabs [data-tab="duplicates"]'); await page.waitForTimeout(300);
   await page.click('[data-action="deployDup"][data-realm="jura"][data-zone="0"]');
   ok(await page.evaluate(() => MD.state.expeditions.slots.length) === 1, 'deploy a duplicate via UI');
@@ -243,11 +243,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     const v1 = JSON.parse(JSON.stringify(MD.state));
     v1.version = 1; v1.sage.research = { active: { id: 'thought', progress: 5 }, done: { potion: true, autocast: true } };
     delete v1.evolution; delete v1.automation; v1.resources.evoPoints = 0;
-    v1.player.level = 12; v1.realm.progress.jura = { maxZone: 2, zoneKills: { 0: 20, 1: 60 }, bossesDefeated: {} };
+    v1.player.level = 12; v1.realm.zone = 1; v1.realm.progress.jura = { maxZone: 2, zoneKills: { 0: 20, 1: 60 }, bossesDefeated: {} };
     MD.saveManager.importString(MD.saveManager._encode(JSON.stringify({ v: 1, data: v1 })));
     MD.evolution.claimAll();
-    return { slots: MD.state.sage.research.slots.map(x => x.id), ep: MD.state.resources.evoPoints, ver: MD.state.version };
+    return { slots: MD.state.sage.research.slots.map(x => x.id), ep: MD.state.resources.evoPoints, ver: MD.state.version, zones: JSON.stringify(MD.state.realm.progress.jura.zoneKills), frontier: MD.state.realm.progress.jura.frontier, zone: MD.state.realm.zone };
   });
+  ok(migrated.zones === JSON.stringify({ sealedCave: 20, caveDepths: 60 }) && migrated.frontier === 'forestEdge' && migrated.zone === 'caveDepths', 'old index-based zone progress converts to zone IDs (' + migrated.zones + ', frontier ' + migrated.frontier + ')');
   ok(migrated.ver === MD_VER && migrated.slots[0] === 'thought' && migrated.ep >= 4, 'v1 save migrates (slots ' + migrated.slots + ', ' + migrated.ep + ' EP granted)');
 
   // Reset requires the confirmation word

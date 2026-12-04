@@ -18,6 +18,11 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
 
+## Interim — zone IDs, secret zone, tab bar (save v6)
+- Zone progress is keyed by zone ID; saves migrate automatically (frozen legacy order). Adding/inserting zones is now safe.
+- **Secret zones:** first one is **Storm Cavern** (Jura, inserted after the Sealed Cave): opens after *Unlimited Imprisonment: Analysis I*; storm-touched slimes (→ *Storm Saturation* passive) and Tempest Serpents (→ Storm Crystals → *Storm Crystal Charm*). Hidden zones show as "✧ ???" with a hint in the Realms tab.
+- Tab bar wraps onto a second row on desktop and scrolls (visible scrollbar + edge fade) on phones, so new tabs are never cut off.
+
 ## Phase 3b — Overlord, research expansion, Duplicate, Veldora, Guild (save v5)
 - **Research:** 39 projects in groups (Core, Advanced, Duplicate, Storm Dragon, Realm, Repeatable). Requirements via `needs`. **Repeatables** (Recursive Optimisation +3% dmg, Magicule Theory +5% Essence, Archive Expansion +3% Research per level) never run out.
 - **Duplicate + Expeditions** (⧉ Duplicates tab): Body Double research (needs Demon Slime) → send duplicates to cleared zones in any realm; they fight at 30–90% of your power, earn Essence (half kept), materials, analysis, XP and absorb for you (decode progress), live and offline. Slots: 1 (+Parallel Bodies, +Demon Lord Seed). Unwinnable zones destroy them (Great Sage shows the risk).
