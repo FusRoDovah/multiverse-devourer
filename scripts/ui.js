@@ -70,6 +70,9 @@
       B.on('realm:unlocked', p => { U.toast('New realm: <b>' + esc(MD.data.realms[p.id].name) + '</b>', 'level'); U.markDirty('realms', 'raids'); U.flagTab('realms'); });
       B.on('raid:changed', () => U.markDirty('raids', 'combat'));
       B.on('raid:complete', p => { U.toast('Raid cleared: <b>' + esc(MD.data.raids[p.id].name) + '</b>' + (p.first ? ' — exclusive rewards!' : ''), 'level'); });
+      B.on('expeditions:changed', () => U.markDirty('duplicates'));
+      B.on('guild:changed', () => U.markDirty('raids'));
+      B.on('veldora:freed', () => U.toast('The Storm Dragon is free! <b>Black Lightning</b> acquired.', 'level'));
       B.on('evolution:mode', () => U.markDirty('abilities', 'combat'));
       B.on('evolution:synergy', p => { U.toast('Synergy discovered: <b>' + esc(MD.data.synergies[p.id].name) + '</b>', 'sage'); U.flagTab('abilities'); });
       B.on('evolution:ep', () => { U.markDirty('evolution', 'overview'); U.flagTab('evolution'); });
@@ -240,6 +243,7 @@
           (s.levels ? '<dt>Levels gained</dt><dd>+' + s.levels + '</dd>' : '') +
           (s.sageLevels ? '<dt>Great Sage levels</dt><dd>+' + s.sageLevels + '</dd>' : '') +
           '</dl>' +
+          (s.duplicates && (s.duplicates.kills || s.duplicates.lost) ? '<p style="margin-top:10px">Your duplicates won <b>' + fmt(s.duplicates.kills) + '</b> fights and earned <b>' + fmt(s.duplicates.essence) + '</b> Essence.' + (s.duplicates.lost ? ' <span class="c-bad">' + s.duplicates.lost + ' duplicate(s) were destroyed.</span>' : '') + '</p>' : '') +
           (s.researchDone.length ? '<p style="margin-top:10px">Research completed: <b>' + s.researchDone.map(id => esc(MD.data.research[id].name)).join(', ') + '</b></p>' : '') +
           (kills ? '<p class="dim" style="margin-top:10px">Fought in ' + esc(s.zone) + ': ' + esc(kills) + '</p>' : '') +
           (s.noCombat ? '<p class="c-warn" style="margin-top:10px">Great Sage projected no winnable fights in ' + esc(s.zone) + ', so no combat happened. Choose an easier zone before leaving.</p>' : '') +
@@ -271,6 +275,8 @@
     craft2: id => MD.equipment.canCraft(id),
     travelRealm: id => !MD.raids.active() && MD.realms.unlocked(id),
     raid: id => MD.raids.canEnter(id),
+    reroll: () => MD.guild.canReroll(),
+    deploy: x => { const [r, z] = x.split('|'); return MD.expeditions.canDeploy(r, +z); },
     modeSwitch: id => !(MD.combat.rt.phase === 'fighting' && (MD.combat.rt.modeCd[id] || 0) > 0),
     cast: slot => { const id = MD.state.loadout[+slot]; return id && MD.combat.canCast(id); },
     focus: () => MD.combat.rt.phase === 'fighting' && MD.combat.rt.focusCd <= 0 && MD.state.player.mana >= MD.sage.FOCUS_COST && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100,
@@ -350,6 +356,11 @@
       buttons: [{ label: 'Keep the item' }, { label: 'Absorb', cls: 'danger', onClick: () => { MD.equipment.absorb(d.id); } }]
     }),
     craft2: d => MD.equipment.craft(d.id),
+    claimQuest: d => MD.guild.claim(+d.i),
+    rerollQuest: d => MD.guild.reroll(+d.i),
+    toggleAutoKeys: () => { MD.state.automation.autoKeys = MD.state.automation.autoKeys === false; U.markDirty('raids'); },
+    deployDup: d => { if (!MD.expeditions.deploy(d.realm, +d.zone)) U.toast('Cannot deploy there right now.', 'warn'); },
+    recallDup: d => MD.expeditions.recall(+d.i),
     travelRealm: d => { MD.realms.travel(d.id); U.setTab('combat'); },
     enterRaid: d => {
       const r = MD.data.raids[d.id];
@@ -836,19 +847,27 @@
   PANELS.sage = {
     build() {
       const st = MD.state, sg = st.sage, R = sg.research, name = MD.evolution.uniqueName('greatSage');
-      const rs = Object.keys(MD.data.research).map(id => {
-        const r = MD.data.research[id], state = MD.sage.researchState(id);
+      const row = id => {
+        const r = MD.data.research[id], state = MD.sage.researchState(id), lvl = MD.sage.rlevel(id);
         let right;
         if (state === 'done') right = '<span class="chip weak">✓ Complete</span>';
         else if (state === 'active') right = '<span class="chip">In progress</span>';
         else if (state === 'queued') right = '<button class="btn sm ghost" data-action="cancelResearch" data-id="' + id + '" data-tip="Remove from queue (full refund)">Queued · remove</button>';
         else if (state === 'lockedSage') right = '<span class="chip">Needs Sage Lv ' + r.sage + '</span>';
         else if (state === 'lockedReq') right = '<span class="chip">Needs ' + esc(r.req.map(q => MD.data.research[q].name).join(', ')) + '</span>';
+        else if (state === 'lockedNeeds') right = '<span class="chip">Needs ' + esc(MD.sage.needsStatus(id).list.filter(x => !x.ok).map(x => x.text).join(', ')) + '</span>';
         else {
           const queueing = !(MD.sage.freeSlot() && r.req.every(q => R.done[q]));
-          right = '<button class="btn" data-action="research" data-id="' + id + '" data-can="research:' + id + '" data-tip="' + (queueing ? (MD.sage.queueMax() ? 'Adds it to the research queue.' : 'All research slots are busy. Research Scheduling unlocks a queue.') : 'Start research') + '"><span class="cost c-research">◉ ' + fmt(r.cost) + '</span> · ' + MD.fmtTime(r.time / MD.sage.researchSpeed()) + (queueing && MD.sage.queueMax() ? ' · queue' : '') + '</button>';
+          right = '<button class="btn" data-action="research" data-id="' + id + '" data-can="research:' + id + '" data-tip="' + (queueing ? (MD.sage.queueMax() ? 'Adds it to the research queue.' : 'All research slots are busy. Research Scheduling unlocks a queue.') : 'Start research') + '"><span class="cost c-research">◉ ' + fmt(MD.sage.cost(id)) + '</span> · ' + MD.fmtTime(MD.sage.time(id) / MD.sage.researchSpeed()) + (queueing && MD.sage.queueMax() ? ' · queue' : '') + '</button>';
         }
-        return '<div class="item-row ' + (state === 'done' ? 'done' : state === 'active' || state === 'queued' ? 'active' : '') + '"><div class="body"><div class="nm">' + esc(r.name) + '</div><div class="ds">' + esc(r.desc) + '</div></div>' + right + '</div>';
+        return '<div class="item-row ' + (state === 'done' ? 'done' : state === 'active' || state === 'queued' ? 'active' : '') + '"><div class="body"><div class="nm">' + esc(r.name) + (r.repeatable ? ' <span class="lv">Lv ' + lvl + '</span>' : '') + '</div><div class="ds">' + esc(r.desc) + '</div></div>' + right + '</div>';
+      };
+      const groups = [['core', 'Core'], ['advanced', 'Advanced'], ['duplicate', 'Duplicate'], ['veldora', 'The Sealed Storm Dragon'], ['realm', 'Realm research'], ['repeat', 'Repeatable']];
+      const rs = groups.map(([g, title]) => {
+        const ids = Object.keys(MD.data.research).filter(id => (MD.data.research[id].group || 'core') === g);
+        if (g === 'veldora' && !ids.some(id => MD.sage.researchState(id) !== 'lockedNeeds' && MD.sage.researchState(id) !== 'lockedSage') && !R.done.seal1) return '<div class="kicker" style="margin:10px 0 4px">' + title + '</div><p class="dim" style="margin:0">Something ancient sleeps in the Sealed Cave. Fully analyse the cave spring to learn more.</p>';
+        const doneN = ids.filter(id => R.done[id]).length;
+        return '<div class="kicker" style="margin:10px 0 4px">' + title + ' <span class="dim">· ' + (g === 'repeat' ? 'never runs out' : doneN + '/' + ids.length) + '</span></div>' + ids.map(row).join('');
       }).join('');
       const seen = Object.keys(MD.data.enemies).filter(id => st.sage.analysis[id] > 0 || st.stats.killsBy[id]);
       const best = seen.map(id => {
@@ -883,9 +902,9 @@
       setW(k.sgxp, sg.xp / MD.sage.xpToLevel(sg.level));
       sg.research.slots.forEach((act, i) => {
         if (!k['rbar' + i]) return;
-        const r = MD.data.research[act.id];
-        setW(k['rbar' + i], act.progress / r.time);
-        setText(k['rtime' + i], MD.fmtTime((r.time - act.progress) / MD.sage.researchSpeed()) + ' left');
+        const tot = act.time || MD.data.research[act.id].time;
+        setW(k['rbar' + i], act.progress / tot);
+        setText(k['rtime' + i], MD.fmtTime((tot - act.progress) / MD.sage.researchSpeed()) + ' left');
       });
     }
   };
@@ -899,7 +918,9 @@
     basicPct: v => '+' + MD.fmtPct(v) + ' basic attack damage', abilityDmgPct: v => '+' + MD.fmtPct(v) + ' ability damage', curseTime: v => '+' + MD.fmtPct(v) + ' time against curses/deadlines',
     stealPct: v => '+' + MD.fmtPct(v) + ' steal chance', essencePct: v => '+' + MD.fmtPct(v) + ' Essence', xpPct: v => '+' + MD.fmtPct(v) + ' XP', materialPct: v => '+' + MD.fmtPct(v) + ' materials',
     accuracy: v => '+' + MD.fmtPct(v) + ' accuracy', speedPct: v => '+' + MD.fmtPct(v) + ' attack speed', absorbHealPct: v => 'Absorbing heals ' + MD.fmtPct(v), cooldownPct: v => '−' + MD.fmtPct(v) + ' cooldowns',
-    overheat: () => 'Overheats: sitting on full mana for 5s burns 3% HP/s'
+    overheat: () => 'Overheats: sitting on full mana for 5s burns 3% HP/s',
+    mindProtection: () => 'Mind protection (immune to fear)', tierBonus: v => '+' + v.toFixed(0) + ' effective magic tier vs immunities',
+    manaCostPct: v => v < 0 ? 'Abilities cost ' + MD.fmtPct(-v) + ' more mana' : 'Abilities cost ' + MD.fmtPct(v) + ' less mana'
   };
   function modText(mods, f) {
     const out = [];
@@ -999,7 +1020,7 @@
         const keyItem = MD.data.items[r.key], keyRec = Object.keys(MD.data.recipes).find(k => MD.data.recipes[k].out.item === r.key);
         const reqs = '<ul class="reqs">' + r.unlock.map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
         const phases = '<ol class="phases">' + r.phases.map((ph, i) => {
-          const e = MD.data.enemies[ph.enemy], seen = MD.sage.analysis(ph.enemy) > 0 || i < Math.max(best, 1);
+          const e = MD.data.enemies[ph.enemy], seen = MD.sage.has('raidSimulation') || MD.sage.analysis(ph.enemy) > 0 || i < Math.max(best, 1);
           return '<li class="' + (i < best ? 'done' : '') + '"><b>' + esc(ph.name) + '</b>' + (ph.waves > 1 ? ' ×' + ph.waves : '') + ' — ' + (seen ? esc(ph.briefing) : '<span class="unknown">Great Sage has no data yet. Reach this phase to learn it.</span>') + (seen ? ' <span class="dim">(' + Math.floor(MD.sage.analysis(e.id)) + '% analysed)</span>' : '') + '</li>';
         }).join('') + '</ol>';
         const excl = r.exclusive.abilities.map(a => (MD.abilities.owned(a) ? '✓ ' : '') + MD.data.abilities[a].name).concat(r.exclusive.equipment.map(e => (MD.equipment.owned(e) || MD.state.equipment.traits[e] ? '✓ ' : '') + MD.data.equipment[e].name));
@@ -1013,9 +1034,44 @@
           '<div class="dim" style="font-size:12px;margin-top:4px">Every clear: ' + Object.keys(r.repeat.items).map(i => MD.data.items[i].name).join(', ') + ', ' + r.repeat.fragments + ' Realm Fragments (×3 on first clear), 5 EP once.</div></div>' +
           '<div class="row between" style="margin-top:10px"><span class="dim">Key: ' + keyItem.icon + ' ' + esc(keyItem.name) + ' ×' + MD.resources.itemCount(r.key) + (keyRec ? (MD.equipment.recipeKnown(keyRec) ? ' (craft in Gear & Crafting)' : ' (recipe not yet known)') : '') + ' · cleared ' + cleared + '× · best ' + best + '/' + r.phases.length + '</span>' + action + '</div></div>';
       }).join('');
-      return '<div class="section-title"><h2>Raids</h2><span class="dim">multi-phase fights · active play only (never progress offline) · HP and mana carry between phases</span></div>' +
+      const G = MD.guild, gg = st.guild;
+      const guild = !G.unlocked() ? '<div class="card dashed"><p class="dim" style="margin:0">The Axel Adventurers\' Guild opens once you reach the KonoSuba realm.</p></div>' :
+        '<div class="card"><div class="card-head"><h2>Axel Adventurers\' Guild</h2><span class="kicker">' + esc(G.rankName()) + ' rank · ' + gg.completed + ' quests</span></div>' +
+        '<p class="muted" style="font-size:13px">Bounties count while you fight in KonoSuba. Every ' + G.PER_RANK + ' quests raise your rank: +2 luck and +2% Essence each, permanently. Current bonus: +' + G.bonus().luck + ' luck, +' + MD.fmtPct(G.bonus().essencePct) + ' Essence.</p><div class="list">' +
+        gg.quests.map((q, i) => '<div class="item-row' + (q.progress >= q.need ? ' active' : '') + '"><div class="body"><div class="nm">' + esc(q.text) + ' <span class="lv">' + q.progress + '/' + q.need + '</span></div><div class="bar xp" style="margin:4px 0"><i style="width:' + (100 * q.progress / q.need).toFixed(0) + '%"></i></div><div class="ds">Reward: ' + esc(G.rewardText(q)) + '</div></div>' +
+          (q.progress >= q.need ? '<button class="btn primary" data-action="claimQuest" data-i="' + i + '">Claim</button>' : '<button class="btn sm ghost" data-action="rerollQuest" data-i="' + i + '" data-can="reroll" data-tip="Swap this bounty for a new one (once every 30 minutes of play).">Swap</button>') + '</div>').join('') + '</div></div>';
+      const autoKeys = MD.sage.has('autoKeys') ? '<div style="margin:-4px 0 12px">' + toggle(st.automation.autoKeys !== false, 'toggleAutoKeys', 'Great Sage crafts raid keys automatically') + '</div>' : '';
+      return '<div class="section-title"><h2>Quests</h2></div>' + guild +
+        '<div class="section-title"><h2>Raids</h2><span class="dim">multi-phase fights · active play only (never progress offline) · HP and mana carry between phases</span></div>' + autoKeys +
         (act ? '<div class="card telegraph" style="animation:none;margin-bottom:12px">Raid in progress: ' + esc(MD.data.raids[act.id].name) + ' — see the Combat tab.</div>' : '') +
         '<div class="grid grid-2">' + cards + '</div>';
+    }
+  };
+
+  /* ---------------- Duplicates / Expeditions ---------------- */
+  PANELS.duplicates = {
+    build() {
+      const X = MD.expeditions, st = MD.state;
+      if (!X.unlocked()) return '<div class="card future-panel"><div class="card-head"><h2>Duplicates</h2><span class="chip">Locked</span></div><p class="muted">Research <b>Body Double</b> (Great Sage, needs the Demon Slime evolution) to split off copies of yourself and send them to farm zones you have cleared — even while you are away.</p></div>';
+      const pw = X.power(), slots = X.slots();
+      const active = slots.map((x, i) => {
+        const z = MD.data.realms[x.realm].zones[x.zone], o = X.odds(x.realm, x.zone);
+        return '<div class="item-row active"><div class="ic">⧉</div><div class="body"><div class="nm">' + esc(z.name) + ' <span class="dim">· ' + esc(MD.data.realms[x.realm].name) + '</span></div><div class="ds">≈ ' + fmt(o.rates.essence * 3600) + ' Essence/h · ' + fmt(o.rates.encountersPerSec * 3600 * (1 - o.lossShare)) + ' fights/h · earned ' + fmt(x.earned.essence) + ' so far · ' + x.earned.kills + ' kills' +
+          (o.lossShare > 0 ? ' · <span class="c-bad">at risk (' + MD.fmtPct(o.lossShare) + ' of fights unwinnable)</span>' : '') + '</div></div><button class="btn sm ghost" data-action="recallDup" data-i="' + i + '">Recall</button></div>';
+      }).join('') || '<p class="muted">No duplicates deployed.</p>';
+      const targets = MD.realms.list().filter(r => r.implemented && MD.realms.unlocked(r.id)).map(r => {
+        const rows = r.zones.map((z, i) => {
+          if (!MD.combat.zoneClearedIn(r.id, i)) return '';
+          const o = X.odds(r.id, i), c = X.deployCost(r.id, i), busy = slots.some(x => x.realm === r.id && x.zone === i);
+          return '<div class="item-row' + (o.lossShare > 0 ? '' : '') + '"><div class="body"><div class="nm">' + esc(z.name) + ' <span class="chip">×' + z.mult + '</span></div><div class="ds">≈ ' + fmt(o.rates.essence * 3600) + ' Essence/h · ' + z.pool.map(p => MD.data.enemies[p.enemy].icon).join(' ') +
+            (o.lossShare > 0 ? ' · <span class="c-bad">⚠ Great Sage: ' + MD.fmtPct(o.lossShare) + ' of fights here would destroy a duplicate</span>' : ' · <span class="c-good">safe</span>') + '</div></div>' +
+            (busy ? '<span class="chip weak">Deployed</span>' : '<button class="btn sm" data-action="deployDup" data-realm="' + r.id + '" data-zone="' + i + '" data-can="deploy:' + r.id + '|' + i + '">Deploy · ◆ ' + fmt(c.essence) + ' · ' + c.mana + ' MP</button>') + '</div>';
+        }).join('');
+        return rows ? '<div class="kicker" style="margin:12px 0 4px">' + esc(r.name) + '</div>' + rows : '';
+      }).join('') || '<p class="muted">Clear a zone first; duplicates only go where you have already won.</p>';
+      return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>Duplicates</h2><span class="kicker">' + slots.length + '/' + X.slotCount() + ' deployed</span></div>' +
+        '<p class="muted" style="font-size:13px">Duplicates fight at <b>' + MD.fmtPct(pw) + '</b> of your power (Duplicate mastery, research and species raise it). They farm Essence, materials and analysis, absorb on your behalf (counts toward decoding), and keep working offline. They never fight bosses or raids.</p>' +
+        '<div class="list">' + active + '</div></div><div class="card"><div class="card-head"><h2>Send a duplicate</h2></div>' + targets + '</div></div>';
     }
   };
 

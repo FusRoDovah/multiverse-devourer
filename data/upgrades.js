@@ -19,7 +19,12 @@
     emergencyNotice: { id: 'emergencyNotice', name: 'Emergency Quest Notice', icon: '📜', desc: 'Raid key: "All adventurers to the gate!" Consumed on entry.' },
     orcTusk: { id: 'orcTusk', name: 'Orc Lord Tusk', icon: '🦴', desc: 'Raid material from the Orc Disaster. Upgrades raid gear.' },
     destroyerPlate: { id: 'destroyerPlate', name: 'Destroyer Plating', icon: '🔩', desc: 'Raid material from the Destroyer. Upgrades raid gear.' },
-    fullPotion: { id: 'fullPotion', name: 'Full Potion', icon: '🧪', desc: 'Restores 60% health. Used automatically below 30% health in combat (10s cooldown). Max 5 carried.' }
+    boneDust: { id: 'boneDust', name: 'Bone Dust', icon: '🦴', desc: 'Ground undead bone. Overlord crafting base.' },
+    angelFeather: { id: 'angelFeather', name: 'Angel Feather', icon: '🪶', desc: 'Still warm with summoned light.' },
+    dragonBone: { id: 'dragonBone', name: 'Dragon Bone', icon: '🐉', desc: 'Magic-proof bone from a skeletal dragon.' },
+    soulShard: { id: 'soulShard', name: 'Soul Shard', icon: '💜', desc: 'A splinter of a devoured soul.' },
+    tombInvitation: { id: 'tombInvitation', name: 'Invitation to the Tomb', icon: '✉', desc: 'Raid key: the Great Tomb opens its doors. Consumed on entry.' },
+        fullPotion: { id: 'fullPotion', name: 'Full Potion', icon: '🧪', desc: 'Restores 60% health. Used automatically below 30% health in combat (10s cooldown). Max 5 carried.' }
   };
 
   MD.data.upgrades = {
@@ -72,6 +77,70 @@
     researchQueue: { id: 'researchQueue', name: 'Research Scheduling', sage: 4, cost: 90, time: 200, req: [],
       desc: 'Automation. Queue up to 3 research projects; they start as soon as a slot frees up.' },
     autoBuy: { id: 'autoBuy', name: 'Parallel Processing: Auto-Upgrade', sage: 5, cost: 160, time: 300, req: ['autocast'],
-      desc: 'Automation. Great Sage buys the Essence upgrades you mark, cheapest first (toggle per upgrade).' }
+      desc: 'Automation. Great Sage buys the Essence upgrades you mark, cheapest first (toggle per upgrade).' },
+
+    /* ---- Advanced (Phase 3b). `needs` = generic requirements (evolution.check), `group` = UI section ---- */
+    magiculeSense: { id: 'magiculeSense', name: 'Magicule Sense', group: 'advanced', sage: 3, cost: 80, time: 150, req: [],
+      desc: '+10% accuracy and +3% critical chance.' },
+    materialAnalysis: { id: 'materialAnalysis', name: 'Material Analysis', group: 'advanced', sage: 3, cost: 90, time: 160, req: [],
+      desc: '+25% materials from absorbing.' },
+    manaCompression: { id: 'manaCompression', name: 'Mana Compression', group: 'advanced', sage: 5, cost: 220, time: 300, req: ['manaControl'],
+      desc: '+25% mana regeneration and +15% max mana.' },
+    battleRecords: { id: 'battleRecords', name: 'Battle Records', group: 'advanced', sage: 5, cost: 240, time: 300, req: [],
+      desc: 'Defeats teach Great Sage twice as much (analysis from losing ×2, raids included).' },
+    spatialStomach: { id: 'spatialStomach', name: 'Spatial Stomach', group: 'advanced', sage: 5, cost: 260, time: 320, req: ['digestion'], needs: [{ type: 'predatorLevel', value: 10 }],
+      desc: 'Absorption costs 20% less mana and yields 20% more materials.' },
+    precisionCrafting: { id: 'precisionCrafting', name: 'Precision Crafting', group: 'advanced', sage: 5, cost: 300, time: 300, req: [],
+      desc: 'Crafted gear rolls +0.05 quality.' },
+    masteryAccel: { id: 'masteryAccel', name: 'Mastery Acceleration', group: 'advanced', sage: 6, cost: 350, time: 400, req: [],
+      desc: 'All abilities gain mastery 50% faster.' },
+    raidSimulation: { id: 'raidSimulation', name: 'Raid Simulation', group: 'advanced', sage: 6, cost: 500, time: 450, req: [], needs: [{ type: 'boss', enemy: 'flameSpirit' }],
+      desc: 'Great Sage simulates raids: every phase briefing is revealed and you deal +10% damage in raids.' },
+    autoKeys: { id: 'autoKeys', name: 'Automated Quartermaster', group: 'advanced', sage: 6, cost: 400, time: 300, req: ['autoSynth'],
+      desc: 'Automation. Crafts a raid key whenever you have none and can afford it (toggle in Raids).' },
+    thought2: { id: 'thought2', name: 'Thought Acceleration II', group: 'advanced', sage: 7, cost: 600, time: 500, req: ['thought'],
+      desc: '+10% attack speed and −5% ability cooldowns.' },
+    isolation2: { id: 'isolation2', name: 'Isolation Processing II', group: 'advanced', sage: 7, cost: 700, time: 600, req: ['isolation'],
+      desc: 'Offline cap +4h and +10% offline combat efficiency.' },
+
+    /* ---- Duplicate ---- */
+    bodyDouble: { id: 'bodyDouble', name: 'Body Double', group: 'duplicate', sage: 5, cost: 300, time: 400, req: [], needs: [{ type: 'species', value: 1 }],
+      desc: 'With a body that can take any shape, learn Duplicate: send copies of yourself on Expeditions to farm cleared zones.' },
+    parallelBodies: { id: 'parallelBodies', name: 'Parallel Bodies', group: 'duplicate', sage: 7, cost: 900, time: 700, req: ['bodyDouble'],
+      desc: '+1 duplicate slot.' },
+    duplicateRefine: { id: 'duplicateRefine', name: 'Refined Duplicates', group: 'duplicate', sage: 8, cost: 1500, time: 900, req: ['bodyDouble'],
+      desc: 'Duplicates fight at +15% of your power.' },
+
+    /* ---- Veldora questline: analysing the Unlimited Imprisonment ---- */
+    seal1: { id: 'seal1', name: 'Unlimited Imprisonment: Analysis I', group: 'veldora', sage: 4, cost: 200, time: 900, req: [], needs: [{ type: 'analysis', enemy: 'caveSpring', value: 100 }],
+      desc: 'The magicules in the cave spring come from a sealed Storm Dragon. Begin analysing the seal.' },
+    seal2: { id: 'seal2', name: 'Unlimited Imprisonment: Analysis II', group: 'veldora', sage: 6, cost: 800, time: 2400, req: ['seal1'],
+      desc: 'Map the seal\'s structure. Great Sage receives a fragment of the dragon\'s power: Storm Dragon\'s Blessing.' },
+    seal3: { id: 'seal3', name: 'Unlimited Imprisonment: Analysis III', group: 'veldora', sage: 8, cost: 2500, time: 5400, req: ['seal2'], needs: [{ type: 'boss', enemy: 'headlessKnight' }],
+      desc: 'Break the seal from the inside. The Storm Dragon is freed: you gain Black Lightning.' },
+
+    /* ---- Realm research ---- */
+    probability: { id: 'probability', name: 'Probability Analysis', group: 'realm', sage: 6, cost: 1200, time: 600, req: [], needs: [{ type: 'realm', realm: 'konosuba' }],
+      desc: '+10 luck.' },
+    stealTheory: { id: 'stealTheory', name: 'Steal Theory', group: 'realm', sage: 6, cost: 1500, time: 600, req: [], needs: [{ type: 'owns', ability: 'steal' }],
+      desc: '+10% steal chance and stolen Essence ×1.5.' },
+    manatiteRefine: { id: 'manatiteRefine', name: 'Manatite Refinement', group: 'realm', sage: 7, cost: 2000, time: 800, req: [], needs: [{ type: 'owns', ability: 'explosion' }],
+      desc: 'Explosion cooldown −20%; a Manatite Crystal has a 25% chance not to be consumed.' },
+    curseAnalysis: { id: 'curseAnalysis', name: 'Curse Analysis', group: 'realm', sage: 7, cost: 1800, time: 700, req: [], needs: [{ type: 'boss', enemy: 'headlessKnight' }],
+      desc: '+25% time against curses and deadlines.' },
+    tierTheory: { id: 'tierTheory', name: 'Tiered Magic Theory', group: 'realm', sage: 7, cost: 3000, time: 900, req: [], needs: [{ type: 'realm', realm: 'overlord' }],
+      desc: 'Understand the New World\'s tier system: abilities count as one tier higher against magic immunity, and tiered abilities deal +15%.' },
+    mentalFortitude: { id: 'mentalFortitude', name: 'Mental Fortitude', group: 'realm', sage: 7, cost: 3500, time: 900, req: [], needs: [{ type: 'analysis', enemy: 'soulEater', value: 50 }],
+      desc: 'Mind protection: fear auras can no longer stun you.' },
+    deathWard: { id: 'deathWard', name: 'Death Ward', group: 'realm', sage: 8, cost: 5000, time: 1200, req: ['mentalFortitude'], needs: [{ type: 'analysis', enemy: 'soulEater', value: 100 }],
+      desc: 'Instant-death magic no longer kills you outright (it still hits hard).' },
+
+    /* ---- Repeatable: never runs out. Cost and time grow per level. ---- */
+    recursiveOpt: { id: 'recursiveOpt', name: 'Recursive Optimisation', group: 'repeat', sage: 6, cost: 500, time: 300, req: [], repeatable: { growth: 1.6, timeGrowth: 1.2 },
+      desc: 'Repeatable. +3% to all damage per level.' },
+    magiculeTheory: { id: 'magiculeTheory', name: 'Magicule Theory', group: 'repeat', sage: 6, cost: 400, time: 300, req: [], repeatable: { growth: 1.6, timeGrowth: 1.2 },
+      desc: 'Repeatable. +5% Essence income per level.' },
+    archiveExpansion: { id: 'archiveExpansion', name: 'Archive Expansion', group: 'repeat', sage: 6, cost: 400, time: 300, req: [], repeatable: { growth: 1.6, timeGrowth: 1.2 },
+      desc: 'Repeatable. +3% Research Data per level.' }
   };
 })(window.MD);

@@ -52,6 +52,6 @@
         MD.combat.clog('🎲 Of course it went wrong: an unusually tough ' + en.name + '.', 'danger');
       }
     },
-    tick(dt) { acc += dt; if (acc < 1) return; acc = 0; RM.checkUnlocks(); }
+    tick(dt) { acc += dt; if (acc < 1) return; acc = 0; RM.checkUnlocks(); MD.guild.fill(); }
   };
 })(window.MD);

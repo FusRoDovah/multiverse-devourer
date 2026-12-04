@@ -40,9 +40,25 @@
           pool: [{ enemy: 'undeadKnight', w: 3 }, { enemy: 'lesserLich', w: 1.5 }, { enemy: 'crimsonMage', w: 0.5 }], killsToClear: 70, boss: 'headlessKnight' }
       ]
     },
-    overlord: { id: 'overlord', name: 'Overlord', order: 2, implemented: false, tagline: 'Preparation is everything.', desc: 'Tiered magic, resistances and bosses that punish the unprepared.', unlock: [{ type: 'locked', text: 'Clear KonoSuba (arrives in Phase 3b)' }], zones: [] },
-    rezero: { id: 'rezero', name: 'Re:Zero', order: 3, implemented: false, tagline: 'Learn from every failure.', desc: 'Encounter learning: defeats reveal information and unlock counters.', unlock: [{ type: 'locked', text: 'Clear Overlord (arrives in Phase 3b)' }], zones: [] },
-    jojo: { id: 'jojo', name: "JoJo's Bizarre Adventure", order: 4, implemented: false, tagline: 'Rules, matchups and stands.', desc: 'Rule-based abilities, tactical counters and a very rare time stop.', unlock: [{ type: 'locked', text: 'Clear Re:Zero (arrives in Phase 3c)' }], zones: [] }
+    overlord: {
+      id: 'overlord', name: 'Overlord', order: 2, implemented: true,
+      tagline: 'Preparation is everything.',
+      desc: 'A world of tiered magic, undead legions and magic immunities. Walk in unprepared and you die.',
+      unlock: [{ type: 'boss', enemy: 'headlessKnight' }, { type: 'raid', raid: 'destroyer' }],
+      modifiers: [{ id: 'prepared', name: 'Preparation Is Everything', desc: 'Enemies Great Sage has analysed below 50% deal +25% damage. Magic immunities block low-tier spells.' }],
+      zones: [
+        { id: 'carneVillage', name: 'Carne Village', desc: 'Theocracy knights and summoned angels raid a frontier village.', mult: 75,
+          pool: [{ enemy: 'skeletonWarrior', w: 3 }, { enemy: 'theocracyKnight', w: 2 }, { enemy: 'archangelFlame', w: 2 }], killsToClear: 50, boss: null },
+        { id: 'katzePlains', name: 'Katze Plains', desc: 'An undead-infested fog plain. Elder liches and worse.', mult: 92,
+          pool: [{ enemy: 'skeletonWarrior', w: 2 }, { enemy: 'elderLich', w: 3 }, { enemy: 'skeletalDragon', w: 1.5 }, { enemy: 'deathKnight', w: 1 }], killsToClear: 60, boss: null },
+        { id: 'tombSurface', name: 'Tomb Surface', desc: 'The mausoleum grounds. Fear hangs in the air.', mult: 105,
+          pool: [{ enemy: 'deathKnight', w: 2 }, { enemy: 'soulEater', w: 2 }, { enemy: 'elderLich', w: 2 }, { enemy: 'skeletalDragon', w: 1 }], killsToClear: 70, boss: null },
+        { id: 'tombEntrance', name: 'Tomb Entrance', desc: 'Where the reaper waits.', mult: 120,
+          pool: [{ enemy: 'soulEater', w: 3 }, { enemy: 'deathKnight', w: 2 }, { enemy: 'skeletalDragon', w: 1.5 }], killsToClear: 80, boss: 'thanatos' }
+      ]
+    },
+    rezero: { id: 'rezero', name: 'Re:Zero', order: 3, implemented: false, tagline: 'Learn from every failure.', desc: 'Encounter learning: defeats reveal information and unlock counters.', unlock: [{ type: 'locked', text: 'Clear Overlord (arrives in Phase 3c)' }], zones: [] },
+    jojo: { id: 'jojo', name: "JoJo's Bizarre Adventure", order: 4, implemented: false, tagline: 'Rules, matchups and stands.', desc: 'Rule-based abilities, tactical counters and a very rare time stop.', unlock: [{ type: 'locked', text: 'Clear Re:Zero (arrives in Phase 3d)' }], zones: [] }
   };
   MD.data.realmOrder = ['jura', 'konosuba', 'overlord', 'rezero', 'jojo'];
 })(window.MD);

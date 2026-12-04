@@ -105,6 +105,8 @@ const raidTries = {};
 MD.bus.on('raid:changed', () => { if (!MD.raids.active() && global.RESTORE) { MD.state.loadout = global.RESTORE; global.RESTORE = null; } });
 MD.bus.on('raid:complete', p => mark('raid:' + p.id + (p.first ? '1' : '2'), 'RAID CLEARED: ' + p.id + ' (attempt ' + raidTries[p.id] + ')'));
 MD.bus.on('realm:unlocked', p => mark('realm:' + p.id, 'REALM unlocked: ' + p.id));
+MD.bus.on('veldora:freed', () => mark('veldora', 'VELDORA FREED (Black Lightning)'));
+MD.bus.on('research:done', p => { if (/^seal/.test(p.id) || p.id === 'bodyDouble') mark('r3b:' + p.id, 'research ' + p.id); });
 MD.bus.on('equipment:gained', p => mark('eq:' + p.id, 'gear: ' + p.id));
 MD.bus.on('zone:unlocked', p => mark('z:' + MD.state.realm.current + p.zone, 'zone unlocked: ' + MD.state.realm.current + ' ' + MD.combat.zone(p.zone).name));
 const deathsBy = {}; MD.bus.on('combat:defeat', p => { deathsBy[p.id] = (deathsBy[p.id] || 0) + 1; });
@@ -143,6 +145,20 @@ function bot() {
     if (EQ.canAnalyse(id)) EQ.analyse(id);
   }
   for (const id in S.equipment.owned) if (EQ.equippedIn(id) && EQ.canUpgrade(id) && S.resources.essence > EQ.upgradeCost(id).essence * 3) EQ.upgrade(id);
+  // Phase 3b: duplicates go to the richest safe zone; guild quests get claimed
+  const X = MD.expeditions;
+  if (X.unlocked()) {
+    while (X.slots().length < X.slotCount()) {
+      let best = null;
+      for (const r of MD.realms.list()) if (r.implemented && MD.realms.unlocked(r.id)) r.zones.forEach((z, i) => {
+        if (!X.canDeploy(r.id, i)) return; const o = X.odds(r.id, i);
+        if (o.lossShare === 0 && (!best || o.rates.essence > best.v)) best = { r: r.id, i, v: o.rates.essence };
+      });
+      if (!best || !X.deploy(best.r, best.i)) break;
+      mark('dup:' + X.slots().length, 'DUPLICATE deployed to ' + best.r + ' zone ' + best.i);
+    }
+  }
+  if (MD.guild.unlocked()) for (let i = S.guild.quests.length - 1; i >= 0; i--) if (S.guild.quests[i].progress >= S.guild.quests[i].need) MD.guild.claim(i);
   // Realm/raid routing: go do a winnable raid if possible, otherwise push the newest realm
   let target = null;
   if (!process.env.SKIP_RAIDS) for (const rid in MD.data.raids) {
@@ -193,6 +209,7 @@ console.log('  --- after ' + minutes + ' min ---');
 console.log('  level', S.player.level, '| predator', S.predator.level, '| sage', S.sage.level, '| zone', MD.combat.zone().name, '(max ' + MD.combat.progress().maxZone + ')');
 console.log('  kills', S.stats.kills, 'deaths', S.stats.deaths, 'absorbs', S.stats.absorbs, '| essence', MD.fmt(S.resources.essence), '/s', MD.fmt(MD.stats.get().essenceRate, 1));
 console.log('  EP left', S.resources.evoPoints, '| species', MD.evolution.species().name, '| uniques', MD.evolution.uniqueName('predator') + '/' + MD.evolution.uniqueName('greatSage'), '| title', MD.evolution.title(), '| nodes', JSON.stringify(S.evolution.nodes), '| branches', JSON.stringify(S.evolution.branches), '| synergies', Object.keys(S.evolution.synergies).join(','));
+console.log('  guild', MD.guild.rankName(), S.guild.completed, '| dups', S.expeditions.slots.map(x => x.realm + x.zone + ':' + MD.fmt(x.earned.essence)).join(','), '| repeat', JSON.stringify(S.sage.research.levels), '| sage', S.sage.level);
 console.log('  realm', S.realm.current, '| raids', JSON.stringify(S.raids.cleared), 'tries', JSON.stringify(raidTries), '| gear', Object.keys(S.equipment.owned).join(','), '| equipped', JSON.stringify(S.equipment.equipped), '| luck', MD.stats.get().luck.toFixed(1));
 { const z = MD.combat.zone(); const ids = z.pool.map(p => p.enemy).concat(z.boss ? [z.boss] : []); console.log('  odds here', ids.map(id => { const e = MD.combat.estimate(MD.data.enemies[id], z.mult); return id + ' ttk ' + e.ttk.toFixed(1) + ' tte ' + e.tte.toFixed(1); }).join(' | ')); console.log('  loadout', S.loadout.join(',')); for (const rid in MD.data.raids) { const r = MD.data.raids[rid]; console.log('  raid odds', rid, r.phases.map(ph => { const e = MD.combat.estimate(MD.data.enemies[ph.enemy], r.mult); return ph.enemy + ' ' + e.ttk.toFixed(1) + '/' + e.tte.toFixed(1); }).join(' | ')); } }
 console.log('  abilities', Object.keys(S.abilities).length, '| research', Object.keys(S.sage.research.done).join(','));

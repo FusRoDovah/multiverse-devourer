@@ -16,6 +16,11 @@
      barrier: { minMult }                      takes no damage until a single hit of ≥ minMult × ATK breaks it
      stealItem: { equip, completes }           Steal can take this equipment; `completes` ends the fight on success
      devour: { every, heal, atkStack }         raid: eats a fallen ally every N s (heals, stacks ATK)
+     magicImmunity: { maxTier }               nullifies abilities of magic tier ≤ maxTier (untiered/physical skills pass)
+     undying: true                             survives the first lethal blow at 1 HP
+     fearAura: { every, dur }                  periodically paralyses you with fear (Mental Fortitude prevents it)
+     drain: { pct }                            heals for pct of the damage it deals
+     charge.instantDeath                       the charged attack kills outright unless dodged, interrupted, Death Ward or Undying
    copy: { ability, analysis }                 Great Sage replicates this sapient's skill at that analysis %
    drops: [{ equip, chance }]                  equipment dropped on defeat (chance scaled by luck)
    absorb: { mana, conditions:[...], grants:[{ability, req}], items:{ id:[min,max] } } or null
@@ -235,6 +240,99 @@
       hp: 1200, atk: 8, def: 4, interval: 0, element: 'fire', xp: 900, essence: 3000,
       affinity: { fire: 0, poison: 0 }, traits: { aura: { element: 'fire', dps: 0.3 }, deadline: { sec: 45, text: 'The core detonates.' }, stealItem: { equip: 'coronatite', completes: true } }, analysisRate: 25, absorb: null,
       hidden: 'A successful Steal pulls the core out entirely.'
+    },
+
+    /* ======================= Overlord ======================= */
+    skeletonWarrior: {
+      id: 'skeletonWarrior', name: 'Skeleton Warrior', kind: 'undead', icon: '💀',
+      desc: 'Low-tier undead in endless supply. Holy light shatters them.',
+      hp: 80, atk: 9, def: 5, interval: 1.6, element: 'physical', xp: 40, essence: 40,
+      affinity: { poison: 0, holy: 1.75, fire: 1.2 }, traits: {}, analysisRate: 8,
+      absorb: { mana: 16, conditions: [{ type: 'analysis', value: 25 }], grants: [], items: { boneDust: [1, 2] } },
+      hidden: 'Their bones make good crafting dust.'
+    },
+    theocracyKnight: {
+      id: 'theocracyKnight', name: 'Theocracy Knight', kind: 'sapient', icon: '⚜',
+      desc: 'A zealot of the Slane Theocracy. Disciplined, armoured, with a telegraphed holy lance.',
+      hp: 95, atk: 10, def: 8, interval: 1.7, element: 'holy', xp: 45, essence: 50,
+      affinity: {}, traits: { charge: { name: 'Holy Lance', every: 4, windup: 2.0, mult: 2.8 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A human soldier. Great Sage studies their tactics instead.' }], grants: [], items: {} },
+      hidden: 'Interrupt the lance.'
+    },
+    archangelFlame: {
+      id: 'archangelFlame', name: 'Archangel Flame', kind: 'spirit', icon: '👼',
+      desc: 'A summoned angel of the 3rd tier. Immune to fire and holy, fragile to raw magic.',
+      hp: 100, atk: 10, def: 4, interval: 1.5, element: 'holy', xp: 45, essence: 45,
+      affinity: { fire: 0, holy: 0, arcane: 1.4, lightning: 1.3 }, traits: { regen: 0.01 }, analysisRate: 9,
+      absorb: { mana: 16, conditions: [{ type: 'analysis', value: 50 }], grants: [{ ability: 'holySmite', req: 6 }], items: { angelFeather: [1, 1] } },
+      hidden: 'Its light can be taken for yourself.'
+    },
+    elderLich: {
+      id: 'elderLich', name: 'Elder Lich', kind: 'undead', icon: '🧙‍♂️',
+      desc: 'An undead caster hurling Fireballs. Shrugs off 1st- and 2nd-tier magic.',
+      hp: 90, atk: 12, def: 3, interval: 2.2, element: 'fire', xp: 55, essence: 60,
+      affinity: { poison: 0, holy: 1.75, fire: 0.5 }, traits: { magicImmunity: { maxTier: 2 } }, analysisRate: 8,
+      absorb: { mana: 18, conditions: [{ type: 'analysis', value: 50 }], grants: [{ ability: 'fireball', req: 5 }], items: { boneDust: [1, 1] } },
+      hidden: 'Water Blade (tier 1) does nothing to it. Steel and holy light do.'
+    },
+    deathKnight: {
+      id: 'deathKnight', name: 'Death Knight', kind: 'undead', icon: '🛡',
+      desc: 'A towering undead knight. Survives one killing blow, every time.',
+      hp: 160, atk: 12, def: 10, interval: 1.8, element: 'physical', xp: 70, essence: 80,
+      affinity: { poison: 0, holy: 1.6 }, traits: { undying: true, charge: { name: 'Flamberge Cleave', every: 4, windup: 2.0, mult: 3.0 } }, analysisRate: 7,
+      absorb: { mana: 20, conditions: [{ type: 'analysis', value: 50 }, { type: 'predatorLevel', value: 14 }], grants: [{ ability: 'undying', req: 5 }], items: { boneDust: [1, 2], cursedSteel: [0, 1] } },
+      hidden: 'It always stands back up once. Plan for two kills.'
+    },
+    skeletalDragon: {
+      id: 'skeletalDragon', name: 'Skeletal Dragon', kind: 'undead', icon: '🦴',
+      desc: 'Immune to all magic of the 6th tier and below. Bring steel — or something far stronger.',
+      hp: 200, atk: 14, def: 8, interval: 2.0, element: 'physical', xp: 90, essence: 100,
+      affinity: { poison: 0, holy: 1.3 }, traits: { magicImmunity: { maxTier: 6 } }, analysisRate: 7,
+      absorb: { mana: 22, conditions: [{ type: 'analysis', value: 50 }, { type: 'predatorLevel', value: 14 }], grants: [{ ability: 'magicResistance', req: 4 }], items: { dragonBone: [1, 1] } },
+      hidden: 'Only tier 7+ magic (Black Lightning, Explosion, Death) or physical skills hurt it.'
+    },
+    soulEater: {
+      id: 'soulEater', name: 'Soul Eater', kind: 'undead', icon: '👁',
+      desc: 'A bone horse that radiates fear. Without mental protection you freeze.',
+      hp: 150, atk: 13, def: 5, interval: 1.5, element: 'physical', xp: 80, essence: 90,
+      affinity: { poison: 0, holy: 1.6 }, traits: { fearAura: { every: 6, dur: 1.5 } }, analysisRate: 7,
+      absorb: { mana: 22, conditions: [{ type: 'analysis', value: 50 }], grants: [{ ability: 'despairAura', req: 5 }], items: { soulShard: [1, 1] } },
+      hidden: 'Mental Fortitude research, or an amulet, ends the fear.'
+    },
+    thanatos: {
+      id: 'thanatos', name: 'Grim Reaper Thanatos', kind: 'undead', icon: '⚰', boss: true,
+      desc: 'Boss. A 10th-tier summon of death. Immune to magic up to the 7th tier, and its long chant kills outright.',
+      hp: 480, atk: 7, def: 8, interval: 2.0, element: 'arcane', xp: 3000, essence: 9000,
+      affinity: { poison: 0, holy: 1.5 },
+      traits: { magicImmunity: { maxTier: 7 }, charge: { name: 'The Goal of All Life Is Death', every: 3, windup: 4.0, mult: 2.0, instantDeath: true } },
+      analysisRate: 15,
+      absorb: { mana: 40, conditions: [{ type: 'analysis', value: 75 }, { type: 'predatorLevel', value: 15 }], grants: [{ ability: 'death', req: 1 }], items: { soulShard: [3, 4] } },
+      hidden: 'Interrupt or dodge the chant — or research Death Ward. Undying also saves you once.'
+    },
+
+    /* ---- Raid: Assault on the Great Tomb ---- */
+    bloodfallen: {
+      id: 'bloodfallen', name: 'Floor Guardian: Bloodfallen Ancestor', kind: 'undead', icon: '🧛', raid: true, boss: true,
+      desc: 'Raid. A true vampire who drinks every wound she deals. Holy light burns her.',
+      hp: 380, atk: 9, def: 8, interval: 1.4, element: 'physical', xp: 800, essence: 3000,
+      affinity: { poison: 0, holy: 2.0 }, traits: { drain: { pct: 0.5 }, magicImmunity: { maxTier: 4 }, enrage: { below: 0.3, atkMult: 1.4, speedMult: 1.3 } }, analysisRate: 20, absorb: null,
+      hidden: 'Out-damage the drain. Holy and tier-5+ magic work.'
+    },
+    frostWarlord: {
+      id: 'frostWarlord', name: 'Floor Guardian: Frost Warlord', kind: 'beast', icon: '🧊', raid: true, boss: true,
+      desc: 'Raid. A four-armed insect warrior in frost armour. Physical blows barely land.',
+      hp: 480, atk: 10, def: 16, interval: 2.0, element: 'physical', xp: 900, essence: 3500,
+      affinity: { physical: 0.5, fire: 1.6 }, traits: { charge: { name: 'Frozen Sky Slash', every: 3, windup: 2.4, mult: 3.2 } }, analysisRate: 20, absorb: null,
+      hidden: 'Fire and armour-piercing; interrupt the slash.'
+    },
+    tombOverlord: {
+      id: 'tombOverlord', name: 'The Overlord of Death', kind: 'undead', icon: '☠', raid: true, boss: true,
+      desc: 'Raid boss. The master of the Great Tomb. Casts super-tier magic on a timer and reaches for your heart.',
+      hp: 700, atk: 8, def: 8, interval: 2.2, element: 'arcane', xp: 5000, essence: 15000,
+      affinity: { poison: 0, holy: 1.5 },
+      traits: { magicImmunity: { maxTier: 5 }, fearAura: { every: 8, dur: 1.5 }, deadline: { sec: 120, text: 'Super-tier magic completes: Fallen Down.' }, charge: { name: 'Grasp Heart', every: 4, windup: 3.0, mult: 2.0, instantDeath: true } },
+      analysisRate: 20, absorb: null,
+      hidden: 'Fear, instant death and a two-minute clock: every Overlord lesson at once.'
     }
   };
 })(window.MD);

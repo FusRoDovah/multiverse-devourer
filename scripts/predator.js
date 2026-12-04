@@ -82,6 +82,21 @@
       return { done: true, acquired };
     },
 
+    /** Absorption performed by a duplicate: no mana, no per-kill log; still yields materials and decode progress. */
+    absorbQuiet(enemyId, zoneMult, n) {
+      const st = MD.state, e = MD.data.enemies[enemyId], s = MD.stats.get();
+      if (!e || !e.absorb || n <= 0) return;
+      st.predator.absorbed[enemyId] = (st.predator.absorbed[enemyId] || 0) + n;
+      st.stats.absorbs += n;
+      for (const id in e.absorb.items) {
+        const [lo, hi] = e.absorb.items[id];
+        const avg = (lo + hi) / 2 * (1 + s.materialPct + 0.1 * (st.predator.level - 1)) * n;
+        const got = Math.floor(avg) + (Math.random() < avg % 1 ? 1 : 0);
+        if (got > 0) MD.resources.addItem(id, got);
+      }
+      P.addXp((4 + e.xp) * (zoneMult || 1) * n * 0.5);
+      for (const g of e.absorb.grants) if (!MD.abilities.owned(g.ability) && st.predator.absorbed[enemyId] >= P.required(g)) MD.abilities.acquire(g.ability, 'a duplicate absorbed ' + e.name);
+    },
     addXp(amount) {
       const pr = MD.state.predator; pr.xp += amount;
       while (pr.xp >= P.xpToLevel(pr.level)) {

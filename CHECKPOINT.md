@@ -1,9 +1,9 @@
-# Development Checkpoint — end of Phase 3a
+# Development Checkpoint — end of Phase 3b
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · **3a KonoSuba, gear, crafting, raids ✅** · 3b Overlord + Re:Zero · 3c JoJo · 4 Endgame · 5 Polish
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · **3b Overlord, research+, Duplicate, Veldora, Guild ✅** · 3c Re:Zero · 3d JoJo · 4 Endgame (+ Tempest town, allies) · 5 Polish (+ titles & achievements)
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -17,6 +17,15 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+
+## Phase 3b — Overlord, research expansion, Duplicate, Veldora, Guild (save v5)
+- **Research:** 39 projects in groups (Core, Advanced, Duplicate, Storm Dragon, Realm, Repeatable). Requirements via `needs`. **Repeatables** (Recursive Optimisation +3% dmg, Magicule Theory +5% Essence, Archive Expansion +3% Research per level) never run out.
+- **Duplicate + Expeditions** (⧉ Duplicates tab): Body Double research (needs Demon Slime) → send duplicates to cleared zones in any realm; they fight at 30–90% of your power, earn Essence (half kept), materials, analysis, XP and absorb for you (decode progress), live and offline. Slots: 1 (+Parallel Bodies, +Demon Lord Seed). Unwinnable zones destroy them (Great Sage shows the risk).
+- **Veldora questline:** fully analyse the Cave Spring → *Unlimited Imprisonment: Analysis I–III* (long research) → Storm Dragon's Blessing, then Black Lightning (tier-8, stuns). Veldora as an ally comes in Phase 4.
+- **Axel Guild quests** (Raids & Quests tab): 3 rotating KonoSuba bounties (kill, absorb, steal, craft, boss), swap one every 30 min, rank every 3 quests (Copper → Adamantite): +2 luck, +2% Essence per rank.
+- **Overlord realm:** unlock = Headless Knight + Destroyer raid. 4 zones (Carne Village, Katze Plains, Tomb Surface, Tomb Entrance), boss **Grim Reaper Thanatos**. Modifier *Preparation Is Everything* (unanalysed enemies +25% damage). New mechanics: **magic tiers & magic immunity**, undying, fear auras (Mental Fortitude / mind amulet), lifesteal enemies, **instant-death** charges (dodge, interrupt, Undying or Death Ward). Abilities: Fireball, Holy Smite, Undying, Despair Aura, Magic Resistance, Death. Gear: Ring of Sustenance, Amulet of Mental Fortitude, Death Knight Plate, Dragonbone Blade.
+- **Raid: Assault on the Great Tomb** — Bloodfallen Ancestor → Frost Warlord → Overlord of Death. Exclusive: **Grasp Heart**, **Guild Weapon of the Great Tomb**.
+- **Balance note:** the bot (which never changes its loadout) reaches Overlord at ~1h45 and the Tomb Entrance at ~3h, then often stalls on magic-immune and undying enemies. A real player swaps in physical skills / higher tiers there — **needs real-play feedback**, as do raid difficulties.
 
 ## Phase 3a — realms, equipment, crafting, raids (save v4)
 - **Realm framework:** unlock requirements, free travel, per-realm progress, realm modifiers. **KonoSuba** is playable: 4 zones (Axel Plains, Cabbage Season, Castle Road, Abandoned Castle), boss **Headless Knight** (60s death curse, weak to water, stealable armour), modifier **Fortune & Chaos** (random encounter events; luck tilts them).
@@ -46,7 +55,8 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 - Offline combat estimate ignores branch/synergy special effects (uses base damage model).
 - Tower and Prestige tabs are honest "not implemented" pages; other realms listed but not enterable.
 
-## Next: Phase 3b (Overlord + Re:Zero) — original Phase 3 plan below for reference
+## Next: Phase 3c (Re:Zero + White Whale raid), then 3d (JoJo + DIO's Mansion)
+## (older notes below kept for reference)
 
 ### Added to Phase 3b by request
 - **Research expansion:** ~15 new projects (advanced tier, realm-gated tiers, raid simulation, auto-craft raid keys) plus **repeatable research** (+3% all damage, +5% Essence, +5% Research Data per level, rising costs) so Research Data is never useless. Research keeps feeding Great Sage XP (Raphael easier to reach).

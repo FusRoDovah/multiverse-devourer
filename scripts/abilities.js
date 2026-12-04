@@ -55,7 +55,7 @@
     gainMastery(id, pts) {
       const a = MD.state.abilities[id]; if (!a) return;
       const before = A.masteryLevel(id);
-      a.mastery += pts;
+      a.mastery += pts * (MD.state.sage.research.done.masteryAccel ? 1.5 : 1);
       const after = A.masteryLevel(id);
       if (after > before) {
         MD.stats.invalidate();
@@ -158,8 +158,9 @@
       return {
         active: a,
         cost: a.cost * (1 - s.manaCostPct),
-        cooldown: a.cooldown * (1 - s.cooldownPct),
-        mult: a.mult * pw * (1 + s.abilityDmgPct),
+        cooldown: a.cooldown * (1 - s.cooldownPct) * (id === 'explosion' && MD.sage.has('manatiteRefine') ? 0.8 : 1),
+        mult: a.mult * pw * (1 + s.abilityDmgPct + (A.def(id).tier ? s.tieredDmgPct : 0)),
+        tier: A.def(id).tier || 0,
         power: pw,
         hits: a.hits
       };

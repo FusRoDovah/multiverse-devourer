@@ -18,7 +18,9 @@
     poison: { name: 'Poison', icon: '☠' },
     fire: { name: 'Fire', icon: '🔥' },
     sonic: { name: 'Sonic', icon: '〰' },
-    arcane: { name: 'Arcane', icon: '✺' }
+    arcane: { name: 'Arcane', icon: '✺' },
+    holy: { name: 'Holy', icon: '✚' },
+    lightning: { name: 'Lightning', icon: '⚡' }
   };
 
   // Status definitions used by abilities and enemies.
@@ -37,6 +39,7 @@
     swallowed: { name: 'Swallowed', icon: '🐸', desc: 'Swallowed whole: cannot act and takes damage every second.' },
     exhausted: { name: 'Exhausted', icon: '💤', desc: 'Spent everything on one spell. Cannot act.' },
     disarmed: { name: 'Disarmed', icon: '🧤', desc: 'Its weapon was stolen: deals 40% less damage.' },
+    fear: { name: 'Fear', icon: '😱', desc: 'Paralysed by terror. Cannot act.' },
     doom: { name: 'Death Sentence', icon: '☠', desc: 'When this expires the target takes a large share of its max HP as damage.' }
   };
 
@@ -61,6 +64,7 @@
     },
 
     waterBlade: {
+      tier: 1,
       id: 'waterBlade', name: 'Water Blade', rarity: 'common', category: 'offensive', element: 'water',
       description: 'Fires a pressurised blade of water. Your first elemental attack.',
       source: { type: 'absorb', enemy: 'caveSpring' },
@@ -198,6 +202,7 @@
       evolutionBranches: []
     },
     blackFlame: {
+      tier: 4,
       id: 'blackFlame', name: 'Black Flame', rarity: 'epic', category: 'magical', element: 'fire',
       description: 'The Flame Spirit\'s dark fire. Massive damage and a lingering burn, at a steep mana cost.',
       source: { type: 'absorb', enemy: 'flameSpirit' },
@@ -221,6 +226,7 @@
       evolutionBranches: []
     },
     explosion: {
+      tier: 9,
       id: 'explosion', name: 'Explosion', rarity: 'epic', category: 'magical', element: 'arcane',
       description: 'The strongest attack magic there is. Needs at least 50 mana and spends all of it, then leaves you Exhausted. A Manatite Crystal can pay the cost instead.',
       source: { type: 'copy', enemy: 'crimsonMage' },
@@ -232,6 +238,7 @@
       evolutionBranches: []
     },
     drainTouch: {
+      tier: 3,
       id: 'drainTouch', name: 'Drain Touch', rarity: 'rare', category: 'magical', element: 'physical',
       description: 'A lich\'s touch that steals life and mana. Free to cast.',
       source: { type: 'absorb', enemy: 'lesserLich' },
@@ -273,6 +280,7 @@
       evolutionBranches: []
     },
     deathSentence: {
+      tier: 5,
       id: 'deathSentence', name: 'Death Sentence', rarity: 'epic', category: 'magical', element: 'arcane',
       description: 'The headless knight\'s curse, turned around. After 12 seconds the target takes 25% of its max HP (8% for bosses).',
       source: { type: 'absorb', enemy: 'headlessKnight' },
@@ -304,6 +312,91 @@
       upgrade: { base: 15000, growth: 1.7, maxLevel: 10 },
       counters: [], synergies: ['explosion'], restrictions: ['Raid-exclusive', 'Needs Explosion'],
       evolutionBranches: []
+    },
+
+    /* ---------------- Phase 3b: Duplicate & Veldora ---------------- */
+    duplicate: {
+      id: 'duplicate', name: 'Duplicate', rarity: 'unique', category: 'utility', element: null,
+      description: 'Split off body doubles and send them on Expeditions to farm zones you have cleared — even while you are away.',
+      source: { type: 'research' },
+      active: null, passive: null, slottable: false,
+      scaling: { perLevel: 0, perMastery: 0.03 },
+      notes: ['Duplicates fight at a share of your power (mastery, research and species raise it).', 'Mastery grows while duplicates are deployed.'],
+      upgrade: null, counters: [], synergies: [], restrictions: ['Cannot fight bosses or raids'], evolutionBranches: []
+    },
+    stormBlessing: {
+      id: 'stormBlessing', name: 'Storm Dragon\'s Blessing', rarity: 'legendary', category: 'passive', element: null,
+      description: 'A fragment of Veldora\'s aura bleeds through the seal and settles in you.',
+      source: { type: 'quest', quest: 'veldora' },
+      active: null, passive: { atkPct: 0.15, hpPct: 0.15, resist: { lightning: 0.3 } }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.03 },
+      upgrade: { base: 20000, growth: 1.7, maxLevel: 10 },
+      counters: [], synergies: ['blackLightning'], restrictions: [], evolutionBranches: []
+    },
+    blackLightning: {
+      id: 'blackLightning', name: 'Black Lightning', rarity: 'legendary', category: 'magical', element: 'lightning', tier: 8,
+      description: 'The Storm Dragon\'s black lightning. Devastating, stuns, and almost nothing is immune to it.',
+      source: { type: 'quest', quest: 'veldora' },
+      active: { kind: 'damage', cost: 30, cooldown: 12, mult: 4.5, element: 'lightning', statuses: [{ id: 'stun', dur: 1.0 }], tags: ['interrupt', 'burst'] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.12, perMastery: 0.05 },
+      upgrade: { base: 30000, growth: 1.7, maxLevel: 10 },
+      counters: ['Charged attacks (stun)', 'Magic immunity up to tier 7'], synergies: [], restrictions: ['High mana cost'], evolutionBranches: []
+    },
+
+    /* ---------------- Overlord ---------------- */
+    fireball: {
+      id: 'fireball', name: 'Fireball', rarity: 'rare', category: 'magical', element: 'fire', tier: 3,
+      description: 'A 3rd-tier spell, the elder lich\'s favourite. Reliable fire damage and a burn.',
+      source: { type: 'absorb', enemy: 'elderLich' },
+      active: { kind: 'damage', cost: 12, cooldown: 6, mult: 2.4, element: 'fire', statuses: [{ id: 'burn', dur: 3, power: 0.2 }], tags: [] },
+      passive: null, slottable: true, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 15000, growth: 1.6, maxLevel: 10 },
+      counters: ['Undead (fire weakness)'], synergies: [], restrictions: ['Tier 3: blocked by tier-3+ magic immunity'], evolutionBranches: []
+    },
+    holySmite: {
+      id: 'holySmite', name: 'Holy Smite', rarity: 'rare', category: 'magical', element: 'holy', tier: 4,
+      description: 'Light called down by an angel. Undead burn under it.',
+      source: { type: 'absorb', enemy: 'archangelFlame' },
+      active: { kind: 'damage', cost: 14, cooldown: 8, mult: 2.6, element: 'holy', statuses: [], tags: [] },
+      passive: null, slottable: true, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 16000, growth: 1.6, maxLevel: 10 },
+      counters: ['Undead (×1.75)'], synergies: [], restrictions: ['Tier 4'], evolutionBranches: []
+    },
+    undying: {
+      id: 'undying', name: 'Undying', rarity: 'epic', category: 'defensive', element: null,
+      description: 'The death knight\'s stubbornness. Once per fight, a lethal blow leaves you at 1 HP instead.',
+      source: { type: 'absorb', enemy: 'deathKnight' },
+      active: null, passive: { undying: 1 }, slottable: false, scaling: null, upgrade: null,
+      counters: ['Instant death without Death Ward', 'Burst damage'], synergies: [], restrictions: ['Once per fight'], evolutionBranches: []
+    },
+    despairAura: {
+      id: 'despairAura', name: 'Despair Aura', rarity: 'epic', category: 'utility', element: null,
+      description: 'An aura of dread taken from a soul eater. Enemies hit 12% softer.',
+      source: { type: 'absorb', enemy: 'soulEater' },
+      active: null, passive: { enemyAtkReduce: 0.12 }, slottable: false, scaling: { perLevel: 0.05, perMastery: 0.02 }, upgrade: { base: 25000, growth: 1.6, maxLevel: 5 },
+      counters: [], synergies: [], restrictions: ['Caps at 30%'], evolutionBranches: []
+    },
+    magicResistance: {
+      id: 'magicResistance', name: 'Magic Resistance', rarity: 'epic', category: 'defensive', element: null,
+      description: 'Bone that shrugs off spells, absorbed from a skeletal dragon.',
+      source: { type: 'absorb', enemy: 'skeletalDragon' },
+      active: null, passive: { resist: { fire: 0.15, arcane: 0.15, holy: 0.15, lightning: 0.15 } }, slottable: false, scaling: { perLevel: 0.05, perMastery: 0.02 }, upgrade: { base: 25000, growth: 1.6, maxLevel: 5 },
+      counters: ['Spellcasters'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    death: {
+      id: 'death', name: 'Death', rarity: 'legendary', category: 'magical', element: 'arcane', tier: 9,
+      description: 'A 9th-tier instant-death spell. Ordinary foes below 40% HP may simply die (60%); bosses lose 10% of their max HP.',
+      source: { type: 'absorb', enemy: 'thanatos' },
+      active: { kind: 'status', cost: 40, cooldown: 30, mult: 0, element: 'arcane', statuses: [], tags: ['death'] },
+      passive: null, slottable: true, scaling: { perLevel: 0.06, perMastery: 0.03 }, upgrade: { base: 60000, growth: 1.7, maxLevel: 10 },
+      counters: ['Huge-HP enemies'], synergies: [], restrictions: ['Undead and death-resistant foes are immune to the kill (they still take the boss damage)'], evolutionBranches: []
+    },
+    graspHeart: {
+      id: 'graspHeart', name: 'Grasp Heart', rarity: 'legendary', category: 'magical', element: 'arcane', tier: 9, raidOnly: 'greatTomb',
+      description: 'Raid-exclusive. Crush the target\'s heart. Ordinary foes below 50% HP die (80%); bosses lose 15% max HP and are stunned.',
+      source: { type: 'raid', raid: 'greatTomb' },
+      active: { kind: 'status', cost: 35, cooldown: 25, mult: 0, element: 'arcane', statuses: [], tags: ['death', 'grasp'] },
+      passive: null, slottable: true, scaling: { perLevel: 0.06, perMastery: 0.03 }, upgrade: { base: 90000, growth: 1.7, maxLevel: 10 },
+      counters: ['Bosses'], synergies: [], restrictions: ['Raid-exclusive'], evolutionBranches: []
     }
   };
 })(window.MD);

@@ -32,7 +32,9 @@
       spellEcho: 0, basicMult: 1, passivePowerPct: 0, statusTakenPct: 0, adaptation: 0,
       offlineCapH: 0, offlineEffAdd: 0, upgradeCostPct: 0, domain: 0, analysedBonus: 0.1,
       // Phase 3
-      luck: 0, xpPct: 0, chargeReduce: 0, curseTime: 0, stealPct: 0, explosionMult: 0, devourBonus: 0, overheat: 0
+      luck: 0, xpPct: 0, chargeReduce: 0, curseTime: 0, stealPct: 0, explosionMult: 0, devourBonus: 0, overheat: 0,
+      // Phase 3b
+      tierBonus: 0, tieredDmgPct: 0, mindProtection: 0, deathResist: 0, undying: 0, enemyAtkReduce: 0, dmgPct: 0, raidDmgPct: 0, defeatAnalysis: 1, duplicatePower: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -58,6 +60,9 @@
       else if (k === 'resist') { for (const el in v) s.resist[el] = (s.resist[el] || 0) + v[el]; }
       else if (k in s) s[k] += v;
     }
+
+    // Axel guild rank
+    const gb = MD.guild.bonus(); s.luck += gb.luck; s.essencePct += gb.essencePct;
 
     // Species
     const sb = E.speciesBonus();
@@ -108,6 +113,10 @@
       if (p.materialPct) s.materialPct += p.materialPct * pw;
       if (p.explosionMult) s.explosionMult += p.explosionMult * pw;
       if (p.devourBonus) s.devourBonus += p.devourBonus;
+      if (p.atkPct) atkPct += p.atkPct * pw;
+      if (p.hpPct) hpPct += p.hpPct * pw;
+      if (p.undying) s.undying = 1;
+      if (p.enemyAtkReduce) s.enemyAtkReduce += p.enemyAtkReduce * pw;
     }
 
     // Research
@@ -116,6 +125,26 @@
     if (R.thought) { s.speedPct += 0.15; s.cooldownPct += 0.10; }
     if (R.digestion) s.absorbCostPct -= 0.4;
     if (R.analysisOpt) s.analysisPct += 0.5;
+    // Phase 3b research
+    if (R.magiculeSense) { s.accuracy += 0.1; s.crit += 0.03; }
+    if (R.materialAnalysis) s.materialPct += 0.25;
+    if (R.manaCompression) { s.manaRegen *= 1.25; manaPct += 0.15; }
+    if (R.battleRecords) s.defeatAnalysis = 2;
+    if (R.spatialStomach) { s.absorbCostPct -= 0.2; s.materialPct += 0.2; }
+    if (R.raidSimulation) s.raidDmgPct += 0.1;
+    if (R.thought2) { s.speedPct += 0.1; s.cooldownPct += 0.05; }
+    if (R.isolation2) { s.offlineCapH += 4; s.offlineEffAdd += 0.1; }
+    if (R.probability) s.luck += 10;
+    if (R.stealTheory) s.stealPct += 0.1;
+    if (R.curseAnalysis) s.curseTime += 0.25;
+    if (R.tierTheory) { s.tierBonus += 1; s.tieredDmgPct += 0.15; }
+    if (R.mentalFortitude) s.mindProtection += 1;
+    if (R.deathWard) s.deathResist += 1;
+    if (R.duplicateRefine) s.duplicatePower += 0.15;
+    const RL = MD.sage.rlevel;
+    s.dmgPct += 0.03 * RL('recursiveOpt');
+    s.essencePct += 0.05 * RL('magiculeTheory');
+    s.researchPct += 0.03 * RL('archiveExpansion');
 
     // Unique-skill tiers
     if (E.raphael()) { s.speedPct += 0.1; s.analysedBonus = 0.2; }
@@ -147,6 +176,7 @@
     s.cooldownPct = Math.min(0.6, s.cooldownPct);
     s.manaCostPct = Math.min(0.6, s.manaCostPct);
     s.statusTakenPct = Math.min(0.8, s.statusTakenPct);
+    s.enemyAtkReduce = Math.min(0.3, s.enemyAtkReduce);
     s.essenceRate *= Math.max(0.1, 1 + s.essencePct);
     return s;
   }

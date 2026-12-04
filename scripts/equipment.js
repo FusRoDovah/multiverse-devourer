@@ -38,7 +38,7 @@
     rollQuality(source) {
       if (source === 'raid' || source === 'steal') return 1.1;
       const luck = MD.stats.get().luck;
-      return Math.round(Math.min(1.25, 0.85 + Math.random() * 0.3 + luck * 0.002) * 100) / 100;
+      return Math.round(Math.min(1.25, 0.85 + Math.random() * 0.3 + luck * 0.002 + (MD.sage.has('precisionCrafting') ? 0.05 : 0)) * 100) / 100;
     },
     qText(q) { return q >= 1.15 ? 'Masterwork (' + q.toFixed(2) + ')' : q >= 1 ? 'Fine (' + q.toFixed(2) + ')' : 'Crude (' + q.toFixed(2) + ')'; },
 
@@ -152,6 +152,7 @@
       if (!EQ.canCraft(id)) return false;
       const r = MD.data.recipes[id], c = r.cost;
       for (const k in c) { if (k === 'essence' || k === 'fragments' || k === 'research') MD.resources.spend(k, c[k]); else MD.resources.spendItem(k, c[k]); }
+      MD.bus.emit('equipment:crafted', { id });
       if (r.out.equip) EQ.gain(r.out.equip, 'craft');
       else { MD.resources.addItem(r.out.item, r.out.n || 1); MD.log('Crafted ' + MD.data.items[r.out.item].name + '.', 'loot'); }
       MD.bus.emit('equipment:changed');
