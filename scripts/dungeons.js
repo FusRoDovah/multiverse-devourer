@@ -49,6 +49,7 @@
       const run = DG.run(); if (!run || run.room) return false;
       DG.payOut(1, 'You leave ' + DG.def(run.id).name + ' with your satchel.');
       DG.end();
+      MD.bus.emit('dungeon:left', { id: run.id });
       return true;
     },
     /** Death (or giving up mid-fight): keep half of the satchel. */
@@ -56,6 +57,7 @@
       const run = DG.run(); if (!run) return;
       DG.payOut(DG.deathKeep(), 'Defeated on floor ' + run.floor + (reason ? ' (' + reason + ')' : '') + '. You escape with half of your satchel.');
       DG.end();
+      MD.bus.emit('dungeon:failed', { id: run.id, reason });
     },
     deathKeep() { return MD.sage.has('satchelSewing') ? 0.75 : RULES().DEATH_KEEP; },
     giveUp() { if (!DG.active()) return false; MD.combat.rt.fight = null; DG.fail('gave up'); MD.combat.reset(true); return true; },

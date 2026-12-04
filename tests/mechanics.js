@@ -690,4 +690,36 @@ for(const id in D){fresh();const sc=D[id].secret,key=sc.ability||sc.equip,has=()
 fresh();MD.dungeons.claimSecret('grailCavern',50);ok(MD.state.servant==='astolfo','Astolfo answers the summons into an empty Servant slot');
 fresh();MD.state.dungeons.milestones['grailCavern:secret']=true;const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.dungeons.milestones['grailCavern:secret'],'claimed secrets survive save/load');
 }
+// ---- Raphael's guidance and Ciel's operations ----
+{
+const CI=MD.ciel,DG=MD.dungeons,E=MD.evolution,strong=()=>{MD.state.player.level=400;for(const q of ['viscousStrike','membrane','condensation'])MD.state.upgrades[q]=600;MD.stats.invalidate();MD.state.player.hp=MD.stats.get().maxHp;MD.state.player.mana=MD.stats.get().maxMana;};
+fresh();ok(!CI.canPick()&&!CI.canOperate(),'no automation with plain Great Sage');
+// Raphael picks rooms
+fresh();strong();MD.state.evolution.uniques.greatSage=1;MD.state.realm.progress.jura.bossesDefeated.burningRuins=true;DG.unlocked=()=>true;DG.enter('labyrinth');
+const run=DG.run();run.choices=[{type:'treasure'},{type:'fight',enemy:'goblin',mult:30}];CI.tick(1);
+ok(CI.canPick()&&!CI.canOperate()&&(run.floor===2||run.room),'Raphael picks a room on his own');
+// unsafe floor: Raphael waits, does not leave
+const r2=DG.run();r2.room=null;r2.boonChoice=null;r2.event=null;r2.choices=[{type:'fight',enemy:'goblin',mult:1e9}];const f2=r2.floor;CI.tick(1);
+ok(DG.active()&&DG.run().floor===f2&&!DG.run().room,'Raphael waits (and advises leaving) when no room is safe');
+// boon and event choices
+r2.choices=[];r2.boonChoice=['might','focus','greed'];CI.tick(1);ok(!DG.run().boonChoice&&DG.run().boons.indexOf('might')>=0,'Raphael picks a sensible boon');
+r2.event='gambler';CI.set('risk','balanced');const ess=r2.satchel.essence;CI.tick(1);ok(!DG.run().event&&DG.run().satchel.essence===ess,'Balanced risk declines the coin toss');
+DG.giveUp();
+// Ciel: dungeon operation up to the best floor, then leaves
+fresh();strong();MD.state.evolution.uniques.greatSage=2;MD.state.dungeons.best.labyrinth=2;ok(CI.set('dungeon.id','labyrinth')&&CI.set('dungeon.on',true)&&CI.floorLimit('labyrinth')===2,'Ciel: dungeon operation up to the best floor');
+CI.tick(1);ok(DG.active()&&DG.run().id==='labyrinth','Ciel enters the dungeon by herself');
+DG.run().floor=3;DG.run().choices=[{type:'treasure'}];DG.run().room=null;CI.tick(1);ok(!DG.active()&&MD.state.ciel.stats.runs===1,'Ciel leaves with the satchel at the floor limit');
+CI.set('dungeon.target',1);ok(CI.floorLimit('labyrinth')===1,'a lower target floor is respected');CI.set('dungeon.target',99);ok(CI.floorLimit('labyrinth')===2,'never deeper than your best floor');
+// one operation at a time
+CI.set('raid.id','orcDisaster');CI.set('raid.on',true);ok(MD.state.ciel.raid.on&&!MD.state.ciel.dungeon.on,'turning on raids turns off delves');
+// raids: only cleared ones; crafts keys or stops
+fresh();strong();MD.state.evolution.uniques.greatSage=2;CI.set('raid.id','orcDisaster');CI.set('raid.on',true);CI.tick(1);ok(!MD.state.ciel.raid.on&&!MD.raids.active(),'Ciel never runs a raid you have not cleared');
+fresh();strong();const ru=MD.raids.unlocked;MD.raids.unlocked=()=>true;MD.state.evolution.uniques.greatSage=2;MD.state.raids.cleared.orcDisaster=1;MD.resources.addItem('warBanner',1);CI.set('raid.id','orcDisaster');CI.set('raid.on',true);CI.tick(1);
+ok(MD.raids.active()&&MD.raids.active().id==='orcDisaster','Ciel farms a cleared raid with your key');MD.raids.abandon();
+ok(!MD.state.ciel.raid.on,'a failed raid stops the operation');MD.raids.unlocked=ru;
+fresh();strong();MD.raids.unlocked=()=>true;MD.state.evolution.uniques.greatSage=2;MD.state.raids.cleared.orcDisaster=1;CI.set('raid.id','orcDisaster');CI.set('raid.on',true);CI.tick(1);ok(!MD.state.ciel.raid.on&&/no War Banner|not enough materials/i.test(MD.state.ciel.log[0].text),'out of keys and materials: Ciel stops and says why');MD.raids.unlocked=ru;
+// live play only
+fresh();MD.state.evolution.uniques.greatSage=2;MD.state.dungeons.best.labyrinth=2;CI.set('dungeon.id','labyrinth');CI.set('dungeon.on',true);MD.offline.apply(3600);ok(!DG.active(),'nothing runs offline');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.ciel.dungeon.on&&sv.ciel.dungeon.id==='labyrinth'&&MD.SAVE_VERSION===16,'operation settings survive save/load (save v16)');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

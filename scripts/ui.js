@@ -60,6 +60,7 @@
       B.on('loadout:changed', () => U.markDirty('abilities', 'combat'));
       B.on('upgrade:bought', () => U.markDirty('upgrades', 'inventory', 'overview'));
       B.on('dungeon:secret', p => { U.markDirty('dungeons', 'abilities', 'inventory', 'combat'); U.modal({ title: '✧ Dungeon secret', html: '<p>At the bottom of <b>' + esc(MD.data.dungeons[p.id].name) + '</b> you find <b>' + esc(p.name) + '</b>.</p>', buttons: [{ label: 'Wonderful', cls: 'primary' }] }); });
+      B.on('ciel:changed', () => U.markDirty('dungeons', 'raids'));
       B.on('upgrade:revealed', p => { U.markDirty('upgrades'); U.toast('New upgrade: <b>' + esc(MD.data.upgrades[p.id].name) + '</b> (Upgrades tab).', 'good'); });
       B.on('items:changed', () => U.markDirty('inventory', 'upgrades'));
       B.on('research:changed', () => U.markDirty('sage', 'combat', 'overview', 'abilities', 'inventory'));
@@ -287,7 +288,8 @@
     modal(opts) { U.modalQueue.push(opts); if (!U.modalOpen) U.nextModal(); },
     nextModal() {
       const opts = U.modalQueue.shift(); if (!opts) return;
-      U.modalOpen = true;
+      U.modalOpen = true; U._modalOpts = opts;
+      if (typeof opts.html === 'function') opts.html = opts.html();
       if (!U._restoreFocus) U._restoreFocus = document.activeElement;
       const root = $('#modal-root');
       root.innerHTML = '<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
@@ -303,7 +305,10 @@
       if (opts.onOpen) opts.onOpen(root.querySelector('.modal'));
     },
     closeModal() {
-      $('#modal-root').innerHTML = ''; U.modalOpen = false; U.nextModal();
+      const was = U._modalOpts; U._modalOpts = null;
+      $('#modal-root').innerHTML = ''; U.modalOpen = false;
+      if (was && was.onClose) was.onClose();
+      U.nextModal();
       if (!U.modalOpen && U._restoreFocus) {
         // Panels may have re-rendered meanwhile: find the same control again by its data attributes
         const f = U._restoreFocus, sel = f && f.dataset ? ['action', 'id', 'tab', 'key'].filter(k => f.dataset[k]).map(k => '[data-' + k + '="' + f.dataset[k] + '"]').join('') : '';
@@ -313,12 +318,26 @@
       }
     },
 
+    /** One "While you were away" dialog at a time: a background tab wakes up about once a minute, and every wake-up is
+        a little absence. Further absences are added into the dialog that is open or waiting, instead of queueing more. */
     showOfflineSummary(s) {
       if (!MD.state.settings.showOffline || !s) return;
+      if (U.away) { U.mergeAway(U.away, s); const open = U._modalOpts && U._modalOpts.away; if (open) { const mb = $('#modal-root .mbody'); if (mb) mb.innerHTML = U.awayHTML(U.away); } return; }
+      U.away = JSON.parse(JSON.stringify(s));
+      U.modal({ title: 'While you were away', away: true, html: () => U.awayHTML(U.away), onClose: () => { U.away = null; } });
+    },
+    mergeAway(a, b) {
+      for (const k of ['seconds', 'applied', 'essence', 'research', 'kills', 'levels', 'sageLevels']) a[k] = (a[k] || 0) + (b[k] || 0);
+      a.capped = a.capped || b.capped; a.noCombat = a.noCombat && b.noCombat; a.zone = b.zone; a.efficiency = b.efficiency;
+      for (const id in b.killsBy) a.killsBy[id] = (a.killsBy[id] || 0) + b.killsBy[id];
+      a.researchDone = a.researchDone.concat(b.researchDone.filter(id => a.researchDone.indexOf(id) < 0));
+      if (b.duplicates) { const d = a.duplicates = a.duplicates || { essence: 0, kills: 0, lost: 0, items: {} };
+        d.essence += b.duplicates.essence || 0; d.kills += b.duplicates.kills || 0; d.lost += b.duplicates.lost || 0;
+        for (const k in b.duplicates.items || {}) d.items[k] = (d.items[k] || 0) + b.duplicates.items[k]; }
+    },
+    awayHTML(s) {
       const kills = Object.keys(s.killsBy).map(id => MD.data.enemies[id].name + ' ×' + s.killsBy[id]).join(', ');
-      U.modal({
-        title: 'While you were away',
-        html: '<p>You were gone for <b>' + MD.fmtTime(s.seconds) + '</b>' + (s.capped ? ' (progress capped at <b>' + MD.fmtTime(s.applied) + '</b>)' : '') + '.</p>' +
+      return '<p>You were gone for <b>' + MD.fmtTime(s.seconds) + '</b>' + (s.capped ? ' (progress capped at <b>' + MD.fmtTime(s.applied) + '</b>)' : '') + '.</p>' +
           '<dl class="kv">' +
           '<dt>Essence</dt><dd class="c-essence">+' + fmt(s.essence) + '</dd>' +
           '<dt>Research Data</dt><dd class="c-research">+' + fmt(s.research, 1) + '</dd>' +
@@ -330,8 +349,7 @@
           (s.researchDone.length ? '<p style="margin-top:10px">Research completed: <b>' + s.researchDone.map(id => esc(MD.data.research[id].name)).join(', ') + '</b></p>' : '') +
           (kills ? '<p class="dim" style="margin-top:10px">Fought in ' + esc(s.zone) + ': ' + esc(kills) + '</p>' : '') +
           (s.noCombat ? '<p class="c-warn" style="margin-top:10px">Great Sage projected no winnable fights in ' + esc(s.zone) + ', so no combat happened. Choose an easier zone before leaving.</p>' : '') +
-          '<p class="dim" style="margin-top:10px">Away combat runs at ' + MD.fmtPct(s.efficiency) + ' efficiency and does not fight bosses or absorb. Passive production runs at 100%.</p>'
-      });
+          '<p class="dim" style="margin-top:10px">Away combat runs at ' + MD.fmtPct(s.efficiency) + ' efficiency and does not fight bosses or absorb. Passive production runs at 100%.</p>';
     },
 
     /** Result dialog for crafting/reforging gear: shows the quality rolled, with an "again" button. */
@@ -540,6 +558,7 @@
     dgEnter: d => { if (MD.dungeons.enter(d.id)) U.markDirty('*'); else U.toast('You cannot enter right now (finish your raid first).', 'warn'); },
     dgChoose: d => { MD.dungeons.choose(+d.i); const r = MD.dungeons.run(); if (r && r.room) U.setTab('combat'); },
     dgBoon: d => MD.dungeons.takeBoon(d.id),
+    cielToggle: d => MD.ciel.set(d.path, !(d.path === 'rooms' ? MD.state.ciel.rooms : MD.state.ciel[d.path.split('.')[0]].on)),
     dgEvent: d => MD.dungeons.resolveEvent(d.opt),
     dgLeave: () => U.modal({ title: 'Leave the dungeon?', html: '<p>You keep <b>everything</b> in your satchel. The run ends; your deepest floor is recorded.</p>',
       buttons: [{ label: 'Keep delving' }, { label: 'Leave with the satchel', cls: 'primary', onClick: () => { MD.dungeons.leave(); } }] }),
@@ -663,6 +682,7 @@
     autosave: v => { MD.state.settings.autosaveSec = N.clamp(+v || 30, 10, 300); },
     setTitle: v => { MD.achievements.setTitle(v || null); U.markDirty('achievements'); },
     tpPost: (v, el) => MD.tempest.post(el.dataset.b, v || null),
+    cielSet: (v, el) => MD.ciel.set(el.dataset.path, v),
     adminSpeed: v => { MD.admin.setSpeed(v); U.markDirty('admin'); },
     playerName: v => { MD.state.player.name = String(v).trim().slice(0, 24) || 'Nameless Slime'; }
   };
@@ -1611,6 +1631,33 @@
   };
 
   /* ---------------- Raids ---------------- */
+  /** Raphael's guidance / Ciel's operations: shown on the Dungeons and Raids tabs. */
+  PANELS.ciel = function (where) {
+    const CI = MD.ciel, st = MD.state.ciel, pick = CI.canPick(), op = CI.canOperate();
+    if (!pick) return '<div class="card ciel-card locked"><div class="card-head"><h2>◈ Automation by your wisdom skill</h2></div><p class="muted" style="margin:0">Evolve Great Sage into <b>Raphael</b> to have dungeon rooms, boons and events chosen for you — and into <b>Ciel</b> to run whole dungeon delves and repeat cleared raids on your behalf (live play only).</p></div>';
+    const risk = '<label class="row" style="gap:8px"><span class="dim">Risk</span><select class="btn sm" data-change="cielSet" data-path="risk">' + Object.keys(CI.RISK).map(k => '<option value="' + k + '"' + (st.risk === k ? ' selected' : '') + '>' + CI.RISK[k].label + ' (odds ≥ ' + CI.RISK[k].margin + '×)</option>').join('') + '</select></label>';
+    let body = '<div class="row" style="gap:16px;flex-wrap:wrap">' + toggle(st.rooms, 'cielToggle', (op ? 'Ciel' : 'Raphael') + ' picks dungeon rooms, boons and events', 'data-path="rooms"') + risk + '</div>';
+    if (!op) body += '<p class="dim" style="font-size:12.5px;margin:8px 0 0">You still enter and leave dungeons yourself. When no room is safe enough, Raphael waits and advises leaving. <b>Ciel</b> takes over whole delves and raid farming.</p>';
+    else {
+      const dgs = Object.keys(MD.data.dungeons).filter(id => MD.dungeons.unlocked(id) && (MD.state.dungeons.best[id] || 0) >= 1);
+      const raids = CI.farmableRaids();
+      const did = st.dungeon.id && dgs.indexOf(st.dungeon.id) >= 0 ? st.dungeon.id : null, rid = st.raid.id && raids.indexOf(st.raid.id) >= 0 ? st.raid.id : null;
+      const dOp = '<div class="ciel-op' + (st.dungeon.on ? ' on' : '') + '"><div class="row between"><b>⛬ Dungeon delves</b>' + toggle(st.dungeon.on && !!did, 'cielToggle', st.dungeon.on ? 'Running' : 'Off', 'data-path="dungeon.on"', !did) + '</div>' +
+        (dgs.length ? '<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><select class="btn sm" data-change="cielSet" data-path="dungeon.id"><option value="">Choose a dungeon…</option>' + dgs.map(id => '<option value="' + id + '"' + (did === id ? ' selected' : '') + '>' + MD.data.dungeons[id].icon + ' ' + esc(MD.data.dungeons[id].name) + ' (best F' + MD.state.dungeons.best[id] + ')</option>').join('') + '</select>' +
+          '<label class="row" style="gap:6px"><span class="dim">Stop at floor</span><input class="btn sm" style="width:64px" type="number" min="0" data-change="cielSet" data-path="dungeon.target" value="' + st.dungeon.target + '"></label>' +
+          (did ? '<span class="dim" style="font-size:12.5px">→ delves to <b>F' + CI.floorLimit(did) + '</b> (never deeper than your best; 0 = best)</span>' : '') + '</div>'
+          : '<p class="dim" style="margin:6px 0 0;font-size:12.5px">Clear at least floor 1 of a dungeon yourself first.</p>') + '</div>';
+      const rOp = '<div class="ciel-op' + (st.raid.on ? ' on' : '') + '"><div class="row between"><b>⚑ Raid farming</b>' + toggle(st.raid.on && !!rid, 'cielToggle', st.raid.on ? 'Running' : 'Off', 'data-path="raid.on"', !rid) + '</div>' +
+        (raids.length ? '<div class="row" style="gap:8px;margin-top:6px"><select class="btn sm" data-change="cielSet" data-path="raid.id"><option value="">Choose a cleared raid…</option>' + raids.map(id => { const r = MD.data.raids[id]; return '<option value="' + id + '"' + (rid === id ? ' selected' : '') + '>' + r.icon + ' ' + esc(r.name) + ' (keys: ' + MD.resources.itemCount(r.key) + ')</option>'; }).join('') + '</select><span class="dim" style="font-size:12.5px">crafts keys when it runs out</span></div>'
+          : '<p class="dim" style="margin:6px 0 0;font-size:12.5px">Ciel only repeats raids you have cleared yourself.</p>') + '</div>';
+      const log = st.log.slice(0, 5).map(l => '<li><span class="dim mono">' + new Date(l.t).toLocaleTimeString() + '</span> ' + esc(l.text) + '</li>').join('');
+      body += '<div class="grid grid-2" style="margin-top:10px">' + (where === 'raids' ? rOp + dOp : dOp + rOp) + '</div>' +
+        '<div class="row between" style="margin-top:8px"><span class="dim" style="font-size:12.5px">One operation at a time · live play only (never offline) · ' + st.stats.runs + ' delves, ' + st.stats.raids + ' raids so far</span></div>' +
+        (log ? '<ul class="ciel-log">' + log + '</ul>' : '');
+    }
+    return '<div class="card ciel-card' + (op ? ' ciel' : '') + '"><div class="card-head"><h2>◈ ' + (op ? 'Ciel\'s Operations' : 'Raphael\'s Guidance') + '</h2><span class="kicker">' + (op ? 'Manas' : 'Ultimate Skill') + '</span></div>' + body + '</div>';
+  };
+
   PANELS.raids = {
     build() {
       const st = MD.state, RD = MD.raids, act = RD.active();
@@ -1640,7 +1687,7 @@
         gg.quests.map((q, i) => '<div class="item-row' + (q.progress >= q.need ? ' active' : '') + '"><div class="body"><div class="nm">' + esc(q.text) + ' <span class="lv">' + q.progress + '/' + q.need + '</span></div><div class="bar xp" style="margin:4px 0"><i style="width:' + (100 * q.progress / q.need).toFixed(0) + '%"></i></div><div class="ds">Reward: ' + esc(G.rewardText(q)) + '</div></div>' +
           (q.progress >= q.need ? '<button class="btn primary" data-action="claimQuest" data-i="' + i + '">Claim</button>' : '<button class="btn sm ghost" data-action="rerollQuest" data-i="' + i + '" data-can="reroll" data-tip="Swap this bounty for a new one (once every 30 minutes of play).">Swap</button>') + '</div>').join('') + '</div></div>';
       const autoKeys = MD.sage.has('autoKeys') ? '<div style="margin:-4px 0 12px">' + toggle(st.automation.autoKeys !== false, 'toggleAutoKeys', 'Great Sage crafts raid keys automatically') + '</div>' : '';
-      return '<div class="section-title"><h2>Quests</h2></div>' + guild +
+      return PANELS.ciel('raids') + '<div class="section-title"><h2>Quests</h2></div>' + guild +
         '<div class="section-title"><h2>Raids</h2><span class="dim">multi-phase fights · active play only (never progress offline) · HP and mana carry between phases</span></div>' + autoKeys +
         (act ? '<div class="card telegraph" style="animation:none;margin-bottom:12px">Raid in progress: ' + esc(MD.data.raids[act.id].name) + ' — see the Combat tab.</div>' : '') +
         '<div class="grid grid-2">' + cards + '</div>';
@@ -1767,7 +1814,7 @@
         }
         const le = run.lastEvent;
         if (le) main = '<div class="dg-result ' + le.kind + '" role="status"><span class="ic">' + le.icon + '</span><div><b>' + esc(le.name) + '</b><div>' + esc(le.text) + '</div></div></div>' + main;
-        return '<div class="card"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">floor ' + run.floor + ' · threat ×' + DG.threat(run.id, run.floor) + ' · best ' + (st.dungeons.best[run.id] || 0) + '</span></div>' +
+        return PANELS.ciel('dungeons') + '<div class="card"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">floor ' + run.floor + ' · threat ×' + DG.threat(run.id, run.floor) + ' · best ' + (st.dungeons.best[run.id] || 0) + '</span></div>' +
           '<dl class="kv"><dt>HP</dt><dd>' + fmt(Math.max(0, st.player.hp)) + ' / ' + fmt(MD.stats.get().maxHp) + '</dd><dt>Satchel</dt><dd>' + satchel + '</dd><dt>Boons</dt><dd>' + boons + '</dd></dl></div>' + main;
       }
       const cards = Object.keys(MD.data.dungeons).map(id => {
@@ -1783,7 +1830,7 @@
           '<div class="dim" style="font-size:12px">Floor 10 relic (dungeon-exclusive): <b>' + esc(relic.name) + '</b> — ' + esc(modText(relic.mods).join(', ')) + '. Guardian floors past 10 have a ' + Math.round(R.RELIC_REPEAT_CHANCE * 100) + '% chance to drop it again (better quality kept).</div>' +
           '<div class="row between" style="margin-top:10px"><span class="dim">Deepest floor: ' + best + ' · runs: ' + st.dungeons.runs + '</span><button class="btn primary" data-action="dgEnter" data-id="' + id + '" data-can="dgEnter:' + id + '">' + (st.realm.current === d.realm ? 'Enter' : 'Travel & enter') + '</button></div></div>';
       }).join('');
-      return '<div class="section-title"><h2>Dungeons</h2><span class="dim">roguelike delves · choose rooms, collect boons, push deeper · active play only</span></div>' +
+      return PANELS.ciel('dungeons') + '<div class="section-title"><h2>Dungeons</h2><span class="dim">roguelike delves · choose rooms, collect boons, push deeper · active play only</span></div>' +
         '<p class="muted" style="font-size:13px;margin-top:-4px">Every floor offers 2–3 rooms; every ' + R.BOSS_EVERY + 'th floor is a guardian. Loot gathers in your satchel: leave between rooms to keep it all, or die and keep half. HP carries from room to room. Kills still give their normal Essence, XP, analysis and absorption.</p>' +
         '<div class="grid grid-2">' + cards + '</div>';
     }

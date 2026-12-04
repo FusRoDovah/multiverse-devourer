@@ -53,6 +53,24 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 - **Cloud save via a Google account** (Drive app-data folder). Needs a hosted (http/https) copy of the game and a
   Google OAuth client ID; does not work from file://. Waiting for the owner's decision.
 
+## Raphael's guidance and Ciel's operations (save v16)
+- `scripts/ciel.js`, `state.ciel = { rooms, risk, dungeon:{ on, id, target }, raid:{ on, id }, log, stats }`. Live play only
+  (called from the game loop; offline never runs it). One automatic activity at a time.
+- **Raphael** (Great Sage tier ≥ 1, toggle "picks dungeon rooms, boons and events", on by default): picks the best room
+  by the odds model from current HP (needs odds ≥ the risk margin; elites ×1.3), rests when low, takes treasure, picks
+  boons by a priority with diminishing returns, answers events (shrine above 60% HP, coin toss only on Bold, spring:
+  sip below 80% HP). When no room is safe enough he waits and advises leaving — you still enter and leave yourself.
+- **Ciel** (tier 2) adds operations, configured in a card on the Dungeons and Raids tabs:
+  - **Dungeon delves:** enters the chosen dungeon, delves to the target floor (never deeper than your best; 0 = best),
+    leaves with the satchel at the limit or when no room is safe, restarts after a short pause. Two defeats in a row stop it.
+  - **Raid farming:** only raids you have cleared (and that are open in this life); crafts a key when out of keys;
+    checks every phase against the risk margin first; a failed raid stops it.
+  - Risk: Cautious (odds ≥ 3×), Balanced (1.8×), Bold (1.2×). A log of the last actions.
+- New events: `dungeon:left`, `dungeon:failed`, `raid:failed`.
+- **"While you were away" fix:** a background tab wakes up about once a minute and each wake-up counted as an absence,
+  queueing several dialogs. Absences now merge into the dialog that is open or waiting (`U.away`); modals accept
+  `html` as a function and an `onClose` hook.
+
 ## Dungeon boons show their numbers; UI fixes
 - The run summary lists boons stacked with their total (e.g. "Might ×2 · +40% ATK"); boon choice cards show what the boon
   adds and, if you already have it, the total after taking it.

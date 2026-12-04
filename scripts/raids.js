@@ -75,6 +75,7 @@
       MD.combat.rt.raid = null;
       MD.log('Raid failed at ' + r.phases[a.phase].name + (reason ? ' — ' + reason : '') + '. Great Sage kept everything it learned.', 'warn');
       MD.bus.emit('raid:changed');
+      MD.bus.emit('raid:failed', { id: a.id, reason });
     },
     /** Leave voluntarily (counts as a failure). */
     abandon() { if (!RD.active()) return false; RD.fail('abandoned'); MD.combat.reset(true); return true; },
