@@ -6,8 +6,8 @@
   const MAX_SANE = 3650 * 24 * HOUR; // anything beyond 10 years is treated as a broken clock
 
   const O = MD.offline = {
-    cap() { return (MD.sage.has('isolation') ? 12 : 8) * HOUR; },
-    efficiency() { return MD.sage.has('isolation') ? 0.75 : 0.5; },
+    cap() { return ((MD.sage.has('isolation') ? 12 : 8) + MD.stats.get().offlineCapH) * HOUR; },
+    efficiency() { return Math.min(1, (MD.sage.has('isolation') ? 0.75 : 0.5) + MD.stats.get().offlineEffAdd); },
 
     /** Seconds since the last save, validated. Returns { seconds, problem }. */
     elapsedSinceSave(now) {
@@ -33,7 +33,8 @@
       MD.resources.produce(sec);
 
       // 2. Research
-      const researchDone = MD.sage.tickResearch(sec);
+      const researchDone = [];
+      for (let left = sec; left > 0; left -= 60) researchDone.push(...MD.sage.tickResearch(Math.min(60, left)));
 
       // 3. Combat estimate in the current zone (bosses are never fought while away)
       const zi = st.realm.zone, z = MD.combat.zone(zi), rates = MD.combat.zoneRates(zi);
@@ -67,6 +68,8 @@
         kills: totalKills, killsBy, researchDone, zone: z.name,
         noCombat: Object.keys(rates.killRates).length === 0
       };
+      MD.evolution.claimAll();
+      MD.automation.run();
       MD.bus.emit('offline:applied', summary);
       return summary;
     }

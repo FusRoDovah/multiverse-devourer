@@ -15,13 +15,16 @@ data/abilities.js          ability definitions (pure data)
 data/enemies.js            enemy definitions (pure data)
 data/realms.js             realm + zone definitions (pure data)
 data/upgrades.js           upgrades, research projects, items (pure data)
+data/evolution.js          species, unique-skill chains, archetypes, ability branches, synergies, EP sources
 scripts/state.js           schema, createState(), sanitize/merge, migrations
 scripts/resources.js       resource add/spend/canAfford, rates, upgrade purchase
 scripts/stats.js           derived player stats (single place stats are computed)
 scripts/abilities.js       acquire, level up, mastery, loadout, passive aggregation
 scripts/predator.js        absorption eligibility, absorb, skill decoding
-scripts/sage.js            analysis, research queue, combat advice, sage levelling
+scripts/sage.js            analysis, research slots + queue, combat advice, sage levelling
+scripts/evolution.js       EP claims, species, unique tiers, archetype nodes/respec, branches, synergy discovery
 scripts/combat.js          real-time combat: encounters, timers, statuses, telegraphs, rewards
+scripts/automation.js      auto-buy upgrades, auto-synthesis (researched automation)
 scripts/saveManager.js     localStorage, backup slot, export/import, corruption recovery
 scripts/offline.js         offline/away progress simulation + summary
 scripts/gameLoop.js        the one interval; fixed-step simulation, throttled render, autosave
@@ -35,10 +38,9 @@ tests/sim.js               headless Node test + pacing simulation (not loaded by
 run by double-clicking `index.html`. Load order in `index.html` is the dependency order; no file reads
 another file's internals at load time, only inside functions, so there are no circular-load problems.
 
-Planned for later phases (not yet present): `scripts/evolution.js`, `scripts/realms.js`,
-`scripts/prestige.js`, `scripts/tower.js`.
+Planned for later phases (not yet present): `scripts/realms.js`, `scripts/prestige.js`, `scripts/tower.js`.
 
-## 2. Game-state schema (save version 1)
+## 2. Game-state schema (save version 2)
 
 ```js
 {
@@ -49,16 +51,19 @@ Planned for later phases (not yet present): `scripts/evolution.js`, `scripts/rea
   resources: { essence, research, evoPoints, fragments, prestige },   // mana lives on player (it is capped)
   items:     { [itemId]: count },                                     // absorption materials
   upgrades:  { [upgradeId]: level },
-  abilities: { [abilityId]: { level, mastery, uses, acquired } },     // only owned abilities appear
-  loadout:   [abilityId|null, abilityId|null, abilityId|null],        // active slots
+  abilities: { [abilityId]: { level, mastery, uses, acquired, kills, procs, manual } }, // only owned abilities
+  loadout:   [abilityId|null × 3 or 4],                               // 4 slots from Demon Lord Seed
   autoCast:  { [abilityId]: bool },
   predator:  { level, xp, autoAbsorb, absorbed:{ [enemyId]: n } },
   sage:      { level, xp, analysis:{ [enemyId]: 0..100 },
-               research:{ active:{id,progress}|null, done:{ [id]:true } } },
+               research:{ slots:[{id,progress}], queue:[id], done:{ [id]:true } } },   // v2 (v1 had `active`)
   realm:     { current, zone, unlocked:{ [realmId]:true },
                progress:{ [realmId]: { maxZone, zoneKills:{ [zoneIdx]: n }, bossesDefeated:{ [zoneIdx]: true } } } },
   combat:    { autoAdvance, autoBoss },                               // toggles; live fight is transient, never saved
-  stats:     { kills, deaths, absorbs, essenceEarned, killsBy:{ [enemyId]: n } },
+  stats:     { kills, deaths, absorbs, essenceEarned, killsBy:{ [enemyId]: n }, tempo, spellCasts },
+  evolution: { species, uniques:{ greatSage, predator }, nodes:{ [track]: 0..5 }, branches:{ [abilityId]: branchId },
+               synergies:{ [id]:true }, claimed:{ [epKey]:true }, respecs, branchRespecs },
+  automation:{ autoBuy:{ [upgradeId]:bool }, autoSynth },
   log:       [ { t, type, text } ]                                   // last 60 entries
 }
 ```
@@ -108,8 +113,14 @@ Definitions in `data/abilities.js` follow one shape:
 }
 ```
 
-Owned-ability state is separate (`state.abilities`). Effects are resolved by one effect processor in
-`combat.js`; passives by `stats.js`.
+Owned-ability state is separate (`state.abilities`). Evolution branches live in `data/evolution.js`
+(`MD.data.branches[abilityId]`) as modifier sets. `MD.abilities.effective(id)` applies the chosen branch and is
+the only way combat, stats and UI read an ability's numbers. Effects are resolved by `combat.js`; passives by `stats.js`.
+Unique skills keep their ids (`predator`, `greatSage`); their tier lives in `state.evolution.uniques` and
+`MD.abilities.displayName()` shows the current name.
+
+Evolution Points are granted by idempotent claims (`MD.evolution.claimAll()`), so any save — including v1 —
+receives exactly the EP for milestones it has reached.
 
 ## 7. Realm architecture
 

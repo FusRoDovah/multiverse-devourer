@@ -12,6 +12,8 @@
       MD.resources.produce(dt);
       MD.sage.tickResearch(dt);
       MD.combat.step(dt);
+      MD.evolution.tick(dt);
+      MD.automation.tick(dt);
       MD.state.meta.playtime += dt;
     },
     tick() {

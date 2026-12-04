@@ -7,13 +7,13 @@ devour your way to power, one absorbed ability at a time.
 Double-click `index.html`. No install, no server, no build. Progress saves in your browser.
 
 ## Controls
-- Combat runs automatically. Cast loadout abilities with the slot buttons or keys **1–3**.
+- Combat runs automatically. Cast loadout abilities with the slot buttons or number keys **1–4**.
 - **F** — Focus Analysis (spend mana to study the current enemy faster).
 - Toggle auto-absorb, and later auto-cast / auto-advance, in the Combat tab.
 - Settings: save, export/import, reset, number format.
 
 ## Status
-Phase 1 (playable core) is complete. See `CHECKPOINT.md` for what is implemented and what is next,
+Phases 0–2 are complete (core game + progression: evolution, archetypes, ability branches, synergies). See `CHECKPOINT.md` for what is implemented and what is next,
 and `ARCHITECTURE.md` for how the code is organised.
 
 ## Tests (optional, need Node.js 18+)
@@ -27,4 +27,5 @@ npm run setup
 Then:
 - `npm test` — everything
 - `npm run test:sim` — headless checks + a 2-hour pacing simulation (no Playwright needed)
+- `npm run test:mechanics` — direct checks of every evolution/synergy/capstone effect
 - `npm run test:browser` — real-browser test; screenshots land in `tests/shots/`

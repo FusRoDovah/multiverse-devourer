@@ -13,7 +13,7 @@
     acquire(id, via) {
       const d = MD.data.abilities[id];
       if (!d || A.owned(id)) return false;
-      MD.state.abilities[id] = { level: 1, mastery: 0, uses: 0, acquired: Date.now() };
+      MD.state.abilities[id] = { level: 1, mastery: 0, uses: 0, acquired: Date.now(), kills: 0, procs: 0, manual: 0 };
       // Auto-equip into a free slot so a new active is immediately usable
       if (d.slottable) {
         const free = MD.state.loadout.indexOf(null);
@@ -91,15 +91,59 @@
       MD.bus.emit('loadout:changed');
     },
 
+    /** Display name, including the chosen evolution branch or unique-skill tier. */
+    displayName(id) {
+      if (id === 'predator' || id === 'greatSage') return MD.evolution.uniqueName(id);
+      const d = A.def(id), b = MD.evolution.branch(id);
+      return b ? b.name : d.name;
+    },
+
+    /** Definition with the chosen branch's modifiers applied: { active, passive }. Single source for combat, stats and UI. */
+    effective(id) {
+      const d = A.def(id); if (!d) return null;
+      const b = MD.state && MD.state.abilities[id] ? MD.evolution.branch(id) : null, m = b ? b.mods : {};
+      let active = null, passive = null;
+      if (d.active) {
+        const a = d.active;
+        active = Object.assign({}, a, {
+          mult: a.mult * (m.mult || 1),
+          cost: Math.max(0, a.cost + (m.cost || 0)),
+          cooldown: a.cooldown * (m.cooldown || 1),
+          pierce: m.pierce != null ? m.pierce : (a.pierce || 0),
+          hits: m.hits || 1,
+          statuses: (a.statuses || []).map(x => Object.assign({}, x, { dur: x.dur * (m.statusDur || 1), power: (x.power || 0) * (m.statusPower || 1) })).concat((m.addStatuses || []).map(x => Object.assign({}, x))),
+          selfStatuses: (a.selfStatuses || []).concat(m.addSelf || []),
+          tags: a.tags || []
+        });
+      }
+      if (d.passive) {
+        passive = {};
+        const f = m.passive || 1;
+        for (const k in d.passive) {
+          const v = d.passive[k];
+          if (k === 'resist') { passive.resist = {}; for (const el in v) passive.resist[el] = v[el] * f; }
+          else passive[k] = (k === 'speedPct') ? v : v * f;
+        }
+        if (m.passiveSet) Object.assign(passive, m.passiveSet);
+        if (m.passiveAdd) for (const k in m.passiveAdd) {
+          if (k === 'resist') { passive.resist = passive.resist || {}; for (const el in m.passiveAdd.resist) passive.resist[el] = (passive.resist[el] || 0) + m.passiveAdd.resist[el]; }
+          else passive[k] = (passive[k] || 0) + m.passiveAdd[k];
+        }
+      }
+      return { active, passive, branch: b };
+    },
+
     /** Effective numbers for an active ability (used by combat and UI). */
     activeInfo(id) {
-      const d = A.def(id); if (!d || !d.active) return null;
-      const s = MD.stats.get(), pw = MD.stats.abilityPower(id);
+      const eff = A.effective(id); if (!eff || !eff.active) return null;
+      const s = MD.stats.get(), pw = MD.stats.abilityPower(id), a = eff.active;
       return {
-        cost: d.active.cost,
-        cooldown: d.active.cooldown * (1 - s.cooldownPct),
-        mult: d.active.mult * pw,
-        power: pw
+        active: a,
+        cost: a.cost * (1 - s.manaCostPct),
+        cooldown: a.cooldown * (1 - s.cooldownPct),
+        mult: a.mult * pw * (1 + s.abilityDmgPct),
+        power: pw,
+        hits: a.hits
       };
     }
   };

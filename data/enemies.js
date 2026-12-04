@@ -107,7 +107,7 @@
     flameSpirit: {
       id: 'flameSpirit', name: 'Flame Spirit', kind: 'spirit', icon: '🔥', boss: true,
       desc: 'Boss. A greater fire spirit. Physical blows pass through it; poison means nothing to it.',
-      hp: 650, atk: 15, def: 5, interval: 1.6, element: 'fire', xp: 250, essence: 600,
+      hp: 900, atk: 17, def: 5, interval: 1.6, element: 'fire', xp: 250, essence: 600,
       affinity: { physical: 0.4, poison: 0, fire: 0, water: 2.0 },
       traits: { aura: { element: 'fire', dps: 0.2 }, charge: { name: 'Flame Burst', every: 4, windup: 2.5, mult: 3.5 }, reform: { element: 'water', times: 2, hpPct: 0.2 } },
       analysisRate: 18,

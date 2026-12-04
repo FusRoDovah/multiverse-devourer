@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 1;
+  const SAVE_VERSION = 2;
 
   function createState() {
     const now = Date.now();
@@ -22,13 +22,15 @@
       loadout: [null, null, null],
       autoCast: {},
       predator: { level: 1, xp: 0, autoAbsorb: true, absorbed: {} },
-      sage: { level: 1, xp: 0, analysis: {}, research: { active: null, done: {} } },
+      sage: { level: 1, xp: 0, analysis: {}, research: { slots: [], queue: [], done: {} } },
       realm: {
         current: 'jura', zone: 0, unlocked: { jura: true },
         progress: { jura: { maxZone: 0, zoneKills: {}, bossesDefeated: {} } }
       },
       combat: { autoAdvance: true, autoBoss: true },
-      stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {} },
+      stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0 },
+      evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, branches: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
+      automation: { autoBuy: {}, autoSynth: true },
       log: []
     };
   }
@@ -69,7 +71,15 @@
 
     // Structural guards
     if (!Array.isArray(st.loadout)) st.loadout = [null, null, null];
-    while (st.loadout.length < 3) st.loadout.push(null);
+    const ev = st.evolution;
+    ev.species = MD.num.clamp(Math.floor(ev.species), 0, MD.data.species.length - 1);
+    for (const k in ev.uniques) ev.uniques[k] = MD.num.clamp(Math.floor(ev.uniques[k]), 0, MD.data.uniques[k].length - 1);
+    for (const k in ev.nodes) if (!MD.data.archetypes[k]) delete ev.nodes[k]; else ev.nodes[k] = MD.num.clamp(Math.floor(ev.nodes[k]), 0, 5);
+    for (const k in ev.branches) { const b = MD.data.branches[k]; if (!b || !b.some(x => x.id === ev.branches[k])) delete ev.branches[k]; }
+    for (const k in ev.synergies) if (!MD.data.synergies[k]) delete ev.synergies[k];
+    const slots = ev.species >= 2 ? 4 : 3;
+    while (st.loadout.length < slots) st.loadout.push(null);
+    st.loadout.length = slots;
     st.loadout = st.loadout.map(id => (id && st.abilities[id] && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
     if (!Array.isArray(st.log)) st.log = [];
     st.log = st.log.filter(e => e && typeof e.text === 'string').slice(-60);
@@ -77,7 +87,7 @@
     for (const id in st.abilities) if (!MD.data.abilities[id]) delete st.abilities[id];
     st.abilities.predator = st.abilities.predator || { level: 1, mastery: 0, uses: 0, acquired: Date.now() };
     st.abilities.greatSage = st.abilities.greatSage || { level: 1, mastery: 0, uses: 0, acquired: Date.now() };
-    for (const id in st.abilities) fillDefaults(st.abilities[id], { level: 1, mastery: 0, uses: 0, acquired: Date.now() });
+    for (const id in st.abilities) fillDefaults(st.abilities[id], { level: 1, mastery: 0, uses: 0, acquired: Date.now(), kills: 0, procs: 0, manual: 0 });
     for (const id in st.upgrades) if (!MD.data.upgrades[id]) delete st.upgrades[id];
 
     const realm = MD.data.realms[st.realm.current];
@@ -87,8 +97,12 @@
     prog.maxZone = Math.min(Math.floor(prog.maxZone), zones.length - 1);
     st.realm.zone = MD.num.clamp(Math.floor(st.realm.zone), 0, prog.maxZone);
 
-    const act = st.sage.research.active;
-    if (act && (!MD.data.research[act.id] || st.sage.research.done[act.id])) st.sage.research.active = null;
+    const R = st.sage.research;
+    if (!Array.isArray(R.slots)) R.slots = [];
+    if (!Array.isArray(R.queue)) R.queue = [];
+    R.slots = R.slots.filter(x => x && MD.data.research[x.id] && !R.done[x.id]).slice(0, 2);
+    R.queue = R.queue.filter(id => MD.data.research[id] && !R.done[id] && !R.slots.some(x => x.id === id)).slice(0, 3);
+    if (!st.automation.autoBuy || typeof st.automation.autoBuy !== 'object') st.automation.autoBuy = {};
 
     st.player.level = Math.max(1, Math.floor(st.player.level));
     st.predator.level = Math.max(1, Math.floor(st.predator.level));
@@ -100,11 +114,20 @@
     return st;
   }
 
-  /** Version migrations. Each step upgrades version n to n+1. */
+  /** Version migrations. MIGRATIONS[n] upgrades version n to n+1. */
+  const MIGRATIONS = {
+    // v1 → v2: single active research becomes research slots + queue. Everything else new is filled by defaults;
+    // Evolution Points for milestones already reached are granted by MD.evolution.claimAll() after loading.
+    1(st) {
+      const r = st.sage && st.sage.research;
+      if (r) { r.slots = r.active ? [r.active] : []; r.queue = []; delete r.active; }
+    }
+  };
+
   function migrate(st) {
     if (typeof st.version !== 'number') st.version = 1;
     if (st.version > SAVE_VERSION) throw new Error('Save is from a newer version (' + st.version + ')');
-    // while (st.version < SAVE_VERSION) { MIGRATIONS[st.version](st); st.version++; }
+    while (st.version < SAVE_VERSION) { MIGRATIONS[st.version](st); st.version++; }
     return st;
   }
 

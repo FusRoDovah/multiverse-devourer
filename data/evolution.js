@@ -1,0 +1,216 @@
+/* data/evolution.js — Phase 2 progression data (pure data).
+   - species:      body evolutions bought with Evolution Points (EP)
+   - uniques:      unique-skill chains (Great Sage → Raphael → Ciel; Predator → Gluttony → Beelzebuth → Azathoth)
+   - archetypes:   five tracks of nodes bought with EP; each node also needs playstyle attunement
+   - branches:     per-ability evolution choices (one per ability, with trade-offs)
+   - synergies:    ability pairs Great Sage can discover; effects interpreted by combat/stats
+   - epSources:    how Evolution Points are earned (all one-time claims)
+   Requirement types (evaluated in scripts/evolution.js):
+     level, sageLevel, predatorLevel, absorbs, analysedFull (enemies at 100%), boss (defeated), owns (ability),
+     research, uniqueTier {skill, tier}, species (index), locked {text} — content not in the game yet. */
+(function (MD) {
+  'use strict';
+
+  MD.data.species = [
+    { id: 'slime', name: 'Slime', cost: 0, req: [], bonus: {},
+      desc: 'A humble slime. Formless, but it can become anything.' },
+    { id: 'demonSlime', name: 'Demon Slime', cost: 5,
+      req: [{ type: 'level', value: 15 }, { type: 'boss', enemy: 'direWolfLeader' }],
+      bonus: { hpPct: 0.25, atkPct: 0.25, manaPct: 0.2 },
+      desc: 'Naming the wolf pack floods you with magicules. A body that can take shape at will.',
+      unlocks: ['+25% HP and ATK, +20% max mana', 'Archetype nodes 4 and 5 can be bought'] },
+    { id: 'demonLordSeed', name: 'Demon Lord Seed', cost: 10,
+      req: [{ type: 'level', value: 24 }, { type: 'owns', ability: 'blackFlame' }, { type: 'uniqueTier', skill: 'predator', tier: 1 }],
+      bonus: { hpPct: 0.4, atkPct: 0.4, manaPct: 0.3 },
+      desc: 'The seed of a Demon Lord takes root. One step from awakening.',
+      unlocks: ['+40% HP and ATK, +30% max mana', 'A 4th loadout slot'] },
+    { id: 'trueDemonLord', name: 'True Demon Lord', cost: 25,
+      req: [{ type: 'locked', text: 'Requires the Harvest Festival, which comes with later realms (Phase 3)' }],
+      bonus: { hpPct: 1, atkPct: 1, manaPct: 0.5 }, desc: 'Awaken as a true Demon Lord.', unlocks: ['Planned'] },
+    { id: 'spiritLifeform', name: 'Spiritual Lifeform', cost: 50,
+      req: [{ type: 'locked', text: 'Requires prestige systems (Phase 4)' }],
+      bonus: {}, desc: 'Transcend the material body entirely.', unlocks: ['Planned'] }
+  ];
+
+  MD.data.uniques = {
+    greatSage: [
+      { name: 'Great Sage', title: 'Unique Skill', cost: 0, req: [], effects: ['Analysis, research and combat advice'] },
+      { name: 'Raphael', title: 'Ultimate Skill · Lord of Wisdom', cost: 6,
+        req: [{ type: 'sageLevel', value: 6 }, { type: 'analysedFull', value: 10 }, { type: 'research', id: 'prediction' }],
+        effects: ['Analysis ×2 and research speed ×1.5', 'Two research projects at once', 'Automatically uses Focus Analysis when mana is above 60%',
+          'Fully analysed enemies take +20% damage (was +10%)', 'Discovers synergies without mastery requirements', '+10% attack speed (Thought Acceleration)'] },
+      { name: 'Ciel', title: 'Manas · Wisdom given form', cost: 20,
+        req: [{ type: 'uniqueTier', skill: 'greatSage', tier: 1 }, { type: 'locked', text: 'Requires the Re:Zero realm (Phase 3) and prestige (Phase 4)' }],
+        effects: ['Planned: rewrites and fuses your abilities'] }
+    ],
+    predator: [
+      { name: 'Predator', title: 'Unique Skill', cost: 0, req: [], effects: ['Absorb defeated targets for materials and abilities'] },
+      { name: 'Gluttony', title: 'Unique Skill', cost: 6,
+        req: [{ type: 'predatorLevel', value: 10 }, { type: 'absorbs', value: 300 }, { type: 'owns', ability: 'coercion' }],
+        effects: ['Absorption costs 40% less mana and yields +50% materials', 'Absorptions needed to decode abilities −1',
+          'Devour: enemies below 10% HP (bosses 5%) that you could absorb are devoured instantly',
+          'Not for enemies that must be finished with a specific element'] },
+      { name: 'Beelzebuth', title: 'Ultimate Skill · Lord of Gluttony', cost: 15,
+        req: [{ type: 'uniqueTier', skill: 'predator', tier: 1 }, { type: 'locked', text: 'Requires the Overlord realm (Phase 3)' }],
+        effects: ['Planned: devour abilities and souls mid-fight'] },
+      { name: 'Azathoth', title: 'Ultimate Skill · Void God', cost: 40,
+        req: [{ type: 'uniqueTier', skill: 'predator', tier: 2 }, { type: 'uniqueTier', skill: 'greatSage', tier: 2 }, { type: 'locked', text: 'Requires Beelzebuth, Ciel and prestige (Phase 4)' }],
+        effects: ['Planned: the void that swallows everything'] }
+    ]
+  };
+
+  // Attunement thresholds gate each node (index = node number). Nodes 4–5 also need Demon Slime.
+  MD.data.archetypes = {
+    devourer: {
+      name: 'Devourer', color: '#4fd6e8', attune: { label: 'absorptions' }, thresholds: [10, 60, 200, 500, 1200],
+      desc: 'Absorption is power. Feeds on everything it defeats.',
+      nodes: [
+        { name: 'Wide Maw', cost: 1, mods: { materialPct: 0.15, absorbCostPct: -0.1 }, text: '+15% materials, −10% absorb cost' },
+        { name: 'Nourishment', cost: 2, mods: { absorbHealPct: 0.1, absorbMana: 3 }, text: 'Absorbing heals 10% HP and restores 3 mana' },
+        { name: 'Feast', cost: 2, mods: { feast: 1 }, text: 'Absorbing grants Feast: +15% ATK for 12s, stacks 3×' },
+        { name: 'Instinctive Decoding', cost: 3, mods: { decodeReduce: 1 }, text: 'Absorptions needed to decode −1' },
+        { name: 'Insatiable', cost: 4, mods: { devourChance: 0.15, manaPct: -0.1 }, text: '15% chance an absorption counts double · trade-off: −10% max mana' }
+      ]
+    },
+    chronarch: {
+      name: 'Chronarch', color: '#ffb547', attune: { label: 'interrupts, dodges, stuns & slows' }, thresholds: [5, 25, 70, 160, 320],
+      desc: 'Controls the tempo of battle. Sees attacks coming and never wastes a moment.',
+      nodes: [
+        { name: 'Quickened Mind', cost: 1, mods: { speedPct: 0.08 }, text: '+8% attack speed' },
+        { name: 'Tempo', cost: 2, mods: { cooldownPct: 0.1 }, text: '−10% ability cooldowns' },
+        { name: 'Slowed Perception', cost: 2, mods: { windupPct: 0.35 }, text: 'Enemy charged attacks take 35% longer to wind up' },
+        { name: 'Frozen Moment', cost: 3, mods: { stunDurPct: 0.4 }, text: 'Stuns you inflict last 40% longer' },
+        { name: 'Foresight', cost: 4, mods: { foresight: 1, hpPct: -0.1 }, text: 'The first charged attack each fight is dodged automatically · trade-off: −10% max HP' }
+      ]
+    },
+    arcane: {
+      name: 'Arcane Sovereign', color: '#b98cff', attune: { label: 'damaging ability casts' }, thresholds: [20, 100, 300, 700, 1500],
+      desc: 'Masters abilities over brute force. Huge spells, fragile body.',
+      nodes: [
+        { name: 'Spell Focus', cost: 1, mods: { abilityDmgPct: 0.15 }, text: '+15% ability damage' },
+        { name: 'Deep Reserves', cost: 2, mods: { manaPct: 0.2 }, text: '+20% max mana' },
+        { name: 'Elemental Insight', cost: 2, mods: { weaknessBonus: 0.25 }, text: 'Hitting a weakness deals +0.25× extra' },
+        { name: 'Efficient Casting', cost: 3, mods: { manaCostPct: 0.15 }, text: 'Abilities cost 15% less mana' },
+        { name: 'Spell Echo', cost: 4, mods: { spellEcho: 0.2, basicPct: -0.15 }, text: 'Damaging abilities have a 20% chance to cast again for free · trade-off: −15% basic attack damage' }
+      ]
+    },
+    chimera: {
+      name: 'Adaptive Chimera', color: '#6ee7a8', attune: { label: 'abilities owned' }, thresholds: [4, 6, 8, 10, 12],
+      desc: 'Becomes whatever it must. Many traits, all a little stronger.',
+      nodes: [
+        { name: 'Grafted Traits', cost: 1, mods: { passivePowerPct: 0.1 }, text: 'Passive abilities +10% stronger' },
+        { name: 'Dense Body', cost: 2, mods: { hpPct: 0.15 }, text: '+15% max HP' },
+        { name: 'Hardened Tissue', cost: 2, mods: { resistAll: 0.1 }, text: '+10% fire and poison resistance' },
+        { name: 'Shrug Off', cost: 3, mods: { statusTakenPct: 0.3 }, text: 'Harmful statuses on you last 30% shorter' },
+        { name: 'Adaptation', cost: 4, mods: { adaptation: 1, essencePct: -0.1 }, text: 'Each elemental hit you take grants +5% resistance to it for the fight (max +30%) · trade-off: −10% Essence income' }
+      ]
+    },
+    architect: {
+      name: 'Realm Architect', color: '#f2c35b', attune: { label: 'zones cleared, bosses and automation researched' }, thresholds: [1, 3, 5, 7, 9],
+      desc: 'Builds an empire, not a body. Economy, research and conquest.',
+      nodes: [
+        { name: 'Prosperity', cost: 1, mods: { essencePct: 0.15 }, text: '+15% Essence income' },
+        { name: 'Archives', cost: 2, mods: { researchPct: 0.25 }, text: '+25% Research Data' },
+        { name: 'Long Absence', cost: 2, mods: { offlineCapH: 4, offlineEffAdd: 0.1 }, text: 'Offline cap +4h and +10% offline efficiency' },
+        { name: 'Infrastructure', cost: 3, mods: { upgradeCostPct: 0.1 }, text: 'Essence upgrades cost 10% less' },
+        { name: 'Domain', cost: 4, mods: { domain: 1, atkPct: -0.05 }, text: '+5% ATK and Essence per cleared zone in the current realm · trade-off: −5% base ATK' }
+      ]
+    }
+  };
+
+  /* Ability evolution branches. One choice per ability, refundable (respec costs Essence).
+     req: mastery (level), kills (finishing blows with it), procs (successful interrupts/dodges), manual (manual casts)
+     mods: mult×, cost+, cooldown×, pierce=, hits=, statusDur×, statusPower×, addStatuses[], addSelf[], passive× (whole passive), passiveAdd{}, passiveSet{} */
+  MD.data.branches = {
+    waterBlade: [
+      { id: 'current', name: 'Water Current Control', ep: 1, req: { mastery: 4 }, style: 'efficiency',
+        desc: 'Cheap, fast water. Better for sustained fights and auto-cast.', mods: { cost: -2, cooldown: 0.65, mult: 0.8 } },
+      { id: 'lance', name: 'Pressure Lance', ep: 1, req: { mastery: 4, kills: 25 }, style: 'burst',
+        desc: 'A piercing high-pressure lance. Earned by finishing enemies with Water Blade.', mods: { mult: 1.6, cost: 6, pierce: 0.5 } }
+    ],
+    ultrasonic: [
+      { id: 'paralysis', name: 'Paralysing Frequency', ep: 1, req: { mastery: 4, procs: 10 }, style: 'control',
+        desc: 'Longer stuns. Earned by interrupting charged attacks.', mods: { statusDur: 1.7, cooldown: 1.15 } },
+      { id: 'resonance', name: 'Resonance Wave', ep: 1, req: { mastery: 4 }, style: 'offense',
+        desc: 'Shatters armour as it stuns, but the stun is shorter.', mods: { statusDur: 0.7, mult: 1.5, addStatuses: [{ id: 'armorBreak', dur: 6 }] } }
+    ],
+    poisonBreath: [
+      { id: 'corrosive', name: 'Corrosive Breath', ep: 1, req: { mastery: 4 }, style: 'offense',
+        desc: 'Acidic venom that also breaks armour.', mods: { statusPower: 1.25, addStatuses: [{ id: 'armorBreak', dur: 6 }], cost: 3 } },
+      { id: 'paralytic', name: 'Paralysing Breath', ep: 1, req: { mastery: 4, manual: 15 }, style: 'control',
+        desc: 'Weaker venom that briefly stuns. Earned by casting it by hand.', mods: { statusPower: 0.6, addStatuses: [{ id: 'stun', dur: 1.0 }] } }
+    ],
+    stickyThread: [
+      { id: 'binding', name: 'Binding Web', ep: 1, req: { mastery: 4 }, style: 'control',
+        desc: 'A web that also stuns briefly. Costs more.', mods: { statusDur: 1.4, cost: 3, addStatuses: [{ id: 'stun', dur: 0.8 }] } },
+      { id: 'feather', name: 'Feather Thread', ep: 1, req: { mastery: 4 }, style: 'efficiency',
+        desc: 'Thin, cheap thread you can throw constantly.', mods: { cost: -3, cooldown: 0.55, statusDur: 0.8 } }
+    ],
+    steelThread: [
+      { id: 'garrote', name: 'Garrote', ep: 2, req: { mastery: 5 }, style: 'burst',
+        desc: 'Ignores all defence.', mods: { pierce: 1.0, mult: 1.15 } },
+      { id: 'storm', name: 'Thread Storm', ep: 2, req: { mastery: 5, kills: 20 }, style: 'multi-hit',
+        desc: 'Three weaker cuts that each roll for critical hits. Earned by finishing enemies with Steel Thread.', mods: { hits: 3, mult: 0.45, pierce: 0.4 } }
+    ],
+    bodyArmor: [
+      { id: 'fortress', name: 'Fortress Scales', ep: 2, req: { mastery: 5 }, style: 'defence',
+        desc: 'Twice the armour, much slower.', mods: { passive: 2, passiveSet: { speedPct: -0.12 } } },
+      { id: 'carapace', name: 'Flexible Carapace', ep: 2, req: { mastery: 5 }, style: 'balanced',
+        desc: 'Lighter armour with no speed penalty and some elemental resistance.', mods: { passive: 0.6, passiveSet: { speedPct: 0 }, passiveAdd: { resist: { fire: 0.1, poison: 0.1 } } } }
+    ],
+    shadowMotion: [
+      { id: 'step', name: 'Shadow Step', ep: 2, req: { mastery: 4, procs: 15 }, style: 'counter',
+        desc: 'After a dodge, your next basic attack deals 2.5× damage. Earned by dodging attacks.', mods: {} },
+      { id: 'veil', name: 'Lingering Shadow', ep: 2, req: { mastery: 4 }, style: 'efficiency',
+        desc: 'Comes back much faster, but costs more.', mods: { cooldown: 0.6, cost: 3 } }
+    ],
+    coercion: [
+      { id: 'dominate', name: 'Dominate', ep: 2, req: { mastery: 3 }, style: 'control',
+        desc: 'The aura also stuns for a moment.', mods: { addStatuses: [{ id: 'stun', dur: 1.2 }], cost: 4 } },
+      { id: 'aura', name: 'Overbearing Aura', ep: 2, req: { mastery: 3 }, style: 'sustain',
+        desc: 'Weakens for twice as long.', mods: { statusDur: 2, cooldown: 1.2 } }
+    ],
+    blackFlame: [
+      { id: 'hellfire', name: 'Hellfire', ep: 2, req: { mastery: 3 }, style: 'burst',
+        desc: 'Even more destructive, even more expensive.', mods: { mult: 1.45, cost: 8 } },
+      { id: 'smoulder', name: 'Smouldering Flame', ep: 2, req: { mastery: 3 }, style: 'damage over time',
+        desc: 'Less impact, a much nastier burn.', mods: { mult: 0.7, statusPower: 2.2, statusDur: 1.5 } }
+    ],
+    regeneration: [
+      { id: 'ultraspeed', name: 'Ultraspeed Regeneration', ep: 2, req: { mastery: 5 }, style: 'sustain',
+        desc: 'Regenerates 2.5× faster at the cost of mana.', mods: { passive: 2.5, passiveAdd: { manaPct: -0.1 } } },
+      { id: 'mending', name: 'Mending Absorption', ep: 2, req: { mastery: 5 }, style: 'synergy',
+        desc: 'Slower regeneration; absorbing heals you instead.', mods: { passive: 0.5, passiveAdd: { absorbHealPct: 0.12 } } }
+    ],
+    senseHeat: [
+      { id: 'magicSense', name: 'Magic Sense', ep: 2, req: { mastery: 5 }, style: 'information',
+        desc: 'Perceive magicules directly: double accuracy and critical chance from Sense Heat; Great Sage analysis +25%.', mods: { passive: 2, passiveAdd: { analysisPct: 0.25 } } },
+      { id: 'predatorEye', name: 'Predator\'s Eye', ep: 2, req: { mastery: 5 }, style: 'offense',
+        desc: 'Lock onto weak points: critical hits deal more damage.', mods: { passiveAdd: { critMult: 0.5 } } }
+    ]
+  };
+
+  /* Synergies Great Sage can discover. Discovery needs both abilities, Great Sage level 3,
+     and combined mastery of the pair ≥ need (Raphael ignores mastery). Effects are hard-coded by id. */
+  MD.data.synergies = {
+    steamBurst: { name: 'Steam Burst', pair: ['waterBlade', 'blackFlame'], need: 4,
+      desc: 'Water attacks leave enemies Soaked. Fire hitting a Soaked enemy explodes for 1.5× ATK extra (ignores defence) and breaks armour.' },
+    toxicWeb: { name: 'Toxic Web', pair: ['poisonBreath', 'stickyThread'], need: 4,
+      desc: 'Poison deals 50% more to slowed enemies.' },
+    echoHunter: { name: 'Echo Hunter', pair: ['ultrasonic', 'senseHeat'], need: 4,
+      desc: '+25% critical chance against stunned enemies; Ultrasonic Waves stuns 0.5s longer.' },
+    predatoryInstinct: { name: 'Predatory Instinct', pair: ['predator', 'bloodDrain'], need: 3,
+      desc: 'Absorbing heals 15% of max HP.' },
+    ironHide: { name: 'Iron Hide', pair: ['bodyArmor', 'regeneration'], need: 4,
+      desc: 'Regeneration ×1.5 and Body Armor no longer slows you.' },
+    shadowFang: { name: 'Shadow Fang', pair: ['shadowMotion', 'coercion'], need: 4,
+      desc: 'Every dodge Weakens the enemy for 3 seconds.' },
+    analyticalDevourer: { name: 'Analytical Devourer', pair: ['predator', 'greatSage'], need: 6,
+      desc: 'Absorbing a fully analysed enemy counts as two absorptions.' }
+  };
+
+  MD.data.epSources = {
+    zoneClear: 1, boss: { direWolfLeader: 4, flameSpirit: 5 }, levelEvery: 5, masteryAt: [10],
+    predatorEvery: 5, sageEvery: 3, synergy: 1
+  };
+})(window.MD);

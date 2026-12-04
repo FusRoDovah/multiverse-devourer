@@ -1,63 +1,55 @@
-# Development Checkpoint — end of Phase 1
+# Development Checkpoint — end of Phase 2
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
-## Completed
-- **Phase 0** — architecture in `ARCHITECTURE.md` (file layout, state schema v1, loop, save, ability and realm architecture).
-- **Phase 1: Playable Core** — all completion criteria met and tested:
-  start game · generate resources · fight · gain rewards · acquire abilities · save · reload · offline rewards.
+## Phases
+0 Architecture ✅ · 1 Playable core ✅ · **2 Progression ✅** · 3 Realms · 4 Endgame · 5 Polish
 
-## What exists
-| System | File | Notes |
+## Phase 2 — what was added
+| System | Where | Notes |
 |---|---|---|
-| Namespace, bus, number format | `scripts/core.js` | `MD.fmt` suffixes → aa/ab… → scientific; `MD.num.safe` guards NaN/∞ |
-| State schema, sanitize, migrations | `scripts/state.js` | `SAVE_VERSION = 1`; `fillDefaults` makes added fields save-compatible |
-| Derived stats | `scripts/stats.js` | only place stats are computed; call `MD.stats.invalidate()` after any source changes |
-| Resources, upgrades, items, XP | `scripts/resources.js` | essence/research on `state.resources`; mana is `state.player.mana` (capped) |
-| Abilities | `scripts/abilities.js` | acquire, levels (essence), mastery 0–10 (real effect: power), 3-slot loadout, auto-cast flags |
-| Predator | `scripts/predator.js` | conditions: `analysis`, `predatorLevel`, `killingBlow`, `never`; mana cost; materials; decode at N absorbs |
-| Great Sage | `scripts/sage.js` | analysis tiers 25/50/75/100; research (one active); advice; odds (Sage Lv2+) |
-| Combat | `scripts/combat.js` | real-time, 0.1s steps; statuses; telegraphed charges; enrage; aura; regen; reform; potions; auto-cast AI; zone/boss progression; `estimate()` |
-| Save | `scripts/saveManager.js` | main + backup + corrupt slots, base64 export/import, reset |
-| Offline | `scripts/offline.js` | 8h cap (12h researched), passive 100%, combat 50% (75%), no bosses/absorbs away |
-| Loop | `scripts/gameLoop.js` | one guarded `setInterval`; gaps >5s → offline model at 100% |
-| UI | `scripts/ui.js` | delegated `data-action`/`data-change`/`data-can`; panels rebuild on dirty, live values 5×/s |
+| Evolution Points | `scripts/evolution.js` `claimAll()` | one-time claims: zone clears (1), bosses (4/5), every 5 levels, every 5 Predator / 3 Sage levels, mastery 10, synergies (1). Retroactive for old saves. |
+| Species | `MD.data.species` | Slime → Demon Slime (5 EP) → Demon Lord Seed (10 EP, 4th loadout slot) → True Demon Lord 🔒P3 → Spiritual Lifeform 🔒P4 |
+| Unique chains | `MD.data.uniques` | **Great Sage → Raphael (6 EP) → Ciel 🔒** · **Predator → Gluttony (6 EP) → Beelzebuth 🔒 → Azathoth 🔒**. Raphael: analysis ×2, research ×1.5, 2 research slots, auto Focus, +20% vs analysed. Gluttony: cheaper absorbs, +materials, decode −1, Devour execute. |
+| Archetypes | `MD.data.archetypes` | Devourer, Chronarch, Arcane Sovereign, Adaptive Chimera, Realm Architect. 5 nodes each (1/2/2/3/4 EP), gated by playstyle attunement; nodes 4–5 need Demon Slime; capstones carry trade-offs. Hybrid titles. Partial respec per track (Essence, ×3 each time). |
+| Ability branches | `MD.data.branches` | 11 abilities × 2 mutually exclusive branches (mastery + usage reqs: kills, interrupts/dodges, manual casts). Revert costs Essence (×2 each time). |
+| Synergies | `MD.data.synergies` | 7 pairs discovered by Great Sage (Sage Lv3 + combined mastery; Raphael skips mastery). Real effects in combat/stats. |
+| Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
+| Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
+| Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
 
-Content: 1 realm (Jura Forest, 5 zones, 2 bosses), 12 enemies, 16 abilities (2 unique + 14 absorbable),
-11 upgrades, 6 items, 9 research projects.
-
-## Key mechanics to preserve
-- Abilities come **only** from Predator absorption + Great Sage decoding. Materials come only from absorption.
-- Enemy mechanics are trait objects in data (`evasion, onHit, charge, enrage, aura, regen, firstStrike, reform`); new realms add data first, code only for genuinely new rules.
-- `affinity` is a damage multiplier map (0 immune, <1 resist, >1 weak). Player resistances are `stats.resist[element]` (fraction reduced, cap 80%).
-- Damage formula: `raw² / (raw + defence)` × affinity × crit × 0.9–1.1 × (1.1 at 100% analysis).
-- Active-play benefits: manual casts give 2× mastery; Focus Analysis; timing interrupts/dodges on telegraphs (auto-cast only does this after *Combat Prediction*).
-- Automation is earned through research: Auto-Cast → Auto-Advance (+ auto-boss when Sage projects a win) → Combat Prediction.
-
-## Balance snapshot (from `node tests/sim.js 300`, simple bot)
-Zone 4 reached ~13 min · Dire Wolf Leader ~90 min · Flame Spirit + Black Flame ~150 min · 0–2 deaths with a sensible bot.
-The Wolf Territory stretch is the main grind wall: income growth flattens because upgrades are linear with exponential costs.
-Phase 2 should add multiplicative growth (evolution, synergies, milestone multipliers) rather than cheaper upgrades.
+## Balance snapshot (`node tests/sim.js 180`, bot that uses every system)
+Wolf Leader ~57 min · Flame Spirit ~118 min · bot ends with ~12 nodes across 5 tracks and 6 branches — not everything, so choices matter.
+A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 systems are the main growth source).
 
 ## Known issues / limitations
-- Synergy bonuses and ability evolution branches are displayed but **not implemented** (labelled in UI).
-- Evolution, Tower, Prestige tabs are honest "not implemented" pages.
-- Other realms are listed but cannot be entered.
-- Offline combat is an estimate (Great Sage odds model), not a replay.
-- Passive abilities all apply at once (no passive slot limit yet) — revisit in Phase 2 balance.
-- Number type is double; fine until ~1e300.
+- Ciel, Beelzebuth, Azathoth, True Demon Lord, Spiritual Lifeform are visible but locked behind Phase 3/4 content.
+- Passive abilities still all apply at once (no passive slot cap).
+- Offline combat estimate ignores branch/synergy special effects (uses base damage model).
+- Tower and Prestige tabs are honest "not implemented" pages; other realms listed but not enterable.
 
-## Next phase (Phase 2: Progression)
-1. Ability evolution branches with trade-offs (data: `evolutionBranches` → objects with conditions/costs/effects).
-2. Species evolution + archetypes (Devourer, Chronarch, Arcane Sovereign, Adaptive Chimera, Realm Architect) using Evolution Points (`state.resources.evoPoints` already reserved).
-3. Synergies discovered by Great Sage (pairs in `synergies` arrays become real effects).
-4. Unique-skill evolution chains (required by the project owner):
-   - **Great Sage → Raphael → Ciel**
-   - **Predator → Gluttony → Beelzebuth → Azathoth**
-   Each stage should be a real power step with its own conditions (e.g. Sage level/analysis milestones; Predator level/absorption milestones, boss absorptions), and later stages may be gated by later realms or prestige.
-5. Economy pass: multiplicative growth sources, passive slot limits, more automation.
-Schema additions planned: `state.evolution = { species, archetypes:{}, choices:{} }`, `state.abilities[id].branch`.
+## Next phase (Phase 3: Realms)
+1. `scripts/realms.js` — realm unlock conditions (Spirit Core for KonoSuba), travel between realms, per-realm modifiers.
+2. KonoSuba (luck/chaos, Steal, Explosion), Overlord (preparation, tiered magic, resist checks), Re:Zero (encounter learning from defeats), JoJo (stand rules, The World with real counters).
+3. Hook locked evolutions: True Demon Lord (Harvest Festival), Beelzebuth (Overlord), Ciel (Re:Zero, + Phase 4 prestige).
+4. Earlier realms stay useful: rare drops, secret encounters, cross-realm synergies.
+5. **Equipment / Artifacts** (requested by the project owner; lives in Phase 3 because artifacts are realm loot):
+   - Slots: weapon, armour, accessory ×2, plus one **Artifact** slot for unique lore items. Data in `data/equipment.js`, logic in `scripts/equipment.js`, state `state.equipment = { owned:{}, equipped:{} }` (save v3).
+   - Sources: boss drops, rare enemy drops, secret encounters, synthesis from materials, realm challenges. Predator can also *absorb* some artifacts to learn a trait instead of equipping them (a real choice).
+   - Effects are real mechanics, not just stats: on-hit procs, encounter-rule changes, set bonuses within a realm, build hooks into archetypes/branches. Rarity + upgrade levels; Great Sage can analyse artifacts to reveal hidden effects.
+   - Themed examples (final list decided in Phase 3):
+     - Jura Forest: Hipokute Charm, Dire Wolf Fang Blade, Spirit Core Pendant (from the Flame Spirit)
+     - KonoSuba: Chunchunmaru (katana — luck-scaled crits), Manatite Crystal (one free Explosion cast, consumed), Thief's Gloves (boosts Steal)
+     - Overlord: Staff of Ainz Ooal Gown–style guild weapon (summons, huge mana cost), a World Item tier (one at a time, rule-bending)
+     - Re:Zero: Witch's Gospel–style book (reveals enemy mechanics before the fight), Dragon Carriage charm (faster travel/auto-advance)
+     - JoJo: Stone Mask (transformation with a sunlight weakness), Stand Arrow (awakens/evolves a Stand ability), Red Stone of Aja (amplifies light/sun effects)
+   - **Crafting (required by the project owner):** a real Crafting system, not just potions. Recipes use absorbed materials
+     from every realm (cross-realm recipes keep old realms useful); recipes are discovered by Great Sage analysis/research
+     or by absorbing the item first. Craftable gear has quality rolls and can be upgraded/reforged; some artifacts are
+     craft-only (e.g. a Jura "Magisteel" weapon line from Magic Ore, KonoSuba-style manatite consumables). Inventory tab
+     becomes Inventory & Crafting; automation research can queue crafts.
+   - Phase 4: artifact upgrades/fusion in the Infinite Tower, prestige keeps one chosen artifact.
 
 ## Tests
-- `node tests/sim.js [minutes]` — data integrity, costs, save round-trip, sanitising, offline caps, absorb rules, pacing sim.
-- `node tests/browser.js [shotDir]` — Playwright: real clicks for every main control, persistence, offline modal, import/export, reset confirmation, phone layout, no runtime errors.
+- `npm run test:sim` — data integrity, Phase 2 mechanics (branches, respec refunds, one-time EP), save round-trip, offline, pacing.
+- `npm run test:browser` — every main control incl. evolution, species, branch choice, respec, v1-save migration, phone layout.

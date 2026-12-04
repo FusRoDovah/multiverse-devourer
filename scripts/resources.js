@@ -57,7 +57,7 @@
     upgradeCost(id) {
       const u = MD.data.upgrades[id], lvl = R.upgradeLevel(id);
       const raw = u.cost.base * Math.pow(u.cost.growth, lvl);
-      return u.cost.item ? Math.ceil(raw) : Math.ceil(raw);
+      return u.cost.item ? Math.ceil(raw) : Math.ceil(raw * (1 - MD.stats.get().upgradeCostPct));
     },
     upgradeMaxed(id) { const u = MD.data.upgrades[id]; return u.maxLevel > 0 && R.upgradeLevel(id) >= u.maxLevel; },
     canBuyUpgrade(id) {
