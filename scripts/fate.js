@@ -20,7 +20,40 @@
     dismiss() { if (!MD.state.servant) return false; MD.state.servant = null; FT.np = 0; MD.stats.invalidate(); MD.bus.emit('loadout:changed'); return true; },
 
     /* ---------- Class skills (read by stats.js) ---------- */
-    mods() { const c = FT.cls(); return c && FT.servant() ? MD.data.servantClasses[c].mods : {}; },
+    mods() {
+      const c = FT.cls(), id = FT.servant(); if (!c || !id) return {};
+      const base = MD.data.servantClasses[c].mods, k = 1 + MD.data.ascensionConfig.classSkillPer * FT.ascension(id), out = {};
+      for (const key in base) { const v = base[key]; if (key === 'resist') { out.resist = {}; for (const e in v) out.resist[e] = v[e] * k; } else out[key] = v * k; }
+      const asc = FT.ascension(id); if (asc) out.npGainPct = (out.npGainPct || 0) + MD.data.ascensionConfig.npGainPer * asc;
+      return out;
+    },
+
+    /* ---------- Ascension (Masterwork Servants) ---------- */
+    ascension(id) { return (MD.state.ascension && MD.state.ascension[id]) || 0; },
+    powerMult(id) { return 1 + MD.data.ascensionConfig.powerPer * FT.ascension(id); },
+    ascendCost(id) { const n = FT.ascension(id), c = MD.data.ascensionConfig; return n >= c.max ? null : c.stages[n]; },
+    ascendCheck(id) {
+      const st = MD.state, c = FT.ascendCost(id), why = [];
+      if (!FT.isServant(id) || !MD.abilities.owned(id)) return { ok: false, why: ['Not your Servant'] };
+      if (!c) return { ok: false, why: ['Masterwork reached'] };
+      if (MD.abilities.masteryLevel(id) < c.mastery) why.push('Mastery ' + c.mastery + ' (now ' + MD.abilities.masteryLevel(id) + ')');
+      if (MD.resources.itemCount('grailShard') < c.shards) why.push(c.shards + ' Grail Shards');
+      if (!MD.resources.canAfford('essence', c.essence)) why.push(MD.fmt(c.essence) + ' Essence');
+      for (const it in c.mats) if (MD.resources.itemCount(it) < c.mats[it]) why.push(c.mats[it] + ' ' + MD.data.items[it].name);
+      return { ok: !why.length, why };
+    },
+    ascend(id) {
+      if (!FT.ascendCheck(id).ok) return false;
+      const c = FT.ascendCost(id), st = MD.state;
+      MD.resources.spendItem('grailShard', c.shards); MD.resources.spend('essence', c.essence);
+      for (const it in c.mats) MD.resources.spendItem(it, c.mats[it]);
+      st.ascension[id] = FT.ascension(id) + 1;
+      MD.stats.invalidate();
+      const n = st.ascension[id], max = MD.data.ascensionConfig.max;
+      MD.log('⚜ ' + MD.data.abilities[id].name + ' ascends to stage ' + n + (n >= max ? ' — a Masterwork Servant!' : '.'), 'level');
+      MD.bus.emit('servant:ascended', { id, stage: n });
+      return true;
+    },
 
     /* ---------- Class affinity ---------- */
     /** { deal, take } multipliers against an enemy definition. */

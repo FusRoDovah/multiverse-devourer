@@ -56,3 +56,19 @@
     olga: { name: 'Olga Marie Animusphere', icon: '🌐', ace: 'luBu', enemy: 'gwLuBu', team: ['casterMedea', 'lancerCu'], line: 'The director of Chaldea, very much not in control of her Berserker.' }
   };
 })(window.MD);
+
+/* ---------- Masterwork Servants: Ascension (four stages) ----------
+   Each stage strengthens the Servant (its Noble Phantasm and passive), sharpens its class skill and speeds up its NP
+   gauge. Stage n needs mastery 2n+2 and costs Grail Shards, Essence and a Fuyuki material. Stage 4 is a Masterwork. */
+(function (MD) {
+  'use strict';
+  MD.data.ascensionConfig = {
+    max: 4, powerPer: 0.12, classSkillPer: 0.25, npGainPer: 0.05,
+    stages: [
+      { shards: 3, essence: 1e8, mats: { dragonTooth: 10 }, mastery: 4 },
+      { shards: 6, essence: 5e8, mats: { jewelGem: 6, familiarFeather: 6 }, mastery: 6 },
+      { shards: 10, essence: 2e9, mats: { projectedSword: 8 }, mastery: 8 },
+      { shards: 15, essence: 8e9, mats: { blackMud: 5, jewelGem: 10 }, mastery: 10 }
+    ]
+  };
+})(window.MD);

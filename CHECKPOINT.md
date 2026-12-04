@@ -76,8 +76,19 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 - **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
   2) ✅ Stand batch: Awakening Trials + Tarot Readings · 3) ✅ D'Arby's Gambling Hall + Terence's Game Room ·
   4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
-  Trade Caravans · 6) ✅ Walpurgis Banquet · 7) Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
+  Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## Masterwork Servants (save v24, v1.24.0)
+- Servants ascend through four stages (`MD.data.ascensionConfig` in data/fate.js, logic in scripts/fate.js `ascend*`).
+  Each stage costs Grail Shards, Essence and Fate materials and needs Servant mastery 4/6/8/10.
+- Per stage: +12% ability power (`MD.fate.powerMult`, applied in stats.abilityPower), class skill ×1.25, +5% NP gain.
+  Stage 4 is a *Masterwork Servant*. Stars and an Ascend button sit in each Servant card's footer.
+- `state.ascension = { servantId: stage }`; sanitize keeps only owned Servants and clamps to 0..4. Reincarnation keeps it
+  (Servants are abilities, which persist).
+- Achievements: Ascension, Masterwork, secret "The Grail's Finest" (a tournament-only Servant at Masterwork).
+- To Be Hero X: "Searchlight" renamed to lore-accurate **Spotlight** (display text only; ids `searchlightAgent` /
+  `searchlightVisor` kept for save compatibility).
 
 ## The Walpurgis Banquet (save v23, v1.23.0)
 - Code: `data/walpurgis.js`, `scripts/walpurgis.js` (`MD.walpurgis`); UI: Raids & Quests, above the tournament.
@@ -132,7 +143,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 
 ## Secret realm: To Be Hero X (save v21, v1.21.0)
 - Lore researched (Dec 2026): heroes draw power from public **Trust** (wristband Trust Value, ranked; biennial Hero Ranking
-  Tournament; number one = "X"); **Fear Particles** corrode people; agencies (Mighty Glory, DOS, TREEMAN, FOMO); Searchlight,
+  Tournament; number one = "X"); **Fear Particles** corrode people; agencies (Mighty Glory, DOS, TREEMAN, FOMO); Spotlight,
   the Men in Black, the Ruins Incident at an alien wreck, Glimmer Lab, the Hero Tower (higher rank = higher floor).
   Season-one ranks: X, Queen, Dragon Boy, Ghostblade, Little Johnny, Loli, Lucky Cyan, Ahu, E-Soul, Nice. The ending of X's
   story is kept vague on purpose (sources stopped at the finale).
@@ -143,7 +154,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   +60 per raid; −40 per defeat (not in the Tower / tournament, never offline). In the realm: −30% → +50% damage and
   −15% → +25% HP. **Reincarnation resets Trust to 0** (best kept).
 - **Fear Erosion** (enemy trait `fear: { chance }`): stacking player status, −5% damage dealt per stack (max 8), refreshed
-  20 s; new stat `fearResist` lowers the chance (Fear Eater passive from absorbing Fear Splits, Searchlight Visor, Alien
+  20 s; new stat `fearResist` lowers the chance (Fear Eater passive from absorbing Fear Splits, Spotlight Visor, Alien
   Hull, Fear Inoculation upgrade, Ahu's Life Lick).
 - **Hero slot** (`state.hero`, key **H**, Abilities › ⭐ Heroes subtab with the Trust wristband): one hero power's active,
   ×0.6 → ×1.5 with Trust anywhere; **every owned hero power's passive always applies**. Powers: Life Lick (Ahu), Lightning
@@ -156,7 +167,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   Nice, Fear-fuelled → Fear Colossus, 110 s; Perfect Flight + Alien Hull Plate) and **The Hero Ranking Tournament** (700:
   Ghostblade → Dragon Boy → Queen → X, 120 s; Fingertip Dimension + Seat of X). Dungeon relic: Hero Tower Pass.
 - Materials Fear Particle, Trust Token, Alien Alloy; keys Ruins Coordinates, Tournament Pass; crafted Hero Wristband,
-  Searchlight Visor; upgrades Public Image, Fear Inoculation. Balance: odds model vs end of Fate (zones 1.0 → 1.45×
+  Spotlight Visor; upgrades Public Image, Fear Inoculation. Balance: odds model vs end of Fate (zones 1.0 → 1.45×
   Einzbern Forest at the Trust you would have; raids ≈1.2–1.6× the Corrupted Grail).
 - Achievements: To Be Hero X (secret), If They Believe, You Can Fly (title), The Ruins Incident, Seat of X (title), Hero Collector.
 
@@ -202,6 +213,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.24.0** (2026-12-04) — Masterwork Servants (Servant ascension); Searchlight → Spotlight.
 - **v1.23.0** (2026-12-04) — the Walpurgis Banquet: Demon Lord council, favour and patronage, Clayman's trial.
 - **v1.22.0** (2026-12-04) — Cabbage Season (KonoSuba event) and Tempest Trade Caravans.
 - **v1.21.2** (2026-12-04) — Google Drive cloud save moved behind Experimental features (sign-in not working yet).

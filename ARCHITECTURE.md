@@ -121,6 +121,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   trust:{ value, best, gained } · hero: abilityId|null (an ability with `hero: true`)   // v21
   cabbage:{ checked, caught, seasons, lastSeason, consolation } · caravans:{ list:[{ id, dest, cargo, qty, ret, escort, start, end }], log, trips, earned, ambushed, nextId }   // v22
   walpurgis:{ period, sessions, favour:{ lord: favour+100 }, current: null|{ period, topics, idx, picks }, log }   // v23
+  ascension:{ servantId: stage 0..4 }   // v24 (Masterwork Servants)
 Realms may be `secret` (hidden until unlocked, excluded from the Tower); dungeons may carry their own `pool`.
   ciel:{ rooms, risk, dungeon:{ on, id, target }, raid:{ on, id }, log, stats }   // Raphael/Ciel automation                                // v16
   servant: abilityId|null · fate:{ seals, sealT, used }   // the Servant slot (Fate)                                                     // v15

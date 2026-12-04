@@ -475,6 +475,7 @@
     pierce: i => MD.arrow.can(+i),
     tarot: () => MD.tarot.can(),
     deal: i => MD.den.canDeal(+i),
+    ascend: id => MD.fate.ascendCheck(id).ok,
     cvSend: () => MD.caravans.canSend(PANELS.tempest.cvOrder()),
     dollGo: id => MD.den.canChallenge(id),
     denBuy: id => MD.den.canBuy(id),
@@ -657,6 +658,7 @@
         buttons: [{ label: 'Read again', onClick: () => { if (!MD.tarot.can()) { U.toast('Not enough Tarot Cards or Essence.', 'warn'); return false; } setTimeout(() => ACTIONS.tarotRead(), 0); } }, { label: 'OK', cls: 'primary' }] });
     },
     deal: d => { if (MD.den.deal(+d.i)) U.markDirty('den'); },
+    ascend: d => { if (MD.fate.ascend(d.id)) { const n = MD.fate.ascension(d.id); U.toast('⚜ ' + esc(MD.data.abilities[d.id].name) + (n >= MD.data.ascensionConfig.max ? ' is now a <b>Masterwork Servant</b>!' : ' ascends to ★' + n + '.'), 'level'); U.markDirty('abilities', 'combat'); } },
     wpConvene: () => { if (MD.walpurgis.convene()) U.markDirty('raids'); },
     wpChoose: d => {
       const r = MD.walpurgis.choose(+d.i); if (!r) return; U.markDirty('raids', 'overview');
@@ -1286,6 +1288,9 @@
         if (auto && st.hero === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
       }
       if (d.servant) {
+        const FT = MD.fate, asc = FT.ascension(id), AC = MD.data.ascensionConfig, cost = FT.ascendCost(id);
+        foot += '<div class="asc-row"><span class="asc-stars" data-tip="Ascension: +' + Math.round(AC.powerPer * 100) + '% power, class skill ×' + (1 + AC.classSkillPer).toFixed(2) + ' and +' + Math.round(AC.npGainPer * 100) + '% NP gain per stage.">' + '★'.repeat(asc) + '☆'.repeat(AC.max - asc) + (asc >= AC.max ? ' <b class="c-good">Masterwork</b>' : '') + '</span>' +
+          (cost ? '<button class="btn sm" data-action="ascend" data-id="' + id + '" data-can="ascend:' + id + '" data-tip="' + esc('Stage ' + (asc + 1) + ': ' + cost.shards + ' Grail Shards, ' + MD.fmt(cost.essence) + ' Essence, ' + Object.keys(cost.mats).map(it => cost.mats[it] + ' ' + MD.data.items[it].name).join(', ') + '; needs mastery ' + cost.mastery + '.') + '">Ascend ★' + (asc + 1) + ' · 🏆 ' + cost.shards + '</button>' : '') + '</div>';
         foot += st.servant === id ? '<button class="btn sm on" data-action="dismissServant">Contracted · dismiss</button>' : '<button class="btn sm" data-action="summonServant" data-id="' + id + '">Form a contract</button>';
         if (auto && st.servant === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto NP', 'data-id="' + id + '"');
       }
