@@ -1,7 +1,7 @@
 /* saveManager.js — localStorage persistence, backup slot, export/import, reset, corruption recovery. */
 (function (MD) {
   'use strict';
-  const KEY = 'md_save', BACKUP = 'md_save_backup', CORRUPT = 'md_save_corrupt';
+  const KEY = 'md_save', BACKUP = 'md_save_backup', CORRUPT = 'md_save_corrupt', CORRUPT_AT = 'md_save_corrupt_at';
 
   // Storage that falls back to memory when localStorage is unavailable (private mode, tests).
   const memory = {};
@@ -59,7 +59,7 @@
         try { MD.state = parse(main); return { source: 'main' }; }
         catch (e) {
           console.warn('[load] main save unreadable', e);
-          s.setItem(CORRUPT, main);
+          s.setItem(CORRUPT, main); s.setItem(CORRUPT_AT, String(Date.now()));
           warning = 'Your save could not be read (' + (e.message || e) + '). ';
         }
       }
@@ -74,6 +74,30 @@
       return { source: 'new', warning: warning ? warning + 'A new game was started; the damaged save was kept in storage as "' + CORRUPT + '".' : null };
     },
 
+    /** The damaged save kept from a failed load, if any: { text, bytes, at (ms or null) }. */
+    corruptSave() {
+      try {
+        const s = store(), text = s.getItem(CORRUPT); if (!text) return null;
+        const at = +s.getItem(CORRUPT_AT) || null;
+        return { text, bytes: text.length, at };
+      } catch (e) { return null; }
+    },
+    /** Load the kept damaged save (e.g. after a loading bug was fixed). Replaces the current game. Throws a readable error. */
+    restoreCorrupt() {
+      const c = SM.corruptSave(); if (!c) throw new Error('No damaged save is stored.');
+      let st;
+      try { st = parse(c.text); } catch (e) { throw new Error('It still cannot be read: ' + (e.message || e)); }
+      MD.state = st;
+      MD.combat.reset();
+      MD.bus.emit('state:loaded', { source: 'restore' });
+      SM.save();
+      SM.discardCorrupt();
+      return true;
+    },
+    /** The damaged save as an export code (same format as Export, so it can be imported or shared for diagnosis). */
+    corruptExportString() { const c = SM.corruptSave(); return c ? encode(c.text) : null; },
+    discardCorrupt() { try { const s = store(); s.removeItem(CORRUPT); s.removeItem(CORRUPT_AT); } catch (e) { /* storage unavailable */ } return true; },
+
     exportString() {
       const st = MD.state; st.meta.lastSave = Date.now();
       return encode(JSON.stringify({ v: MD.SAVE_VERSION, t: st.meta.lastSave, data: st }));
@@ -82,7 +106,9 @@
     importString(str) {
       if (!str || !str.trim()) throw new Error('Paste an exported save first.');
       let json;
-      try { json = decode(str); } catch (e) { throw new Error('That text is not valid export data.'); }
+      const t = str.trim();
+      if (t[0] === '{') json = t; // a raw save file (e.g. a downloaded damaged save)
+      else { try { json = decode(t); } catch (e) { throw new Error('That text is not valid export data.'); } }
       let st;
       try { st = parse(json); } catch (e) { throw new Error('Save data is damaged or from another game: ' + (e.message || e)); }
       st.meta.lastSave = Date.now(); // imported saves do not award offline time

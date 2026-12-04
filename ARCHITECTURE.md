@@ -253,7 +253,8 @@ Raids (`data/raids.js`) are ordered phases of waves, run by `raids.js` on top of
 
 `localStorage['md_save']` holds `{v, t, data}` JSON. Before each write, the previous good save is
 copied to `md_save_backup`. Loading tries main → backup → fresh game; a save that fails to parse is
-preserved in `md_save_corrupt` and the player is told. Export is base64 of the JSON; import validates,
+preserved in `md_save_corrupt` (time in `md_save_corrupt_at`) and the player is told; Settings can restore, export, download or delete it.
+Anything in `sanitize` that needs live-state helpers must point `MD.state` at the save being sanitised first (it is undefined at boot). Export is base64 of the JSON; import validates,
 migrates, sanitises, then replaces the state. Reset requires typing a confirmation word.
 
 ## 9. Development sequence

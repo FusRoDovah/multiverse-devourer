@@ -462,6 +462,24 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '41-upgrades.png'), fullPage: true });
   await page.evaluate(() => MD.realms.travel('jura'));
 
+  // ---- Damaged save: download and delete from Settings ----
+  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  ok(await page.$('[data-action="downloadCorrupt"]') === null, 'no damaged-save box when there is none');
+  await page.evaluate(() => { localStorage.setItem('md_save_corrupt', '{"v":15,"t":1,"data":{BROKEN'); localStorage.setItem('md_save_corrupt_at', String(Date.now())); MD.ui.markDirty('settings'); });
+  await page.waitForTimeout(400);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-action="downloadCorrupt"]')]);
+  const dlText = require('fs').readFileSync(await dl.path(), 'utf8');
+  ok(dlText === '{"v":15,"t":1,"data":{BROKEN' && /damaged-save-.*\.json$/.test(dl.suggestedFilename()), 'download the damaged save from Settings (' + dl.suggestedFilename() + ')');
+  await page.screenshot({ path: path.join(out, '42-damaged-save.png') });
+  await page.click('[data-action="exportCorrupt"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => { const t = document.querySelector('#corrupt-text'); return !!t && t.value.length > 10 && new TextDecoder().decode(Uint8Array.from(atob(t.value), c => c.charCodeAt(0))) === '{"v":15,"t":1,"data":{BROKEN'; }), 'show the damaged save as an export code');
+  await page.click('.modal footer .btn.primary'); await page.waitForTimeout(200);
+  await page.click('[data-action="restoreCorrupt"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /still cannot be read/.test(document.querySelector('#restore-err').textContent) && !!localStorage.getItem('md_save_corrupt')), 'restoring a truly broken save explains why and keeps it');
+  await page.click('.modal footer .btn:not(.primary)'); await page.waitForTimeout(200);
+  await page.click('[data-action="discardCorrupt"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !localStorage.getItem('md_save_corrupt') && !document.querySelector('[data-action="downloadCorrupt"]')), 'delete the damaged save from Settings');
+
   // ---- Phase 5: achievements, titles, accessibility ----
   await page.evaluate(() => { MD.state.achievements.done.lv100 = Date.now(); MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="achievements"]'); await page.waitForTimeout(300);

@@ -182,7 +182,9 @@
       const r = MD.data.realms[st.realm.current], p = st.realm.progress[st.realm.current];
       const zi = r.zones.findIndex(z => z.id === st.realm.zone), fi = r.zones.findIndex(z => z.id === p.frontier);
       const z = r.zones[zi];
-      const open = z && (z.secret ? MD.evolution.checkAll(z.secret).ok : zi <= fi);
+      // Secret-zone requirements read MD.state; check them against the save being loaded (MD.state may not exist yet at boot)
+      let open = z && zi <= fi;
+      if (z && z.secret) { const live = MD.state; MD.state = st; try { open = MD.evolution.checkAll(z.secret).ok; } catch (e) { open = false; } finally { MD.state = live; } }
       if (!open) st.realm.zone = p.frontier;
     }
 

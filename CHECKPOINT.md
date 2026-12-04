@@ -18,7 +18,18 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
 
-## P## Fate realm, Servant slot, realm upgrades, bulk buy (save v15)
+## P## Fix: saves made in a secret zone were treated as damaged (+ damaged-save tools)
+- **Bug:** \`sanitize\` checked whether the saved zone was an open secret zone with \`MD.evolution.checkAll\`, which reads
+  \`MD.state\` — undefined at startup. Saving inside any secret zone (Storm Cavern, Crimson Demon Village, E-Rantel Cemetery,
+  Sanctuary, Death 13's Dream, Unlimited Blade Works) made the next load throw "Cannot read properties of undefined (reading
+  'sage')"; the backup failed the same way and a new game started. Fixed by checking against the save being loaded.
+  A load sweep (every zone of every realm, secret open/closed, mid-dungeon/raid/Tower, v14 shape) loads cleanly.
+- **Settings → Damaged save stored** (only shown when one exists): **Restore it** (loads the kept save; replaces the current
+  game; explains if it still fails), **Show export code** (same format as Export, to share for diagnosis), **Download**
+  (raw .json), **Delete**. The time it was found is stored as \`md_save_corrupt_at\`. Import now also accepts a raw save file.
+- Tests: mechanics 384 · browser 113 · sim 31.
+
+## Fate realm, Servant slot, realm upgrades, bulk buy (save v15)
 - **Fate/stay night** (after D'Arby + DIO's Mansion): Fuyuki Night Streets (330) → Miyama Riverside (360) → Ryuudou Temple
   (390) → Einzbern Forest (430, boss **Berserker/Heracles**: God Hand revives him 3× unless fully analysed; 14 EP).
   Secret zone **Unlimited Blade Works** (410, fully analyse Caster). Realm rule **Holy Grail War**.
