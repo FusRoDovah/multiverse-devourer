@@ -249,6 +249,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.realm.progress.jura.bossesDefeated.burningRuins = true; MD.state.settings.admin = true; MD.state.settings.adminGod = true; MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="dungeons"]'); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '26-dungeons.png'), fullPage: true });
+  ok(await page.evaluate(() => [...document.querySelectorAll('.secret-chip')].some(c => /F40: \?\?\?/.test(c.textContent))), 'dungeon cards show an unclaimed secret as ???');
   await page.click('[data-action="dgEnter"][data-id="labyrinth"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.dungeons.active() && MD.dungeons.run().floor === 1), 'enter Ramiris\' Labyrinth via UI');
   await page.screenshot({ path: path.join(out, '27-dungeon-floor.png'), fullPage: true });

@@ -764,6 +764,49 @@
       active: null, passive: { manaPct: 0.4, abilityDmgPct: 0.1, npGainPct: 0.2, essencePct: 0.05 }, slottable: false,
       scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 5e6, growth: 1.6, maxLevel: 10 },
       counters: [], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    /* ---- Dungeon secrets (deep floors, one time) ---- */
+    spatialMotion: {
+      id: 'spatialMotion', name: 'Spatial Motion', rarity: 'extra', category: 'mobility', element: null, dungeonOnly: 'labyrinth',
+      description: 'Dungeon secret (Ramiris\' Labyrinth, floor 40). Teleport through space: dodge everything for 5 seconds, and your next basic attack lands from behind for 2.5×. Moving this way also makes you quicker.',
+      source: { type: 'dungeon', dungeon: 'labyrinth' },
+      active: { kind: 'defend', cost: 20, cooldown: 14, mult: 0, element: null, selfStatuses: [{ id: 'evade', dur: 5 }, { id: 'ambush', dur: 8 }], statuses: [], tags: ['dodge'] },
+      passive: { speedPct: 0.08 }, slottable: true, scaling: { perLevel: 0.08, perMastery: 0.04 }, upgrade: { base: 2e5, growth: 1.6, maxLevel: 10 },
+      counters: ['Telegraphed charge attacks', 'Instant-death charges'], synergies: [], restrictions: ['Dungeon secret'], evolutionBranches: []
+    },
+    realitySlash: {
+      id: 'realitySlash', name: 'Reality Slash', rarity: 'magic', category: 'magical', element: 'arcane', tier: 10, dungeonOnly: 'katzeCatacombs',
+      description: 'Dungeon secret (Katze Catacombs, floor 40). Tenth-tier magic that cuts space itself: armour means nothing.',
+      source: { type: 'dungeon', dungeon: 'katzeCatacombs' },
+      active: { kind: 'damage', cost: 60, cooldown: 22, mult: 7, pierce: 1, element: 'arcane', statuses: [], tags: ['burst'] },
+      passive: null, slottable: true, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 2e6, growth: 1.7, maxLevel: 10 },
+      counters: ['Armoured bosses', 'Magic-immune enemies up to tier 9'], synergies: [], restrictions: ['Dungeon secret', 'Tier 10 magic'], evolutionBranches: []
+    },
+    swordSaint: {
+      id: 'swordSaint', name: 'Divine Protection of the Sword Saint', rarity: 'protection', category: 'passive', element: null, dungeonOnly: 'watchtower',
+      description: 'Dungeon secret (Pleiades Watchtower, floor 40). The blessing of the strongest swordsman alive: your blade finds every opening.',
+      source: { type: 'dungeon', dungeon: 'watchtower' },
+      active: null, passive: { crit: 0.08, critMult: 0.4, accuracy: 0.12, atkPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 8e6, growth: 1.7, maxLevel: 10 },
+      counters: ['Evasive enemies'], synergies: [], restrictions: ['Dungeon secret'], evolutionBranches: []
+    },
+    starPlatinum: {
+      id: 'starPlatinum', name: 'Star Platinum', rarity: 'stand', category: 'stand', element: null, stand: true, dungeonOnly: 'cairoUnderground',
+      description: 'Secret Stand (Cairo Underground, floor 50). Precise, fast and absurdly strong: ORA ORA ORA — seven blows in a heartbeat, the last one interrupting whatever the enemy was doing.',
+      source: { type: 'dungeon', dungeon: 'cairoUnderground' },
+      active: { kind: 'damage', cost: 30, cooldown: 12, mult: 0.9, hits: 7, element: 'physical', statuses: [{ id: 'stun', dur: 0.6 }], tags: ['interrupt'] },
+      passive: { accuracy: 0.15, speedPct: 0.1, atkPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Charged attacks (interrupts)', 'Evasive enemies'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)', 'Dungeon secret'], evolutionBranches: []
+    },
+    astolfo: {
+      id: 'astolfo', name: 'Astolfo', rarity: 'servant', category: 'servant', element: 'physical', servant: 'rider', dungeonOnly: 'grailCavern', np: 'Trap of Argalia: Down With a Touch!',
+      description: 'Secret Servant (Ryuudou Great Cavern, floor 50). Rider. One of Charlemagne\'s Paladins — cheerful, reckless and very lucky. The golden lance knocks the enemy flat: three charges that stop any wind-up.',
+      source: { type: 'dungeon', dungeon: 'grailCavern' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 2.8, hits: 3, element: 'physical', statuses: [{ id: 'stun', dur: 1.5 }], tags: ['interrupt'] },
+      passive: { luck: 15, playerEvasion: 0.05, speedPct: 0.06 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 3e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Charged attacks (interrupts)', 'Casters (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Dungeon secret'], evolutionBranches: []
     }
   };
 })(window.MD);

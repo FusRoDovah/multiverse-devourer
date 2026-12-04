@@ -52,6 +52,7 @@
       B.on('ability:fused', () => all());
       B.on('loadout:changed', () => U.markDirty('abilities', 'combat'));
       B.on('upgrade:bought', () => U.markDirty('upgrades', 'inventory', 'overview'));
+      B.on('dungeon:secret', p => { U.markDirty('dungeons', 'abilities', 'inventory', 'combat'); U.modal({ title: '✧ Dungeon secret', html: '<p>At the bottom of <b>' + esc(MD.data.dungeons[p.id].name) + '</b> you find <b>' + esc(p.name) + '</b>.</p>', buttons: [{ label: 'Wonderful', cls: 'primary' }] }); });
       B.on('upgrade:revealed', p => { U.markDirty('upgrades'); U.toast('New upgrade: <b>' + esc(MD.data.upgrades[p.id].name) + '</b> (Upgrades tab).', 'good'); });
       B.on('items:changed', () => U.markDirty('inventory', 'upgrades'));
       B.on('research:changed', () => U.markDirty('sage', 'combat', 'overview', 'abilities', 'inventory'));
@@ -1568,10 +1569,13 @@
       const cards = Object.keys(MD.data.dungeons).map(id => {
         const d = MD.data.dungeons[id], un = DG.unlocked(id), best = st.dungeons.best[id] || 0, relic = MD.data.equipment[d.relic];
         const ms = Object.keys(DG.MILESTONES).map(f => { const m = DG.MILESTONES[f], done = st.dungeons.milestones[id + ':' + f]; return '<span class="chip' + (done ? ' weak' : '') + '">' + (done ? '✓ ' : '') + 'F' + f + ': ' + (m.ep ? '+' + m.ep + ' EP' : m.relic ? esc(relic.name) : '+' + m.fragments + ' ✦') + '</span>'; }).join(' ');
+        // The deep-floor secret: ??? (with a hint) until claimed
+        const sc = d.secret, scDone = sc && DG.secretClaimed(id), scName = sc && (sc.ability ? MD.data.abilities[sc.ability].name : MD.data.equipment[sc.equip].name);
+        const secretChip = !sc ? '' : scDone ? ' <span class="chip weak secret-chip">✓ F' + sc.floor + ': ' + esc(scName) + '</span>' : ' <span class="chip secret-chip" data-tip="' + esc(sc.hint) + '">✧ F' + sc.floor + ': ???</span>';
         const reqs = un ? '' : '<ul class="reqs">' + d.unlock.concat([{ type: 'realm', realm: d.realm }]).map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
         return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">' + esc(MD.data.realms[d.realm].name) + ' · threat ×' + d.baseMult + ' +' + Math.round((d.growth - 1) * 100) + '%/floor</span></div>' +
           '<p class="muted">' + esc(d.desc) + '</p>' + reqs +
-          '<div style="margin:6px 0">' + ms + '</div>' +
+          '<div style="margin:6px 0">' + ms + secretChip + '</div>' +
           '<div class="dim" style="font-size:12px">Floor 10 relic (dungeon-exclusive): <b>' + esc(relic.name) + '</b> — ' + esc(modText(relic.mods).join(', ')) + '. Guardian floors past 10 have a ' + Math.round(R.RELIC_REPEAT_CHANCE * 100) + '% chance to drop it again (better quality kept).</div>' +
           '<div class="row between" style="margin-top:10px"><span class="dim">Deepest floor: ' + best + ' · runs: ' + st.dungeons.runs + '</span><button class="btn primary" data-action="dgEnter" data-id="' + id + '" data-can="dgEnter:' + id + '">' + (st.realm.current === d.realm ? 'Enter' : 'Travel & enter') + '</button></div></div>';
       }).join('');
