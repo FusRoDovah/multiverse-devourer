@@ -120,7 +120,7 @@
       tagline: 'Seven Masters. Seven Servants. One Grail.',
       desc: 'Fuyuki City, during the Fifth Holy Grail War. Heroic Spirits fight as Servants — and a slime has wandered into the contract.',
       unlock: [{ type: 'boss', enemy: 'darby' }, { type: 'raid', raid: 'dioMansion' }],
-      modifiers: [{ id: 'grailWar', name: 'Holy Grail War', desc: 'Servants can only truly be fought by a Master with a Servant. Without one in the Servant slot you deal 50% damage to them. With one, class affinity applies: Saber > Lancer > Archer > Saber, Rider > Caster > Assassin > Rider (×1.5 dealt, ×0.7 taken; reversed when outmatched); a Berserker deals and takes more with every class. Great Sage replicates a Servant once it is fully analysed.' }],
+      modifiers: [{ id: 'grailWar', name: 'Holy Grail War', desc: 'Servants can only truly be fought by a Master with a Servant. Without one in the Servant slot you deal 50% damage to them. With one, class affinity applies: Saber > Lancer > Archer > Saber, Rider > Caster > Assassin > Rider (×1.5 dealt, ×0.7 taken; reversed when outmatched); a Berserker deals and takes more with every class. Great Sage replicates a Servant once it is fully analysed. A Ruler stands outside the triangle.' }],
       zones: [
         { id: 'fuyukiStreets', name: 'Fuyuki Night Streets', desc: 'The city sleeps under a gas-leak curfew. Familiars walk the alleys, and something without a shadow watches.', mult: 330,
           pool: [{ enemy: 'dragonToothWarrior', w: 4 }, { enemy: 'hassan', w: 2 }], killsToClear: 60, boss: null },

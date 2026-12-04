@@ -57,6 +57,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.tabs [data-tab="abilities"]');
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '04-abilities.png'), fullPage: true });
+  ok(await page.evaluate(() => !document.querySelector('[data-action="abView"][data-v="stands"]') && !document.querySelector('[data-action="abView"][data-v="servants"]')), 'fresh game: no Stands/Servants subtabs yet');
+  ok(await page.evaluate(() => { const t = document.querySelector('.tabs [data-tab="tower"]'); return t.classList.contains('locked') && /Destroyer/.test(t.dataset.tip); }), 'locked tabs are dimmed and say how to open them');
+  await page.click('[data-action="abView"][data-v="fusions"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => /Feral Instinct<\/b>: Absorb an enemy/.test(document.querySelector('.panel.active').innerHTML) && /Storm Saturation<\/b>: Absorb an enemy from a hidden zone in Jura Forest/.test(document.querySelector('.panel.active').innerHTML)), 'fusions say where each missing ingredient comes from');
+  await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(150);
   const firstEq = await page.evaluate(() => MD.state.loadout.find(Boolean));
   if (firstEq) {
     await page.click('.loadout-row [data-action="unequip"][data-id="' + firstEq + '"]');

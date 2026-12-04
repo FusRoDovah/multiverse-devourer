@@ -366,6 +366,7 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .rarity-text.legend { color: var(--r-legend); }
 .rarity-text.god { color: var(--r-god); }
 .gear .foot .btn { white-space: nowrap; }
+.gear .foot .btn.wrap { white-space: normal; }
 
 /* ---- Gear & Crafting: sub-tabs, equipped strip, filters ---- */
 .subtabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -407,6 +408,8 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .dg-room .btn { align-self: flex-start; }
 .dungeon-banner { border-color: rgba(143, 123, 255, .5); }
 .tower-banner { border-color: rgba(255, 181, 71, .5); }
+.btn.wrap { display: block; white-space: normal; text-align: left; height: auto; min-height: 28px; line-height: 1.35; max-width: 100%; min-width: 0; flex: 1 1 100%; }
+.nowrap { white-space: nowrap; }
 .grail-banner { border-color: rgba(250, 204, 21, .55); }
 /* Holy Grail War Tournament */
 .grail-card { border-color: rgba(250, 204, 21, .35); }

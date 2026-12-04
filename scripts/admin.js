@@ -54,7 +54,7 @@
       AD.guard(); const R = MD.state.sage.research;
       for (const id in MD.data.research) if (!MD.data.research[id].repeatable) R.done[id] = true;
       R.slots = []; R.queue = [];
-      MD.bus.emit('research:done', { id: null });
+      MD.bus.emit('research:changed');
       return AD.done('all research completed');
     },
     unlockRealms() {
