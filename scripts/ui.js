@@ -1236,7 +1236,7 @@
         const hidden = g === 'veldora' && !R.done.seal1 && !ids.some(id => ['available', 'active', 'queued'].indexOf(MD.sage.researchState(id)) >= 0);
         const avail = ids.filter(id => MD.sage.researchState(id) === 'available').length;
         return '<details class="rgroup" data-dk="rg-' + g + '" open><summary><span>' + title + '</span><span class="dim">' + (g === 'repeat' ? 'never runs out' : doneN + '/' + ids.length + ' complete') + (avail ? ' · <b class="c-research">' + avail + ' available</b>' : '') + '</span></summary>' +
-          (hidden ? '<p class="dim" style="margin:4px 0 8px">Something vast is sealed in the cave where you were born. Explore and analyse to learn more.</p>' : '<div class="list">' + show.map(row).join('') + '</div>') + '</details>';
+          (hidden ? '<p class="dim" style="margin:4px 0 8px">Something vast is sealed in the cave where you were born. Explore and analyse to learn more.</p>' : '<div class="list cols-2">' + show.map(row).join('') + '</div>') + '</details>';
       }).join('') || '<p class="muted">Nothing here. ' + (F === 'available' ? 'Everything you can research right now is running, queued or done — check <b>Locked</b> for what comes next.' : '') + '</p>';
       const seen = Object.keys(MD.data.enemies).filter(id => st.sage.analysis[id] > 0 || st.stats.killsBy[id]);
       const best = seen.map(id => {
@@ -1364,7 +1364,7 @@
         }).join('');
         body = '<div class="section-title"><h2>Recipes</h2><span class="dim">' + all.length + ' known' + (unknown ? ' · ' + unknown + ' still to discover (analyse enemies, beat bosses, explore realms)' : '') + '</span></div>' + filterRow('invSlot', f, true) +
           '<div style="margin:-2px 0 10px">' + toggle(only, 'invCraftable', 'Only show what I can craft now') + '</div>' +
-          '<div class="list">' + (recipes || '<p class="muted">' + (all.length ? 'No recipes match the filter.' : 'No recipes yet. Great Sage works them out from full analyses.') + '</p>') + '</div>';
+          '<div class="list cols-2">' + (recipes || '<p class="muted">' + (all.length ? 'No recipes match the filter.' : 'No recipes yet. Great Sage works them out from full analyses.') + '</p>') + '</div>';
       } else {
         const mats = Object.keys(MD.data.items).filter(id => id !== 'fullPotion' && MD.resources.itemCount(id) > 0).map(id => {
           const it = MD.data.items[id];
