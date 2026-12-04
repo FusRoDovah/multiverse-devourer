@@ -4,6 +4,21 @@
 
   const MASTERY = [10, 25, 50, 90, 150, 240, 370, 550, 800, 1150]; // cumulative points for mastery 1..10
 
+  /** Merge branch modifiers (only stackable passives ever have more than one active). */
+  function combineMods(list) {
+    if (list.length <= 1) return list[0] ? list[0].mods : {};
+    const m = {};
+    for (const b of list) for (const k in b.mods) {
+      const v = b.mods[k];
+      if (k === 'passive' || k === 'mult' || k === 'cooldown' || k === 'statusDur' || k === 'statusPower') m[k] = (m[k] || 1) * v;
+      else if (k === 'passiveAdd') { m.passiveAdd = m.passiveAdd || {}; for (const x in v) { if (x === 'resist') { m.passiveAdd.resist = m.passiveAdd.resist || {}; for (const el in v.resist) m.passiveAdd.resist[el] = (m.passiveAdd.resist[el] || 0) + v.resist[el]; } else m.passiveAdd[x] = (m.passiveAdd[x] || 0) + v[x]; } }
+      else if (k === 'passiveSet') m.passiveSet = Object.assign({}, m.passiveSet, v);
+      else if (typeof v === 'number') m[k] = (m[k] || 0) + v;
+      else m[k] = v;
+    }
+    return m;
+  }
+
   const A = MD.abilities = {
     MASTERY_MAX: MASTERY.length,
     owned(id) { return !!MD.state.abilities[id]; },
@@ -94,14 +109,17 @@
     /** Display name, including the chosen evolution branch or unique-skill tier. */
     displayName(id) {
       if (id === 'predator' || id === 'greatSage') return MD.evolution.uniqueName(id);
-      const d = A.def(id), b = MD.evolution.branch(id);
+      const d = A.def(id);
+      if (MD.evolution.stacks(id)) return d.name + ' (Unified)';
+      const b = MD.evolution.branch(id);
       return b ? b.name : d.name;
     },
 
     /** Definition with the chosen branch's modifiers applied: { active, passive }. Single source for combat, stats and UI. */
     effective(id) {
       const d = A.def(id); if (!d) return null;
-      const b = MD.state && MD.state.abilities[id] ? MD.evolution.branch(id) : null, m = b ? b.mods : {};
+      const list = MD.state && MD.state.abilities[id] ? MD.evolution.activeBranches(id) : [];
+      const b = list[0] || null, m = combineMods(list);
       let active = null, passive = null;
       if (d.active) {
         const a = d.active;
@@ -130,7 +148,7 @@
           else passive[k] = (passive[k] || 0) + m.passiveAdd[k];
         }
       }
-      return { active, passive, branch: b };
+      return { active, passive, branch: b, branches: list };
     },
 
     /** Effective numbers for an active ability (used by combat and UI). */

@@ -102,6 +102,15 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal footer .btn.primary');
   ok(await page.evaluate(() => MD.state.evolution.branches.waterBlade) === 'current' && await page.evaluate(() => MD.abilities.displayName('waterBlade')) === 'Water Current Control', 'ability branch chosen via UI');
   ok(await page.evaluate(() => MD.abilities.activeInfo('waterBlade').cooldown < 5), 'branch modifies ability numbers');
+  // second form at mastery 10 → modes
+  await page.evaluate(() => { MD.state.abilities.waterBlade.mastery = 1200; MD.state.abilities.waterBlade.kills = 30; MD.state.resources.evoPoints += 5; MD.ui.markDirty('abilities'); });
+  await page.waitForTimeout(300);
+  await page.click('[data-action="chooseBranch"][data-id="waterBlade"][data-branch="lance"]');
+  await page.click('.modal footer .btn.primary');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { MD.combat.rt.phase = 'resting'; });
+  await page.click('[data-action="setMode"][data-id="waterBlade"][data-branch="lance"]');
+  ok(await page.evaluate(() => MD.abilities.displayName('waterBlade')) === 'Pressure Lance', 'mode switch via UI');
   await page.screenshot({ path: path.join(out, '10-abilities-branch.png'), fullPage: true });
   // details stay open across rebuilds
   await page.click('details[data-dk="ab-predator"] summary');
@@ -182,7 +191,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     MD.evolution.claimAll();
     return { slots: MD.state.sage.research.slots.map(x => x.id), ep: MD.state.resources.evoPoints, ver: MD.state.version };
   });
-  ok(migrated.ver === 2 && migrated.slots[0] === 'thought' && migrated.ep >= 4, 'v1 save migrates (slots ' + migrated.slots + ', ' + migrated.ep + ' EP granted)');
+  ok(migrated.ver === 3 && migrated.slots[0] === 'thought' && migrated.ep >= 4, 'v1 save migrates (slots ' + migrated.slots + ', ' + migrated.ep + ' EP granted)');
 
   // Reset requires the confirmation word
   await page.waitForTimeout(300);

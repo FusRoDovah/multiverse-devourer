@@ -38,10 +38,11 @@
       { name: 'Raphael', title: 'Ultimate Skill · Lord of Wisdom', cost: 6,
         req: [{ type: 'sageLevel', value: 6 }, { type: 'analysedFull', value: 10 }, { type: 'research', id: 'prediction' }],
         effects: ['Analysis ×2 and research speed ×1.5', 'Two research projects at once', 'Automatically uses Focus Analysis when mana is above 60%',
-          'Fully analysed enemies take +20% damage (was +10%)', 'Discovers synergies without mastery requirements', '+10% attack speed (Thought Acceleration)'] },
+          'Fully analysed enemies take +20% damage (was +10%)', 'Discovers synergies without mastery requirements', '+10% attack speed (Thought Acceleration)',
+          'Owns both evolution branches of every evolved ability, and switches modes for you per enemy'] },
       { name: 'Ciel', title: 'Manas · Wisdom given form', cost: 20,
         req: [{ type: 'uniqueTier', skill: 'greatSage', tier: 1 }, { type: 'locked', text: 'Requires the Re:Zero realm (Phase 3) and prestige (Phase 4)' }],
-        effects: ['Planned: rewrites and fuses your abilities'] }
+        effects: ['Planned: fuses evolution branches (even contradictory ones) and merges abilities'] }
     ],
     predator: [
       { name: 'Predator', title: 'Unique Skill', cost: 0, req: [], effects: ['Absorb defeated targets for materials and abilities'] },
@@ -188,6 +189,26 @@
       { id: 'predatorEye', name: 'Predator\'s Eye', ep: 2, req: { mastery: 5 }, style: 'offense',
         desc: 'Lock onto weak points: critical hits deal more damage.', mods: { passiveAdd: { critMult: 0.5 } } }
     ]
+  };
+
+  /* Passive abilities whose two branches do not contradict each other: owning both applies both at once.
+     Every other ability with two owned branches gets switchable modes instead. */
+  MD.data.stackableBranches = ['senseHeat'];
+
+  /* Raphael's automatic mode choice per enemy: (enemyDef, playerStats) → branch id. Simple, readable heuristics. */
+  const armoured = (e, s) => e.def * 2 >= s.atk * 0.25 || e.def >= 8;
+  const charges = e => !!e.traits.charge;
+  MD.data.modeRules = {
+    waterBlade: (e, s) => (armoured(e, s) || e.boss) ? 'lance' : 'current',
+    ultrasonic: e => charges(e) ? 'paralysis' : 'resonance',
+    poisonBreath: e => charges(e) ? 'paralytic' : 'corrosive',
+    stickyThread: e => charges(e) || e.traits.enrage ? 'binding' : 'feather',
+    steelThread: (e, s) => armoured(e, s) ? 'garrote' : 'storm',
+    shadowMotion: e => charges(e) || e.boss ? 'step' : 'veil',
+    coercion: e => charges(e) ? 'dominate' : 'aura',
+    blackFlame: e => (e.boss || e.traits.regen) ? 'smoulder' : 'hellfire',
+    bodyArmor: e => (e.element === 'fire' || (e.interval > 0 && e.interval < 1.4)) ? 'carapace' : 'fortress',
+    regeneration: e => (e.traits.aura || e.traits.onHit) ? 'ultraspeed' : 'mending'
   };
 
   /* Synergies Great Sage can discover. Discovery needs both abilities, Great Sage level 3,

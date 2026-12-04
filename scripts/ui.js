@@ -64,6 +64,7 @@
       B.on('combat:spawn', () => U.markDirty('overview'));
       B.on('log', () => U.markDirty('overview'));
       B.on('evolution:changed', () => { U.markDirty('*'); });
+      B.on('evolution:mode', () => U.markDirty('abilities', 'combat'));
       B.on('evolution:synergy', p => { U.toast('Synergy discovered: <b>' + esc(MD.data.synergies[p.id].name) + '</b>', 'sage'); U.flagTab('abilities'); });
       B.on('evolution:ep', () => { U.markDirty('evolution', 'overview'); U.flagTab('evolution'); });
       B.on('automation:changed', () => U.markDirty('upgrades', 'inventory'));
@@ -257,6 +258,7 @@
     unique: sk => MD.evolution.canEvolveUnique(sk),
     node: tr => MD.evolution.nodeStatus(tr, MD.evolution.nodes(tr)).state === 'ready',
     respec: tr => MD.evolution.canRespec(tr),
+    modeSwitch: id => !(MD.combat.rt.phase === 'fighting' && (MD.combat.rt.modeCd[id] || 0) > 0),
     cast: slot => { const id = MD.state.loadout[+slot]; return id && MD.combat.canCast(id); },
     focus: () => MD.combat.rt.phase === 'fighting' && MD.combat.rt.focusCd <= 0 && MD.state.player.mana >= MD.sage.FOCUS_COST && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100,
     boss: () => MD.combat.bossAvailable() && !(MD.combat.rt.fight && MD.combat.rt.fight.enemy.boss)
@@ -288,16 +290,17 @@
       });
     },
     chooseBranch: d => {
-      const b = MD.data.branches[d.id].find(x => x.id === d.branch), other = MD.data.branches[d.id].filter(x => x.id !== d.branch).map(x => x.name).join(', ');
+      const b = MD.data.branches[d.id].find(x => x.id === d.branch), first = !MD.evolution.ownedBranches(d.id).length, cost = MD.evolution.branchCost(d.id, b);
+      const other = MD.data.branches[d.id].filter(x => x.id !== d.branch).map(x => x.name).join(', ');
       U.modal({
-        title: 'Evolve ' + MD.data.abilities[d.id].name + '?',
-        html: '<p><b>' + esc(b.name) + '</b>: ' + esc(b.desc) + '</p><p>Costs <b>' + b.ep + ' EP</b>. You cannot also take ' + esc(other) + '. Reverting later refunds the EP but costs Essence (◆ ' + fmt(MD.evolution.branchRespecCost()) + ' now, doubling each time).</p>',
+        title: (first ? 'Evolve ' : 'Unlock second form of ') + MD.data.abilities[d.id].name + '?',
+        html: '<p><b>' + esc(b.name) + '</b>: ' + esc(b.desc) + '</p><p>Costs <b>' + cost + ' EP</b>.' + (first ? ' ' + esc(other) + ' can be unlocked later as a second form (mastery 10, or free with Raphael).' : (MD.data.stackableBranches.indexOf(d.id) >= 0 ? ' Both forms will apply at once.' : ' You can then switch between the two as modes.')) + '</p>',
         buttons: [{ label: 'Not yet' }, { label: 'Evolve', cls: 'primary', onClick: () => { MD.evolution.chooseBranch(d.id, d.branch); } }]
       });
     },
     resetBranch: d => U.modal({
       title: 'Revert ' + MD.abilities.displayName(d.id) + '?',
-      html: '<p>Return to the base ability and refund the EP. Costs <b>◆ ' + fmt(MD.evolution.branchRespecCost()) + '</b> Essence; the price doubles after each revert.</p>',
+      html: '<p>Return to the base ability, removing all its evolved forms, and refund <b>' + (MD.state.evolution.branchSpent[d.id] || 0) + ' EP</b>. Costs <b>◆ ' + fmt(MD.evolution.branchRespecCost()) + '</b> Essence; the price rises 50% after each revert.</p>',
       buttons: [{ label: 'Keep it' }, { label: 'Revert', cls: 'danger', onClick: () => { MD.evolution.resetBranch(d.id); } }]
     }),
     evolveSpecies: () => {
@@ -315,6 +318,9 @@
       });
     },
     buyNode: d => MD.evolution.buyNode(d.track),
+    setMode: d => { if (!MD.evolution.setMode(d.id, d.branch)) U.toast('Mode switch on cooldown.', 'warn'); },
+    cycleMode: d => { if (!MD.evolution.cycleMode(d.id)) U.toast('Mode switch on cooldown.', 'warn'); },
+    toggleAutoModes: () => { MD.state.automation.autoModes = !MD.state.automation.autoModes; U.markDirty('evolution', 'abilities'); },
     respecTrack: d => U.modal({
       title: 'Respec ' + MD.data.archetypes[d.track].name + '?',
       html: '<p>Removes all ' + MD.evolution.nodes(d.track) + ' nodes in this track and refunds their EP. Other tracks are untouched.</p><p>Costs <b>◆ ' + fmt(MD.evolution.respecCost()) + '</b> Essence; each respec triples the next price.</p>',
@@ -442,7 +448,8 @@
         const d = MD.data.abilities[id];
         return '<div><button class="slot" data-action="cast" data-slot="' + i + '" data-can="cast:' + i + '" data-k="slot' + i + '" data-tip="' + esc(d.description) + ' (key ' + (i + 1) + ')">' +
           '<span class="nm">' + esc(MD.abilities.displayName(id)) + '</span><span class="meta" data-k="slotm' + i + '"></span><span class="cd" data-k="slotcd' + i + '"></span></button>' +
-          (auto ? '<div class="slot-auto">' + toggle(st.autoCast[id], 'toggleAuto', 'Auto', 'data-id="' + id + '"') + '</div>' : '') + '</div>';
+          ((auto || MD.evolution.hasModes(id)) ? '<div class="slot-auto row">' + (auto ? toggle(st.autoCast[id], 'toggleAuto', 'Auto', 'data-id="' + id + '"') : '') +
+            (MD.evolution.hasModes(id) ? '<button class="btn sm ghost" data-action="cycleMode" data-id="' + id + '" data-can="modeSwitch:' + id + '" data-tip="Switch mode (' + MD.evolution.MODE_SWITCH_CD + 's cooldown in combat)">⇄ mode</button>' : '') + '</div>' : '') + '</div>';
       }).join('');
       return '<div class="grid grid-combat"><div class="stack"><div class="card">' +
         '<div class="zone-bar"><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
@@ -682,17 +689,32 @@
     },
     branchHTML(id) {
       const list = MD.data.branches[id]; if (!list || !MD.abilities.owned(id)) return '';
-      const chosen = MD.evolution.branch(id);
-      if (chosen) {
-        return '<div class="branch chosen"><div class="kicker">Evolution · ' + esc(chosen.style) + '</div><div><b>' + esc(chosen.name) + '</b> — ' + esc(chosen.desc) + '</div>' +
-          '<button class="btn sm ghost" data-action="resetBranch" data-id="' + id + '" data-can="resetBranch:' + id + '" data-tip="Revert to the base ability and refund ' + chosen.ep + ' EP.">Revert · ◆ ' + fmt(MD.evolution.branchRespecCost()) + '</button></div>';
+      const E = MD.evolution, owned = E.ownedBranches(id), active = E.ev().branches[id];
+      const revert = owned.length ? '<button class="btn sm ghost" data-action="resetBranch" data-id="' + id + '" data-can="resetBranch:' + id + '" data-tip="Return to the base ability and refund ' + (E.ev().branchSpent[id] || 0) + ' EP.">Revert · ◆ ' + fmt(E.branchRespecCost()) + '</button>' : '';
+      if (owned.length === 2 && E.stacks(id)) {
+        return '<div class="branch chosen"><div class="kicker">Evolution · both forms active</div>' + list.map(b => '<div><b>' + esc(b.name) + '</b> — ' + esc(b.desc) + '</div>').join('') + '<div>' + revert + '</div></div>';
       }
-      return '<div class="branch"><div class="kicker">Evolution — choose one</div>' + list.map(b => {
-        const stt = MD.evolution.branchStatus(id, b);
+      if (owned.length === 2) {
+        const auto = E.raphael() ? '<div class="dim" style="font-size:12px">' + (MD.state.automation.autoModes ? 'Raphael picks the mode per enemy. Switching by hand overrides it until the next enemy.' : 'Raphael auto-switching is off (Evolution tab).') + '</div>' : '';
+        return '<div class="branch chosen"><div class="kicker">Modes · switch any time (' + E.MODE_SWITCH_CD + 's cooldown in combat)</div><div class="modes">' +
+          list.map(b => '<button class="btn sm mode' + (b.id === active ? ' on' : '') + '" data-action="setMode" data-id="' + id + '" data-branch="' + b.id + '" data-can="modeSwitch:' + id + '" data-tip="' + esc(b.desc) + '">' + (b.id === active ? '● ' : '') + esc(b.name) + '</button>').join('') +
+          '</div>' + auto + '<div>' + revert + '</div></div>';
+      }
+      if (owned.length === 1) {
+        const cur = list.find(b => b.id === owned[0]), other = list.find(b => b.id !== owned[0]), stt = E.branchStatus(id, other);
+        const stackNote = MD.data.stackableBranches.indexOf(id) >= 0 ? 'Both forms will be active at once.' : 'You will be able to switch between both as modes.';
+        return '<div class="branch chosen"><div class="kicker">Evolution · ' + esc(cur.style) + '</div><div><b>' + esc(cur.name) + '</b> — ' + esc(cur.desc) + '</div>' +
+          '<div class="branch-opt"><div><span class="dim">Second form:</span> <b>' + esc(other.name) + '</b> <span class="chip">' + esc(other.style) + '</span><div class="ds">' + esc(other.desc) + ' ' + stackNote + '</div>' +
+          (stt.ok ? '' : '<div class="dim" style="font-size:12px">Needs: ' + esc(stt.why.join(' · ')) + '</div>') + '</div>' +
+          '<button class="btn sm" data-action="chooseBranch" data-id="' + id + '" data-branch="' + other.id + '" data-can="branch:' + id + '|' + other.id + '">Unlock · ' + E.branchCost(id, other) + ' EP</button></div>' +
+          '<div>' + revert + '</div></div>';
+      }
+      return '<div class="branch"><div class="kicker">Evolution — choose your first form</div>' + list.map(b => {
+        const stt = E.branchStatus(id, b);
         return '<div class="branch-opt"><div><b>' + esc(b.name) + '</b> <span class="chip">' + esc(b.style) + '</span><div class="ds">' + esc(b.desc) + '</div>' +
           (stt.ok ? '' : '<div class="dim" style="font-size:12px">Needs: ' + esc(stt.why.join(' · ')) + '</div>') + '</div>' +
           '<button class="btn sm" data-action="chooseBranch" data-id="' + id + '" data-branch="' + b.id + '" data-can="branch:' + id + '|' + b.id + '">Evolve · ' + b.ep + ' EP</button></div>';
-      }).join('') + '</div>';
+      }).join('') + '<div class="dim" style="font-size:12px">The other form unlocks later (mastery 10, or instantly with Raphael).</div></div>';
     },
     lockedCard(id) {
       const d = MD.data.abilities[id], en = d.source.enemy && MD.data.enemies[d.source.enemy], st = MD.state;
@@ -917,7 +939,8 @@
         speciesCard + '</div>' +
         '<div class="section-title"><h2>Unique Skills</h2><span class="dim">Great Sage → Raphael → Ciel · Predator → Gluttony → Beelzebuth → Azathoth</span></div><div class="grid grid-2">' + uniq + '</div>' +
         '<div class="section-title"><h2>Archetypes</h2><span class="dim">mix freely · nodes 4–5 need Demon Slime · attunement grows from how you play</span></div><div class="grid grid-cards">' + tracks + '</div>' +
-        '<p class="dim" style="margin-top:14px;font-size:12.5px">Ability evolution branches are chosen on each ability card in the Abilities tab.</p>';
+        '<p class="dim" style="margin-top:14px;font-size:12.5px">Ability evolution branches are chosen on each ability card in the Abilities tab.' +
+        (E.raphael() ? '</p><div style="margin-top:8px">' + toggle(MD.state.automation.autoModes, 'toggleAutoModes', 'Raphael switches ability modes per enemy') + '</div>' : '</p>');
     }
   };
   PANELS.tower = future('Infinite Tower', 4, ['Endless floors with mechanic-driven difficulty', 'Periodic bosses and build-specific challenges', 'Milestones, rare rewards and personal records']);

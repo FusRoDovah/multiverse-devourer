@@ -253,3 +253,5 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .branch-opt { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .branch-opt .ds { color: var(--muted); font-size: 12.5px; }
 .branch-opt .btn { flex: none; }
+.modes { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn.mode.on { border-color: var(--mana); color: var(--text); background: rgba(143, 123, 255, .15); }

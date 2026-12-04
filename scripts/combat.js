@@ -9,7 +9,7 @@
   // Transient runtime
   const rt = {
     phase: 'resting', timer: 0.5, fight: null, cooldowns: {}, focusCd: 0, potionCd: 0,
-    playerStatuses: [], pTimer: 0, consecutiveDefeats: 0, bossRetry: 0, advanceHold: 0, lastAbsorbMsg: {}, clog: []
+    playerStatuses: [], pTimer: 0, consecutiveDefeats: 0, bossRetry: 0, advanceHold: 0, lastAbsorbMsg: {}, clog: [], modeCd: {}
   };
 
   function clog(text, type) {
@@ -25,7 +25,7 @@
   }
 
   const C = MD.combat = {
-    rt,
+    rt, clog,
     realm() { return MD.data.realms[MD.state.realm.current]; },
     progress() { const st = MD.state; return st.realm.progress[st.realm.current]; },
     zone(i) { return C.realm().zones[i == null ? MD.state.realm.zone : i]; },
@@ -52,6 +52,7 @@
         enraged: false, reforms: 0, killingElement: null
       };
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0 };
+      MD.evolution.autoModes(d);
       rt.playerStatuses = [];
       rt.pTimer = 0;
       rt.phase = 'fighting';
@@ -296,6 +297,7 @@
     step(dt) {
       const s = MD.stats.get(), p = MD.state.player;
       for (const id in rt.cooldowns) rt.cooldowns[id] = Math.max(0, rt.cooldowns[id] - dt);
+      for (const id in rt.modeCd) rt.modeCd[id] = Math.max(0, rt.modeCd[id] - dt);
       rt.focusCd = Math.max(0, rt.focusCd - dt);
       rt.potionCd = Math.max(0, rt.potionCd - dt);
       rt.bossRetry = Math.max(0, rt.bossRetry - dt);
@@ -545,7 +547,7 @@
 
     reset() {
       rt.phase = 'resting'; rt.timer = 0.5; rt.fight = null; rt.cooldowns = {}; rt.focusCd = 0; rt.potionCd = 0;
-      rt.playerStatuses = []; rt.pTimer = 0; rt.consecutiveDefeats = 0; rt.bossRetry = 0; rt.advanceHold = 0; rt.lastAbsorbMsg = {}; rt.clog = [];
+      rt.playerStatuses = []; rt.pTimer = 0; rt.consecutiveDefeats = 0; rt.bossRetry = 0; rt.advanceHold = 0; rt.lastAbsorbMsg = {}; rt.clog = []; rt.modeCd = {};
     }
   };
 })(window.MD);
