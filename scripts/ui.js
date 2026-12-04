@@ -208,6 +208,7 @@
 
     /* ---------- Header ---------- */
     buildHeader() {
+      { const v = $('#hdr-ver'); if (v) { v.textContent = 'v' + MD.VERSION; v.dataset.tip = 'Game version ' + MD.VERSION + ' (' + MD.VERSION_DATE + ') · save format v' + MD.SAVE_VERSION; } }
       $('#hdr-player').innerHTML =
         '<div class="player-chip"><div class="nm" data-k="pname"></div><div class="ttl-line" data-k="ptitle"></div>' + bar('xp', 'pxp') + '</div>' +
         '<div class="mini-bars"><div class="lab"><span>HP</span><span data-k="hpt"></span></div>' + bar('hp', 'hpb') +
@@ -2268,7 +2269,7 @@
         '<p class="muted">Autosaves to this browser every ' + se.autosaveSec + 's, when you switch tabs and when you close the page. The previous save is kept as a backup.</p>' +
         '<p class="dim" style="font-size:12.5px;margin-top:0">Each address has its own save: the downloaded <code>index.html</code> and the website do not share one. To move your game, <b>Export</b> here and <b>Import</b> there.</p>' +
         '<div class="row"><button class="btn primary" data-action="saveNow">Save now</button><button class="btn" data-action="exportSave">Export</button><button class="btn" data-action="importSave">Import</button></div>' +
-        '<dl class="kv" style="margin-top:12px"><dt>Last saved</dt><dd>' + new Date(st.meta.lastSave).toLocaleString() + '</dd><dt>Started</dt><dd>' + new Date(st.meta.created).toLocaleDateString() + '</dd><dt>Save version</dt><dd>' + MD.SAVE_VERSION + '</dd>' +
+        '<dl class="kv" style="margin-top:12px"><dt>Last saved</dt><dd>' + new Date(st.meta.lastSave).toLocaleString() + '</dd><dt>Started</dt><dd>' + new Date(st.meta.created).toLocaleDateString() + '</dd><dt>Game version</dt><dd>' + MD.VERSION + ' (' + MD.VERSION_DATE + ')</dd><dt>Save version</dt><dd>' + MD.SAVE_VERSION + '</dd>' +
         '<dt>Offline cap</dt><dd>' + MD.fmtTime(MD.offline.cap()) + ' at ' + MD.fmtPct(MD.offline.efficiency()) + ' combat</dd></dl>' +
         (() => { const c = MD.saveManager.corruptSave(); return !c ? '' :
           '<div class="corrupt-box" role="note"><div class="section-title"><h3>⚠ Damaged save stored</h3></div>' +

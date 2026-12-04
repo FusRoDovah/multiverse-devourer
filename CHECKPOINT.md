@@ -79,6 +79,13 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   4) Cabbage Season + Trade Caravans · 5) Ranga's Pups · 6) Walpurgis Banquet · 7) Return by Death Loops ·
   8) Masterwork Servants. Technology research tree separately (≈ size of batches 5–7 together).
 
+## Version history
+The game version (`MD.VERSION` in scripts/core.js) is shown next to the title and in Settings → Save. Bump it with every
+merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.18.1** (2026-12-04) — version indicator in the header and Settings.
+- **v1.18.0** (2026-12-04) — Kaijin's Forge, Shion's Kitchen, Grail Shard shop; experimental research views behind a code.
+- v1.17.x — Holy Grail War Tournament, Ruler, Stands/Servants subtabs, mastery and flicker fixes, polish pass, GitHub Pages.
+
 ## Experimental features (lab code)
 - The research **Constellation** and **Network** views are hidden for now (owner: they need a rework); Research shows the
   List view. Settings → Code → `GREAT-SAGE-LAB` unlocks a toggle "Experimental features" that shows them again

@@ -42,6 +42,11 @@
     const b = String.fromCharCode(97 + n % 26);
     return a + b;
   }
+  /** Game version shown in the header and Settings. Bump it with every merged change (minor: content, patch: fixes),
+      and add a matching line to CHECKPOINT.md's version history (a test checks that). */
+  MD.VERSION = '1.18.1';
+  MD.VERSION_DATE = '2026-12-04';
+
   MD.fmt = function (v, decimals) {
     v = MD.num.safe(v);
     const neg = v < 0; v = Math.abs(v);
