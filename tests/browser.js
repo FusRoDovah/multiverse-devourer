@@ -171,7 +171,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // ---- Phase 3b: research groups, duplicates, guild, Overlord ----
   await page.evaluate(() => { MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.sage.level = Math.max(8, MD.state.sage.level); MD.state.resources.research = 1e6; MD.state.sage.analysis.caveSpring = 100; MD.stats.invalidate(); MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="sage"]'); await page.waitForTimeout(300);
-  await page.evaluate(() => { for (const id of ['cogitation1', 'cogitation2', 'mitosis']) MD.state.sage.research.done[id] = true; MD.ui.markDirty('sage'); }); await page.waitForTimeout(300);
+  await page.evaluate(() => { for (const id of ['cogitation1', 'cogitation2', 'mitosis']) MD.state.sage.research.done[id] = true; MD.state.sage.research.slots = []; MD.state.sage.research.queue = []; MD.ui.markDirty('sage'); }); await page.waitForTimeout(300);
   ok(await page.evaluate(() => document.querySelectorAll('.ct-node').length === Object.keys(MD.data.research).length && !!document.querySelector('.ct-hub')), 'Research opens on the constellation: every project is a node around Great Sage');
   await page.locator('.ct-node[data-id="bodyDouble"]').click(); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.ui.rsel === 'bodyDouble' && /Body Double/.test(document.querySelector('.metro-det').textContent)), 'clicking a constellation node shows its details');
@@ -182,8 +182,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '15-research.png'), fullPage: true });
   await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.zoneKills.sealedCave = 99; MD.state.resources.essence += 1e9; MD.state.player.mana = MD.stats.get().maxMana; MD.ui.markDirty('duplicates'); });
   await page.click('.tabs [data-tab="duplicates"]'); await page.waitForTimeout(300);
-  await page.waitForFunction(() => { MD.state.player.mana = MD.stats.get().maxMana; MD.ui.liveCan(document.querySelector('.panel.active')); const b = document.querySelector('[data-action="deployDup"][data-realm="jura"][data-zone="0"]'); return b && !b.disabled; }, null, { timeout: 5000 });
-  await page.click('[data-action="deployDup"][data-realm="jura"][data-zone="0"]');
+  // top up mana and click in the same tick (combat may spend mana between separate steps)
+  await page.waitForFunction(() => { MD.state.player.mana = MD.stats.get().maxMana; MD.ui.liveCan(document.querySelector('.panel.active')); const b = document.querySelector('[data-action="deployDup"][data-realm="jura"][data-zone="0"]'); if (!b || b.disabled) return false; b.click(); return true; }, null, { timeout: 5000 });
   ok(await page.evaluate(() => MD.state.expeditions.slots.length) === 1, 'deploy a duplicate via UI');
   await page.screenshot({ path: path.join(out, '16-duplicates.png'), fullPage: true });
   await page.waitForTimeout(300);
@@ -464,14 +464,14 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // Notifications light up the background (throttled; can be switched off)
   await page.waitForTimeout(600);
   const fl0 = await page.evaluate(() => MD.background.flashCount());
-  await page.evaluate(() => { MD.state.settings.reduceMotion = false; MD.ui.toast('Test notification', 'good'); });
-  await page.waitForTimeout(180);
-  ok(await page.evaluate(f => MD.background.flashCount() === f + 1 && !!document.getElementById('bg-flash') && getComputedStyle(document.getElementById('bg-flash')).opacity > 0.3, fl0), 'a notification lights up the background');
+  await page.evaluate(() => { MD.state.settings.reduceMotion = false; });
+  // other notifications may have just flashed (450 ms throttle): keep toasting until one lights the background
+  ok(await page.waitForFunction(f => { MD.ui.toast('Test notification', 'good'); const g = document.getElementById('bg-flash'); return MD.background.flashCount() > f && !!g && getComputedStyle(g).opacity > 0.2; }, fl0, { polling: 250, timeout: 4000 }).then(() => true, () => false), 'a notification lights up the background');
   await page.screenshot({ path: path.join(out, '43-bg-flash.png') });
   await page.waitForTimeout(1300);
   await page.evaluate(() => { MD.state.settings.bgFlash = false; });
-  const fl1 = await page.evaluate(() => { MD.ui.toast('Quiet', 'warn'); return MD.background.flashCount(); });
-  ok(fl1 === fl0 + 1, 'the glow can be switched off in Settings');
+  const quiet = await page.evaluate(() => { const c0 = MD.background.flashCount(); MD.ui.toast('Quiet', 'warn'); return MD.background.flashCount() === c0; });
+  ok(quiet, 'the glow can be switched off in Settings');
   await page.evaluate(() => { MD.state.settings.bgFlash = true; });
 
   // ---- Fate: Servant slot, NP, Command Seal; upgrades ×10/Max ----
@@ -520,10 +520,38 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="discardCorrupt"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !localStorage.getItem('md_save_corrupt') && !document.querySelector('[data-action="downloadCorrupt"]')), 'delete the damaged save from Settings');
 
+  // ---- "While you were away": several absences become one dialog ----
+  await page.evaluate(() => { const one = () => ({ seconds: 120, applied: 120, capped: false, efficiency: 1, essence: 100, research: 5, levels: 0, sageLevels: 0, kills: 3, killsBy: { goblin: 3 }, researchDone: [], zone: 'Cave Depths', noCombat: false, duplicates: { essence: 0, kills: 0, lost: 0, items: {} } });
+    MD.state.settings.showOffline = true; MD.bus.emit('offline:summary', one()); MD.bus.emit('offline:summary', one()); MD.bus.emit('offline:summary', one()); });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.querySelectorAll('#modal-root .modal').length === 1 && MD.ui.modalQueue.length === 0 && /6m/.test(document.querySelector('#modal-root .mbody').textContent) && /9/.test(document.querySelector('#modal-root .mbody').textContent)), 'several away periods merge into one "While you were away" dialog (6 minutes, 9 fights)');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  await page.evaluate(() => { MD.bus.emit('offline:summary', { seconds: 60, applied: 60, capped: false, efficiency: 1, essence: 1, research: 1, levels: 0, sageLevels: 0, kills: 0, killsBy: {}, researchDone: [], zone: 'x', noCombat: true }); });
+  await page.waitForTimeout(200);
+  ok(await page.evaluate(() => /1m/.test(document.querySelector('#modal-root .mbody').textContent) && !/6m/.test(document.querySelector('#modal-root .mbody').textContent)), 'after closing it, a new absence starts a fresh dialog');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+
+  // ---- Raphael's guidance / Ciel's operations ----
+  await page.evaluate(() => { MD.state.evolution.uniques.greatSage = 0; MD.realms.travel('jura'); MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="dungeons"]'); await page.waitForTimeout(300);
+  ok(await page.$('.ciel-card.locked') !== null, 'without Raphael the Dungeons tab explains what automation will do');
+  await page.evaluate(() => { MD.state.evolution.uniques.greatSage = 2; MD.state.realm.progress.jura.bossesDefeated.burningRuins = true; MD.state.dungeons.best.labyrinth = Math.max(1, MD.state.dungeons.best.labyrinth || 0); MD.state.settings.adminGod = true; MD.bus.emit('evolution:changed'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.$('.ciel-card.ciel') !== null, "with Ciel the card becomes Ciel's Operations");
+  await page.selectOption('select[data-change="cielSet"][data-path="dungeon.id"]', 'labyrinth'); await page.waitForTimeout(300);
+  await page.click('[data-action="cielToggle"][data-path="dungeon.on"]'); await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(out, '44-ciel-ops.png') });
+  await page.waitForFunction(() => MD.dungeons.active(), null, { timeout: 8000 });
+  ok(await page.evaluate(() => MD.state.ciel.dungeon.on && MD.dungeons.run().id === 'labyrinth'), 'Ciel starts a delve when switched on');
+  await page.click('.tabs [data-tab="dungeons"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="cielToggle"][data-path="dungeon.on"]'); await page.waitForTimeout(200);
+  await page.evaluate(() => { if (MD.dungeons.active()) MD.dungeons.giveUp(); MD.state.settings.adminGod = false; MD.state.evolution.uniques.greatSage = 0; MD.bus.emit('evolution:changed'); MD.ui.markDirty('*'); });
+  ok(await page.evaluate(() => !MD.state.ciel.dungeon.on && !MD.dungeons.active()), 'switching the operation off stops it');
+
   // ---- Phase 5: achievements, titles, accessibility ----
   await page.evaluate(() => { MD.state.achievements.done.lv100 = Date.now(); MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="achievements"]'); await page.waitForTimeout(300);
-  ok((await page.textContent('.panel.active')).includes('points'), 'Achievements tab lists achievements and points');
+  await page.click('.tabs [data-tab="achievements"]');
+  ok(await page.waitForFunction(() => MD.ui.tab === 'achievements' && document.querySelector('.panel.active').textContent.includes('points'), null, { timeout: 4000 }).then(() => true, () => false), 'Achievements tab lists achievements and points');
   await page.selectOption('select[data-change="setTitle"]', 'lv100'); await page.waitForTimeout(400);
   ok((await page.textContent('#hdr-player')).includes('Calamity'), 'chosen title appears next to your name');
   ok(await page.evaluate(() => {

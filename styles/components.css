@@ -520,3 +520,11 @@ body.reduce-motion .ct-node.avail .ct-dot, body.reduce-motion .ct-node.run .ct-d
 .boon-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .boon-chip b { color: var(--good); font-weight: 600; }
 .boon-card .boon-add { margin: 6px 0; color: var(--good); font-weight: 600; font-size: 14px; }
+
+/* ---------- Raphael's guidance / Ciel's operations ---------- */
+.ciel-card { margin-bottom: 14px; border-color: rgba(255, 214, 120, .35); background: linear-gradient(160deg, rgba(255, 214, 120, .06), var(--panel) 45%); }
+.ciel-card.ciel { border-color: rgba(214, 150, 255, .45); background: linear-gradient(160deg, rgba(214, 150, 255, .08), var(--panel) 45%); }
+.ciel-card.locked { opacity: .85; border-style: dashed; }
+.ciel-op { border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--bg-2); }
+.ciel-op.on { border-color: rgba(110, 231, 168, .55); box-shadow: 0 0 0 1px rgba(110, 231, 168, .15) inset; }
+.ciel-log { list-style: none; margin: 8px 0 0; padding: 8px 10px; border-top: 1px solid var(--line); font-size: 12.5px; display: grid; gap: 3px; }

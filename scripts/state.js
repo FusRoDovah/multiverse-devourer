@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 15;
+  const SAVE_VERSION = 16;
 
   function createState() {
     const now = Date.now();
@@ -23,7 +23,8 @@
       loadout: [null, null, null],
       stand: null,                                   // v9: the Stand slot (JoJo), separate from the loadout
       servant: null,                                 // v15: the Servant slot (Fate)
-      fate: { seals: 3, sealT: 0, used: 0 },         // v15: Command Seals
+      fate: { seals: 3, sealT: 0, used: 0 },
+      ciel: { rooms: true, risk: 'balanced', dungeon: { on: false, id: null, target: 0 }, raid: { on: false, id: null }, log: [], stats: { runs: 0, raids: 0 } }, // v16         // v15: Command Seals
       autoCast: {},
       predator: { level: 1, xp: 0, autoAbsorb: true, absorbed: {} },
       sage: { level: 1, xp: 0, analysis: {}, research: { slots: [], queue: [], done: {}, levels: {} } },
@@ -126,6 +127,8 @@
       // Tower-borrowed abilities never outlive the climb (e.g. a save from mid-climb that lost its climb)
       if (!tw.climb) for (const id in st.abilities) if (st.abilities[id] && st.abilities[id].temp === 'tower') { delete st.abilities[id]; if (st.stand === id) st.stand = null; if (st.servant === id) st.servant = null; } }
     if (st.servant && !(st.abilities[st.servant] && MD.data.abilities[st.servant] && MD.data.abilities[st.servant].servant)) st.servant = null;
+    { const c = st.ciel; if (!MD.data.dungeons[c.dungeon.id]) c.dungeon.id = null; if (!MD.data.raids[c.raid.id]) c.raid.id = null; if (!MD.ciel.RISK[c.risk]) c.risk = 'balanced';
+      c.dungeon.target = Math.max(0, Math.floor(c.dungeon.target) || 0); if (!Array.isArray(c.log)) c.log = []; c.log = c.log.slice(0, 30); }
     st.fate.seals = MD.num.clamp(Math.floor(st.fate.seals), 0, MD.data.fateConfig.seals); st.fate.sealT = Math.max(0, st.fate.sealT || 0);
     if (st.stand && !(st.abilities[st.stand] && MD.data.abilities[st.stand] && MD.data.abilities[st.stand].stand)) st.stand = null;
     st.loadout = st.loadout.map(id => (id && st.abilities[id] && !st.abilities[id].mergedInto && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
@@ -215,6 +218,8 @@
 
   /** Version migrations. MIGRATIONS[n] upgrades version n to n+1. */
   const MIGRATIONS = {
+    // v15 → v16: Ciel's operations (state.ciel) — filled by defaults.
+    15() {},
     // v14 → v15 (Fate): the Servant slot and Command Seals — filled by defaults.
     14() {},
     // v1 → v2: single active research becomes research slots + queue. Everything else new is filled by defaults;
