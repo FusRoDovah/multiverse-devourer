@@ -144,6 +144,35 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal footer .btn.danger');
   ok(await page.evaluate(() => !MD.combat.rt.raid && !MD.state.raids.inProgress), 'abandon raid via UI');
 
+  // ---- Phase 3b: research groups, duplicates, guild, Overlord ----
+  await page.evaluate(() => { MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.sage.level = Math.max(8, MD.state.sage.level); MD.state.resources.research = 1e6; MD.state.sage.analysis.caveSpring = 100; MD.stats.invalidate(); MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="sage"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="research"][data-id="bodyDouble"]');
+  await page.evaluate(() => { MD.sage.tickResearch(1e6); MD.ui.markDirty('*'); });
+  ok(await page.evaluate(() => MD.abilities.owned('duplicate')), 'Body Double research via UI grants Duplicate');
+  await page.screenshot({ path: path.join(out, '15-research.png'), fullPage: true });
+  await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.zoneKills[0] = 99; MD.state.resources.essence += 1e9; MD.state.player.mana = MD.stats.get().maxMana; MD.ui.markDirty('duplicates'); });
+  await page.click('.tabs [data-tab="duplicates"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="deployDup"][data-realm="jura"][data-zone="0"]');
+  ok(await page.evaluate(() => MD.state.expeditions.slots.length) === 1, 'deploy a duplicate via UI');
+  await page.screenshot({ path: path.join(out, '16-duplicates.png'), fullPage: true });
+  await page.waitForTimeout(300);
+  await page.click('[data-action="recallDup"][data-i="0"]');
+  ok(await page.evaluate(() => MD.state.expeditions.slots.length) === 0, 'recall a duplicate via UI');
+  await page.evaluate(() => { MD.state.realm.unlocked.konosuba = true; MD.realms.ensureProgress('konosuba'); MD.guild.fill(); const q = MD.state.guild.quests[0]; q.progress = q.need; MD.ui.markDirty('raids'); });
+  await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
+  const comp0 = await page.evaluate(() => MD.state.guild.completed);
+  await page.click('[data-action="claimQuest"][data-i="0"]');
+  ok(await page.evaluate(() => MD.state.guild.completed) === comp0 + 1, 'claim a guild quest via UI');
+  await page.screenshot({ path: path.join(out, '17-quests.png'), fullPage: true });
+  await page.evaluate(() => { MD.state.realm.unlocked.overlord = true; MD.realms.ensureProgress('overlord'); MD.ui.markDirty('realms'); });
+  await page.click('.tabs [data-tab="realms"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="travelRealm"][data-id="overlord"]');
+  ok(await page.evaluate(() => MD.state.realm.current) === 'overlord', 'travel to Overlord via UI');
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(out, '18-overlord-combat.png') });
+  await page.evaluate(() => MD.realms.travel('jura'));
+
   // Great Sage tab and research
   await page.click('.tabs [data-tab="sage"]');
   await page.waitForTimeout(300);
@@ -208,6 +237,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal footer .btn.primary');
   ok(await page.evaluate(() => MD.state.resources.essence) > 7, 'import restores exported state');
 
+  const MD_VER = await page.evaluate(() => MD.SAVE_VERSION);
   // v1 save migrates: single active research → slots, retroactive EP
   const migrated = await page.evaluate(() => {
     const v1 = JSON.parse(JSON.stringify(MD.state));
@@ -218,7 +248,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     MD.evolution.claimAll();
     return { slots: MD.state.sage.research.slots.map(x => x.id), ep: MD.state.resources.evoPoints, ver: MD.state.version };
   });
-  ok(migrated.ver === 4 && migrated.slots[0] === 'thought' && migrated.ep >= 4, 'v1 save migrates (slots ' + migrated.slots + ', ' + migrated.ep + ' EP granted)');
+  ok(migrated.ver === MD_VER && migrated.slots[0] === 'thought' && migrated.ep >= 4, 'v1 save migrates (slots ' + migrated.slots + ', ' + migrated.ep + ' EP granted)');
 
   // Reset requires the confirmation word
   await page.waitForTimeout(300);

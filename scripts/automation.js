@@ -15,6 +15,13 @@
     run() {
       const st = MD.state;
       if (A.canAutoSynth() && st.automation.autoSynth) while (MD.resources.canCraftPotion()) MD.resources.craftPotion();
+      if (MD.sage.has('autoKeys') && st.automation.autoKeys !== false) {
+        for (const rid in MD.data.raids) {
+          const r = MD.data.raids[rid]; if (!MD.raids.unlocked(rid) || MD.resources.itemCount(r.key) > 0) continue;
+          const rec = Object.keys(MD.data.recipes).find(k => MD.data.recipes[k].out.item === r.key);
+          if (rec && MD.equipment.canCraft(rec)) MD.equipment.craft(rec);
+        }
+      }
       if (A.canAutoBuy()) {
         for (let n = 0; n < 50; n++) {
           let best = null, bestCost = Infinity;

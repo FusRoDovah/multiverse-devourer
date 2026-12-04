@@ -10,6 +10,11 @@
 
     xpToLevel(l) { return Math.floor(40 * Math.pow(1.9, l - 1)); },
     has(researchId) { return !!MD.state.sage.research.done[researchId]; },
+    /** Level of a repeatable research project (0 if never completed). */
+    rlevel(id) { return (MD.state.sage.research.levels || {})[id] || 0; },
+    cost(id) { const r = MD.data.research[id]; return r.repeatable ? Math.ceil(r.cost * Math.pow(r.repeatable.growth, S.rlevel(id))) : r.cost; },
+    time(id) { const r = MD.data.research[id]; return r.repeatable ? r.time * Math.pow(r.repeatable.timeGrowth, S.rlevel(id)) : r.time; },
+    needsStatus(id) { return MD.evolution.checkAll(MD.data.research[id].needs || []); },
 
     analysis(enemyId) { return MD.state.sage.analysis[enemyId] || 0; },
     tier(enemyId) { const a = S.analysis(enemyId); let t = 0; while (t < 4 && a >= S.TIERS[t + 1]) t++; return t; },
@@ -58,23 +63,24 @@
       if (R.queue.indexOf(id) >= 0) return 'queued';
       if (sg.level < r.sage) return 'lockedSage';
       if (r.req.some(q => !R.done[q] && !R.slots.some(x => x.id === q) && R.queue.indexOf(q) < 0)) return 'lockedReq';
+      if (r.needs && !S.needsStatus(id).ok) return 'lockedNeeds';
       return 'available';
     },
     freeSlot() { return MD.state.sage.research.slots.length < S.slotCount(); },
     /** Can start now (free slot, prerequisites done) or queue (queue space; prerequisites may still be running). */
     canStart(id) {
       const r = MD.data.research[id], R = MD.state.sage.research;
-      if (S.researchState(id) !== 'available' || !MD.resources.canAfford('research', r.cost)) return false;
+      if (S.researchState(id) !== 'available' || !MD.resources.canAfford('research', S.cost(id))) return false;
       const reqDone = r.req.every(q => R.done[q]);
       if (S.freeSlot() && reqDone) return true;
       return R.queue.length < S.queueMax();
     },
     start(id) {
       if (!S.canStart(id)) return false;
-      const r = MD.data.research[id], R = MD.state.sage.research;
-      MD.resources.spend('research', r.cost);
+      const r = MD.data.research[id], R = MD.state.sage.research, cost = S.cost(id);
+      MD.resources.spend('research', cost);
       if (S.freeSlot() && r.req.every(q => R.done[q])) {
-        R.slots.push({ id, progress: 0 });
+        R.slots.push({ id, progress: 0, time: S.time(id), cost });
         MD.log('Great Sage began researching ' + r.name + '.', 'sage');
       } else {
         R.queue.push(id);
@@ -87,10 +93,11 @@
     cancel(id) {
       const R = MD.state.sage.research, r = MD.data.research[id];
       const qi = R.queue.indexOf(id);
-      if (qi >= 0) { R.queue.splice(qi, 1); MD.resources.add('research', r.cost); MD.log(r.name + ' removed from the queue (refunded).', 'warn'); }
+      if (qi >= 0) { R.queue.splice(qi, 1); MD.resources.add('research', S.cost(id)); MD.log(r.name + ' removed from the queue (refunded).', 'warn'); }
       else {
         const si = R.slots.findIndex(x => x.id === id); if (si < 0) return false;
-        R.slots.splice(si, 1); MD.resources.add('research', r.cost * 0.5);
+        const paid = R.slots[si].cost || S.cost(id);
+        R.slots.splice(si, 1); MD.resources.add('research', paid * 0.5);
         MD.log('Research cancelled. 50% of the Research Data was recovered.', 'warn');
         // queued projects that depended on it go back to the pool, refunded
         for (const q of R.queue.slice()) if (MD.data.research[q].req.indexOf(id) >= 0) S.cancel(q);
@@ -106,7 +113,7 @@
         const id = R.queue[i];
         if (MD.data.research[id].req.every(q => R.done[q])) {
           R.queue.splice(i, 1); i--;
-          R.slots.push({ id, progress: 0 });
+          R.slots.push({ id, progress: 0, time: S.time(id), cost: S.cost(id) });
           MD.log('Great Sage began queued research: ' + MD.data.research[id].name + '.', 'sage');
           MD.bus.emit('research:changed');
         }
@@ -117,19 +124,29 @@
       const sg = MD.state.sage, R = sg.research, done = [];
       if (!R.slots.length) { if (R.queue.length) S.fillSlots(); return done; }
       for (const act of R.slots.slice()) {
-        const r = MD.data.research[act.id];
+        const r = MD.data.research[act.id], total = act.time || S.time(act.id);
         act.progress += dt * S.researchSpeed();
-        if (act.progress >= r.time) {
-          R.done[act.id] = true; R.slots.splice(R.slots.indexOf(act), 1);
-          S.addXp(r.cost);
+        if (act.progress >= total) {
+          R.slots.splice(R.slots.indexOf(act), 1);
+          if (r.repeatable) { R.levels[act.id] = S.rlevel(act.id) + 1; }
+          else R.done[act.id] = true;
+          S.addXp(Math.min(act.cost || r.cost, 400 * Math.pow(1.5, MD.state.sage.level)) * (r.repeatable ? 0.2 : 0.5));
           MD.stats.invalidate();
-          MD.log('Research complete: ' + r.name + '.', 'sage');
+          MD.log('Research complete: ' + r.name + (r.repeatable ? ' (level ' + R.levels[act.id] + ')' : '') + '.', 'sage');
+          S.onResearchDone(act.id);
           MD.bus.emit('research:done', { id: r.id });
           done.push(r.id);
         }
       }
       if (done.length) { S.fillSlots(); MD.bus.emit('research:changed'); }
       return done;
+    },
+
+    /** Special effects of finishing a project (abilities, quest steps). */
+    onResearchDone(id) {
+      if (id === 'bodyDouble') MD.abilities.acquire('duplicate', 'Great Sage research');
+      if (id === 'seal2') { MD.abilities.acquire('stormBlessing', 'the Storm Dragon\'s seal'); MD.log('A voice rumbles from inside the seal: "Kwahahaha! You are an interesting one, little slime!"', 'sage'); }
+      if (id === 'seal3') { MD.abilities.acquire('blackLightning', 'the freed Storm Dragon'); MD.state.flags.veldoraFreed = true; MD.log('The Unlimited Imprisonment shatters. The Storm Dragon is free — and he calls you friend.', 'level'); MD.bus.emit('veldora:freed'); }
     },
 
     /* ---------- Combat advice ---------- */
@@ -175,6 +192,11 @@
         if (tr.thief) out.push({ k: 'warn', t: 'Steals ' + MD.fmtPct(tr.thief.pct) + ' of your Essence per hit. Defeat it (or Steal) to get it back.' });
         if (tr.stealItem) out.push({ k: owned('steal') ? 'good' : 'tip', t: 'Carries something stealable: ' + MD.data.equipment[tr.stealItem.equip].name + '. ' + (tr.stealItem.completes ? 'Stealing it ends the fight.' : '') });
         if (tr.devour) out.push({ k: 'warn', t: 'Devours fallen allies to heal and grow stronger. Keep auto-absorb on so Predator eats the corpses first.' });
+        if (tr.magicImmunity) out.push({ k: 'warn', t: 'Magic immunity: nullifies tier ' + tr.magicImmunity.maxTier + ' and below' + (s.tierBonus ? ' (your effective tier is +' + s.tierBonus + ')' : '') + '. Use physical skills or higher-tier magic.' });
+        if (tr.undying) out.push({ k: 'tip', t: 'Undying: survives its first killing blow at 1 HP.' });
+        if (tr.fearAura) out.push({ k: s.mindProtection >= 1 ? 'good' : 'bad', t: 'Fear aura every ' + tr.fearAura.every + 's. ' + (s.mindProtection >= 1 ? 'Your mind is protected.' : 'Research Mental Fortitude or wear a mind-protection amulet.') });
+        if (tr.drain) out.push({ k: 'warn', t: 'Heals for ' + MD.fmtPct(tr.drain.pct) + ' of the damage it deals.' });
+        if (tr.charge && tr.charge.instantDeath) out.push({ k: s.deathResist >= 1 ? 'good' : 'bad', t: tr.charge.name + ' is INSTANT DEATH. ' + (s.deathResist >= 1 ? 'Death Ward protects you.' : 'Interrupt or dodge it, carry Undying, or research Death Ward.') });
         if (e.copy) out.push({ k: 'tip', t: 'Its skill can be replicated at ' + e.copy.analysis + '% analysis: ' + MD.data.abilities[e.copy.ability].name + '.' });
         if (tr.regen) out.push({ k: 'tip', t: 'Regenerates ' + MD.fmtPct(tr.regen, 0) + ' health per second. Sustained damage beats it.' });
         // Absorption

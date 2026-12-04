@@ -31,6 +31,18 @@
       ],
       exclusive: { abilities: ['explosionOverload'], equipment: ['coronatite'] },
       repeat: { items: { destroyerPlate: [1, 2], manatite: [1, 2] }, fragments: 5 }
+    },
+    greatTomb: {
+      id: 'greatTomb', realm: 'overlord', name: 'Assault on the Great Tomb', icon: '⚰',
+      desc: 'Descend into the Great Tomb. Each Floor Guardian tests a different counter; its master tests all of them.',
+      unlock: [{ type: 'boss', enemy: 'thanatos' }], key: 'tombInvitation', mult: 110,
+      phases: [
+        { name: 'The Bloodfallen Ancestor', enemy: 'bloodfallen', waves: 1, briefing: 'She heals for half the damage she deals and ignores tier ≤4 magic. Holy light (×2) and burst win.' },
+        { name: 'The Frost Warlord', enemy: 'frostWarlord', waves: 1, briefing: 'Physical damage halved, armour 18 × threat. Fire, piercing and interrupts.' },
+        { name: 'The Overlord of Death', enemy: 'tombOverlord', waves: 1, briefing: 'Fear aura, an instant-death Grasp Heart chant, immunity to tier ≤5 magic, and a 120-second super-tier timer.' }
+      ],
+      exclusive: { abilities: ['graspHeart'], equipment: ['guildStaff'] },
+      repeat: { items: { soulShard: [2, 3], dragonBone: [1, 2] }, fragments: 8 }
     }
   };
 })(window.MD);

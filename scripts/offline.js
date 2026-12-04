@@ -70,6 +70,9 @@
         kills: totalKills, killsBy, researchDone, zone: z.name,
         noCombat: Object.keys(rates.killRates).length === 0
       };
+      const dup = MD.expeditions.simulate(sec);
+      summary.duplicates = dup;
+      summary.essence = st.resources.essence - before.essence;
       MD.evolution.claimAll();
       MD.automation.run();
       MD.bus.emit('offline:applied', summary);

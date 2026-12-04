@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 4;
+  const SAVE_VERSION = 5;
 
   function createState() {
     const now = Date.now();
@@ -22,7 +22,7 @@
       loadout: [null, null, null],
       autoCast: {},
       predator: { level: 1, xp: 0, autoAbsorb: true, absorbed: {} },
-      sage: { level: 1, xp: 0, analysis: {}, research: { slots: [], queue: [], done: {} } },
+      sage: { level: 1, xp: 0, analysis: {}, research: { slots: [], queue: [], done: {}, levels: {} } },
       realm: {
         current: 'jura', zone: 0, unlocked: { jura: true },
         progress: { jura: { maxZone: 0, zoneKills: {}, bossesDefeated: {} } }
@@ -30,9 +30,12 @@
       combat: { autoAdvance: true, autoBoss: true },
       stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0 },
       evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, branches: {}, branchOwned: {}, branchSpent: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
-      automation: { autoBuy: {}, autoSynth: true, autoModes: true },
+      automation: { autoBuy: {}, autoSynth: true, autoModes: true, autoKeys: true },
       equipment: { owned: {}, equipped: {}, traits: {}, recipes: {} },
       raids: { cleared: {}, best: {}, inProgress: null },
+      expeditions: { slots: [] },
+      guild: { quests: [], rank: 0, completed: 0, refreshAt: 0 },
+      flags: {},
       log: []
     };
   }
@@ -107,6 +110,10 @@
     for (const id in eqs.traits) if (!MD.data.equipment[id]) delete eqs.traits[id];
     for (const id in eqs.recipes) if (!MD.data.recipes[id]) delete eqs.recipes[id];
     if (st.raids.inProgress && !MD.data.raids[st.raids.inProgress]) st.raids.inProgress = null;
+    if (!Array.isArray(st.expeditions.slots)) st.expeditions.slots = [];
+    st.expeditions.slots = st.expeditions.slots.filter(x => x && MD.data.realms[x.realm] && MD.data.realms[x.realm].zones[x.zone]);
+    if (!Array.isArray(st.guild.quests)) st.guild.quests = [];
+    for (const k in st.sage.research.levels) if (!MD.data.research[k] || !MD.data.research[k].repeatable) delete st.sage.research.levels[k];
     const prog = st.realm.progress[st.realm.current] || (st.realm.progress[st.realm.current] = { maxZone: 0, zoneKills: {}, bossesDefeated: {} });
     const zones = MD.data.realms[st.realm.current].zones;
     prog.maxZone = Math.min(Math.floor(prog.maxZone), zones.length - 1);
@@ -115,7 +122,7 @@
     const R = st.sage.research;
     if (!Array.isArray(R.slots)) R.slots = [];
     if (!Array.isArray(R.queue)) R.queue = [];
-    R.slots = R.slots.filter(x => x && MD.data.research[x.id] && !R.done[x.id]).slice(0, 2);
+    R.slots = R.slots.filter(x => x && MD.data.research[x.id] && !R.done[x.id]).slice(0, 3);
     R.queue = R.queue.filter(id => MD.data.research[id] && !R.done[id] && !R.slots.some(x => x.id === id)).slice(0, 3);
     if (!st.automation.autoBuy || typeof st.automation.autoBuy !== 'object') st.automation.autoBuy = {};
 
@@ -139,6 +146,8 @@
     },
     // v3 → v4 (Phase 3): equipment, raids and new realms are filled by defaults. Nothing to convert.
     3(st) {},
+    // v4 → v5 (Phase 3b): research levels, expeditions, guild, flags — all filled by defaults.
+    4(st) {},
     // v2 → v3: branches become owned sets (modes). The single chosen branch is owned and active; its EP is recorded for refunds.
     2(st) {
       const ev = st.evolution; if (!ev) return;

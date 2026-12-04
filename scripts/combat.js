@@ -18,7 +18,7 @@
     MD.bus.emit('combat:log');
   }
   const has = (list, id) => list.some(x => x.id === id);
-  const disabled = () => rt.playerStatuses.some(x => x.id === 'stun' || x.id === 'swallowed' || x.id === 'exhausted');
+  const disabled = () => rt.playerStatuses.some(x => x.id === 'stun' || x.id === 'swallowed' || x.id === 'exhausted' || x.id === 'fear');
   function addStatus(list, id, dur, power, srcAtk) {
     const ex = list.find(x => x.id === id);
     if (ex) { ex.t = Math.max(ex.t, dur); ex.power = Math.max(ex.power || 0, power || 0); ex.srcAtk = Math.max(ex.srcAtk || 0, srcAtk || 0); }
@@ -137,6 +137,9 @@
       let critChance = s.crit;
       if (Ev.synergy('echoHunter') && has(en.statuses, 'stun')) critChance += 0.25;
       critChance += s.luck * 0.004;
+      if (opts.tier && en.def.traits.magicImmunity && opts.tier + s.tierBonus <= en.def.traits.magicImmunity.maxTier) {
+        clog(en.name + ' nullifies the tier-' + opts.tier + ' magic.', 'miss'); return 0;
+      }
       if (en.barrierUp) {
         if (mult < en.def.traits.barrier.minMult) { clog('The barrier absorbs the hit completely.', 'miss'); return 0; }
         en.barrierUp = false;
@@ -145,6 +148,7 @@
       const crit = N.chance(Math.min(0.95, critChance)); if (crit) dmg *= s.critMult;
       dmg *= N.rand(0.9, 1.1);
       if (MD.sage.analysis(en.id) >= 100) dmg *= 1 + s.analysedBonus;
+      dmg *= 1 + s.dmgPct + (rt.raid ? s.raidDmgPct : 0);
       C.dealEnemy(dmg, element, opts.source || 'basic');
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       const label = opts.name ? opts.name : 'You hit';
@@ -189,7 +193,7 @@
       const b = MD.evolution.branch('shadowMotion');
       if (b && b.id === 'step') addStatus(rt.playerStatuses, 'ambush', 5, 0, 0);
     },
-    enemyAttack(mult, label) {
+    enemyAttack(mult, label, instantDeath) {
       const f = rt.fight, en = f.enemy, s = MD.stats.get(), p = MD.state.player;
       const evade = rt.playerStatuses.find(x => x.id === 'evade');
       if (evade) {
@@ -203,7 +207,12 @@
         C.onDodge(label, mult);
         return 0;
       }
-      let raw = en.atk * mult * (1 + en.atkStacks);
+      if (instantDeath && s.deathResist < 1) {
+        clog('☠ ' + label + ' — instant death!', 'danger');
+        p.hp = 0; return Infinity;
+      }
+      let raw = en.atk * mult * (1 + en.atkStacks) * (1 - s.enemyAtkReduce);
+      if (MD.realms.has('prepared') && MD.sage.analysis(en.id) < 50) raw *= 1.25;
       if (has(en.statuses, 'disarmed')) raw *= 0.6;
       if (label) raw *= 1 - Math.min(0.6, s.chargeReduce);
       if (has(en.statuses, 'weaken')) raw *= 0.7;
@@ -212,6 +221,7 @@
       const res = Math.min(0.9, (s.resist[el] || 0) + ((f.adapt && f.adapt[el]) || 0));
       const dmg = raw * raw / (raw + s.def) * (1 - res) * N.rand(0.9, 1.1);
       p.hp -= dmg;
+      if (en.def.traits.drain && dmg > 0) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
       C.adapt(el);
       clog((label ? en.name + ' unleashes ' + label : en.name + ' hits you') + ' for ' + MD.fmt(dmg, 1) + '.', label ? 'danger' : 'hurt');
       const th = en.def.traits.thief;
@@ -248,7 +258,7 @@
       const info = MD.abilities.activeInfo(id), own = MD.state.abilities[id];
       if (id === 'explosion') {
         // Explosion spends everything (min cost) — or a Manatite Crystal pays instead
-        if (MD.resources.itemCount('manatite') > 0 && MD.state.player.mana < MD.stats.get().maxMana * 0.9) { MD.resources.spendItem('manatite', 1); clog('A Manatite Crystal shatters to pay for Explosion.', 'skill'); }
+        if (MD.resources.itemCount('manatite') > 0 && MD.state.player.mana < MD.stats.get().maxMana * 0.9) { if (!(MD.sage.has('manatiteRefine') && N.chance(0.25))) MD.resources.spendItem('manatite', 1); clog('A Manatite Crystal pays for Explosion.', 'skill'); }
         else MD.state.player.mana = 0;
       } else MD.resources.spendMana(info.cost);
       rt.cooldowns[id] = info.cooldown;
@@ -267,7 +277,7 @@
       if (act.kind === 'damage' && act.mult > 0) {
         st.stats.spellCasts++;
         for (let h = 0; h < info.hits && en.hp > 0; h++) {
-          const dmg = C.hitEnemy(mult, act.element, { pierce: act.pierce, name: (echo ? 'Echo: ' : '') + name + ' hits', source: id });
+          const dmg = C.hitEnemy(mult, act.element, { pierce: act.pierce, name: (echo ? 'Echo: ' : '') + name + ' hits', source: id, tier: info.tier });
           if (id === 'drainTouch' && dmg > 0) {
             const b = MD.evolution.branch(id), p = MD.state.player;
             if (b && b.id === 'manaDrain') { MD.resources.addMana(Math.min(s.maxMana * 0.25, dmg * 0.6)); C.healPlayer(dmg * 0.3); }
@@ -276,6 +286,9 @@
         }
       } else clog((echo ? 'Echo: ' : 'You use ') + name + '.', 'skill');
       if ((act.tags || []).indexOf('steal') >= 0) C.trySteal(en, s);
+      if ((act.tags || []).indexOf('death') >= 0) C.deathSpell(id, en, s, info);
+      const im = en.def.traits.magicImmunity;
+      if (info.tier && im && info.tier + s.tierBonus <= im.maxTier) { if (act.kind !== 'damage') clog(en.name + ' nullifies ' + name + '.', 'miss'); return; }
       const durScale = 1 + 0.5 * (info.power - 1);
       for (const sx of act.statuses || []) {
         let dur = sx.dur * durScale;
@@ -309,6 +322,7 @@
       if (en.boss) chance *= 0.5;
       if (!N.chance(Math.min(0.95, chance))) { clog('Steal: you grab… nothing useful.', 'miss'); return false; }
       st.abilities.steal.procs++;
+      MD.bus.emit('combat:steal', { id: d.id });
       st.stats.tempo++;
       if (en.charging && (b && b.id === 'disarm' || N.chance(0.5))) { clog('Steal snatches the weapon mid-wind-up — ' + en.charging.name + ' is cancelled!', 'good'); en.charging = null; en.timer = 0; }
       if (b && b.id === 'disarm') addStatus(en.statuses, 'disarmed', 15, 0, 0);
@@ -324,10 +338,26 @@
         if (!MD.equipment.owned(eq) || N.chance(0.5)) { clog('STEAL! You took ' + MD.data.equipment[eq].name + '!', 'crit'); MD.equipment.gain(eq, 'steal'); return true; }
       }
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen); clog('You steal back ' + MD.fmt(en.stolen) + ' Essence.', 'good'); en.stolen = 0; }
-      const amount = d.essence * rt.fight.zoneMult * 0.5 * (b && b.id === 'pilfer' ? 2 : 1);
+      const amount = d.essence * rt.fight.zoneMult * 0.5 * (b && b.id === 'pilfer' ? 2 : 1) * (MD.sage.has('stealTheory') ? 1.5 : 1);
       MD.resources.add('essence', amount);
       clog('Steal: +' + MD.fmt(amount) + ' Essence' + (b && b.id === 'disarm' ? ' — and its weapon (Disarmed).' : '.'), 'good');
       return true;
+    },
+    /** Death / Grasp Heart: execute ordinary enemies, chunk bosses. */
+    deathSpell(id, en, s, info) {
+      const grasp = id === 'graspHeart', im = en.def.traits.magicImmunity;
+      if (im && info.tier + s.tierBonus <= im.maxTier) { clog(en.name + ' nullifies the spell.', 'miss'); return; }
+      if (en.boss) {
+        const dd = en.maxHp * (grasp ? 0.15 : 0.1) * info.power;
+        C.dealEnemy(dd, 'arcane', id); clog((grasp ? '💔 Grasp Heart crushes ' : '☠ Death strikes ') + en.name + ' for ' + MD.fmt(dd) + '.', 'crit');
+        if (grasp) addStatus(en.statuses, 'stun', 2, 0, 0);
+        return;
+      }
+      const thr = grasp ? 0.5 : 0.4, chance = grasp ? 0.8 : 0.6;
+      if (en.hp / en.maxHp > thr) { clog('The target is too healthy for instant death.', 'miss'); return; }
+      if (!grasp && en.def.kind === 'undead') { clog('The undead cannot die twice.', 'miss'); return; }
+      if (N.chance(chance)) { en.killingElement = 'arcane'; en.lastSource = id; en.hp = 0; clog((grasp ? '💔 Grasp Heart: ' : '☠ Death: ') + en.name + ' simply dies.', 'crit'); }
+      else clog(en.name + ' resists instant death.', 'miss');
     },
     focus() {
       if (rt.phase !== 'fighting' || rt.focusCd > 0) return false;
@@ -457,6 +487,14 @@
         if (f.elapsed >= limit && en.hp > 0) { clog('⏳ ' + tr.deadline.text, 'danger'); p.hp = 0; C.defeat(tr.deadline.text); return; }
       }
       if (tr.flee && f.elapsed >= tr.flee.after && en.hp > 0) { C.escape(); return; }
+      if (tr.fearAura && en.hp > 0) {
+        f.fearT = (f.fearT || 0) + dt;
+        if (f.fearT >= tr.fearAura.every) {
+          f.fearT = 0;
+          if (s.mindProtection >= 1) { if (!f.fearNoted) { f.fearNoted = true; clog('Your mind holds firm against the fear aura.', 'good'); } }
+          else { addStatus(rt.playerStatuses, 'fear', tr.fearAura.dur * (1 - s.statusTakenPct), 0, 0); clog('Fear grips you — you cannot move!', 'hurt'); }
+        }
+      }
 
       // Potion
       if (p.hp < s.maxHp * 0.3 && rt.potionCd <= 0 && MD.sage.has('potion') && MD.resources.spendItem('fullPotion', 1)) {
@@ -487,14 +525,14 @@
         if (en.enraged && !has(en.statuses, 'weaken')) speed *= tr.enrage.speedMult;
         if (en.charging) {
           en.charging.t -= dt * speed;
-          if (en.charging.t <= 0) { const c = en.charging; en.charging = null; C.enemyAttack(c.mult, c.name); }
+          if (en.charging.t <= 0) { const c = en.charging; en.charging = null; C.enemyAttack(c.mult, c.name, c.instantDeath); }
         } else {
           en.timer += dt * speed;
           if (en.timer >= en.def.interval) {
             en.timer -= en.def.interval; en.attacks++;
             if (tr.charge && en.attacks % tr.charge.every === 0) {
               const wind = tr.charge.windup * (1 + s.windupPct);
-              en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult };
+              en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult, instantDeath: !!tr.charge.instantDeath };
               clog('⚠ ' + en.name + ' is charging ' + tr.charge.name + '!', 'danger');
               MD.bus.emit('combat:telegraph', { name: tr.charge.name });
             } else C.enemyAttack(1);
@@ -514,6 +552,8 @@
       }
 
       // Resolution — enemy death checked first
+      if (en.hp <= 0 && tr.undying && !en.undyingUsed && en.killingElement !== 'steal') { en.undyingUsed = true; en.hp = 1; clog(en.name + ' refuses to die! (Undying)', 'danger'); }
+      if (p.hp <= 0 && en.hp > 0 && s.undying && !f.undyingUsed) { f.undyingUsed = true; p.hp = 1; clog('Undying: you endure the killing blow at 1 HP!', 'good'); }
       if (en.hp <= 0) {
         if (tr.reform && en.killingElement !== tr.reform.element && en.reforms < tr.reform.times) {
           en.reforms++; en.hp = en.maxHp * tr.reform.hpPct;
@@ -600,14 +640,14 @@
       const st = MD.state, en = rt.fight.enemy;
       st.stats.deaths++;
       if (rt.raid) {
-        MD.sage.analyze(en.id, en.def.analysisRate);
+        MD.sage.analyze(en.id, en.def.analysisRate * MD.stats.get().defeatAnalysis);
         MD.raids.fail(reason);
         clog('The raid is lost. Reforming…', 'danger');
         rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
         MD.bus.emit('combat:defeat', { id: en.id, raid: true });
         return;
       }
-      MD.sage.analyze(en.id, en.def.analysisRate * 0.5);
+      MD.sage.analyze(en.id, en.def.analysisRate * 0.5 * MD.stats.get().defeatAnalysis);
       MD.log('Defeated by ' + en.name + '. Great Sage recorded what it learned.', 'warn');
       clog('You were defeated by ' + en.name + '. Reforming…', 'danger');
       if (en.boss) rt.bossRetry = BOSS_RETRY;
@@ -624,45 +664,56 @@
     },
 
     /* ---------- Estimation (Great Sage odds, offline progress) ---------- */
-    estimate(d, mult) {
-      const s = MD.stats.get();
-      const hp = d.hp * mult, atk = d.atk * mult, armor = d.def * mult;
-      const pRaw = s.atk;
+    /** Great Sage's odds model. power < 1 models a duplicate (damage and HP scaled). abilities=false ignores the loadout. */
+    estimate(d, mult, power, opts) {
+      const s = MD.stats.get(); power = power || 1; opts = opts || {};
+      const hp = d.hp * mult, atk = d.atk * mult * (1 - s.enemyAtkReduce), armor = d.def * mult, tr = d.traits;
+      const pRaw = s.atk * power;
       const affPhys = d.affinity.physical == null ? 1 : d.affinity.physical;
-      const hitChance = 1 - Math.max(0, (d.traits.evasion || 0) - s.accuracy);
-      let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance / s.interval;
+      const hitChance = 1 - Math.max(0, (tr.evasion || 0) - s.accuracy);
+      const dmgMult = (1 + s.dmgPct) * (MD.sage.analysis(d.id) >= 100 ? 1 + s.analysedBonus : 1);
+      let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval;
+      let counters = false;
       // Equipped damage abilities, assuming they are cast on cooldown at 70% uptime
-      for (const id of MD.state.loadout) {
+      if (opts.abilities !== false) for (const id of MD.state.loadout) {
         if (!id) continue;
         const ad = MD.data.abilities[id], info = MD.abilities.activeInfo(id);
-        if (!ad.active || ad.active.kind !== 'damage') continue;
-        const raw = s.atk * info.mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element];
-        pDps += 0.7 * raw * raw / (raw + armor * (1 - (ad.active.pierce || 0))) * aff / info.cooldown;
+        if (!ad.active) continue;
+        if ((info.active.tags || []).some(t => t === 'interrupt' || t === 'dodge')) counters = true;
+        if (ad.active.kind !== 'damage') continue;
+        if (info.tier && tr.magicImmunity && info.tier + s.tierBonus <= tr.magicImmunity.maxTier) continue;
+        const raw = pRaw * info.mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element];
+        pDps += 0.7 * raw * raw / (raw + armor * (1 - (info.active.pierce || 0))) * aff * dmgMult / info.cooldown;
       }
-      pDps -= hp * (d.traits.regen || 0);
+      if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
+      pDps -= hp * (tr.regen || 0);
       let eDps = 0;
       if (d.interval > 0) {
-        const per = atk * atk / (atk + s.def) * (1 - (s.resist[d.element] || 0));
-        const ch = d.traits.charge ? (d.traits.charge.every - 1 + d.traits.charge.mult) / d.traits.charge.every : 1;
+        const per = atk * atk / (atk + s.def) * (1 - (s.resist[d.element] || 0)) * (MD.data.realms[MD.state.realm.current].modifiers || []).reduce((m, x) => x.id === 'prepared' && MD.sage.analysis(d.id) < 50 ? m * 1.25 : m, 1);
+        const ch = tr.charge ? (tr.charge.every - 1 + tr.charge.mult * (1 - Math.min(0.6, s.chargeReduce))) / tr.charge.every : 1;
         eDps = per * ch / d.interval;
-        if (d.traits.enrage) eDps *= 1 + (d.traits.enrage.atkMult * d.traits.enrage.speedMult - 1) * d.traits.enrage.below;
+        if (tr.enrage) eDps *= 1 + (tr.enrage.atkMult * tr.enrage.speedMult - 1) * tr.enrage.below;
+        if (tr.drain) pDps -= eDps * tr.drain.pct;
       }
-      if (d.traits.aura) eDps += atk * d.traits.aura.dps * (1 - (s.resist[d.traits.aura.element] || 0));
-      eDps -= s.regen + s.regenPct * s.maxHp;
-      const ttk = pDps > 0 ? hp / pDps : Infinity;
-      let tte = eDps > 0 ? s.maxHp / eDps : Infinity;
-      if (d.traits.deadline) tte = Math.min(tte, d.traits.deadline.sec * (d.traits.deadline.curse ? 1 + s.curseTime : 1));
-      if (d.traits.flee) tte = Math.min(tte, d.traits.flee.after);
-      if (d.traits.barrier && !MD.state.loadout.some(id => id && (MD.abilities.activeInfo(id) || {}).mult >= d.traits.barrier.minMult)) tte = 0;
+      if (tr.aura) eDps += atk * tr.aura.dps * (1 - (s.resist[tr.aura.element] || 0));
+      const maxHp = s.maxHp * power;
+      eDps -= (s.regen + s.regenPct * s.maxHp) * power;
+      const hpMult = tr.undying ? 1.05 : 1;
+      const ttk = pDps > 0 ? hp * hpMult / pDps : Infinity;
+      let tte = eDps > 0 ? maxHp / eDps : Infinity;
+      if (tr.deadline) tte = Math.min(tte, tr.deadline.sec * (tr.deadline.curse ? 1 + s.curseTime : 1));
+      if (tr.flee) tte = Math.min(tte, tr.flee.after);
+      if (tr.charge && tr.charge.instantDeath && s.deathResist < 1 && !counters) tte = Math.min(tte, d.interval * tr.charge.every + tr.charge.windup * (s.undying ? 2 : 1));
+      if (tr.barrier && !MD.state.loadout.some(id => id && (MD.abilities.activeInfo(id) || {}).mult >= tr.barrier.minMult)) tte = 0;
       return { win: ttk < tte, ttk, tte, margin: tte / Math.max(ttk, 1e-6) };
     },
     /** Expected per-second gains while auto-fighting in a zone (no bosses). */
-    zoneRates(zi) {
-      const z = C.zone(zi), s = MD.stats.get(); let tw = 0;
+    zoneRates(zi, realmId, power) {
+      const z = realmId ? MD.data.realms[realmId].zones[zi] : C.zone(zi), s = MD.stats.get(); let tw = 0;
       for (const e of z.pool) tw += e.w;
       let time = 0, ess = 0, xp = 0; const kills = {};
       for (const e of z.pool) {
-        const d = MD.data.enemies[e.enemy], est = C.estimate(d, z.mult), w = e.w / tw;
+        const d = MD.data.enemies[e.enemy], est = C.estimate(d, z.mult, power, { abilities: !power || power >= 1 }), w = e.w / tw;
         if (est.win) {
           time += w * (est.ttk + REST_TIME);
           ess += w * d.essence * z.mult * (1 + s.essencePct);

@@ -130,5 +130,59 @@ let leak=[];for(const id in MD.data.recipes){const o=MD.data.recipes[id].out;if(
 for(const id in MD.data.enemies){const e=MD.data.enemies[id];(e.drops||[]).forEach(d=>raidOnly.has(d.equip)&&leak.push('drop '+id));if(e.absorb)e.absorb.grants.forEach(g=>raidOnly.has(g.ability)&&leak.push('absorb '+id));if(e.copy&&raidOnly.has(e.copy.ability))leak.push('copy '+id);if(e.traits.stealItem&&!e.raid&&raidOnly.has(e.traits.stealItem.equip))leak.push('steal '+id);}
 ok(leak.length===0,'raid-exclusive rewards have no other source'+(leak.length?': '+leak:''));
 // v3 -> v4
-const v3=JSON.parse(JSON.stringify(MD.state));v3.version=3;delete v3.equipment;delete v3.raids;const m4=MD.stateSchema.sanitize(v3);ok(m4.version===4&&m4.equipment&&m4.raids&&m4.equipment.owned,'v3 save migrates to v4');
+const v3=JSON.parse(JSON.stringify(MD.state));v3.version=3;delete v3.equipment;delete v3.raids;const m4=MD.stateSchema.sanitize(v3);ok(m4.version>=4&&m4.equipment&&m4.raids&&m4.equipment.owned,'v3 save migrates to v4');
+// ---- Phase 3b ----
+{
+// repeatable research
+fresh();MD.state.sage.level=6;MD.state.resources.research=1e6;const c0=MD.sage.cost('recursiveOpt');
+ok(MD.sage.start('recursiveOpt'),'repeatable research starts');MD.sage.tickResearch(1e5);
+ok(MD.sage.rlevel('recursiveOpt')===1&&!MD.sage.has('recursiveOpt')&&MD.sage.cost('recursiveOpt')>c0&&MD.stats.get().dmgPct>0,'repeatable research levels up, cost rises, effect applies');
+ok(MD.sage.start('recursiveOpt'),'repeatable research can run again');
+// needs gating
+fresh();MD.state.sage.level=8;ok(MD.sage.researchState('seal1')==='lockedNeeds','Veldora research hidden behind cave spring analysis');
+MD.state.sage.analysis.caveSpring=100;ok(MD.sage.researchState('seal1')==='available','Veldora research opens after full analysis');
+// Veldora chain
+MD.state.resources.research=1e7;MD.state.sage.level=8;MD.state.realm.progress.konosuba={maxZone:3,zoneKills:{3:99},bossesDefeated:{3:true}};MD.state.realm.unlocked.konosuba=true;
+MD.sage.start('seal1');MD.sage.tickResearch(1e6);MD.sage.start('seal2');MD.sage.tickResearch(1e6);ok(MD.abilities.owned('stormBlessing'),'Seal Analysis II grants Storm Dragon\'s Blessing');
+MD.sage.start('seal3');MD.sage.tickResearch(1e6);ok(MD.abilities.owned('blackLightning')&&MD.state.flags.veldoraFreed,'Seal Analysis III frees Veldora: Black Lightning');
+// duplicates
+fresh();MD.state.evolution.species=1;MD.state.sage.level=6;MD.state.resources.research=1e5;MD.sage.start('bodyDouble');MD.sage.tickResearch(1e5);
+ok(MD.abilities.owned('duplicate')&&MD.expeditions.slotCount()===1,'Body Double research grants Duplicate (1 slot)');
+MD.state.realm.progress.jura.zoneKills={0:99};MD.state.resources.essence=1e9;MD.state.player.mana=MD.stats.get().maxMana;
+ok(!MD.expeditions.canDeploy('jura',1),'cannot deploy to an uncleared zone');
+ok(MD.expeditions.deploy('jura',0),'deploy duplicate to a cleared zone');
+const e0=MD.state.resources.essence,a0=MD.state.stats.absorbs;MD.expeditions.simulate(3600);
+ok(MD.state.resources.essence>e0&&MD.state.stats.absorbs>a0&&MD.state.expeditions.slots[0].earned.kills>0,'duplicate farms essence, kills and absorbs over an hour');
+ok(MD.expeditions.power()>=0.3&&MD.expeditions.power()<=0.9,'duplicate power share '+MD.fmtPct(MD.expeditions.power()));
+// dangerous zone destroys duplicate
+MD.state.realm.progress.jura.zoneKills[4]=999;MD.state.realm.progress.jura.bossesDefeated[4]=true;MD.state.realm.progress.jura.maxZone=4;MD.expeditions.recall(0);MD.state.player.mana=1e9;
+MD.expeditions.deploy('jura',4);MD.expeditions.simulate(36000);ok(MD.expeditions.slots().length===0,'duplicate destroyed in a deadly zone (odds said so)');
+// offline includes duplicates
+fresh();MD.abilities.acquire('duplicate');MD.state.realm.progress.jura.zoneKills={0:99};MD.state.resources.essence=1e9;MD.state.player.mana=1e9;MD.expeditions.deploy('jura',0);const sm=MD.offline.apply(3600,{});
+ok(sm.duplicates&&sm.duplicates.kills>0,'offline progress includes duplicates');
+// guild
+fresh();MD.state.realm.unlocked.konosuba=true;MD.realms.ensureProgress('konosuba');MD.guild.wire();MD.guild.fill();ok(MD.state.guild.quests.length===3,'guild offers 3 quests');
+const q=MD.state.guild.quests[0];q.progress=q.need;const r0=MD.state.guild.completed;ok(MD.guild.claim(0)&&MD.state.guild.completed===r0+1&&MD.state.guild.quests.length===3,'claiming a quest pays out and refills');
+MD.state.guild.completed=2;const q2=MD.state.guild.quests[0];q2.progress=q2.need;const l0=MD.stats.get().luck;MD.guild.claim(0);ok(MD.state.guild.rank===1&&MD.stats.get().luck===l0+2,'guild rank-up grants luck');
+MD.realms.travel('konosuba');MD.state.guild.quests=[{type:'kill',target:'giantToad',need:2,progress:0,reward:{fragments:3},text:'x'}];MD.bus.emit('combat:victory',{id:'giantToad'});ok(MD.state.guild.quests[0].progress===1,'kills in KonoSuba advance guild quests');
+// Overlord mechanics
+function overlord(){fresh();MD.state.realm.unlocked.overlord=true;MD.realms.ensureProgress('overlord');MD.realms.travel('overlord');}
+overlord();MD.abilities.acquire('waterBlade');MD.state.loadout=['waterBlade',null,null];en=fight('elderLich');en.hp=en.maxHp=1e9;MD.state.player.mana=1e4;C.cast('waterBlade',true);ok(en.hp===1e9,'magic immunity nullifies low-tier spell (Water Blade vs Elder Lich)');
+overlord();MD.abilities.acquire('holySmite');MD.state.loadout=['holySmite',null,null];en=fight('bloodfallen');en.hp=en.maxHp=1e9;MD.state.player.mana=1e4;C.cast('holySmite',true);const blocked=en.hp===1e9;MD.state.sage.research.done.tierTheory=true;MD.stats.invalidate();rt.cooldowns={};MD.state.player.mana=1e4;C.cast('holySmite',true);ok(blocked&&en.hp<1e9,'Tiered Magic Theory lifts a tier-4 spell past tier-4 immunity');
+overlord();en=fight('deathKnight');en.hp=1;en.killingElement='physical';C.dealEnemy(10,'physical');C.fightStep(0.05,MD.stats.get(),MD.state.player);ok(rt.fight&&rt.fight.enemy.hp===1,'Death Knight survives its first lethal blow (Undying)');
+overlord();en=fight('soulEater');rt.fight.fearT=5.99;MD.state.player.hp=1e9;C.fightStep(0.05,MD.stats.get(),MD.state.player);ok(rt.playerStatuses.some(x=>x.id==='fear'),'fear aura paralyses without mind protection');
+MD.state.sage.research.done.mentalFortitude=true;MD.stats.invalidate();rt.playerStatuses=[];rt.fight.fearT=5.99;C.fightStep(0.05,MD.stats.get(),MD.state.player);ok(!rt.playerStatuses.some(x=>x.id==='fear'),'Mental Fortitude prevents fear');
+overlord();en=fight('thanatos');MD.state.player.hp=MD.stats.get().maxHp;C.enemyAttack(2,'The Goal of All Life Is Death',true);ok(MD.state.player.hp<=0,'instant death kills without protection');
+overlord();MD.abilities.acquire('undying');MD.stats.invalidate();en=fight('thanatos');C.enemyAttack(2,'X',true);C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(MD.state.player.hp===1,'Undying survives instant death at 1 HP');
+overlord();MD.state.sage.research.done.deathWard=true;MD.stats.invalidate();en=fight('thanatos');MD.state.player.hp=1e7;const hpT=MD.state.player.hp;C.enemyAttack(2,'X',true);ok(MD.state.player.hp>0&&MD.state.player.hp<hpT,'Death Ward turns instant death into normal damage');
+overlord();en=fight('skeletonWarrior');const pr=MD.stats.get();const hpp=MD.state.player.hp;C.enemyAttack(1);const d1=hpp-MD.state.player.hp;MD.state.sage.analysis.skeletonWarrior=100;MD.state.player.hp=hpp;C.enemyAttack(1);const d2=hpp-MD.state.player.hp;
+ok(d1>d2*1.1,'Preparation modifier: unanalysed enemies hit harder ('+d1.toFixed(0)+' vs '+d2.toFixed(0)+')');
+// death spell
+overlord();MD.abilities.acquire('death');MD.state.loadout=['death',null,null];en=fight('theocracyKnight');en.hp=en.maxHp*0.3;let killed=false;for(let i=0;i<20&&!killed;i++){rt.cooldowns={};MD.state.player.mana=1e4;C.cast('death',true);killed=en.hp<=0;}ok(killed,'Death executes a weakened ordinary foe');
+en=fight('skeletonWarrior');en.hp=en.maxHp*0.3;rt.cooldowns={};MD.state.player.mana=1e4;C.cast('death',true);ok(en.hp>0,'undead cannot die twice (Death fails on undead)');
+// great tomb raid exclusive
+fresh();MD.state.realm.unlocked.overlord=true;MD.realms.ensureProgress('overlord');MD.state.realm.progress.overlord.bossesDefeated[3]=true;MD.realms.travel('overlord');MD.resources.addItem('tombInvitation',1);
+ok(MD.raids.enter('greatTomb'),'Great Tomb raid enters');rt.raid.phase=2;C.startRaidPhase();rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);
+ok(MD.abilities.owned('graspHeart')&&MD.equipment.owned('guildStaff'),'Great Tomb grants Grasp Heart + Guild Weapon');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

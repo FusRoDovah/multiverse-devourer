@@ -30,6 +30,8 @@ scripts/automation.js      auto-buy upgrades, auto-synthesis (researched automat
 scripts/realms.js          realm unlocks, travel between realms, realm modifiers (e.g. KonoSuba chaos events)
 scripts/equipment.js       gear: equip, upgrade, Great Sage analysis, Predator absorb-for-trait, crafting, drops
 scripts/raids.js           raid flow: entry/keys, phases & waves, rewards, failure, interrupted-raid refund
+scripts/expeditions.js     Duplicate: duplicates farming cleared zones at a share of your power (live + offline)
+scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties and guild rank bonuses
 scripts/saveManager.js     localStorage, backup slot, export/import, corruption recovery
 scripts/offline.js         offline/away progress simulation + summary
 scripts/gameLoop.js        the one interval; fixed-step simulation, throttled render, autosave
@@ -45,7 +47,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/tower.js`, `scripts/allies.js`.
 
-## 2. Game-state schema (save version 4)
+## 2. Game-state schema (save version 5)
 
 ```js
 {
@@ -73,6 +75,8 @@ Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/towe
   equipment: { owned:{ [equipId]:{ level, quality, analysed } }, equipped:{ [slot]: equipId }, traits:{ [equipId]:true }, recipes:{ [recipeId]:true } }, // v4
   raids:     { cleared:{ [raidId]: n }, best:{ [raidId]: phasesCleared }, inProgress: raidId|null },                                             // v4
   realm.progress[realmId].lastZone                                                                                                                 // v4
+  sage.research.levels:{ [repeatableId]: n } · expeditions:{ slots:[{ realm, zone, since, carry, earned }] } ·
+  guild:{ quests:[…], rank, completed, rerollAt } · flags:{ veldoraFreed, … }                                                                      // v5
   log:       [ { t, type, text } ]                                   // last 60 entries
 }
 ```
@@ -148,6 +152,11 @@ Realms unlock through requirement lists (same checker as evolution: boss, item, 
 player travels freely between unlocked realms (`MD.realms.travel`). Realm `modifiers` are interpreted in
 `realms.js` (`onSpawn`). New enemy traits added in Phase 3: flee, thief, deadline, barrier, stealItem, devour;
 `copy` lets Great Sage replicate a sapient enemy's skill at full analysis; `drops` lists equipment drops.
+
+Research projects can carry `needs` (generic requirements), a UI `group`, and `repeatable: { growth, timeGrowth }`
+(levels live in `sage.research.levels`). Abilities can carry a magic `tier`; enemies with `magicImmunity.maxTier`
+nullify tiered abilities at or below it (`tierBonus` raises your effective tier). Other Phase 3b traits: undying,
+fearAura, drain, `charge.instantDeath`.
 
 Raids (`data/raids.js`) are ordered phases of waves, run by `raids.js` on top of the normal combat engine
 (`rt.raid`). Raid-exclusive rewards must have no other source — a test enforces this.

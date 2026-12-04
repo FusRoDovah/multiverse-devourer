@@ -16,6 +16,7 @@
       MD.automation.tick(dt);
       MD.realms.tick(dt);
       MD.equipment.tick(dt);
+      MD.expeditions.tick(dt);
       MD.state.meta.playtime += dt;
     },
     tick() {

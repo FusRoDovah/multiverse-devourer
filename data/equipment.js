@@ -45,6 +45,21 @@
     coronatite: { id: 'coronatite', name: 'Coronatite', slot: 'artifact', rarity: 'legendary', realm: 'konosuba', source: 'raid', raidOnly: 'destroyer',
       desc: 'Raid-exclusive. The Destroyer\'s endless power core. Doubles mana regeneration — but if you sit on full mana it overheats and burns you.',
       mods: { manaRegenPct: 1.0, abilityDmgPct: 0.1, overheat: 1 } }
+,
+
+    /* ---- Overlord ---- */
+    ringSustenance: { id: 'ringSustenance', name: 'Ring of Sustenance', slot: 'accessory', rarity: 'rare', realm: 'overlord', source: 'craft',
+      desc: 'No need to eat, drink or sleep. Statuses slide off.', mods: { regenPct: 0.004, statusTakenPct: 0.2 } },
+    mindAmulet: { id: 'mindAmulet', name: 'Amulet of Mental Fortitude', slot: 'accessory', rarity: 'epic', realm: 'overlord', source: 'craft',
+      desc: 'Protects the mind from fear and charm.', mods: { mindProtection: 1, curseTime: 0.1 } },
+    deathKnightPlate: { id: 'deathKnightPlate', name: 'Death Knight Plate', slot: 'armor', rarity: 'epic', realm: 'overlord', source: 'craft',
+      desc: 'Black plate that refuses to fall.', mods: { defPct: 0.35, hpPct: 0.1 } },
+    dragonboneBlade: { id: 'dragonboneBlade', name: 'Dragonbone Blade', slot: 'weapon', rarity: 'epic', realm: 'overlord', source: 'craft',
+      desc: 'Carved from magic-proof bone; your spells pass through immunities more easily.', mods: { atkPct: 0.25, tierBonus: 1 },
+      hidden: { text: 'The bone remembers the dragon: +0.3× critical damage', mods: { critMult: 0.3 } } },
+    guildStaff: { id: 'guildStaff', name: 'Guild Weapon of the Great Tomb', slot: 'weapon', rarity: 'legendary', realm: 'overlord', source: 'raid', raidOnly: 'greatTomb',
+      desc: 'Raid-exclusive. A staff of seven jewelled serpents. Enormous magical power, hungry for mana.',
+      mods: { atkPct: 0.3, abilityDmgPct: 0.25, tierBonus: 2, manaCostPct: -0.15 } }
   };
 
   // Realm set bonuses: wearing N pieces from the same realm
@@ -63,6 +78,11 @@
     toadLeather: { out: { equip: 'toadLeather' }, cost: { toadHide: 12, essence: 30000 }, discover: [{ type: 'analysis', enemy: 'giantToad', value: 100 }] },
     adventurerCard: { out: { equip: 'adventurerCard' }, cost: { toadHide: 4, essence: 20000 }, discover: [{ type: 'realm', realm: 'konosuba' }] },
     chunchunmaru: { out: { equip: 'chunchunmaru' }, cost: { manatite: 3, cursedSteel: 6, magicOre: 20, essence: 80000 }, discover: [{ type: 'analysis', enemy: 'undeadKnight', value: 100 }] },
-    emergencyNotice: { out: { item: 'emergencyNotice' }, cost: { toadHide: 6, cursedSteel: 3, manatite: 1, essence: 60000 }, discover: [{ type: 'boss', enemy: 'headlessKnight' }] }
+    ringSustenance: { out: { equip: 'ringSustenance' }, cost: { soulShard: 4, angelFeather: 3, essence: 300000 }, discover: [{ type: 'analysis', enemy: 'archangelFlame', value: 100 }] },
+    mindAmulet: { out: { equip: 'mindAmulet' }, cost: { soulShard: 6, angelFeather: 2, essence: 400000 }, discover: [{ type: 'analysis', enemy: 'soulEater', value: 100 }] },
+    deathKnightPlate: { out: { equip: 'deathKnightPlate' }, cost: { boneDust: 20, cursedSteel: 6, essence: 500000 }, discover: [{ type: 'analysis', enemy: 'deathKnight', value: 100 }] },
+    dragonboneBlade: { out: { equip: 'dragonboneBlade' }, cost: { dragonBone: 8, boneDust: 10, essence: 700000 }, discover: [{ type: 'analysis', enemy: 'skeletalDragon', value: 100 }] },
+    tombInvitation: { out: { item: 'tombInvitation' }, cost: { boneDust: 12, soulShard: 3, dragonBone: 2, essence: 400000 }, discover: [{ type: 'boss', enemy: 'thanatos' }] },
+        emergencyNotice: { out: { item: 'emergencyNotice' }, cost: { toadHide: 6, cursedSteel: 3, manatite: 1, essence: 60000 }, discover: [{ type: 'boss', enemy: 'headlessKnight' }] }
   };
 })(window.MD);
