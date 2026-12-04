@@ -226,6 +226,8 @@ to `MD.tower.onVictory/fail`, the resting heal is off, realm modifiers do not ap
 `MD.tower.mods()`. `MD.equipment.costOf(id)` is the only place recipe costs are read (research can change them);
 `MD.equipment.maxLevel()` replaces the old constant.
 
+Dungeon secrets: `MD.dungeons.claimSecret(id, floor)` runs from `advance()` after milestones; claimed flag `dungeons.milestones[id + ':secret']`.
+
 Phase 3e (Dungeons): while `state.dungeons.run` is set, combat's `nextEncounter` asks `MD.dungeons.spawnPending()` for the
 chosen room's enemy, victory/defeat are routed to `MD.dungeons.onVictory/fail`, the resting heal is off, and an idle phase
 `'dungeon'` waits for the next room choice. Boon modifiers enter stats through `MD.dungeons.mods()`. Offline time calls
