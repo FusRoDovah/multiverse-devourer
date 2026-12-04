@@ -222,7 +222,7 @@
     },
     /* ---------------- KonoSuba ---------------- */
     steal: {
-      id: 'steal', name: 'Steal', rarity: 'common', category: 'utility', element: 'physical',
+      id: 'steal', name: 'Steal', rarity: 'magic', category: 'utility', element: 'physical',
       description: 'Snatch something from the enemy. Weak as an attack, superb as a tool: Essence, weapons (Disarmed), rare equipment, even an enemy\'s core. Success scales with luck.',
       source: { type: 'copy', enemy: 'pickpocket' },
       active: { kind: 'damage', cost: 4, cooldown: 8, mult: 0.3, element: 'physical', statuses: [], tags: ['steal'] },
