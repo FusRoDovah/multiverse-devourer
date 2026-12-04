@@ -4,7 +4,12 @@ A browser idle RPG. You start as a slime with two unique skills — **Predator**
 devour your way to power, one absorbed ability at a time.
 
 ## Play
-Double-click `index.html`. No install, no server, no build. Progress saves in your browser.
+**Online:** https://fusrodovah.github.io/multiverse-devourer/ (GitHub Pages, updates a minute after each merge to `main`).
+
+**Offline:** download the repository and double-click `index.html`. No install, no server, no build.
+
+Progress saves in your browser, separately for each address: the website and a downloaded copy do not share a save.
+To move a game, use **Settings → Export** in one and **Settings → Import** in the other.
 
 ## Controls
 - Combat runs automatically. Cast loadout abilities with the slot buttons or number keys **1–4**.
