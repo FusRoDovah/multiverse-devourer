@@ -18,7 +18,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
 
-## P## Dungeon secrets + Ryuudou Great Cavern (Fate dungeon)
+## Dungeon secrets + Ryuudou Great Cavern (Fate dungeon)
 - **Ryuudou Great Cavern** (Fate, after Heracles; threat ×300, +5.5%/floor; relic **Lesser Grail Vessel**: +30% NP gain,
   +20% Essence, +10% HP).
 - Every dungeon has a **deep-floor secret** (`dungeon.secret = { floor, ability|equip, hint }`), claimed once
@@ -136,7 +136,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   overwriting it; barrier check in the odds model counts Stand and Noble Phantasm.
 - Tests: mechanics 376 · browser 108 · sim 31, all passing.
 
-ha## Content batch — secret zones, second raids, Research tab, 5 duplicates (save v14, no migration needed)
+## Content batch — secret zones, second raids, Research tab, 5 duplicates (save v14, no migration needed)
 - **Header:** the equipped title now has its own line under the name (`.ttl-line`), so it never runs into the HP/Mana bars;
   a long name is cut with an ellipsis (full text on hover).
 - **Combat buttons:** every slot is a `.slot-wrap` (button + control row). Buttons in a row share one height, the Auto/⇄ row
@@ -171,7 +171,7 @@ ha## Content batch — secret zones, second raids, Research tab, 5 duplicates (s
 - **Achievements:** +6 (four new raids, Off the Beaten Path — every secret zone, Jura Tempest Federation — every building Lv 5).
 - Tests: mechanics 350 · browser 102 · sim 31, all passing.
 
-se 5 — polish, accessibility, review, achievements & titles (save v14)
+## Phase 5 — polish, accessibility, review, achievements & titles (save v14)
 - **Header income fixed:** the top bar showed only passive production. It now shows everything you earn per second —
   passive Essence/Research exactly, plus kills, Steal, duplicates and enemy analysis measured over the last minute (game
   time, so admin speed is fine) — with a breakdown on hover. One-off lumps (dungeon payouts, first clears, refunds, rewards,
