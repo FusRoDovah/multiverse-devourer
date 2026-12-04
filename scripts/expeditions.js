@@ -38,7 +38,7 @@
     materialRates(realm, zone) {
       const out = {}, o = X.odds(realm, zone), s = MD.stats.get();
       if (!MD.state.predator.autoAbsorb) return out;
-      const f = ABSORB_SHARE * (1 + s.materialPct + MD.predator.levelMaterialBonus());
+      const f = ABSORB_SHARE * (1 + s.materialPct + MD.predator.levelMaterialBonus()) * (1 + s.duplicateLoot);
       for (const id in o.rates.killRates) {
         const e = MD.data.enemies[id]; if (!e.absorb || !MD.predator.eligibility(id, null).ok) continue;
         for (const it in e.absorb.items) { const [lo, hi] = e.absorb.items[it]; out[it] = (out[it] || 0) + o.rates.killRates[id] * 3600 * (lo + hi) / 2 * f; }

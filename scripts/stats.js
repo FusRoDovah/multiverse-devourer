@@ -38,7 +38,9 @@
       // Phase 3c
       playerEvasion: 0, spiritSight: 0, insightCap: 5, insightBonus: 0, curseCleansing: 0,
       // Phase 3d
-      standPowerPct: 0, timeStopDmg: 0
+      standPowerPct: 0, timeStopDmg: 0,
+      // Phase 4a
+      duplicateLoot: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -65,8 +67,8 @@
       else if (k in s) s[k] += v;
     }
 
-    // Dungeon boons (only while a run is active)
-    const dm = MD.dungeons.mods();
+    // Dungeon boons and Tower floor rules (only while active)
+    const dm = Object.assign({}, MD.dungeons.mods()); const tm = MD.tower.mods(); for (const k in tm) dm[k] = (dm[k] || 0) + tm[k];
     for (const k in dm) {
       const v = dm[k];
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'lootPct') continue;
@@ -102,6 +104,8 @@
 
     // Research that feeds passives
     if (st.sage.research.done.standTheory) s.standPowerPct += 0.2;
+    s.standPowerPct += 0.05 * ((st.sage.research.levels || {}).standResonance || 0);
+    if (st.sage.research.done.expeditionLogistics) s.duplicateLoot += 0.25;
     // Ability passives (branch-modified). A Stand's passive only applies while it is in the Stand slot.
     for (const id in st.abilities) {
       const eff = MD.abilities.effective(id);

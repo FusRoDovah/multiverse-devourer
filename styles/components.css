@@ -346,3 +346,4 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .dg-room.treasure { border-top-color: var(--essence); } .dg-room.rest { border-top-color: var(--good); } .dg-room.event { border-top-color: var(--mana); }
 .dg-room .btn { align-self: flex-start; }
 .dungeon-banner { border-color: rgba(143, 123, 255, .5); }
+.tower-banner { border-color: rgba(255, 181, 71, .5); }

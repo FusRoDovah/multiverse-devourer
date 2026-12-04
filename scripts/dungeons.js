@@ -17,7 +17,7 @@
     active() { return !!(MD.state && MD.state.dungeons && MD.state.dungeons.run); },
     def(id) { return MD.data.dungeons[id]; },
     unlocked(id) { const d = DG.def(id); return MD.realms.unlocked(d.realm) && MD.evolution.checkAll(d.unlock).ok; },
-    canEnter(id) { return DG.unlocked(id) && !DG.active() && !MD.raids.active(); },
+    canEnter(id) { return DG.unlocked(id) && !DG.active() && !MD.raids.active() && !MD.tower.active(); },
 
     /** Enemies and bosses this dungeon draws from (the realm's own). */
     pool(id) {
@@ -26,7 +26,7 @@
       return out;
     },
     bosses(id) { return MD.data.realms[DG.def(id).realm].zones.filter(z => z.boss).map(z => z.boss); },
-    threat(id, floor) { const d = DG.def(id); return Math.round(d.baseMult * Math.pow(d.growth, floor - 1)); },
+    threat(id, floor) { const d = DG.def(id); return Math.round(d.baseMult * Math.pow(d.growth - (MD.sage.has('labyrinthCartography') ? 0.01 : 0), floor - 1)); },
     isBossFloor(floor) { return floor % RULES().BOSS_EVERY === 0; },
 
     /* ---------- Run lifecycle ---------- */
@@ -54,9 +54,10 @@
     /** Death (or giving up mid-fight): keep half of the satchel. */
     fail(reason) {
       const run = DG.run(); if (!run) return;
-      DG.payOut(RULES().DEATH_KEEP, 'Defeated on floor ' + run.floor + (reason ? ' (' + reason + ')' : '') + '. You escape with half of your satchel.');
+      DG.payOut(DG.deathKeep(), 'Defeated on floor ' + run.floor + (reason ? ' (' + reason + ')' : '') + '. You escape with half of your satchel.');
       DG.end();
     },
+    deathKeep() { return MD.sage.has('satchelSewing') ? 0.75 : RULES().DEATH_KEEP; },
     giveUp() { if (!DG.active()) return false; MD.combat.rt.fight = null; DG.fail('gave up'); MD.combat.reset(true); return true; },
     end() {
       MD.state.dungeons.run = null;
@@ -84,7 +85,7 @@
         return;
       }
       const weights = [{ t: 'fight', w: 4 }, { t: 'elite', w: f >= 2 ? 1.5 : 0 }, { t: 'treasure', w: 1.2 }, { t: 'rest', w: run.lastType === 'rest' ? 0 : 1 }, { t: 'event', w: 1.2 }];
-      const n = N.chance(0.5) ? 3 : 2, out = [];
+      const n = MD.sage.has('delverInstinct') || N.chance(0.5) ? 3 : 2, out = [];
       for (let i = 0; i < n; i++) {
         const pick = N.pickWeighted(weights.filter(x => x.w > 0 && !(x.t !== 'fight' && out.some(o => o.type === x.t))));
         out.push(DG.makeRoom(pick.t));
@@ -180,7 +181,8 @@
     /* ---------- Boons ---------- */
     offerBoons() {
       const run = DG.run(), ids = Object.keys(MD.data.boons), pick = [];
-      while (pick.length < 3 && pick.length < ids.length) { const b = ids[Math.floor(Math.random() * ids.length)]; if (pick.indexOf(b) < 0) pick.push(b); }
+      const want = MD.sage.has('boonAttunement') ? 4 : 3;
+      while (pick.length < want && pick.length < ids.length) { const b = ids[Math.floor(Math.random() * ids.length)]; if (pick.indexOf(b) < 0) pick.push(b); }
       run.boonChoice = pick;
     },
     takeBoon(id) {

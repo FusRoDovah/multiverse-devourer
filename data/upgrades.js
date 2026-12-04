@@ -26,6 +26,7 @@
     charybdisScale: { id: 'charybdisScale', name: 'Charybdis Scale', icon: '🐋', desc: 'A scale that scatters magic. Shed by Charybdis and its megalodons.' },
     falmuthInsignia: { id: 'falmuthInsignia', name: 'Falmuth Insignia', icon: '🎖', desc: 'Badge of the Falmuth army. Proof of who marched on Tempest.' },
     warDeclaration: { id: 'warDeclaration', name: 'Declaration of War', icon: '📯', desc: 'Raid key: Falmuth\'s declaration of war on Tempest. Answer it. Consumed on entry.' },
+    towerSeal: { id: 'towerSeal', name: 'Tower Seal', icon: '♜', desc: 'Granted for clearing a guardian floor of the Infinite Tower for the first time.' },
     tarotCard: { id: 'tarotCard', name: 'Tarot Card', icon: '🃏', desc: 'Each of DIO\'s assassins carries the card of their Stand.' },
     arrowFragment: { id: 'arrowFragment', name: 'Arrow Fragment', icon: '🏹', desc: 'A shard of a Stand Arrow. It hums near Stand users.' },
     stoneMaskShard: { id: 'stoneMaskShard', name: 'Stone Mask Shard', icon: '🗿', desc: 'A splinter of the mask that made DIO a vampire.' },
@@ -157,11 +158,44 @@
     adaptiveMemory: { id: 'adaptiveMemory', name: 'Adaptive Memory', group: 'realm', sage: 10, cost: 15000, time: 1800, req: [], needs: [{ type: 'realm', realm: 'rezero' }],
       desc: 'Insight stacks cap at 8 instead of 5.' },
 
+    /* ---- Dungeons ---- */
+    delverInstinct: { id: 'delverInstinct', name: 'Delver\'s Instinct', group: 'dungeon', sage: 8, cost: 6000, time: 900, req: [], needs: [{ type: 'dungeonFloor', value: 5 }],
+      desc: 'Great Sage maps side passages: every dungeon floor offers 3 rooms.' },
+    satchelSewing: { id: 'satchelSewing', name: 'Spatial Satchel', group: 'dungeon', sage: 9, cost: 10000, time: 1200, req: [], needs: [{ type: 'dungeonFloor', value: 10 }],
+      desc: 'Store the satchel inside your stomach: dying or giving up keeps 75% of it instead of half.' },
+    boonAttunement: { id: 'boonAttunement', name: 'Boon Attunement', group: 'dungeon', sage: 9, cost: 12000, time: 1500, req: ['delverInstinct'],
+      desc: 'Choose boons from 4 options instead of 3.' },
+    labyrinthCartography: { id: 'labyrinthCartography', name: 'Labyrinth Cartography', group: 'dungeon', sage: 10, cost: 20000, time: 1800, req: ['delverInstinct'], needs: [{ type: 'dungeonFloor', value: 15 }],
+      desc: 'Predict how the dungeons rearrange themselves: threat grows 1% less per floor in every dungeon.' },
+    /* ---- Raids ---- */
+    raidLogistics: { id: 'raidLogistics', name: 'Raid Logistics', group: 'raid', sage: 8, cost: 5000, time: 900, req: [], needs: [{ type: 'raidsCleared', value: 2 }],
+      desc: 'Raid keys need 25% fewer materials.' },
+    phaseRecovery: { id: 'phaseRecovery', name: 'Phase Recovery', group: 'raid', sage: 9, cost: 9000, time: 1200, req: ['raidLogistics'],
+      desc: 'The breather between raid phases heals 40% HP instead of 20%.' },
+    spoilsOfWar: { id: 'spoilsOfWar', name: 'Spoils of War', group: 'raid', sage: 10, cost: 18000, time: 1800, req: ['raidLogistics'], needs: [{ type: 'raidsCleared', value: 4 }],
+      desc: 'Raid clear rewards ×1.5, and repeat clears drop exclusive gear 75% of the time (was 50%).' },
+    /* ---- Infinite Tower ---- */
+    towerCartography: { id: 'towerCartography', name: 'Tower Cartography', group: 'tower', sage: 9, cost: 8000, time: 1200, req: [], needs: [{ type: 'towerFloor', value: 10 }],
+      desc: 'Great Sage reads the tower ahead: see the next 5 floors and their rules, and checkpoints every 5 floors instead of 10.' },
+    ascentMomentum: { id: 'ascentMomentum', name: 'Ascent Momentum', group: 'tower', sage: 9, cost: 10000, time: 1200, req: [], needs: [{ type: 'towerFloor', value: 15 }],
+      desc: 'Recover 50% HP between tower floors instead of 25%.' },
+    ruleAdaptation: { id: 'ruleAdaptation', name: 'Rule Adaptation', group: 'tower', sage: 10, cost: 20000, time: 2400, req: ['towerCartography'], needs: [{ type: 'towerFloor', value: 30 }],
+      desc: 'Floor rules are 30% weaker, and Fog only hides telegraphs below 50% analysis.' },
+    towerAutomation: { id: 'towerAutomation', name: 'Climbing Routine', group: 'tower', sage: 10, cost: 15000, time: 1800, req: ['towerCartography'], needs: [{ type: 'research', id: 'autoAdvance' }],
+      desc: 'Automation. After a defeat in the tower, start climbing again from your best checkpoint once you have reformed (toggle in the Tower tab).' },
+    /* ---- General (Phase 4) ---- */
+    gearRefinement: { id: 'gearRefinement', name: 'Magisteel Refinement', group: 'advanced', sage: 9, cost: 12000, time: 1800, req: ['precisionCrafting'], needs: [{ type: 'raidsCleared', value: 3 }],
+      desc: 'Gear can be upgraded to level 15 instead of 10.' },
+    expeditionLogistics: { id: 'expeditionLogistics', name: 'Expedition Logistics', group: 'duplicate', sage: 9, cost: 9000, time: 1500, req: ['parallelBodies'],
+      desc: 'Duplicates carry home 25% more materials.' },
+
     /* ---- Repeatable: never runs out. Cost and time grow per level. ---- */
     recursiveOpt: { id: 'recursiveOpt', name: 'Recursive Optimisation', group: 'repeat', sage: 6, cost: 500, time: 300, req: [], repeatable: { growth: 1.6, timeGrowth: 1.2 },
       desc: 'Repeatable. +3% to all damage per level.' },
     magiculeTheory: { id: 'magiculeTheory', name: 'Magicule Theory', group: 'repeat', sage: 6, cost: 400, time: 300, req: [], repeatable: { growth: 1.6, timeGrowth: 1.2 },
       desc: 'Repeatable. +5% Essence income per level.' },
+    standResonance: { id: 'standResonance', name: 'Stand Resonance', group: 'repeat', sage: 10, cost: 15000, time: 1200, req: ['standTheory'], repeatable: { growth: 1.6, timeGrowth: 1.2 },
+      desc: 'Repeatable. +5% Stand power per level.' },
     archiveExpansion: { id: 'archiveExpansion', name: 'Archive Expansion', group: 'repeat', sage: 6, cost: 400, time: 300, req: [], repeatable: { growth: 1.6, timeGrowth: 1.2 },
       desc: 'Repeatable. +3% Research Data per level.' }
   };

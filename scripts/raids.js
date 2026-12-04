@@ -8,12 +8,13 @@
 
   const RD = MD.raids = {
     REPEAT_GEAR_CHANCE: 0.5,
+    repeatGearChance() { return MD.sage.has('spoilsOfWar') ? 0.75 : RD.REPEAT_GEAR_CHANCE; },
     def(id) { return MD.data.raids[id]; },
     st() { return MD.state.raids; },
     active() { return MD.combat.rt.raid || null; },
     unlocked(id) { return MD.evolution.checkAll(RD.def(id).unlock).ok && MD.realms.unlocked(RD.def(id).realm); },
     canEnter(id) {
-      return RD.unlocked(id) && !RD.active() && !MD.dungeons.active() && MD.state.realm.current === RD.def(id).realm && MD.resources.itemCount(RD.def(id).key) >= 1;
+      return RD.unlocked(id) && !RD.active() && !MD.dungeons.active() && !MD.tower.active() && MD.state.realm.current === RD.def(id).realm && MD.resources.itemCount(RD.def(id).key) >= 1;
     },
     enter(id) {
       if (!RD.canEnter(id)) return false;
@@ -39,7 +40,7 @@
       a.phase++; a.wave = 0;
       RD.st().best[a.id] = Math.max(RD.st().best[a.id] || 0, a.phase);
       if (a.phase >= r.phases.length) { RD.complete(); return false; }
-      MD.combat.healPlayer(MD.stats.get().maxHp * 0.2);
+      MD.combat.healPlayer(MD.stats.get().maxHp * (MD.sage.has('phaseRecovery') ? 0.4 : 0.2));
       MD.log('Raid phase cleared. Next: ' + r.phases[a.phase].name + ' — ' + r.phases[a.phase].briefing, 'boss');
       MD.combat.queueRaidSpawn(BREATHER);
       MD.bus.emit('raid:changed');
@@ -56,10 +57,11 @@
         for (const eq of r.exclusive.equipment) if (!MD.equipment.owned(eq)) MD.equipment.gain(eq, 'raid');
       } else {
         // Repeat clears: a 50% chance per exclusive item to get it again — a fresh quality roll, the better one is kept
-        for (const eq of r.exclusive.equipment) if (MD.equipment.owned(eq) && Math.random() < RD.REPEAT_GEAR_CHANCE) MD.equipment.gain(eq, 'raid');
+        for (const eq of r.exclusive.equipment) if (MD.equipment.owned(eq) && Math.random() < RD.repeatGearChance()) MD.equipment.gain(eq, 'raid');
       }
-      for (const it in r.repeat.items) { const [lo, hi] = r.repeat.items[it]; MD.resources.addItem(it, lo + Math.floor(Math.random() * (hi - lo + 1))); }
-      MD.resources.add('fragments', r.repeat.fragments * (first ? 3 : 1));
+      const spoils = MD.sage.has('spoilsOfWar') ? 1.5 : 1;
+      for (const it in r.repeat.items) { const [lo, hi] = r.repeat.items[it]; MD.resources.addItem(it, Math.round((lo + Math.floor(Math.random() * (hi - lo + 1))) * spoils)); }
+      MD.resources.add('fragments', Math.round(r.repeat.fragments * (first ? 3 : 1) * spoils));
       MD.evolution.claim('raid:' + a.id, 5, 'raid ' + r.name + ' cleared');
       MD.stats.invalidate();
       MD.bus.emit('raid:complete', { id: a.id, first });

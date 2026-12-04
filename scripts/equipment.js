@@ -5,10 +5,11 @@
   'use strict';
   let acc = 0;
   const RARITY_MULT = { low: 0.8, normal: 1, special: 1, rare: 1.5, unique: 2, legend: 3, god: 3.5 };
-  const MAX_LEVEL = 10;
+  const MAX_LEVEL = 10; // base cap; Magisteel Refinement research raises it to 15 (EQ.maxLevel())
 
   const EQ = MD.equipment = {
     MAX_LEVEL,
+    maxLevel() { return MAX_LEVEL + (MD.sage.has('gearRefinement') ? 5 : 0); },
     eq() { return MD.state.equipment; },
     def(id) { return MD.data.equipment[id]; },
     owned(id) { return !!EQ.eq().owned[id]; },
@@ -66,7 +67,7 @@
       return { essence: Math.ceil(1000 * m * realmScale * Math.pow(1.8, o.level - 1)), fragments: o.level >= 5 ? Math.ceil(m * (o.level - 3)) : 0 };
     },
     canUpgrade(id) {
-      const o = EQ.eq().owned[id]; if (!o || o.level >= MAX_LEVEL) return false;
+      const o = EQ.eq().owned[id]; if (!o || o.level >= EQ.maxLevel()) return false;
       const c = EQ.upgradeCost(id);
       return MD.resources.canAfford('essence', c.essence) && MD.resources.canAfford('fragments', c.fragments);
     },
@@ -164,9 +165,16 @@
         }
       }
     },
+    /** Recipe cost after research (Raid Logistics: raid keys need 25% fewer materials). */
+    costOf(id) {
+      const r = MD.data.recipes[id], c = Object.assign({}, r.cost);
+      const isKey = r.out.item && Object.values(MD.data.raids).some(x => x.key === r.out.item);
+      if (isKey && MD.sage.has('raidLogistics')) for (const k in c) if (MD.data.items[k]) c[k] = Math.max(1, Math.ceil(c[k] * 0.75));
+      return c;
+    },
     canCraft(id) {
       if (!EQ.recipeKnown(id)) return false;
-      const c = MD.data.recipes[id].cost;
+      const c = EQ.costOf(id);
       for (const k in c) {
         if (k === 'essence' || k === 'fragments' || k === 'research') { if (!MD.resources.canAfford(k, c[k])) return false; }
         else if (MD.resources.itemCount(k) < c[k]) return false;
@@ -175,7 +183,7 @@
     },
     craft(id) {
       if (!EQ.canCraft(id)) return false;
-      const r = MD.data.recipes[id], c = r.cost;
+      const r = MD.data.recipes[id], c = EQ.costOf(id);
       for (const k in c) { if (k === 'essence' || k === 'fragments' || k === 'research') MD.resources.spend(k, c[k]); else MD.resources.spendItem(k, c[k]); }
       MD.bus.emit('equipment:crafted', { id });
       let result;

@@ -265,6 +265,24 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="dgLeave"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(300);
   ok(await page.evaluate(e => !MD.dungeons.active() && MD.state.resources.essence > e && MD.state.dungeons.best.labyrinth === 1, ess0d), 'leave the dungeon via UI and claim the satchel');
   await page.evaluate(() => { MD.state.settings.admin = false; MD.state.settings.adminGod = false; MD.ui.applySettings(); });
+  // ---- Phase 4a: Infinite Tower + research ----
+  await page.evaluate(() => { MD.state.raids.cleared.destroyer = 1; MD.state.realm.unlocked.overlord = true; MD.state.settings.admin = true; MD.state.settings.adminGod = true; MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="tower"]'); await page.waitForTimeout(300);
+  ok(await page.$('[data-action="towerStart"][data-f="1"]') !== null, 'Tower tab offers a climb');
+  await page.screenshot({ path: path.join(out, '29-tower.png'), fullPage: true });
+  await page.click('[data-action="towerStart"][data-f="1"]'); await page.waitForTimeout(800);
+  ok(await page.evaluate(() => MD.tower.active() && MD.ui.tab === 'combat'), 'start a climb via UI');
+  ok(await page.$('.tower-banner') !== null, 'tower banner in combat');
+  await page.evaluate(() => { if (MD.combat.rt.fight) MD.combat.rt.fight.enemy.hp = 0; });
+  await page.waitForFunction(() => MD.state.tower.best >= 1, null, { timeout: 5000 });
+  await page.screenshot({ path: path.join(out, '30-tower-combat.png') });
+  await page.click('.tower-banner [data-action="towerLeave"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !MD.tower.active() && MD.state.tower.best >= 1), 'stop climbing via UI; record kept');
+  await page.evaluate(() => { MD.state.settings.admin = false; MD.state.settings.adminGod = false; MD.state.sage.level = 12; MD.state.tower.best = 30; MD.state.dungeons.best.labyrinth = 15; MD.state.raids.cleared.orcDisaster = 1; MD.state.raids.cleared.greatTomb = 1; MD.state.raids.cleared.whiteWhale = 1; MD.ui.applySettings(); MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="sage"]'); await page.waitForTimeout(300);
+  const sageTxt = await page.textContent('.panel.active');
+  ok(sageTxt.includes('Infinite Tower') && sageTxt.includes('Tower Cartography') && sageTxt.includes('Spatial Satchel') && sageTxt.includes('Raid Logistics'), 'new research groups (Dungeons, Raids, Infinite Tower) are listed');
+  await page.screenshot({ path: path.join(out, '31-research.png'), fullPage: true });
   await page.evaluate(() => MD.realms.travel('jura'));
 
   // Great Sage tab and research

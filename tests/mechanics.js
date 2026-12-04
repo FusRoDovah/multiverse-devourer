@@ -399,4 +399,52 @@ C.step(1);ok(rt.fight&&rt.fight.enemy.id===MD.dungeons.run().room.enemy,'…and 
 ok(!MD.raids.canEnter('orcDisaster'),'no raids during a dungeon run');
 MD.dungeons.giveUp();ok(!MD.dungeons.active(),'give up ends the run');
 }
+// ---- Phase 4a: Infinite Tower + research ----
+{
+const T=MD.tower;
+fresh();ok(!T.unlocked(),'Tower locked at the start');MD.state.raids.cleared.destroyer=1;MD.state.realm.unlocked.overlord=true;ok(T.unlocked(),'Tower opens after the Destroyer + reaching Overlord');
+const a=T.floor(37),b=T.floor(37);ok(a.enemy===b.enemy&&a.rules.join()===b.rules.join()&&a.mult===b.mult,'floors are deterministic');
+ok(T.floor(4).rules.length===0&&T.floor(5).rules.length===1&&T.floor(25).rules.length===2&&T.floor(60).rules.length===3,'rules start at floor 5 and stack later');
+ok(T.floor(10).boss&&MD.data.enemies[T.floor(10).enemy].boss,'every 10th floor is a guardian');
+ok(T.starts().join()==='1','only floor 1 to start with');
+MD.state.player.hp=1;ok(T.start(1)&&T.active()&&MD.state.player.hp===MD.stats.get().maxHp,'start a climb at full HP');
+ok(!MD.realms.travel('konosuba')&&!MD.dungeons.canEnter('labyrinth')&&!MD.raids.canEnter('orcDisaster'),'no travel, dungeons or raids while climbing');
+C.step(0.6);ok(rt.fight&&rt.fight.enemy.id===T.floor(1).enemy&&rt.fight.zoneMult===T.floor(1).mult,'floor 1 spawns its enemy');
+const ess0=MD.state.resources.essence,fr0=MD.state.resources.fragments;MD.state.player.hp=10;rt.fight.enemy.hp=0;C.fightStep(0.01,MD.stats.get(),MD.state.player);
+ok(MD.state.tower.best===1&&MD.state.tower.climb.floor===2&&MD.state.resources.fragments===fr0+1&&MD.state.resources.essence>ess0,'first clear: record, Essence and a Fragment; climb continues');
+ok(MD.state.player.hp>=10+MD.stats.get().maxHp*0.25-1,'recover 25% HP between floors');
+// rules
+MD.state.tower.climb.floor=6;const f6=T.floor(6);rt.fight=null;rt.phase='resting';rt.timer=0;C.step(0.01);const en6=rt.fight.enemy,d6=MD.data.enemies[f6.enemy];
+const r6=f6.rules[0];ok((r6!=='ironHide'||en6.armor>d6.def*f6.mult*1.9)&&(r6!=='giant'||en6.maxHp>d6.hp*f6.mult*1.7)&&(r6!=='timed'||en6.timeLimit===45)&&(r6!=='swift'||en6.speedMult>1.3),'floor rule applied ('+r6+')');
+// sealed rule on player side
+const sealed=Object.keys(MD.data.towerRules).indexOf('sealed');let fs=1;while(T.floor(fs).rules.indexOf('sealed')<0)fs++;MD.state.tower.climb.floor=fs;MD.stats.invalidate();ok(MD.stats.get().abilityDmgPct<=-0.49,'Magic Seal halves ability damage (floor '+fs+')');
+MD.state.sage.research.done.ruleAdaptation=true;MD.stats.invalidate();ok(Math.abs(MD.stats.get().abilityDmgPct+0.35)<1e-9,'Rule Adaptation weakens rules by 30%');
+// timed rule
+let ft=1;while(T.floor(ft).rules.indexOf('timed')<0)ft++;MD.state.tower.climb.floor=ft;rt.fight=null;rt.phase='resting';rt.timer=0;C.step(0.01);rt.fight.enemy.hp=1e15;rt.fight.elapsed=200;MD.state.player.hp=1e9;C.fightStep(0.01,MD.stats.get(),MD.state.player);
+ok(!T.active()&&MD.state.tower.best===1,'Time Limit: running out ends the climb (record kept)');
+// checkpoints + automation
+MD.state.tower.best=23;ok(T.starts().join()==='1,11,21','checkpoints every 10 floors');MD.state.sage.research.done.towerCartography=true;ok(T.starts().join()==='1,6,11,16,21','Tower Cartography: checkpoints every 5');
+MD.state.sage.research.done.towerAutomation=true;MD.state.tower.autoRetry=true;MD.state.player.level=200;MD.state.upgrades.condensation=400;MD.state.upgrades.membrane=400;MD.stats.invalidate();T.start(21);C.step(0.6);MD.state.player.hp=0;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(!T.active(),'defeat ends the climb');
+const climbs0=MD.state.tower.climbs;for(let i=0;i<60;i++)MD.loop.simulate(0.1);ok(MD.state.tower.climbs===climbs0+1&&MD.state.tower.climb&&MD.state.tower.climb.start===21,'Climbing Routine restarts from the best winnable checkpoint after reforming');
+T.leave();const est0=C.estimate;C.estimate=()=>({win:false,ttk:1,tte:0,margin:0});T.retryAt=Date.now();rt.phase='resting';const climbs1=MD.state.tower.climbs;MD.loop.simulate(0.1);C.estimate=est0;ok(!T.active()&&MD.state.tower.climbs===climbs1,'…and does not start when no checkpoint is winnable');
+MD.state.player.level=1;MD.state.upgrades={};MD.stats.invalidate();
+MD.state.tower.autoRetry=false;T.retryAt=0;T.leave();
+// boss first clear
+MD.state.tower.best=9;T.start(1);MD.state.tower.climb.floor=10;rt.fight=null;rt.phase='resting';rt.timer=0;C.step(0.01);const seals=MD.resources.itemCount('towerSeal'),ep=MD.state.resources.evoPoints;rt.fight.enemy.hp=0;C.fightStep(0.01,MD.stats.get(),MD.state.player);
+ok(MD.resources.itemCount('towerSeal')===seals+1&&MD.state.resources.evoPoints===ep+2,'guardian floor first clear: Tower Seal + 2 EP');
+// offline pauses
+C.step(0.6);MD.offline.apply(3600,{efficiency:1});ok(T.active()&&!rt.fight,'offline: the climb pauses');T.leave();
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.tower.best===10,'tower record survives save/load');
+// research effects
+fresh();MD.state.sage.research.done.gearRefinement=true;ok(MD.equipment.maxLevel()===15,'Magisteel Refinement: gear level cap 15');
+MD.state.equipment.recipes.warBanner=true;const c0=MD.data.recipes.warBanner.cost.magicOre;MD.state.sage.research.done.raidLogistics=true;ok(MD.equipment.costOf('warBanner').magicOre===Math.ceil(c0*0.75)&&MD.equipment.costOf('warBanner').essence===MD.data.recipes.warBanner.cost.essence,'Raid Logistics: raid keys need 25% fewer materials');
+MD.state.sage.research.done.spoilsOfWar=true;ok(MD.raids.repeatGearChance()===0.75,'Spoils of War: 75% repeat gear chance');
+MD.state.sage.research.done.satchelSewing=true;ok(MD.dungeons.deathKeep()===0.75,'Spatial Satchel: keep 75% on death');
+MD.state.realm.progress.jura.bossesDefeated.burningRuins=true;MD.state.sage.research.done.delverInstinct=true;MD.dungeons.enter('labyrinth');ok(MD.dungeons.run().choices.length===3,'Delver\'s Instinct: always 3 rooms');
+MD.state.sage.research.done.boonAttunement=true;MD.dungeons.offerBoons();ok(MD.dungeons.run().boonChoice.length===4,'Boon Attunement: 4 boons to choose from');
+const g0=MD.dungeons.threat('labyrinth',20);MD.state.sage.research.done.labyrinthCartography=true;ok(MD.dungeons.threat('labyrinth',20)<g0,'Labyrinth Cartography: slower threat growth');MD.dungeons.giveUp();
+MD.state.sage.research.done.expeditionLogistics=true;MD.stats.invalidate();ok(MD.stats.get().duplicateLoot===0.25,'Expedition Logistics: +25% duplicate materials');
+MD.state.sage.research.levels.standResonance=2;MD.stats.invalidate();ok(Math.abs(MD.stats.get().standPowerPct-0.1)<1e-9,'Stand Resonance: +5% per level');
+ok(MD.evolution.check({type:'towerFloor',value:5}).ok===false&&MD.evolution.check({type:'raidsCleared',value:1}).ok===false,'new requirement types');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
