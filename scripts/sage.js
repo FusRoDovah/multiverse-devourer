@@ -23,6 +23,9 @@
       st.sage.analysis[enemyId] = before + gain;
       const tb = S.tierOf(before), ta = S.tier(enemyId);
       MD.resources.add('research', gain * 0.1);
+      // Great Sage replicates skills of sapient beings it has fully understood
+      const cp = MD.data.enemies[enemyId] && MD.data.enemies[enemyId].copy;
+      if (cp && st.sage.analysis[enemyId] >= cp.analysis && !MD.abilities.owned(cp.ability)) MD.abilities.acquire(cp.ability, 'replicated by analysing ' + MD.data.enemies[enemyId].name);
       S.addXp(gain * 0.5);
       MD.abilities.gainMastery('greatSage', gain * 0.05);
       if (ta > tb) {
@@ -166,6 +169,13 @@
         if (tr.aura) out.push({ k: 'warn', t: 'Burning aura damages you every second. ' + (owned('heatResist') ? 'Thermal Resistance reduces it.' : 'Fire resistance would help.') });
         if (tr.onHit) out.push({ k: 'tip', t: 'Its attacks can inflict ' + MD.data.statuses[tr.onHit.status].name + ' (' + MD.fmtPct(tr.onHit.chance) + ').' });
         if (tr.reform) out.push({ k: 'warn', t: 'Reforms unless finished with ' + MD.data.elements[tr.reform.element].name + '. Save a ' + MD.data.elements[tr.reform.element].name.toLowerCase() + ' attack for the final blow.' });
+        if (tr.deadline) out.push({ k: 'bad', t: (tr.deadline.curse ? 'Death curse: ' : 'Time limit: ') + tr.deadline.sec + 's. ' + (tr.deadline.curse ? 'Curse Ward and cursed armour extend it.' : 'Burst damage matters.') });
+        if (tr.barrier) out.push({ k: owned('explosion') ? 'tip' : 'warn', t: 'Magic barrier: only a single hit of ' + tr.barrier.minMult + '× ATK or more breaks it. ' + (owned('explosion') ? 'Explosion will do it.' : 'You need a colossal attack.') });
+        if (tr.flee) out.push({ k: 'tip', t: 'Flees after ' + tr.flee.after + 's. Kill it fast.' });
+        if (tr.thief) out.push({ k: 'warn', t: 'Steals ' + MD.fmtPct(tr.thief.pct) + ' of your Essence per hit. Defeat it (or Steal) to get it back.' });
+        if (tr.stealItem) out.push({ k: owned('steal') ? 'good' : 'tip', t: 'Carries something stealable: ' + MD.data.equipment[tr.stealItem.equip].name + '. ' + (tr.stealItem.completes ? 'Stealing it ends the fight.' : '') });
+        if (tr.devour) out.push({ k: 'warn', t: 'Devours fallen allies to heal and grow stronger. Keep auto-absorb on so Predator eats the corpses first.' });
+        if (e.copy) out.push({ k: 'tip', t: 'Its skill can be replicated at ' + e.copy.analysis + '% analysis: ' + MD.data.abilities[e.copy.ability].name + '.' });
         if (tr.regen) out.push({ k: 'tip', t: 'Regenerates ' + MD.fmtPct(tr.regen, 0) + ' health per second. Sustained damage beats it.' });
         // Absorption
         const el = MD.predator.eligibility(e.id, null);

@@ -117,6 +117,33 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => MD.ui.markDirty('abilities')); await page.waitForTimeout(400);
   ok(await page.evaluate(() => document.querySelector('details[data-dk="ab-predator"]').open), 'ability details stay open across rebuilds');
 
+  // ---- Phase 3a: gear, crafting, realms, raids ----
+  await page.evaluate(() => { MD.state.sage.analysis.magicOre = 100; MD.resources.addItem('magicOre', 40); MD.state.resources.essence += 1e7; MD.equipment.discoverRecipes(); MD.ui.markDirty('inventory'); });
+  await page.click('.tabs [data-tab="inventory"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="craft2"][data-id="magisteelBlade"]');
+  ok(await page.evaluate(() => MD.equipment.owned('magisteelBlade')), 'craft gear via UI');
+  await page.waitForTimeout(300);
+  await page.click('[data-action="equipGear"][data-id="magisteelBlade"]');
+  ok(await page.evaluate(() => MD.state.equipment.equipped.weapon) === 'magisteelBlade', 'equip gear via UI');
+  await page.screenshot({ path: path.join(out, '11-gear.png'), fullPage: true });
+  await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.maxZone = 4; p.bossesDefeated[4] = true; MD.resources.addItem('spiritCore', 1); MD.resources.addItem('warBanner', 1); MD.realms.checkUnlocks(); MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="realms"]'); await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(out, '12-realms.png'), fullPage: true });
+  await page.click('[data-action="travelRealm"][data-id="konosuba"]');
+  ok(await page.evaluate(() => MD.state.realm.current) === 'konosuba', 'travel to KonoSuba via UI');
+  await page.evaluate(() => MD.realms.travel('jura'));
+  await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(out, '13-raids.png'), fullPage: true });
+  await page.click('[data-action="enterRaid"][data-id="orcDisaster"]');
+  await page.click('.modal footer .btn.primary');
+  await page.waitForTimeout(600);
+  ok(await page.evaluate(() => !!MD.combat.rt.raid && MD.combat.rt.fight && MD.combat.rt.fight.enemy.id === 'orcSoldier'), 'enter raid via UI (Orc Vanguard spawns)');
+  ok(await page.$('.raid-banner') !== null, 'raid banner shown in combat');
+  await page.screenshot({ path: path.join(out, '14-raid-combat.png') });
+  await page.click('.raid-banner [data-action="abandonRaid"]');
+  await page.click('.modal footer .btn.danger');
+  ok(await page.evaluate(() => !MD.combat.rt.raid && !MD.state.raids.inProgress), 'abandon raid via UI');
+
   // Great Sage tab and research
   await page.click('.tabs [data-tab="sage"]');
   await page.waitForTimeout(300);
@@ -191,7 +218,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     MD.evolution.claimAll();
     return { slots: MD.state.sage.research.slots.map(x => x.id), ep: MD.state.resources.evoPoints, ver: MD.state.version };
   });
-  ok(migrated.ver === 3 && migrated.slots[0] === 'thought' && migrated.ep >= 4, 'v1 save migrates (slots ' + migrated.slots + ', ' + migrated.ep + ' EP granted)');
+  ok(migrated.ver === 4 && migrated.slots[0] === 'thought' && migrated.ep >= 4, 'v1 save migrates (slots ' + migrated.slots + ', ' + migrated.ep + ' EP granted)');
 
   // Reset requires the confirmation word
   await page.waitForTimeout(300);

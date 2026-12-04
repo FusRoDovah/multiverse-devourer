@@ -10,6 +10,14 @@
      regen: fraction of max hp per second
      firstStrike: attacks immediately when the fight starts
      reform: { element, times, hpPct }         if not finished with `element`, reforms with hpPct hp
+     flee: { after }                           escapes after `after` seconds (no rewards)
+     thief: { pct }                            each hit steals pct of your Essence; returned if you win
+     deadline: { sec, text, curse }            you lose the fight when time runs out (curses are slowed by Curse Ward)
+     barrier: { minMult }                      takes no damage until a single hit of ≥ minMult × ATK breaks it
+     stealItem: { equip, completes }           Steal can take this equipment; `completes` ends the fight on success
+     devour: { every, heal, atkStack }         raid: eats a fallen ally every N s (heals, stacks ATK)
+   copy: { ability, analysis }                 Great Sage replicates this sapient's skill at that analysis %
+   drops: [{ equip, chance }]                  equipment dropped on defeat (chance scaled by luck)
    absorb: { mana, conditions:[...], grants:[{ability, req}], items:{ id:[min,max] } } or null
      condition types: analysis(value) predatorLevel(value) killingBlow(element) never(text)
    hidden: text Great Sage reveals at 100% analysis. */
@@ -101,7 +109,7 @@
       desc: 'A fire lizard wreathed in heat. Standing near it burns.',
       hp: 80, atk: 9, def: 3, interval: 1.6, element: 'fire', xp: 16, essence: 18,
       affinity: { fire: 0, water: 1.75 }, traits: { aura: { element: 'fire', dps: 0.15 }, regen: 0.01 }, analysisRate: 9,
-      absorb: { mana: 9, conditions: [{ type: 'analysis', value: 50 }, { type: 'predatorLevel', value: 3 }], grants: [{ ability: 'heatResist', req: 5 }], items: {} },
+      absorb: { mana: 9, conditions: [{ type: 'analysis', value: 50 }, { type: 'predatorLevel', value: 3 }], grants: [{ ability: 'heatResist', req: 5 }], items: { salamanderScale: [0, 1] } },
       hidden: 'Its regeneration cannot keep up with sustained water damage.'
     },
     flameSpirit: {
@@ -113,6 +121,120 @@
       analysisRate: 18,
       absorb: { mana: 15, conditions: [{ type: 'analysis', value: 75 }, { type: 'predatorLevel', value: 3 }, { type: 'killingBlow', element: 'water' }], grants: [{ ability: 'blackFlame', req: 1 }], items: { spiritCore: [1, 1] } },
       hidden: 'Only water can stop it reforming. A spirit core remains when it is finished properly.'
+    },
+
+    /* ======================= KonoSuba ======================= */
+    giantToad: {
+      id: 'giantToad', name: 'Giant Toad', kind: 'beast', icon: '🐸',
+      desc: 'Swallows prey whole. Its blubber shrugs off blunt hits.',
+      hp: 70, atk: 9, def: 2, interval: 2.0, element: 'physical', xp: 18, essence: 16,
+      affinity: { physical: 0.75, fire: 1.4 }, traits: { onHit: { status: 'swallowed', chance: 0.3, dur: 2.5, power: 0.3 } }, analysisRate: 9,
+      absorb: { mana: 10, conditions: [{ type: 'analysis', value: 25 }], grants: [{ ability: 'elasticBody', req: 6 }], items: { toadHide: [1, 2] } },
+      hidden: 'Fire makes it let go faster. Elastic Body comes from its hide.'
+    },
+    flyingCabbage: {
+      id: 'flyingCabbage', name: 'Flying Cabbage', kind: 'beast', icon: '🥬',
+      desc: 'An experience-rich vegetable that flies away if you are too slow.',
+      hp: 30, atk: 3, def: 0, interval: 1.0, element: 'physical', xp: 60, essence: 30,
+      affinity: {}, traits: { evasion: 0.35, flee: { after: 6 } }, analysisRate: 10,
+      absorb: { mana: 6, conditions: [{ type: 'analysis', value: 25 }], grants: [{ ability: 'freshHarvest', req: 8 }], items: {} },
+      hidden: 'Kill it fast: burst damage and accuracy matter more than toughness.'
+    },
+    pickpocket: {
+      id: 'pickpocket', name: 'Pickpocket Thief', kind: 'sapient', icon: '🦹',
+      desc: 'A light-fingered adventurer. Every hit lifts some of your Essence.',
+      hp: 60, atk: 8, def: 3, interval: 1.2, element: 'physical', xp: 20, essence: 24,
+      affinity: {}, traits: { thief: { pct: 0.01 }, evasion: 0.15 }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A person, not prey. Great Sage can still copy their skill by analysing them fully.' }], grants: [], items: {} },
+      copy: { ability: 'steal', analysis: 100 },
+      drops: [{ equip: 'thiefGloves', chance: 0.02 }],
+      hidden: 'Defeating it returns everything it stole.'
+    },
+    undeadKnight: {
+      id: 'undeadKnight', name: 'Undead Knight', kind: 'undead', icon: '💀',
+      desc: 'A cursed knight of the abandoned castle. Rises again unless burned.',
+      hp: 100, atk: 11, def: 4, interval: 1.8, element: 'physical', xp: 30, essence: 30,
+      affinity: { poison: 0, fire: 1.4, water: 1.3 }, traits: { reform: { element: 'fire', times: 1, hpPct: 0.3 } }, analysisRate: 7,
+      absorb: { mana: 14, conditions: [{ type: 'analysis', value: 50 }], grants: [{ ability: 'curseWard', req: 6 }], items: { cursedSteel: [1, 1] } },
+      hidden: 'Fire stops it rising. Its cursed steel forges well.'
+    },
+    lesserLich: {
+      id: 'lesserLich', name: 'Lesser Lich', kind: 'undead', icon: '🧟',
+      desc: 'Drains life and mana with a touch. Fragile, but slippery.',
+      hp: 70, atk: 10, def: 3, interval: 1.5, element: 'physical', xp: 32, essence: 34,
+      affinity: { poison: 0, fire: 1.5 }, traits: { onHit: { status: 'weaken', chance: 0.25, dur: 4 }, regen: 0.015 }, analysisRate: 7,
+      absorb: { mana: 14, conditions: [{ type: 'analysis', value: 50 }, { type: 'predatorLevel', value: 12 }], grants: [{ ability: 'drainTouch', req: 5 }], items: { manatite: [0, 1] } },
+      hidden: 'Its body crystallises manatite as it dies.'
+    },
+    crimsonMage: {
+      id: 'crimsonMage', name: 'Crimson Demon Archwizard', kind: 'sapient', icon: '🧙',
+      desc: 'Rare. Red-eyed, theatrical, and carrying the strongest spell there is.',
+      hp: 120, atk: 18, def: 3, interval: 2.4, element: 'fire', xp: 80, essence: 90,
+      affinity: {}, traits: { charge: { name: 'EXPLOSION!', every: 3, windup: 3.0, mult: 6 } }, analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'Crimson Demons are people. Analyse their magic instead.' }], grants: [], items: {} },
+      copy: { ability: 'explosion', analysis: 100 },
+      hidden: 'After casting, it collapses — but interrupting the chant is safer.'
+    },
+    headlessKnight: {
+      id: 'headlessKnight', name: 'Headless Knight', kind: 'undead', icon: '🪖', boss: true,
+      desc: 'Boss. A Demon King general carrying his own head. Curses you to die in 60 seconds. Hates water.',
+      hp: 450, atk: 6, def: 6, interval: 1.8, element: 'physical', xp: 900, essence: 2500,
+      affinity: { poison: 0, water: 2.0, fire: 1.2 },
+      traits: { deadline: { sec: 60, text: 'The death curse claims you.', curse: true }, charge: { name: 'Cursed Greatsword', every: 4, windup: 2.2, mult: 3.2 }, stealItem: { equip: 'knightArmor' } },
+      analysisRate: 15,
+      absorb: { mana: 30, conditions: [{ type: 'analysis', value: 50 }, { type: 'predatorLevel', value: 12 }], grants: [{ ability: 'deathSentence', req: 1 }], items: { cursedSteel: [2, 3] } },
+      drops: [{ equip: 'knightArmor', chance: 0.05 }],
+      hidden: 'Flood him with water. Steal can take his armour.'
+    },
+
+    /* ======================= Raid enemies ======================= */
+    orcSoldier: {
+      id: 'orcSoldier', name: 'Orc Soldier', kind: 'beast', icon: '🐗', raid: true,
+      desc: 'One of a starving horde. Every one that falls feeds the Orc Lord.',
+      hp: 60, atk: 9, def: 4, interval: 1.5, element: 'physical', xp: 20, essence: 20,
+      affinity: { fire: 1.2 }, traits: {}, analysisRate: 10, absorb: null, hidden: 'Leave no corpses for the Lord.'
+    },
+    highOrc: {
+      id: 'highOrc', name: 'Orc General', kind: 'beast', icon: '🐗', raid: true, boss: true,
+      desc: 'Raid. A hulking general behind a tower shield.',
+      hp: 350, atk: 11, def: 8, interval: 1.7, element: 'physical', xp: 100, essence: 200,
+      affinity: { fire: 1.2 }, traits: { charge: { name: 'Shield Bash', every: 4, windup: 2.0, mult: 3.0 } }, analysisRate: 20, absorb: null,
+      hidden: 'Pierce or poison the shield.'
+    },
+    orcLord: {
+      id: 'orcLord', name: 'Orc Lord', kind: 'beast', icon: '👹', raid: true, boss: true,
+      desc: 'Raid boss. Starved — he eats his own fallen soldiers to heal and grow stronger.',
+      hp: 900, atk: 11, def: 8, interval: 1.6, element: 'physical', xp: 800, essence: 2000,
+      affinity: { fire: 1.2 }, traits: { devour: { every: 8, heal: 0.05, atkStack: 0.08 }, enrage: { below: 0.3, atkMult: 1.4, speedMult: 1.2 } }, analysisRate: 20, absorb: null,
+      hidden: 'Predator can devour the corpses first. Starve the Starved.'
+    },
+    destroyerBarrier: {
+      id: 'destroyerBarrier', name: 'Destroyer: Magic Barrier', kind: 'construct', icon: '🛡', raid: true, boss: true,
+      desc: 'Raid. An anti-magic barrier around the walking fortress. Only one colossal hit can break it — before it reaches the town.',
+      hp: 300, atk: 6, def: 0, interval: 2.0, element: 'physical', xp: 100, essence: 300,
+      affinity: {}, traits: { barrier: { minMult: 5 }, deadline: { sec: 75, text: 'The Destroyer tramples the town.' } }, analysisRate: 25, absorb: null,
+      hidden: 'Explosion breaks it. Nothing small will.'
+    },
+    destroyerLeg: {
+      id: 'destroyerLeg', name: 'Destroyer Leg', kind: 'construct', icon: '🦿', raid: true,
+      desc: 'Raid. A giant mechanical leg stamping down.',
+      hp: 260, atk: 7, def: 6, interval: 1.4, element: 'physical', xp: 60, essence: 150,
+      affinity: { arcane: 1.5, poison: 0 }, traits: { charge: { name: 'Stomp', every: 3, windup: 1.8, mult: 2.6 } }, analysisRate: 20, absorb: null,
+      hidden: 'Interrupt or dodge the stomps.'
+    },
+    destroyerGolem: {
+      id: 'destroyerGolem', name: 'Guardian Golem', kind: 'construct', icon: '🗿', raid: true,
+      desc: 'Raid. Heavily armoured defenders on the fortress deck.',
+      hp: 300, atk: 6, def: 12, interval: 1.9, element: 'physical', xp: 70, essence: 160,
+      affinity: { poison: 0, water: 1.3 }, traits: {}, analysisRate: 20, absorb: null,
+      hidden: 'Armour-piercing or water.'
+    },
+    destroyerCore: {
+      id: 'destroyerCore', name: 'Overheating Core', kind: 'construct', icon: '🔆', raid: true, boss: true,
+      desc: 'Raid. The Coronatite core is melting down. Destroy it or steal it before it explodes.',
+      hp: 1200, atk: 8, def: 4, interval: 0, element: 'fire', xp: 900, essence: 3000,
+      affinity: { fire: 0, poison: 0 }, traits: { aura: { element: 'fire', dps: 0.3 }, deadline: { sec: 45, text: 'The core detonates.' }, stealItem: { equip: 'coronatite', completes: true } }, analysisRate: 25, absorb: null,
+      hidden: 'A successful Steal pulls the core out entirely.'
     }
   };
 })(window.MD);

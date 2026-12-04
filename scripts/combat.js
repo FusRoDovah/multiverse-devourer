@@ -9,7 +9,7 @@
   // Transient runtime
   const rt = {
     phase: 'resting', timer: 0.5, fight: null, cooldowns: {}, focusCd: 0, potionCd: 0,
-    playerStatuses: [], pTimer: 0, consecutiveDefeats: 0, bossRetry: 0, advanceHold: 0, lastAbsorbMsg: {}, clog: [], modeCd: {}
+    playerStatuses: [], pTimer: 0, consecutiveDefeats: 0, bossRetry: 0, advanceHold: 0, lastAbsorbMsg: {}, clog: [], modeCd: {}, raid: null
   };
 
   function clog(text, type) {
@@ -18,6 +18,7 @@
     MD.bus.emit('combat:log');
   }
   const has = (list, id) => list.some(x => x.id === id);
+  const disabled = () => rt.playerStatuses.some(x => x.id === 'stun' || x.id === 'swallowed' || x.id === 'exhausted');
   function addStatus(list, id, dur, power, srcAtk) {
     const ex = list.find(x => x.id === id);
     if (ex) { ex.t = Math.max(ex.t, dur); ex.power = Math.max(ex.power || 0, power || 0); ex.srcAtk = Math.max(ex.srcAtk || 0, srcAtk || 0); }
@@ -41,17 +42,18 @@
     automation() { return MD.sage.has('autoAdvance'); },
 
     /* ---------- Encounter lifecycle ---------- */
-    spawn(enemyId) {
-      const z = C.zone(), mult = z.mult;
+    spawn(enemyId, multOverride) {
+      const z = C.zone(), mult = multOverride || z.mult;
       if (!enemyId) enemyId = N.pickWeighted(z.pool).enemy;
       const d = MD.data.enemies[enemyId];
       const en = {
         def: d, id: d.id, name: d.name, boss: !!d.boss,
         maxHp: d.hp * mult, hp: d.hp * mult, atk: d.atk * mult, armor: d.def * mult,
         timer: d.traits.firstStrike ? d.interval : 0, attacks: 0, statuses: [], charging: null,
-        enraged: false, reforms: 0, killingElement: null
+        enraged: false, reforms: 0, killingElement: null, barrierUp: !!d.traits.barrier, stolen: 0, stealDone: false, atkStacks: 0, rewardMult: 1
       };
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0 };
+      if (!rt.raid) MD.realms.onSpawn(en);
       MD.evolution.autoModes(d);
       rt.playerStatuses = [];
       rt.pTimer = 0;
@@ -61,6 +63,7 @@
     },
     nextEncounter() {
       const st = MD.state;
+      if (rt.raid) { C.startRaidPhase(); return; }
       if (C.bossAvailable() && C.automation() && st.combat.autoBoss && rt.bossRetry <= 0 && (!C.progress().bossesDefeated[st.realm.zone] || C.bossAbsorbPending())) {
         // Combat Routine only challenges when Great Sage projects a win; otherwise it keeps farming.
         const z = C.zone(), odds = C.estimate(MD.data.enemies[z.boss], z.mult);
@@ -79,20 +82,30 @@
     /** Gluttony may only devour targets with no element/killing-blow requirements that Predator could absorb. */
     devourable(en) {
       const d = en.def;
-      if (!d.absorb || d.traits.reform || d.absorb.conditions.some(c => c.type === 'killingBlow' || c.type === 'never')) return false;
+      if (rt.raid || !d.absorb || d.traits.reform || d.absorb.conditions.some(c => c.type === 'killingBlow' || c.type === 'never')) return false;
       return MD.predator.eligibility(d.id, null).ok;
     },
+    /* ---------- Raids ---------- */
+    startRaidPhase() {
+      const ph = MD.raids.phase(); if (!ph) return;
+      C.spawn(ph.enemy, MD.raids.mult());
+      const a = rt.raid, r = MD.raids.def(a.id);
+      clog('RAID ' + r.name + ' — ' + ph.name + (ph.waves > 1 ? ' (wave ' + (a.wave + 1) + '/' + ph.waves + ')' : ''), 'boss');
+    },
+    queueRaidSpawn(delay) { rt.fight = null; rt.phase = 'resting'; rt.timer = delay; },
+
     /** True while the current zone's boss still has abilities Predator has not decoded. */
     bossAbsorbPending() {
       const b = C.zone().boss, e = b && MD.data.enemies[b];
       return !!(e && e.absorb && e.absorb.grants.some(g => !MD.abilities.owned(g.ability)));
     },
     challengeBoss() {
-      if (!C.bossAvailable()) return false;
+      if (rt.raid || !C.bossAvailable()) return false;
       C.spawn(C.zone().boss);
       return true;
     },
     selectZone(i) {
+      if (rt.raid) return false;
       const p = C.progress();
       if (i < 0 || i > p.maxZone || i >= C.realm().zones.length) return false;
       MD.state.realm.zone = i;
@@ -123,6 +136,12 @@
       dmg *= aff;
       let critChance = s.crit;
       if (Ev.synergy('echoHunter') && has(en.statuses, 'stun')) critChance += 0.25;
+      critChance += s.luck * 0.004;
+      if (en.barrierUp) {
+        if (mult < en.def.traits.barrier.minMult) { clog('The barrier absorbs the hit completely.', 'miss'); return 0; }
+        en.barrierUp = false;
+        clog('💥 The barrier SHATTERS!', 'crit');
+      }
       const crit = N.chance(Math.min(0.95, critChance)); if (crit) dmg *= s.critMult;
       dmg *= N.rand(0.9, 1.1);
       if (MD.sage.analysis(en.id) >= 100) dmg *= 1 + s.analysedBonus;
@@ -184,7 +203,9 @@
         C.onDodge(label, mult);
         return 0;
       }
-      let raw = en.atk * mult;
+      let raw = en.atk * mult * (1 + en.atkStacks);
+      if (has(en.statuses, 'disarmed')) raw *= 0.6;
+      if (label) raw *= 1 - Math.min(0.6, s.chargeReduce);
       if (has(en.statuses, 'weaken')) raw *= 0.7;
       else if (en.enraged) raw *= en.def.traits.enrage.atkMult;
       const el = en.def.element;
@@ -193,6 +214,11 @@
       p.hp -= dmg;
       C.adapt(el);
       clog((label ? en.name + ' unleashes ' + label : en.name + ' hits you') + ' for ' + MD.fmt(dmg, 1) + '.', label ? 'danger' : 'hurt');
+      const th = en.def.traits.thief;
+      if (th && dmg > 0) {
+        const take = Math.min(MD.state.resources.essence, MD.state.resources.essence * th.pct);
+        if (take > 0) { MD.state.resources.essence -= take; en.stolen += take; clog(en.name + ' pockets ' + MD.fmt(take) + ' of your Essence!', 'hurt'); }
+      }
       const oh = en.def.traits.onHit;
       if (oh && N.chance(oh.chance)) {
         addStatus(rt.playerStatuses, oh.status, oh.dur * (1 - s.statusTakenPct), oh.power, en.atk);
@@ -213,13 +239,18 @@
       if (!d || !d.active || !MD.abilities.owned(id)) return false;
       if (rt.phase !== 'fighting' || !rt.fight) return false;
       if ((rt.cooldowns[id] || 0) > 0) return false;
-      if (has(rt.playerStatuses, 'stun')) return false;
+      if (disabled()) return false;
+      if (id === 'explosion' && MD.resources.itemCount('manatite') > 0) return true;
       return MD.state.player.mana + 1e-9 >= MD.abilities.activeInfo(id).cost;
     },
     cast(id, manual) {
       if (!C.canCast(id) || MD.state.loadout.indexOf(id) < 0) return false;
       const info = MD.abilities.activeInfo(id), own = MD.state.abilities[id];
-      MD.resources.spendMana(info.cost);
+      if (id === 'explosion') {
+        // Explosion spends everything (min cost) — or a Manatite Crystal pays instead
+        if (MD.resources.itemCount('manatite') > 0 && MD.state.player.mana < MD.stats.get().maxMana * 0.9) { MD.resources.spendItem('manatite', 1); clog('A Manatite Crystal shatters to pay for Explosion.', 'skill'); }
+        else MD.state.player.mana = 0;
+      } else MD.resources.spendMana(info.cost);
       rt.cooldowns[id] = info.cooldown;
       own.uses++;
       if (manual) own.manual++;
@@ -231,10 +262,20 @@
     /** Resolve an ability's effects. echo = free repeat from Spell Echo (cannot echo again). */
     applyAbility(id, info, echo) {
       const act = info.active, en = rt.fight.enemy, s = MD.stats.get(), st = MD.state, name = MD.abilities.displayName(id);
+      let mult = info.mult;
+      if (id === 'explosion') mult *= 1 + s.explosionMult;
       if (act.kind === 'damage' && act.mult > 0) {
         st.stats.spellCasts++;
-        for (let h = 0; h < info.hits && en.hp > 0; h++) C.hitEnemy(info.mult, act.element, { pierce: act.pierce, name: (echo ? 'Echo: ' : '') + name + ' hits', source: id });
+        for (let h = 0; h < info.hits && en.hp > 0; h++) {
+          const dmg = C.hitEnemy(mult, act.element, { pierce: act.pierce, name: (echo ? 'Echo: ' : '') + name + ' hits', source: id });
+          if (id === 'drainTouch' && dmg > 0) {
+            const b = MD.evolution.branch(id), p = MD.state.player;
+            if (b && b.id === 'manaDrain') { MD.resources.addMana(Math.min(s.maxMana * 0.25, dmg * 0.6)); C.healPlayer(dmg * 0.3); }
+            else C.healPlayer(dmg * (b && b.id === 'lifeDrain' ? 1 : 0.6));
+          }
+        }
       } else clog((echo ? 'Echo: ' : 'You use ') + name + '.', 'skill');
+      if ((act.tags || []).indexOf('steal') >= 0) C.trySteal(en, s);
       const durScale = 1 + 0.5 * (info.power - 1);
       for (const sx of act.statuses || []) {
         let dur = sx.dur * durScale;
@@ -254,8 +295,39 @@
         addStatus(en.statuses, sx.id, dur, (sx.power || 0) * info.power, s.atk);
         if (sx.id === 'weaken' && en.enraged) clog(en.name + '\'s frenzy is suppressed.', 'good');
       }
-      for (const sx of act.selfStatuses || []) addStatus(rt.playerStatuses, sx.id, sx.dur * durScale, 0, 0);
+      for (const sx of act.selfStatuses || []) {
+        if (sx.id === 'exhausted' && (s.explosionMult > 0 || echo)) continue; // Overload: no exhaustion
+        const dur = sx.id === 'exhausted' ? sx.dur * (MD.evolution.branch(id) && MD.evolution.branch(id).id === 'rapidChant' ? 0.5 : 1) : sx.dur * durScale;
+        addStatus(rt.playerStatuses, sx.id, dur, 0, 0);
+      }
       if (!echo && act.kind === 'damage' && s.spellEcho && en.hp > 0 && N.chance(s.spellEcho)) C.applyAbility(id, info, true);
+    },
+    /** Steal: a luck roll. Takes a stealable item (or ends the fight for `completes`), else Essence; Disarm branch disarms. */
+    trySteal(en, s) {
+      const st = MD.state, b = MD.evolution.branch('steal'), d = en.def;
+      let chance = 0.35 + s.luck * 0.01 + s.stealPct + (b && b.id === 'pilfer' ? 0.2 : 0);
+      if (en.boss) chance *= 0.5;
+      if (!N.chance(Math.min(0.95, chance))) { clog('Steal: you grab… nothing useful.', 'miss'); return false; }
+      st.abilities.steal.procs++;
+      st.stats.tempo++;
+      if (en.charging && (b && b.id === 'disarm' || N.chance(0.5))) { clog('Steal snatches the weapon mid-wind-up — ' + en.charging.name + ' is cancelled!', 'good'); en.charging = null; en.timer = 0; }
+      if (b && b.id === 'disarm') addStatus(en.statuses, 'disarmed', 15, 0, 0);
+      if (d.traits.stealItem && !en.stealDone) {
+        en.stealDone = true;
+        const eq = d.traits.stealItem.equip;
+        if (d.traits.stealItem.completes) {
+          clog('STEAL! You pull ' + MD.data.equipment[eq].name + ' right out of ' + en.name + '!', 'crit');
+          if (!MD.equipment.owned(eq)) MD.equipment.gain(eq, 'steal');
+          en.killingElement = 'steal'; en.lastSource = 'steal'; en.hp = 0;
+          return true;
+        }
+        if (!MD.equipment.owned(eq) || N.chance(0.5)) { clog('STEAL! You took ' + MD.data.equipment[eq].name + '!', 'crit'); MD.equipment.gain(eq, 'steal'); return true; }
+      }
+      if (en.stolen > 0) { MD.resources.add('essence', en.stolen); clog('You steal back ' + MD.fmt(en.stolen) + ' Essence.', 'good'); en.stolen = 0; }
+      const amount = d.essence * rt.fight.zoneMult * 0.5 * (b && b.id === 'pilfer' ? 2 : 1);
+      MD.resources.add('essence', amount);
+      clog('Steal: +' + MD.fmt(amount) + ' Essence' + (b && b.id === 'disarm' ? ' — and its weapon (Disarmed).' : '.'), 'good');
+      return true;
     },
     focus() {
       if (rt.phase !== 'fighting' || rt.focusCd > 0) return false;
@@ -282,6 +354,12 @@
         if (tags.indexOf('dodge') >= 0) return en.charging.t < 1.2 && !has(rt.playerStatuses, 'evade');
         return true;
       }
+      if (id === 'explosion') {
+        // Only worth it against barriers, or big targets that will survive long enough to matter
+        if (en.barrierUp) return true;
+        if (!(en.boss || rt.raid) || en.hp / en.maxHp < 0.4) return false;
+      }
+      if (en.barrierUp) return false; // nothing else gets through
       if (act.element && en.def.affinity[act.element] === 0 && MD.sage.tier(en.id) >= 2) return false;
       for (const sx of act.statuses || []) if (sx.id !== 'stun' && has(en.statuses, sx.id) && act.mult === 0) return false;
       if (predict && en.def.traits.reform && en.def.traits.reform.element === act.element) {
@@ -352,6 +430,33 @@
         x.t -= dt; if (x.t <= 0) en.statuses.splice(i, 1);
       }
       if (tr.regen) en.hp = Math.min(en.maxHp, en.hp + en.maxHp * tr.regen * dt);
+      // Player dots from swallowing
+      const sw = rt.playerStatuses.find(x => x.id === 'swallowed');
+      if (sw) p.hp -= sw.power * sw.srcAtk * dt;
+      // Death Sentence on the enemy
+      const doom = en.statuses.find(x => x.id === 'doom');
+      if (doom && doom.t <= dt) { const dd = en.maxHp * (en.boss ? 0.08 : doom.power); C.dealEnemy(dd, 'arcane', 'deathSentence'); clog('☠ The Death Sentence lands: ' + MD.fmt(dd) + ' damage.', 'crit'); }
+      // Coronatite overheat: sitting on full mana burns
+      if (s.overheat) {
+        f.heat = p.mana >= s.maxMana - 0.5 ? (f.heat || 0) + dt : 0;
+        if (f.heat > 5) { p.hp -= s.maxHp * 0.03 * dt; if (!f.heatWarned) { f.heatWarned = true; clog('Coronatite is overheating — spend your mana!', 'danger'); } }
+      }
+      // Raid: the Orc Lord's corpses
+      if (rt.raid) MD.raids.tickCorpses(dt, en);
+      if (tr.devour && rt.raid) {
+        f.devourT = (f.devourT || 0) + dt;
+        if (f.devourT >= tr.devour.every) {
+          f.devourT = 0;
+          if (rt.raid.corpses > 0) { rt.raid.corpses--; en.hp = Math.min(en.maxHp, en.hp + en.maxHp * tr.devour.heal); en.atkStacks += tr.devour.atkStack; clog(en.name + ' devours a fallen soldier! (+' + MD.fmtPct(tr.devour.heal) + ' HP, ATK ×' + (1 + en.atkStacks).toFixed(1) + ')', 'danger'); }
+          else clog(en.name + ' reaches for a corpse — there are none left. He is starving.', 'good');
+        }
+      }
+      // Deadlines (curses, timers) and fleeing enemies
+      if (tr.deadline) {
+        const limit = tr.deadline.sec * (tr.deadline.curse ? 1 + s.curseTime : 1);
+        if (f.elapsed >= limit && en.hp > 0) { clog('⏳ ' + tr.deadline.text, 'danger'); p.hp = 0; C.defeat(tr.deadline.text); return; }
+      }
+      if (tr.flee && f.elapsed >= tr.flee.after && en.hp > 0) { C.escape(); return; }
 
       // Potion
       if (p.hp < s.maxHp * 0.3 && rt.potionCd <= 0 && MD.sage.has('potion') && MD.resources.spendItem('fullPotion', 1)) {
@@ -371,7 +476,7 @@
       }
 
       // Player basic attack
-      if (!has(rt.playerStatuses, 'stun') && en.hp > 0) {
+      if (!disabled() && en.hp > 0) {
         rt.pTimer += dt;
         if (rt.pTimer >= s.interval) { rt.pTimer -= s.interval; C.hitEnemy(1, 'physical', { basic: true, canMiss: true }); }
       }
@@ -403,7 +508,7 @@
       }
 
       // Gluttony: devour an enemy you could absorb once it is nearly dead
-      if (MD.evolution.gluttony() && en.hp > 0 && en.hp / en.maxHp < (en.boss ? 0.05 : 0.1) && C.devourable(en)) {
+      if (MD.evolution.gluttony() && en.hp > 0 && en.hp / en.maxHp < (en.boss ? 0.05 : 0.1) + s.devourBonus && C.devourable(en)) {
         clog('Gluttony devours ' + en.name + ' whole!', 'absorb');
         en.killingElement = 'devour'; en.lastSource = 'predator'; en.hp = 0;
       }
@@ -422,14 +527,21 @@
     victory() {
       const st = MD.state, en = rt.fight.enemy, d = en.def, mult = rt.fight.zoneMult, s = MD.stats.get();
       const zi = st.realm.zone, z = C.zone(), prog = C.progress();
-      const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct));
-      MD.resources.addXp(d.xp * mult);
+      const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult);
+      MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult);
+      if (en.stolen > 0) { MD.resources.add('essence', en.stolen); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
+      MD.equipment.rollDrops(d);
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1;
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
       for (const id in st.abilities) if (MD.data.abilities[id].passive) MD.abilities.gainMastery(id, 1);
       clog('Defeated ' + d.name + '. +' + MD.fmt(ess, 1) + ' Essence.', 'victory');
 
+      if (rt.raid) {
+        MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, raid: true });
+        if (!MD.raids.onVictory()) { rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME * 2; }
+        return;
+      }
       if (d.boss) {
         if (!prog.bossesDefeated[zi]) {
           prog.bossesDefeated[zi] = true;
@@ -473,13 +585,28 @@
         MD.log('New zone unlocked: ' + zones[zi + 1].name + '.', 'level');
         MD.bus.emit('zone:unlocked', { zone: zi + 1 });
       } else if (zi + 1 >= zones.length) {
-        MD.log(C.realm().name + ' conquered. The next realm opens in Phase 3 of development.', 'level');
+        MD.log(C.realm().name + ' conquered!', 'level');
       }
     },
 
-    defeat() {
+    /** A fleeing enemy got away: no rewards, but Great Sage still learned something. */
+    escape() {
+      const en = rt.fight.enemy;
+      MD.sage.analyze(en.id, en.def.analysisRate * 0.5);
+      clog(en.name + ' got away!', 'miss');
+      rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME;
+    },
+    defeat(reason) {
       const st = MD.state, en = rt.fight.enemy;
       st.stats.deaths++;
+      if (rt.raid) {
+        MD.sage.analyze(en.id, en.def.analysisRate);
+        MD.raids.fail(reason);
+        clog('The raid is lost. Reforming…', 'danger');
+        rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
+        MD.bus.emit('combat:defeat', { id: en.id, raid: true });
+        return;
+      }
       MD.sage.analyze(en.id, en.def.analysisRate * 0.5);
       MD.log('Defeated by ' + en.name + '. Great Sage recorded what it learned.', 'warn');
       clog('You were defeated by ' + en.name + '. Reforming…', 'danger');
@@ -523,7 +650,10 @@
       if (d.traits.aura) eDps += atk * d.traits.aura.dps * (1 - (s.resist[d.traits.aura.element] || 0));
       eDps -= s.regen + s.regenPct * s.maxHp;
       const ttk = pDps > 0 ? hp / pDps : Infinity;
-      const tte = eDps > 0 ? s.maxHp / eDps : Infinity;
+      let tte = eDps > 0 ? s.maxHp / eDps : Infinity;
+      if (d.traits.deadline) tte = Math.min(tte, d.traits.deadline.sec * (d.traits.deadline.curse ? 1 + s.curseTime : 1));
+      if (d.traits.flee) tte = Math.min(tte, d.traits.flee.after);
+      if (d.traits.barrier && !MD.state.loadout.some(id => id && (MD.abilities.activeInfo(id) || {}).mult >= d.traits.barrier.minMult)) tte = 0;
       return { win: ttk < tte, ttk, tte, margin: tte / Math.max(ttk, 1e-6) };
     },
     /** Expected per-second gains while auto-fighting in a zone (no bosses). */
@@ -545,9 +675,11 @@
       return { encountersPerSec: perSec, essence: ess * perSec, xp: xp * perSec, killRates };
     },
 
-    reset() {
+    reset(keepLog) {
+      const log = rt.clog;
+      rt.raid = null;
       rt.phase = 'resting'; rt.timer = 0.5; rt.fight = null; rt.cooldowns = {}; rt.focusCd = 0; rt.potionCd = 0;
-      rt.playerStatuses = []; rt.pTimer = 0; rt.consecutiveDefeats = 0; rt.bossRetry = 0; rt.advanceHold = 0; rt.lastAbsorbMsg = {}; rt.clog = []; rt.modeCd = {};
+      rt.playerStatuses = []; rt.pTimer = 0; rt.consecutiveDefeats = 0; rt.bossRetry = 0; rt.advanceHold = 0; rt.lastAbsorbMsg = {}; rt.clog = keepLog ? log : []; rt.modeCd = {};
     }
   };
 })(window.MD);

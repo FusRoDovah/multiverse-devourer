@@ -64,6 +64,12 @@
       B.on('combat:spawn', () => U.markDirty('overview'));
       B.on('log', () => U.markDirty('overview'));
       B.on('evolution:changed', () => { U.markDirty('*'); });
+      B.on('equipment:changed', () => U.markDirty('inventory', 'overview'));
+      B.on('equipment:gained', p => { U.toast('New gear: <b>' + esc(MD.data.equipment[p.id].name) + '</b>', 'level'); U.flagTab('inventory'); });
+      B.on('equipment:recipe', () => { U.markDirty('inventory'); U.flagTab('inventory'); });
+      B.on('realm:unlocked', p => { U.toast('New realm: <b>' + esc(MD.data.realms[p.id].name) + '</b>', 'level'); U.markDirty('realms', 'raids'); U.flagTab('realms'); });
+      B.on('raid:changed', () => U.markDirty('raids', 'combat'));
+      B.on('raid:complete', p => { U.toast('Raid cleared: <b>' + esc(MD.data.raids[p.id].name) + '</b>' + (p.first ? ' — exclusive rewards!' : ''), 'level'); });
       B.on('evolution:mode', () => U.markDirty('abilities', 'combat'));
       B.on('evolution:synergy', p => { U.toast('Synergy discovered: <b>' + esc(MD.data.synergies[p.id].name) + '</b>', 'sage'); U.flagTab('abilities'); });
       B.on('evolution:ep', () => { U.markDirty('evolution', 'overview'); U.flagTab('evolution'); });
@@ -129,7 +135,8 @@
         '<div class="res-pill" data-tip="Essence: magicules you have condensed. Spent on upgrades and ability levels."><span class="ic c-essence">◆</span><span class="val c-essence" data-k="ess"></span><span class="rate" data-k="essr"></span></div>' +
         '<div class="res-pill" data-tip="Research Data: produced by Great Sage and by analysing enemies. Spent on research."><span class="ic c-research">◉</span><span class="val c-research" data-k="rd"></span><span class="rate" data-k="rdr"></span></div>' +
         '<div class="res-pill" data-tip="Absorbed materials in your Inventory."><span class="ic">▣</span><span class="val" data-k="mats"></span></div>' +
-        '<div class="res-pill" data-tip="Evolution Points: spend them in the Evolution tab on species, unique skills, archetype nodes and ability branches."><span class="ic c-mana">❖</span><span class="val c-mana" data-k="ep"></span></div>';
+        '<div class="res-pill" data-tip="Evolution Points: spend them in the Evolution tab on species, unique skills, archetype nodes and ability branches."><span class="ic c-mana">❖</span><span class="val c-mana" data-k="ep"></span></div>' +
+        '<div class="res-pill" data-tip="Realm Fragments: from raids, realm bosses and duplicate gear. Used to upgrade gear past level 5."><span class="val c-warn" data-k="frag"></span></div>';
       U.hdrKeys = keys($('.topbar'));
     },
     liveHeader() {
@@ -147,6 +154,7 @@
       let m = 0; for (const id in st.items) if (id !== 'fullPotion') m += st.items[id];
       setText(k.mats, fmt(m));
       setText(k.ep, fmt(st.resources.evoPoints) + ' EP');
+      setText(k.frag, st.resources.fragments > 0 ? '✦ ' + fmt(st.resources.fragments) : '');
       setText($('#hdr-realm'), MD.combat.realm().name + ' · ' + MD.combat.zone().name);
     },
     saveIndicator(mode) {
@@ -258,10 +266,15 @@
     unique: sk => MD.evolution.canEvolveUnique(sk),
     node: tr => MD.evolution.nodeStatus(tr, MD.evolution.nodes(tr)).state === 'ready',
     respec: tr => MD.evolution.canRespec(tr),
+    gearUp: id => MD.equipment.canUpgrade(id),
+    gearAnalyse: id => MD.equipment.canAnalyse(id),
+    craft2: id => MD.equipment.canCraft(id),
+    travelRealm: id => !MD.raids.active() && MD.realms.unlocked(id),
+    raid: id => MD.raids.canEnter(id),
     modeSwitch: id => !(MD.combat.rt.phase === 'fighting' && (MD.combat.rt.modeCd[id] || 0) > 0),
     cast: slot => { const id = MD.state.loadout[+slot]; return id && MD.combat.canCast(id); },
     focus: () => MD.combat.rt.phase === 'fighting' && MD.combat.rt.focusCd <= 0 && MD.state.player.mana >= MD.sage.FOCUS_COST && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100,
-    boss: () => MD.combat.bossAvailable() && !(MD.combat.rt.fight && MD.combat.rt.fight.enemy.boss)
+    boss: () => !MD.combat.rt.raid && MD.combat.bossAvailable() && !(MD.combat.rt.fight && MD.combat.rt.fight.enemy.boss)
   };
 
   /* ======================================================================
@@ -327,6 +340,26 @@
       buttons: [{ label: 'Cancel' }, { label: 'Respec', cls: 'danger', onClick: () => { MD.evolution.respec(d.track); } }]
     }),
     toggleAutoBuy: d => MD.automation.toggleBuy(d.id),
+    equipGear: d => MD.equipment.equip(d.id),
+    unequipGear: d => MD.equipment.unequip(d.id),
+    upgradeGear: d => MD.equipment.upgrade(d.id),
+    analyseGear: d => MD.equipment.analyse(d.id),
+    absorbGear: d => U.modal({
+      title: 'Absorb ' + MD.data.equipment[d.id].name + '?',
+      html: '<p>' + esc(MD.data.equipment[d.id].absorbTrait.text) + '.</p><p><b>The item is destroyed.</b> You keep the trait forever instead of wearing it.</p>',
+      buttons: [{ label: 'Keep the item' }, { label: 'Absorb', cls: 'danger', onClick: () => { MD.equipment.absorb(d.id); } }]
+    }),
+    craft2: d => MD.equipment.craft(d.id),
+    travelRealm: d => { MD.realms.travel(d.id); U.setTab('combat'); },
+    enterRaid: d => {
+      const r = MD.data.raids[d.id];
+      U.modal({
+        title: 'Enter ' + r.name + '?',
+        html: '<p>Consumes 1 <b>' + esc(MD.data.items[r.key].name) + '</b>. If you lose, the key is gone but Great Sage keeps everything it learned about the phases you reached.</p><ol>' + r.phases.map(ph => '<li><b>' + esc(ph.name) + '</b> — ' + esc(ph.briefing) + '</li>').join('') + '</ol><p class="dim">Prepare your loadout and modes first. Raids never progress while you are away.</p>',
+        buttons: [{ label: 'Not yet' }, { label: 'Begin raid', cls: 'primary', onClick: () => { if (MD.raids.enter(d.id)) U.setTab('combat'); } }]
+      });
+    },
+    abandonRaid: () => U.modal({ title: 'Abandon the raid?', html: '<p>This counts as a failure. The key is not refunded.</p>', buttons: [{ label: 'Keep fighting' }, { label: 'Abandon', cls: 'danger', onClick: () => { MD.raids.abandon(); } }] }),
     toggleAutoSynth: () => MD.automation.toggleSynth(),
     craft: () => MD.resources.craftPotion(),
     travel: d => { MD.combat.selectZone(+d.zone); U.setTab('combat'); },
@@ -452,7 +485,8 @@
             (MD.evolution.hasModes(id) ? '<button class="btn sm ghost" data-action="cycleMode" data-id="' + id + '" data-can="modeSwitch:' + id + '" data-tip="Switch mode (' + MD.evolution.MODE_SWITCH_CD + 's cooldown in combat)">⇄ mode</button>' : '') + '</div>' : '') + '</div>';
       }).join('');
       return '<div class="grid grid-combat"><div class="stack"><div class="card">' +
-        '<div class="zone-bar"><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
+        '<div data-k="raidbar"></div>' +
+        '<div class="zone-bar"' + (MD.combat.rt.raid ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
         '<div class="zp"><div class="bar-label"><span>' + esc(z.desc) + '</span><b data-k="zkills"></b></div>' + bar('xp', 'zbar') + '</div>' +
         (z.boss ? '<button class="btn sm" data-action="boss" data-can="boss" data-k="bossbtn" data-tip="Challenge ' + esc(MD.data.enemies[z.boss].name) + '. Available after exploring the zone.">★ Challenge ' + esc(MD.data.enemies[z.boss].name) + '</button>' : '') +
         '</div>' +
@@ -499,7 +533,7 @@
           k.ebody._key = key;
           k.ebody.innerHTML = '<div class="who"><div class="avatar">' + en.def.icon + '</div><div><div class="nm">' + (en.boss ? '★ ' : '') + esc(en.name) + '</div><div class="sub">' + esc(en.def.kind) + ' · ' + (tier >= 1 ? 'ATK ' + approx(en.atk, tier) + ' · DEF ' + approx(en.armor, tier) : 'stats unknown') + '</div></div></div>' +
             '<div><div class="bar-label"><span>HP</span><b data-e="hp"></b></div><div class="bar hp thick"><i data-e="hpb"></i></div></div>' +
-            '<div data-e="tele"></div><div class="statuses" data-e="st"></div>';
+            '<div class="dim" style="font-size:12.5px" data-e="tm"></div><div data-e="tele"></div><div class="statuses" data-e="st"></div>';
           k.ebody._e = {}; k.ebody.querySelectorAll('[data-e]').forEach(n => { k.ebody._e[n.dataset.e] = n; });
           setCls(k.efighter, 'boss', en.boss);
         }
@@ -509,6 +543,14 @@
         setW(E.hpb, en.hp / en.maxHp);
         if (prevHp != null && en.hp < prevHp - en.maxHp * 0.01 && !st.settings.reduceMotion) { k.efighter.classList.remove('hit'); void k.efighter.offsetWidth; k.efighter.classList.add('hit'); }
         k.efighter._hp = en.hp;
+        const tr = en.def.traits, s2 = MD.stats.get(), bits = [];
+        if (tr.deadline) { const lim = tr.deadline.sec * (tr.deadline.curse ? 1 + s2.curseTime : 1); bits.push('⏳ ' + Math.max(0, lim - f.elapsed).toFixed(0) + 's left'); }
+        if (tr.flee) bits.push('Flees in ' + Math.max(0, tr.flee.after - f.elapsed).toFixed(1) + 's');
+        if (en.barrierUp) bits.push('🛡 Barrier: needs a single hit ≥ ' + tr.barrier.minMult + '× ATK');
+        if (en.stolen > 0) bits.push('Holding ' + fmt(en.stolen) + ' of your Essence');
+        if (en.atkStacks > 0) bits.push('Gorged: ATK ×' + (1 + en.atkStacks).toFixed(1));
+        if (rt.raid && tr.devour) bits.push('Corpses left: ' + rt.raid.corpses);
+        setText(E.tm, bits.join(' · '));
         setHTML(E.st, statusChips(en.statuses, false) + (en.enraged ? '<span class="chip status bad">⚡ Enraged' + (en.statuses.some(x => x.id === 'weaken') ? ' (suppressed)' : '') + '</span>' : '') + (en.reforms ? '<span class="chip status bad">Reformed ' + en.reforms + '×</span>' : ''));
         if (en.charging) {
           if (E.tele._c !== en.charging) {
@@ -537,6 +579,12 @@
       if (k.foccd) k.foccd.style.height = (100 * rt.focusCd / MD.sage.FOCUS_CD).toFixed(0) + '%';
       if (k.bossbtn && f && f.enemy.boss) setText(k.bossbtn, '★ Boss fight in progress');
 
+      // Raid banner
+      if (rt.raid) {
+        const r = MD.data.raids[rt.raid.id], ph = r.phases[rt.raid.phase];
+        setHTML(k.raidbar, '<div class="raid-banner"><div><div class="kicker">Raid · ' + esc(MD.data.realms[r.realm].name) + '</div><b>' + r.icon + ' ' + esc(r.name) + '</b> — phase ' + (rt.raid.phase + 1) + '/' + r.phases.length + ': ' + esc(ph ? ph.name : '') +
+          (ph && ph.waves > 1 ? ' (wave ' + Math.min(ph.waves, rt.raid.wave + 1) + '/' + ph.waves + ')' : '') + '</div><button class="btn sm danger" data-action="abandonRaid">Abandon</button></div>');
+      } else setHTML(k.raidbar, '');
       // Log
       setHTML(k.clog, rt.clog.slice().reverse().map(l => '<li class="' + l.type + '">' + esc(l.text) + '</li>').join(''));
 
@@ -601,6 +649,10 @@
       if (readyNodes.length) out.push('Archetype nodes ready: ' + readyNodes.map(k => MD.data.archetypes[k].name).join(', ') + '.');
       const readyBranches = Object.keys(MD.data.branches).filter(id => MD.data.branches[id].some(b => Ev.branchStatus(id, b).ok));
       if (readyBranches.length) out.push('Ability evolution available: ' + readyBranches.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities tab).');
+      for (const r of MD.realms.list()) if (MD.realms.unlocked(r.id) && r.id !== st.realm.current && !(st.realm.progress[r.id] && Object.keys(st.realm.progress[r.id].zoneKills).length)) out.push('A new realm awaits: travel to ' + r.name + ' (Realms tab).');
+      for (const id in MD.data.raids) if (MD.raids.unlocked(id) && !st.raids.cleared[id]) out.push('Raid available: ' + MD.data.raids[id].name + (MD.resources.itemCount(MD.data.raids[id].key) ? ' — you have a key.' : ' — craft its key in Gear & Crafting.'));
+      const craftable = Object.keys(MD.data.recipes).filter(id => MD.equipment.canCraft(id) && MD.data.recipes[id].out.equip && !MD.equipment.owned(MD.data.recipes[id].out.equip));
+      if (craftable.length) out.push('New gear can be crafted: ' + craftable.map(id => MD.data.equipment[MD.data.recipes[id].out.equip].name).join(', ') + '.');
       if (MD.resources.canCraftPotion()) out.push('You have enough Hipokute Herbs to craft a Full Potion (Inventory).');
       return out.slice(0, 8);
     },
@@ -839,22 +891,74 @@
   };
 
   /* ---------------- Inventory ---------------- */
+  const MOD_LABELS = {
+    atkPct: v => '+' + MD.fmtPct(v) + ' ATK', hpPct: v => '+' + MD.fmtPct(v) + ' max HP', defPct: v => '+' + MD.fmtPct(v) + ' DEF',
+    crit: v => '+' + MD.fmtPct(v, 1) + ' crit chance', critMult: v => '+' + v.toFixed(2) + '× crit damage', luck: v => '+' + v.toFixed(1) + ' luck',
+    regenPct: v => 'Regenerate ' + MD.fmtPct(v, 2) + ' max HP/s', manaPct: v => '+' + MD.fmtPct(v) + ' max mana', manaRegenPct: v => '+' + MD.fmtPct(v) + ' mana regen',
+    statusTakenPct: v => 'Harmful statuses ' + MD.fmtPct(v) + ' shorter', chargeReduce: v => 'Charged attacks −' + MD.fmtPct(v), lifesteal: v => MD.fmtPct(v, 1) + ' lifesteal',
+    basicPct: v => '+' + MD.fmtPct(v) + ' basic attack damage', abilityDmgPct: v => '+' + MD.fmtPct(v) + ' ability damage', curseTime: v => '+' + MD.fmtPct(v) + ' time against curses/deadlines',
+    stealPct: v => '+' + MD.fmtPct(v) + ' steal chance', essencePct: v => '+' + MD.fmtPct(v) + ' Essence', xpPct: v => '+' + MD.fmtPct(v) + ' XP', materialPct: v => '+' + MD.fmtPct(v) + ' materials',
+    accuracy: v => '+' + MD.fmtPct(v) + ' accuracy', speedPct: v => '+' + MD.fmtPct(v) + ' attack speed', absorbHealPct: v => 'Absorbing heals ' + MD.fmtPct(v), cooldownPct: v => '−' + MD.fmtPct(v) + ' cooldowns',
+    overheat: () => 'Overheats: sitting on full mana for 5s burns 3% HP/s'
+  };
+  function modText(mods, f) {
+    const out = [];
+    for (const k in mods) {
+      if (k === 'resist') { for (const el in mods.resist) out.push('+' + MD.fmtPct(mods.resist[el] * (f || 1)) + ' ' + MD.data.elements[el].name + ' resistance'); continue; }
+      const fn = MOD_LABELS[k]; out.push(fn ? fn(k === 'overheat' ? 1 : mods[k] * (f || 1)) : k);
+    }
+    return out;
+  }
+  function costText(cost) {
+    return Object.keys(cost).map(k => k === 'essence' ? '◆ ' + fmt(cost[k]) : k === 'fragments' ? '✦ ' + fmt(cost[k]) + ' Fragments' : k === 'research' ? '◉ ' + fmt(cost[k]) : MD.data.items[k].icon + ' ' + cost[k] + ' ' + MD.data.items[k].name + ' (' + fmt(MD.resources.itemCount(k)) + ')').join(' · ');
+  }
+
+  /* ---------------- Gear & Crafting ---------------- */
   PANELS.inventory = {
+    gearCard(id) {
+      const EQ = MD.equipment, d = EQ.def(id), o = EQ.eq().owned[id], slot = EQ.equippedIn(id), f = EQ.power(id);
+      const up = o.level < EQ.MAX_LEVEL ? EQ.upgradeCost(id) : null;
+      let btns = slot ? '<button class="btn sm on" data-action="unequipGear" data-id="' + id + '">Equipped · remove</button>' : '<button class="btn sm" data-action="equipGear" data-id="' + id + '">Equip</button>';
+      if (up) btns += '<button class="btn sm" data-action="upgradeGear" data-id="' + id + '" data-can="gearUp:' + id + '">Upgrade · ' + costText(up.fragments ? up : { essence: up.essence }) + '</button>';
+      if (d.hidden && !o.analysed) btns += '<button class="btn sm" data-action="analyseGear" data-id="' + id + '" data-can="gearAnalyse:' + id + '" data-tip="Great Sage reveals and activates its hidden effect.">Analyse · ◉ ' + fmt(EQ.analyseCost(id)) + '</button>';
+      if (d.absorbTrait) btns += '<button class="btn sm danger" data-action="absorbGear" data-id="' + id + '" data-tip="' + esc(d.absorbTrait.text) + ' — destroys the item.">Absorb</button>';
+      return '<div class="card ability gear ' + d.rarity + '"><div class="title"><h3>' + esc(d.name) + '</h3><span class="rarity ' + d.rarity + '">' + MD.data.rarities[d.rarity].name + '</span></div>' +
+        '<div class="tags"><span class="chip">' + MD.data.equipSlots[d.slot] + '</span><span class="chip">' + esc(MD.data.realms[d.realm].name) + '</span><span class="chip">Lv ' + o.level + '/' + EQ.MAX_LEVEL + '</span><span class="chip">' + EQ.qText(o.quality) + '</span>' + (d.raidOnly ? '<span class="chip weak">Raid-exclusive</span>' : '') + '</div>' +
+        '<p class="desc">' + esc(d.desc) + '</p><ul class="fx">' + modText(d.mods, f).map(x => '<li>' + esc(x) + '</li>').join('') +
+        (d.hidden ? '<li class="' + (o.analysed ? 'c-good' : 'dim') + '">' + (o.analysed ? esc(d.hidden.text) : 'Hidden effect: ??? (analyse to reveal)') + '</li>' : '') +
+        (d.absorbTrait ? '<li class="c-accent">' + esc(d.absorbTrait.text) + '</li>' : '') + '</ul>' +
+        '<div class="foot">' + btns + '</div></div>';
+    },
     build() {
-      const st = MD.state;
-      const rows = Object.keys(MD.data.items).map(id => {
-        const it = MD.data.items[id], n = MD.resources.itemCount(id);
-        const uses = Object.values(MD.data.upgrades).filter(u => u.cost.item === id).map(u => u.name);
-        return '<div class="item-row' + (n ? '' : ' done') + '"><div class="ic">' + it.icon + '</div><div class="body"><div class="nm">' + esc(it.name) + '</div><div class="ds">' + esc(it.desc) + (uses.length ? ' <b>Used by:</b> ' + esc(uses.join(', ')) + '.' : '') + '</div></div><div class="lv mono">×' + fmt(n) + '</div></div>';
+      const st = MD.state, EQ = MD.equipment, eqs = st.equipment;
+      const slots = Object.keys(MD.data.equipSlots).map(sl => {
+        const id = eqs.equipped[sl], d = id && EQ.def(id);
+        return '<div class="item-row' + (d ? '' : ' done') + '"><div class="ic">' + (sl === 'weapon' ? '⚔' : sl === 'armor' ? '🛡' : sl === 'artifact' ? '✺' : '◇') + '</div><div class="body"><div class="nm">' + MD.data.equipSlots[sl] + '</div><div class="ds">' + (d ? '<b class="rarity-text ' + d.rarity + '">' + esc(d.name) + '</b> · ' + esc(modText(d.mods, EQ.power(id)).join(', ')) : 'Empty') + '</div></div></div>';
       }).join('');
+      const sets = Object.keys(MD.data.realms).map(r => ({ r, n: EQ.setCount(r) })).filter(x => x.n >= 2).map(x => MD.data.realms[x.r].name + ' set (' + Math.min(3, x.n) + '): ' + modText(MD.data.equipSets[Math.min(3, x.n)]).join(', ')).join(' · ');
+      const traits = Object.keys(eqs.traits).map(id => esc(EQ.def(id).absorbTrait.text.replace(/^Absorb it: /, '')));
+      const owned = Object.keys(eqs.owned);
+      const known = Object.keys(MD.data.recipes).filter(id => EQ.recipeKnown(id)), unknown = Object.keys(MD.data.recipes).length - known.length;
+      const recipes = known.map(id => {
+        const r = MD.data.recipes[id], outName = r.out.equip ? EQ.def(r.out.equip).name : MD.data.items[r.out.item].name;
+        const ownedNote = r.out.equip && EQ.owned(r.out.equip) ? ' <span class="dim">(owned — crafting again reforges quality)</span>' : r.out.item ? ' <span class="dim">(have ' + MD.resources.itemCount(r.out.item) + ')</span>' : '';
+        const desc = r.out.equip ? modText(EQ.def(r.out.equip).mods).join(', ') : MD.data.items[r.out.item].desc;
+        return '<div class="item-row"><div class="ic">' + (r.out.item ? MD.data.items[r.out.item].icon : '⚒') + '</div><div class="body"><div class="nm">' + esc(outName) + ownedNote + '</div><div class="ds">' + esc(desc) + '</div><div class="ds">' + costText(r.cost) + '</div></div><button class="btn" data-action="craft2" data-id="' + id + '" data-can="craft2:' + id + '">Craft</button></div>';
+      }).join('');
+      const mats = Object.keys(MD.data.items).filter(id => id !== 'fullPotion' && MD.resources.itemCount(id) > 0).map(id => {
+        const it = MD.data.items[id];
+        return '<div class="item-row"><div class="ic">' + it.icon + '</div><div class="body"><div class="nm">' + esc(it.name) + '</div><div class="ds">' + esc(it.desc) + '</div></div><div class="lv mono">×' + fmt(MD.resources.itemCount(id)) + '</div></div>';
+      }).join('') || '<p class="muted">No materials yet. Predator collects them by absorbing.</p>';
       const potion = MD.sage.has('potion');
-      return '<div class="grid grid-2"><div><div class="section-title"><h2>Materials</h2><span class="dim">gained by absorbing</span></div><div class="list">' + rows + '</div></div>' +
-        '<div><div class="section-title"><h2>Synthesis</h2></div><div class="card">' +
-        '<h3>🧪 Full Potion</h3><p class="muted" style="margin-top:6px">' + MD.resources.POTION_HERBS + ' Hipokute Herbs → 1 Full Potion. Restores 60% HP automatically when you drop below 30% in combat. Carry up to ' + MD.resources.POTION_MAX + '.</p>' +
-        (potion ? '<button class="btn primary" data-action="craft" data-can="craft">Synthesise (have ' + MD.resources.itemCount('hipokute') + ' herbs, ' + MD.resources.itemCount('fullPotion') + '/' + MD.resources.POTION_MAX + ' potions)</button>'
-          : '<p class="c-warn">Requires research: Full Potion Synthesis.</p>') +
-        (MD.automation.canAutoSynth() ? '<div style="margin-top:10px">' + toggle(MD.state.automation.autoSynth, 'toggleAutoSynth', 'Great Sage synthesises automatically') + '</div>' : '') +
-        '</div><div class="card dashed" style="margin-top:14px"><p class="dim" style="margin:0">Equipment and more synthesis recipes are not implemented yet (planned with Phase 2 economy work).</p></div></div></div>';
+      return '<div class="grid grid-2"><div><div class="section-title"><h2>Equipped</h2><span class="dim">' + (sets ? esc(sets) : 'wear 2–3 pieces from one realm for a set bonus') + '</span></div><div class="list">' + slots + '</div>' +
+        (traits.length ? '<p class="c-accent" style="font-size:13px;margin-top:8px">Absorbed traits: ' + traits.join(' · ') + '</p>' : '') + '</div>' +
+        '<div><div class="section-title"><h2>Crafting</h2><span class="dim">' + known.length + ' recipes known' + (unknown ? ' · ' + unknown + ' still to discover (analyse enemies, beat bosses, explore realms)' : '') + '</span></div><div class="list">' + (recipes || '<p class="muted">No recipes yet. Great Sage works them out from full analyses.</p>') + '</div></div></div>' +
+        '<div class="section-title"><h2>Gear</h2><span class="dim">' + owned.length + ' / ' + Object.keys(MD.data.equipment).length + ' collected · ✦ ' + fmt(st.resources.fragments) + ' Realm Fragments</span></div>' +
+        (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.inventory.gearCard).join('') + '</div>' : '<p class="muted">No gear yet. Craft it, steal it, find it — or earn it in raids.</p>') +
+        '<div class="grid grid-2" style="margin-top:14px"><div><div class="section-title"><h2>Materials</h2></div><div class="list">' + mats + '</div></div>' +
+        '<div><div class="section-title"><h2>Synthesis</h2></div><div class="card"><h3>🧪 Full Potion</h3><p class="muted" style="margin-top:6px">' + MD.resources.POTION_HERBS + ' Hipokute Herbs → 1 Full Potion (heals 60% below 30% HP). Carry up to ' + MD.resources.POTION_MAX + '. You have ' + MD.resources.itemCount('fullPotion') + '.</p>' +
+        (potion ? '<button class="btn primary" data-action="craft" data-can="craft">Synthesise</button>' : '<p class="c-warn">Requires research: Full Potion Synthesis.</p>') +
+        (MD.automation.canAutoSynth() ? '<div style="margin-top:10px">' + toggle(MD.state.automation.autoSynth, 'toggleAutoSynth', 'Great Sage synthesises automatically') + '</div>' : '') + '</div></div></div>';
     }
   };
 
@@ -862,6 +966,14 @@
   PANELS.realms = {
     build() {
       const st = MD.state, realm = MD.combat.realm(), prog = MD.combat.progress();
+      const realmCards = MD.realms.list().map(r => {
+        const cur = r.id === st.realm.current, un = MD.realms.unlocked(r.id);
+        const req = un ? '' : '<ul class="reqs">' + (r.unlock || []).map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : c.locked ? 'locked' : '') + '">' + (c.ok ? '✓' : c.locked ? '🔒' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
+        const mods = (r.modifiers || []).map(m => '<div class="ds"><b>' + esc(m.name) + ':</b> ' + esc(m.desc) + '</div>').join('');
+        return '<div class="card zone-card' + (cur ? ' current' : '') + (un || r.implemented ? '' : ' locked') + '"><div class="row between"><h3>' + esc(r.name) + '</h3>' +
+          (cur ? '<span class="chip weak">You are here</span>' : un ? '<button class="btn sm" data-action="travelRealm" data-id="' + r.id + '" data-can="travelRealm:' + r.id + '">Travel</button>' : '<span class="chip">' + (r.implemented ? 'Locked' : 'Not implemented yet') + '</span>') + '</div>' +
+          '<p class="muted" style="margin:0;font-size:13px"><i>' + esc(r.tagline) + '</i> ' + esc(r.desc) + '</p>' + mods + req + '</div>';
+      }).join('');
       const zones = realm.zones.map((z, i) => {
         const unlocked = i <= prog.maxZone, cur = i === st.realm.zone, zk = prog.zoneKills[i] || 0;
         const pool = z.pool.map(p => { const e = MD.data.enemies[p.enemy]; return (st.stats.killsBy[e.id] || MD.sage.analysis(e.id)) ? e.icon + ' ' + esc(e.name) : '?'; }).join(' · ');
@@ -873,12 +985,37 @@
             '<div class="row">' + (cur ? '<span class="chip weak">You are here</span>' : '<button class="btn sm" data-action="travel" data-zone="' + i + '">Travel</button>') + '</div>'
             : '<p class="dim" style="margin:0">Locked. Clear the previous zone.</p>') + '</div>';
       }).join('');
-      const others = MD.data.realmOrder.filter(id => id !== 'jura').map(id => {
-        const r = MD.data.realms[id];
-        return '<div class="card zone-card locked"><div class="row between"><h3>' + esc(r.name) + '</h3><span class="chip">Not implemented · Phase 3</span></div><p class="muted" style="margin:0;font-size:13px"><i>' + esc(r.tagline) + '</i> ' + esc(r.desc) + '</p><p class="dim" style="margin:0;font-size:12px">Planned unlock: ' + esc(r.unlock.map(u => u.text).join(', ')) + '</p></div>';
+      return '<div class="section-title"><h2>The Multiverse</h2><span class="dim">Jura Forest → KonoSuba → Overlord → Re:Zero → JoJo</span></div><div class="grid grid-cards">' + realmCards + '</div>' +
+        '<div class="section-title"><h2>' + esc(realm.name) + ' — Zones</h2><span class="dim">' + esc(realm.tagline) + '</span></div><div class="grid grid-cards">' + zones + '</div>';
+    }
+  };
+
+  /* ---------------- Raids ---------------- */
+  PANELS.raids = {
+    build() {
+      const st = MD.state, RD = MD.raids, act = RD.active();
+      const cards = Object.keys(MD.data.raids).map(id => {
+        const r = MD.data.raids[id], un = RD.unlocked(id), cleared = st.raids.cleared[id] || 0, best = st.raids.best[id] || 0;
+        const keyItem = MD.data.items[r.key], keyRec = Object.keys(MD.data.recipes).find(k => MD.data.recipes[k].out.item === r.key);
+        const reqs = '<ul class="reqs">' + r.unlock.map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
+        const phases = '<ol class="phases">' + r.phases.map((ph, i) => {
+          const e = MD.data.enemies[ph.enemy], seen = MD.sage.analysis(ph.enemy) > 0 || i < Math.max(best, 1);
+          return '<li class="' + (i < best ? 'done' : '') + '"><b>' + esc(ph.name) + '</b>' + (ph.waves > 1 ? ' ×' + ph.waves : '') + ' — ' + (seen ? esc(ph.briefing) : '<span class="unknown">Great Sage has no data yet. Reach this phase to learn it.</span>') + (seen ? ' <span class="dim">(' + Math.floor(MD.sage.analysis(e.id)) + '% analysed)</span>' : '') + '</li>';
+        }).join('') + '</ol>';
+        const excl = r.exclusive.abilities.map(a => (MD.abilities.owned(a) ? '✓ ' : '') + MD.data.abilities[a].name).concat(r.exclusive.equipment.map(e => (MD.equipment.owned(e) || MD.state.equipment.traits[e] ? '✓ ' : '') + MD.data.equipment[e].name));
+        const here = st.realm.current === r.realm;
+        let action;
+        if (act && act.id === id) action = '<button class="btn danger" data-action="abandonRaid">Abandon raid</button>';
+        else action = '<button class="btn primary" data-action="enterRaid" data-id="' + id + '" data-can="raid:' + id + '">' + (here ? 'Enter raid · ' + keyItem.icon + ' 1 ' + esc(keyItem.name) : 'Travel to ' + esc(MD.data.realms[r.realm].name) + ' first') + '</button>';
+        return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + r.icon + ' ' + esc(r.name) + '</h2><span class="kicker">' + esc(MD.data.realms[r.realm].name) + ' · threat ×' + r.mult + '</span></div>' +
+          '<p class="muted">' + esc(r.desc) + '</p>' + (un ? '' : reqs) + phases +
+          '<div class="excl"><div class="kicker">Raid-exclusive rewards (first clear) — obtainable nowhere else</div><div>' + excl.map(x => '<span class="chip weak">' + esc(x) + '</span>').join(' ') + '</div>' +
+          '<div class="dim" style="font-size:12px;margin-top:4px">Every clear: ' + Object.keys(r.repeat.items).map(i => MD.data.items[i].name).join(', ') + ', ' + r.repeat.fragments + ' Realm Fragments (×3 on first clear), 5 EP once.</div></div>' +
+          '<div class="row between" style="margin-top:10px"><span class="dim">Key: ' + keyItem.icon + ' ' + esc(keyItem.name) + ' ×' + MD.resources.itemCount(r.key) + (keyRec ? (MD.equipment.recipeKnown(keyRec) ? ' (craft in Gear & Crafting)' : ' (recipe not yet known)') : '') + ' · cleared ' + cleared + '× · best ' + best + '/' + r.phases.length + '</span>' + action + '</div></div>';
       }).join('');
-      return '<div class="section-title"><h2>' + esc(realm.name) + '</h2><span class="dim">' + esc(realm.tagline) + '</span></div><div class="grid grid-cards">' + zones + '</div>' +
-        '<div class="section-title"><h2>The Multiverse</h2><span class="dim">realm order is fixed: KonoSuba → Overlord → Re:Zero → JoJo</span></div><div class="grid grid-cards">' + others + '</div>';
+      return '<div class="section-title"><h2>Raids</h2><span class="dim">multi-phase fights · active play only (never progress offline) · HP and mana carry between phases</span></div>' +
+        (act ? '<div class="card telegraph" style="animation:none;margin-bottom:12px">Raid in progress: ' + esc(MD.data.raids[act.id].name) + ' — see the Combat tab.</div>' : '') +
+        '<div class="grid grid-2">' + cards + '</div>';
     }
   };
 

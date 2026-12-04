@@ -6,6 +6,9 @@
     const res = MD.saveManager.load();
     MD.combat.reset();
     MD.bus.emit('state:loaded', { source: res.source });
+    MD.raids.recoverInterrupted();
+    MD.realms.checkUnlocks();
+    MD.equipment.discoverRecipes();
     MD.evolution.claimAll(); // retroactive Evolution Points for milestones already reached (v1 saves)
     MD.ui.init();
 

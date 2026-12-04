@@ -1,9 +1,9 @@
-# Development Checkpoint — end of Phase 2.1
+# Development Checkpoint — end of Phase 3a
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · **2.1 Ability modes ✅** · 3 Realms · 4 Endgame · 5 Polish
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · **3a KonoSuba, gear, crafting, raids ✅** · 3b Overlord + Re:Zero · 3c JoJo · 4 Endgame · 5 Polish
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -17,6 +17,16 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+
+## Phase 3a — realms, equipment, crafting, raids (save v4)
+- **Realm framework:** unlock requirements, free travel, per-realm progress, realm modifiers. **KonoSuba** is playable: 4 zones (Axel Plains, Cabbage Season, Castle Road, Abandoned Castle), boss **Headless Knight** (60s death curse, weak to water, stealable armour), modifier **Fortune & Chaos** (random encounter events; luck tilts them).
+- **New mechanics:** luck stat (crit, steal, drops, chaos), swallow, fleeing enemies, thieves, deadlines/curses, magic barriers, stealable items, Orc-Lord corpse devouring; Great Sage **replicates skills of sapient enemies** at 100% analysis (Steal, Explosion).
+- **KonoSuba abilities:** Steal (luck roll: Essence, Disarm, stealable gear, can cancel charges), Explosion (all mana, Exhausted, Manatite pays), Drain Touch, Elastic Body, Fresh Harvest, Curse Ward, Death Sentence. Branches/modes for Steal, Explosion, Drain Touch.
+- **Equipment:** 5 slots (weapon, armour, 2 accessories, artifact), 13 items across Jura/KonoSuba, quality rolls, upgrades (Fragments past Lv5), Great Sage analysis reveals hidden effects, Predator can absorb some artifacts for a permanent trait, realm set bonuses (2/3 pieces), duplicates → Realm Fragments.
+- **Crafting:** 11 recipes discovered via analysis/bosses/realms; reforging re-rolls quality; raid keys are crafted.
+- **Raids:** *The Orc Disaster* (Jura) and *Mobile Fortress Destroyer* (KonoSuba). Keys consumed, HP/mana carry over, active-only (abandoned + refunded if the game closes or pauses), analysis kept on failure. **Exclusive rewards** (Starved, Orc Lord's Cleaver, Explosion: Overload, Coronatite) — a test enforces that they have no other source.
+- **True Demon Lord** is now reachable (Orc Disaster cleared, level 40, 4000 absorptions, 25 EP).
+- Balance (bot, `npm run test:sim 600`): Jura ~1h · KonoSuba boss ~2.4h · Orc Disaster ~4h · Destroyer ~7h (core stolen).
 
 ## Phase 2.1 — ability modes (save v3)
 - An ability's first evolution branch is a choice; the **second unlocks at mastery 10** (+ its own reqs + EP) — no refund/re-buy needed.
@@ -36,7 +46,8 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 - Offline combat estimate ignores branch/synergy special effects (uses base damage model).
 - Tower and Prestige tabs are honest "not implemented" pages; other realms listed but not enterable.
 
-## Next phase (Phase 3: Realms)
+## Next: Phase 3b (Overlord + Re:Zero) — original Phase 3 plan below for reference
+## (Phase 3 plan)
 1. `scripts/realms.js` — realm unlock conditions (Spirit Core for KonoSuba), travel between realms, per-realm modifiers.
 2. KonoSuba (luck/chaos, Steal, Explosion), Overlord (preparation, tiered magic, resist checks), Re:Zero (encounter learning from defeats), JoJo (stand rules, The World with real counters).
 3. Hook locked evolutions: True Demon Lord (Harvest Festival), Beelzebuth (Overlord), Ciel (Re:Zero, + Phase 4 prestige).

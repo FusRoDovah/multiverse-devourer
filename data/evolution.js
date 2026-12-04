@@ -25,8 +25,10 @@
       desc: 'The seed of a Demon Lord takes root. One step from awakening.',
       unlocks: ['+40% HP and ATK, +30% max mana', 'A 4th loadout slot'] },
     { id: 'trueDemonLord', name: 'True Demon Lord', cost: 25,
-      req: [{ type: 'locked', text: 'Requires the Harvest Festival, which comes with later realms (Phase 3)' }],
-      bonus: { hpPct: 1, atkPct: 1, manaPct: 0.5 }, desc: 'Awaken as a true Demon Lord.', unlocks: ['Planned'] },
+      req: [{ type: 'raid', raid: 'orcDisaster' }, { type: 'level', value: 40 }, { type: 'absorbs', value: 4000 }],
+      bonus: { hpPct: 1, atkPct: 1, manaPct: 0.5 },
+      desc: 'After the war comes the Harvest Festival. The souls of the Orc Disaster awaken you as a true Demon Lord.',
+      unlocks: ['+100% HP and ATK, +50% max mana', 'Gluttony may evolve further once Beelzebuth arrives (Phase 3b)'] },
     { id: 'spiritLifeform', name: 'Spiritual Lifeform', cost: 50,
       req: [{ type: 'locked', text: 'Requires prestige systems (Phase 4)' }],
       bonus: {}, desc: 'Transcend the material body entirely.', unlocks: ['Planned'] }
@@ -177,6 +179,24 @@
       { id: 'smoulder', name: 'Smouldering Flame', ep: 2, req: { mastery: 3 }, style: 'damage over time',
         desc: 'Less impact, a much nastier burn.', mods: { mult: 0.7, statusPower: 2.2, statusDur: 1.5 } }
     ],
+    steal: [
+      { id: 'pilfer', name: 'Pilfer', ep: 3, req: { mastery: 4 }, style: 'greed',
+        desc: '+20% steal chance and steals twice as much Essence.', mods: {} },
+      { id: 'disarm', name: 'Disarm', ep: 3, req: { mastery: 4, procs: 20 }, style: 'control',
+        desc: 'Every successful steal Disarms for 15s (−40% enemy damage) and always cancels a charge. Earned by stealing successfully.', mods: {} }
+    ],
+    explosion: [
+      { id: 'concentrated', name: 'Concentrated Explosion', ep: 4, req: { mastery: 3 }, style: 'burst',
+        desc: 'Pours more in: ×1.3 damage, costs 20 more mana.', mods: { mult: 1.3, cost: 20 } },
+      { id: 'rapidChant', name: 'Rapid Chant', ep: 4, req: { mastery: 3, manual: 15 }, style: 'tempo',
+        desc: 'A shorter chant: cheaper, faster, weaker, shorter exhaustion. Earned by casting it by hand.', mods: { mult: 0.75, cost: -15, cooldown: 0.7 } }
+    ],
+    drainTouch: [
+      { id: 'lifeDrain', name: 'Life Drain', ep: 3, req: { mastery: 4 }, style: 'sustain',
+        desc: 'Heals for all damage dealt.', mods: { mult: 1.1 } },
+      { id: 'manaDrain', name: 'Mana Drain', ep: 3, req: { mastery: 4 }, style: 'fuel',
+        desc: 'Restores mana equal to 60% of damage dealt (capped at 25% of max mana), heals less.', mods: {} }
+    ],
     regeneration: [
       { id: 'ultraspeed', name: 'Ultraspeed Regeneration', ep: 2, req: { mastery: 5 }, style: 'sustain',
         desc: 'Regenerates 2.5× faster at the cost of mana.', mods: { passive: 2.5, passiveAdd: { manaPct: -0.1 } } },
@@ -208,7 +228,10 @@
     coercion: e => charges(e) ? 'dominate' : 'aura',
     blackFlame: e => (e.boss || e.traits.regen) ? 'smoulder' : 'hellfire',
     bodyArmor: e => (e.element === 'fire' || (e.interval > 0 && e.interval < 1.4)) ? 'carapace' : 'fortress',
-    regeneration: e => (e.traits.aura || e.traits.onHit) ? 'ultraspeed' : 'mending'
+    regeneration: e => (e.traits.aura || e.traits.onHit) ? 'ultraspeed' : 'mending',
+    steal: e => (e.traits.stealItem || e.traits.thief) ? 'pilfer' : (e.boss || charges(e) ? 'disarm' : 'pilfer'),
+    explosion: e => (e.boss || e.traits.barrier) ? 'concentrated' : 'rapidChant',
+    drainTouch: e => e.boss ? 'manaDrain' : 'lifeDrain'
   };
 
   /* Synergies Great Sage can discover. Discovery needs both abilities, Great Sage level 3,

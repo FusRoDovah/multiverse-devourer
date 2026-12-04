@@ -16,6 +16,8 @@ data/enemies.js            enemy definitions (pure data)
 data/realms.js             realm + zone definitions (pure data)
 data/upgrades.js           upgrades, research projects, items (pure data)
 data/evolution.js          species, unique-skill chains, archetypes, ability branches, synergies, EP sources
+data/equipment.js          equipment & artifacts, realm set bonuses, crafting recipes
+data/raids.js              raids: phases, keys, raid-exclusive rewards
 scripts/state.js           schema, createState(), sanitize/merge, migrations
 scripts/resources.js       resource add/spend/canAfford, rates, upgrade purchase
 scripts/stats.js           derived player stats (single place stats are computed)
@@ -25,6 +27,9 @@ scripts/sage.js            analysis, research slots + queue, combat advice, sage
 scripts/evolution.js       EP claims, species, unique tiers, archetype nodes/respec, branches, synergy discovery
 scripts/combat.js          real-time combat: encounters, timers, statuses, telegraphs, rewards
 scripts/automation.js      auto-buy upgrades, auto-synthesis (researched automation)
+scripts/realms.js          realm unlocks, travel between realms, realm modifiers (e.g. KonoSuba chaos events)
+scripts/equipment.js       gear: equip, upgrade, Great Sage analysis, Predator absorb-for-trait, crafting, drops
+scripts/raids.js           raid flow: entry/keys, phases & waves, rewards, failure, interrupted-raid refund
 scripts/saveManager.js     localStorage, backup slot, export/import, corruption recovery
 scripts/offline.js         offline/away progress simulation + summary
 scripts/gameLoop.js        the one interval; fixed-step simulation, throttled render, autosave
@@ -38,9 +43,9 @@ tests/sim.js               headless Node test + pacing simulation (not loaded by
 run by double-clicking `index.html`. Load order in `index.html` is the dependency order; no file reads
 another file's internals at load time, only inside functions, so there are no circular-load problems.
 
-Planned for later phases (not yet present): `scripts/realms.js`, `scripts/prestige.js`, `scripts/tower.js`.
+Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/tower.js`, `scripts/allies.js`.
 
-## 2. Game-state schema (save version 3)
+## 2. Game-state schema (save version 4)
 
 ```js
 {
@@ -65,6 +70,9 @@ Planned for later phases (not yet present): `scripts/realms.js`, `scripts/presti
                branches:{ [abilityId]: activeModeId }, branchOwned:{ [abilityId]: [branchId…≤2] }, branchSpent:{ [abilityId]: EP },  // v3
                synergies:{ [id]:true }, claimed:{ [epKey]:true }, respecs, branchRespecs },
   automation:{ autoBuy:{ [upgradeId]:bool }, autoSynth, autoModes },
+  equipment: { owned:{ [equipId]:{ level, quality, analysed } }, equipped:{ [slot]: equipId }, traits:{ [equipId]:true }, recipes:{ [recipeId]:true } }, // v4
+  raids:     { cleared:{ [raidId]: n }, best:{ [raidId]: phasesCleared }, inProgress: raidId|null },                                             // v4
+  realm.progress[realmId].lastZone                                                                                                                 // v4
   log:       [ { t, type, text } ]                                   // last 60 entries
 }
 ```
@@ -136,6 +144,13 @@ optional boss. Enemies are data with mechanics expressed as trait objects (`evas
 so new realms add data, not code, unless they bring a genuinely new rule.
 
 Realm order (fixed): Jura Forest (start) → KonoSuba → Overlord → Re:Zero → JoJo → further realms.
+Realms unlock through requirement lists (same checker as evolution: boss, item, raid, analysis…), and the
+player travels freely between unlocked realms (`MD.realms.travel`). Realm `modifiers` are interpreted in
+`realms.js` (`onSpawn`). New enemy traits added in Phase 3: flee, thief, deadline, barrier, stealItem, devour;
+`copy` lets Great Sage replicate a sapient enemy's skill at full analysis; `drops` lists equipment drops.
+
+Raids (`data/raids.js`) are ordered phases of waves, run by `raids.js` on top of the normal combat engine
+(`rt.raid`). Raid-exclusive rewards must have no other source — a test enforces this.
 
 ## 8. Save architecture
 

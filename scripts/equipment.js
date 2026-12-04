@@ -1,0 +1,169 @@
+/* equipment.js — equipment, artifacts and crafting (Phase 3).
+   state.equipment = { owned:{ [id]:{ level, quality, analysed } }, equipped:{ [slot]: id }, traits:{ [id]:true }, recipes:{ [id]:true } }
+   Gear is unique per id: getting a copy you own reforges it (keeps the better quality) or, for drops, converts to Realm Fragments. */
+(function (MD) {
+  'use strict';
+  let acc = 0;
+  const RARITY_MULT = { common: 1, uncommon: 1, rare: 1.5, epic: 2, unique: 2.5, legendary: 3 };
+  const MAX_LEVEL = 10;
+
+  const EQ = MD.equipment = {
+    MAX_LEVEL,
+    eq() { return MD.state.equipment; },
+    def(id) { return MD.data.equipment[id]; },
+    owned(id) { return !!EQ.eq().owned[id]; },
+    slotsFor(def) { return def.slot === 'accessory' ? ['accessory', 'accessory2'] : [def.slot]; },
+    equippedIn(id) { const e = EQ.eq().equipped; for (const s in e) if (e[s] === id) return s; return null; },
+
+    /** Add an item to the collection. source: 'craft' | 'drop' | 'steal' | 'raid' */
+    gain(id, source) {
+      const d = EQ.def(id); if (!d) return false;
+      const own = EQ.eq().owned[id], q = EQ.rollQuality(source);
+      if (own) {
+        if (source === 'craft') {
+          if (q > own.quality) { own.quality = q; MD.log('Reforged ' + d.name + ': quality ' + EQ.qText(q) + '.', 'loot'); }
+          else MD.log('Reforged ' + d.name + ', but the result (' + EQ.qText(q) + ') was not better. Kept the old one.', 'info');
+        } else {
+          MD.resources.add('fragments', 2);
+          MD.log('Duplicate ' + d.name + ' broken down into 2 Realm Fragments.', 'loot');
+        }
+      } else {
+        EQ.eq().owned[id] = { level: 1, quality: q, analysed: false };
+        MD.log('Obtained ' + d.name + (source === 'raid' ? ' (raid-exclusive)' : '') + '!', 'level');
+        MD.bus.emit('equipment:gained', { id });
+      }
+      MD.bus.emit('equipment:changed');
+      return true;
+    },
+    rollQuality(source) {
+      if (source === 'raid' || source === 'steal') return 1.1;
+      const luck = MD.stats.get().luck;
+      return Math.round(Math.min(1.25, 0.85 + Math.random() * 0.3 + luck * 0.002) * 100) / 100;
+    },
+    qText(q) { return q >= 1.15 ? 'Masterwork (' + q.toFixed(2) + ')' : q >= 1 ? 'Fine (' + q.toFixed(2) + ')' : 'Crude (' + q.toFixed(2) + ')'; },
+
+    equip(id, slot) {
+      const d = EQ.def(id); if (!d || !EQ.owned(id)) return false;
+      const slots = EQ.slotsFor(d), e = EQ.eq().equipped;
+      if (!slot) slot = slots.find(s => !e[s]) || slots[0];
+      if (slots.indexOf(slot) < 0) return false;
+      const cur = EQ.equippedIn(id); if (cur) delete e[cur];
+      e[slot] = id;
+      MD.stats.invalidate(); MD.bus.emit('equipment:changed');
+      return true;
+    },
+    unequip(id) { const s = EQ.equippedIn(id); if (!s) return false; delete EQ.eq().equipped[s]; MD.stats.invalidate(); MD.bus.emit('equipment:changed'); return true; },
+
+    /* ---- Upgrades: Essence always; Realm Fragments from level 5 ---- */
+    upgradeCost(id) {
+      const d = EQ.def(id), o = EQ.eq().owned[id], m = RARITY_MULT[d.rarity] || 1;
+      const realmScale = d.realm === 'jura' ? 1 : 20;
+      return { essence: Math.ceil(1000 * m * realmScale * Math.pow(1.8, o.level - 1)), fragments: o.level >= 5 ? Math.ceil(m * (o.level - 3)) : 0 };
+    },
+    canUpgrade(id) {
+      const o = EQ.eq().owned[id]; if (!o || o.level >= MAX_LEVEL) return false;
+      const c = EQ.upgradeCost(id);
+      return MD.resources.canAfford('essence', c.essence) && MD.resources.canAfford('fragments', c.fragments);
+    },
+    upgrade(id) {
+      if (!EQ.canUpgrade(id)) return false;
+      const c = EQ.upgradeCost(id);
+      MD.resources.spend('essence', c.essence); MD.resources.spend('fragments', c.fragments);
+      EQ.eq().owned[id].level++;
+      MD.stats.invalidate(); MD.bus.emit('equipment:changed');
+      return true;
+    },
+    /** Effect multiplier: quality × (1 + 10% per level above 1). */
+    power(id) { const o = EQ.eq().owned[id]; return o ? o.quality * (1 + 0.1 * (o.level - 1)) : 1; },
+
+    /* ---- Great Sage analysis reveals hidden effects ---- */
+    analyseCost(id) { return Math.ceil(40 * (RARITY_MULT[EQ.def(id).rarity] || 1) * (EQ.def(id).realm === 'jura' ? 1 : 5)); },
+    canAnalyse(id) { const o = EQ.eq().owned[id]; return !!(o && EQ.def(id).hidden && !o.analysed && MD.resources.canAfford('research', EQ.analyseCost(id))); },
+    analyse(id) {
+      if (!EQ.canAnalyse(id)) return false;
+      MD.resources.spend('research', EQ.analyseCost(id));
+      EQ.eq().owned[id].analysed = true;
+      MD.log(MD.evolution.uniqueName('greatSage') + ' analysed ' + EQ.def(id).name + ': ' + EQ.def(id).hidden.text + '.', 'sage');
+      MD.stats.invalidate(); MD.bus.emit('equipment:changed');
+      return true;
+    },
+
+    /* ---- Predator: absorb an artifact for its permanent trait (destroys the item) ---- */
+    canAbsorb(id) { return EQ.owned(id) && !!EQ.def(id).absorbTrait && !EQ.eq().traits[id]; },
+    absorb(id) {
+      if (!EQ.canAbsorb(id)) return false;
+      EQ.unequip(id);
+      delete EQ.eq().owned[id];
+      EQ.eq().traits[id] = true;
+      MD.log(MD.evolution.uniqueName('predator') + ' absorbed ' + EQ.def(id).name + '. Permanent trait: ' + EQ.def(id).absorbTrait.text.replace(/^Absorb it: /, '') + '.', 'absorb');
+      MD.stats.invalidate(); MD.bus.emit('equipment:changed');
+      return true;
+    },
+
+    /** Summed stat mods from equipped gear, absorbed traits and realm set bonuses (read by stats.js). */
+    mods() {
+      const out = {}, add = (m, f) => {
+        for (const k in m) {
+          if (k === 'resist') { out.resist = out.resist || {}; for (const el in m.resist) out.resist[el] = (out.resist[el] || 0) + m.resist[el] * f; }
+          else if (k === 'overheat') out.overheat = 1;
+          else out[k] = (out[k] || 0) + m[k] * (k === 'luck' ? f : f);
+        }
+      };
+      const e = EQ.eq().equipped, perRealm = {};
+      for (const slot in e) {
+        const id = e[slot], d = EQ.def(id), o = EQ.eq().owned[id]; if (!d || !o) continue;
+        const f = EQ.power(id);
+        add(d.mods, f);
+        if (d.hidden && o.analysed) add(d.hidden.mods, f);
+        perRealm[d.realm] = (perRealm[d.realm] || 0) + 1;
+      }
+      for (const id in EQ.eq().traits) { const d = EQ.def(id); if (d && d.absorbTrait) add(d.absorbTrait.mods, 1); }
+      for (const r in perRealm) {
+        const n = Math.min(3, perRealm[r]);
+        if (n >= 2) add(MD.data.equipSets[n], 1);
+      }
+      return out;
+    },
+    setCount(realm) { let n = 0; const e = EQ.eq().equipped; for (const s in e) if (EQ.def(e[s]) && EQ.def(e[s]).realm === realm) n++; return n; },
+
+    /* ---- Crafting ---- */
+    recipeKnown(id) { return !!EQ.eq().recipes[id]; },
+    discoverRecipes() {
+      for (const id in MD.data.recipes) {
+        if (EQ.recipeKnown(id)) continue;
+        if (MD.evolution.checkAll(MD.data.recipes[id].discover).ok) {
+          EQ.eq().recipes[id] = true;
+          const o = MD.data.recipes[id].out, name = o.equip ? EQ.def(o.equip).name : MD.data.items[o.item].name;
+          MD.log('Great Sage worked out a recipe: ' + name + '.', 'sage');
+          MD.bus.emit('equipment:recipe', { id });
+        }
+      }
+    },
+    canCraft(id) {
+      if (!EQ.recipeKnown(id)) return false;
+      const c = MD.data.recipes[id].cost;
+      for (const k in c) {
+        if (k === 'essence' || k === 'fragments' || k === 'research') { if (!MD.resources.canAfford(k, c[k])) return false; }
+        else if (MD.resources.itemCount(k) < c[k]) return false;
+      }
+      return true;
+    },
+    craft(id) {
+      if (!EQ.canCraft(id)) return false;
+      const r = MD.data.recipes[id], c = r.cost;
+      for (const k in c) { if (k === 'essence' || k === 'fragments' || k === 'research') MD.resources.spend(k, c[k]); else MD.resources.spendItem(k, c[k]); }
+      if (r.out.equip) EQ.gain(r.out.equip, 'craft');
+      else { MD.resources.addItem(r.out.item, r.out.n || 1); MD.log('Crafted ' + MD.data.items[r.out.item].name + '.', 'loot'); }
+      MD.bus.emit('equipment:changed');
+      return true;
+    },
+
+    /** Drops on defeat. Luck raises the chance. */
+    rollDrops(enemyDef) {
+      if (!enemyDef.drops) return;
+      const luck = MD.stats.get().luck;
+      for (const d of enemyDef.drops) if (Math.random() < d.chance * (1 + luck * 0.02)) EQ.gain(d.equip, 'drop');
+    },
+    tick(dt) { acc += dt; if (acc < 1) return; acc = 0; EQ.discoverRecipes(); }
+  };
+})(window.MD);

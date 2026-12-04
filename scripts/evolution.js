@@ -34,6 +34,10 @@
         case 'uniqueTier': return { ok: E.ev().uniques[r.skill] >= r.tier, text: MD.data.uniques[r.skill][r.tier].name };
         case 'species': return { ok: E.ev().species >= r.value, text: MD.data.species[r.value].name };
         case 'locked': return { ok: false, text: r.text, locked: true };
+        case 'item': { const n = MD.resources.itemCount(r.item); return { ok: n >= (r.value || 1), text: 'Own ' + (r.value || 1) + '× ' + MD.data.items[r.item].name, have: n }; }
+        case 'raid': return { ok: !!(st.raids && st.raids.cleared[r.raid]), text: 'Clear the raid ' + MD.data.raids[r.raid].name };
+        case 'realm': return { ok: !!st.realm.unlocked[r.realm], text: 'Reach ' + MD.data.realms[r.realm].name };
+        case 'analysis': { const a = MD.sage.analysis(r.enemy); return { ok: a >= r.value, text: r.value + '% analysis of ' + MD.data.enemies[r.enemy].name, have: Math.floor(a) }; }
       }
       return { ok: false, text: 'Unknown requirement' };
     },

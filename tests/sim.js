@@ -98,9 +98,15 @@ const st = () => MD.state;
 const seen = {}; const t0 = 0; let t = 0;
 const mark = (k, msg) => { if (!seen[k]) { seen[k] = true; console.log('  ' + (t / 60).toFixed(1).padStart(6) + ' min  ' + msg); } };
 MD.bus.on('ability:acquired', p => mark('ab:' + p.id, 'acquired ' + MD.data.abilities[p.id].name));
-MD.bus.on('zone:unlocked', p => mark('z:' + p.zone, 'zone unlocked: ' + MD.combat.zone(p.zone).name));
+
 MD.bus.on('research:done', p => mark('r:' + p.id, 'research ' + p.id));
 MD.bus.on('combat:victory', p => { if (p.boss) mark('boss:' + p.id, 'BOSS defeated: ' + p.id); });
+const raidTries = {};
+MD.bus.on('raid:changed', () => { if (!MD.raids.active() && global.RESTORE) { MD.state.loadout = global.RESTORE; global.RESTORE = null; } });
+MD.bus.on('raid:complete', p => mark('raid:' + p.id + (p.first ? '1' : '2'), 'RAID CLEARED: ' + p.id + ' (attempt ' + raidTries[p.id] + ')'));
+MD.bus.on('realm:unlocked', p => mark('realm:' + p.id, 'REALM unlocked: ' + p.id));
+MD.bus.on('equipment:gained', p => mark('eq:' + p.id, 'gear: ' + p.id));
+MD.bus.on('zone:unlocked', p => mark('z:' + MD.state.realm.current + p.zone, 'zone unlocked: ' + MD.state.realm.current + ' ' + MD.combat.zone(p.zone).name));
 const deathsBy = {}; MD.bus.on('combat:defeat', p => { deathsBy[p.id] = (deathsBy[p.id] || 0) + 1; });
 process.on('exit', () => console.log('  deathsBy', JSON.stringify(deathsBy)));
 MD.state.combat.autoAdvance = true;
@@ -123,6 +129,41 @@ function bot() {
   for (const id in MD.data.branches) for (const b of MD.data.branches[id]) if (Ev.branchStatus(id, b).ok) { Ev.chooseBranch(id, b.id); mark('b:' + id, 'branch ' + b.name); }
   for (const tr of (global.SIM_TRACKS || ['devourer', 'architect', 'arcane', 'chronarch', 'chimera'])) while (Ev.nodeStatus(tr, Ev.nodes(tr)).state === 'ready' && Ev.nodes(tr) < 5) { Ev.buyNode(tr); mark('n:' + tr + Ev.nodes(tr), 'node ' + tr + ' ' + Ev.nodes(tr)); }
   for (const id in MD.data.upgrades) if (!MD.data.upgrades[id].cost.item && !S.automation.autoBuy[id]) S.automation.autoBuy[id] = true;
+  // Phase 3: crafting, gear, realms, raids
+  const EQ = MD.equipment, RO = { common: 0, uncommon: 1, rare: 2, epic: 3, unique: 4, legendary: 5 };
+  for (const id in MD.data.recipes) {
+    const o = MD.data.recipes[id].out;
+    if ((o.equip && !EQ.owned(o.equip)) || (o.item && MD.resources.itemCount(o.item) < 1)) if (EQ.canCraft(id)) { EQ.craft(id); mark('craft:' + id, 'crafted ' + id); }
+  }
+  for (const id in S.equipment.owned) {
+    const d = MD.data.equipment[id]; if (EQ.equippedIn(id)) continue;
+    const slots = EQ.slotsFor(d), free = slots.find(sl => !S.equipment.equipped[sl]);
+    const worst = slots.map(sl => S.equipment.equipped[sl]).filter(Boolean).sort((a, b) => RO[MD.data.equipment[a].rarity] - RO[MD.data.equipment[b].rarity])[0];
+    if (free) EQ.equip(id, free); else if (worst && RO[d.rarity] > RO[MD.data.equipment[worst].rarity]) EQ.equip(id, EQ.equippedIn(worst));
+    if (EQ.canAnalyse(id)) EQ.analyse(id);
+  }
+  for (const id in S.equipment.owned) if (EQ.equippedIn(id) && EQ.canUpgrade(id) && S.resources.essence > EQ.upgradeCost(id).essence * 3) EQ.upgrade(id);
+  // Realm/raid routing: go do a winnable raid if possible, otherwise push the newest realm
+  let target = null;
+  if (!process.env.SKIP_RAIDS) for (const rid in MD.data.raids) {
+    const r = MD.data.raids[rid];
+    if ((S.raids.cleared[rid] || 0) >= 2 || !MD.raids.unlocked(rid)) continue;
+    let saved = null;
+    if (rid === 'destroyer') { if (!MD.abilities.owned('explosion') || !MD.abilities.owned('steal')) continue; saved = S.loadout.slice(); S.loadout[0] = 'explosion'; S.loadout[1] = 'steal'; for (let i = 2; i < S.loadout.length; i++) if (S.loadout[i] === 'explosion' || S.loadout[i] === 'steal') S.loadout[i] = 'waterBlade'; MD.stats.invalidate(); }
+    const stealable = ph => MD.data.enemies[ph.enemy].traits.stealItem && MD.data.enemies[ph.enemy].traits.stealItem.completes && S.loadout.indexOf('steal') >= 0;
+    const ok3 = r.phases.every(ph => stealable(ph) || MD.combat.estimate(MD.data.enemies[ph.enemy], r.mult).margin > 1.25);
+    if (!ok3) { if (saved) S.loadout = saved; continue; }
+    if (saved) global.RESTORE = saved;
+    if (MD.resources.itemCount(r.key) < 1) { const rec = Object.keys(MD.data.recipes).find(k => MD.data.recipes[k].out.item === r.key); if (rec && EQ.canCraft(rec)) EQ.craft(rec); }
+    if (MD.resources.itemCount(r.key) >= 1) { target = rid; break; }
+  }
+  if (target && !MD.raids.active() && MD.combat.rt.phase !== 'fighting') {
+    if (S.realm.current !== MD.data.raids[target].realm) MD.realms.travel(MD.data.raids[target].realm);
+    if (MD.raids.enter(target)) raidTries[target] = (raidTries[target] || 0) + 1;
+  } else if (!target && !MD.raids.active() && MD.abilities.owned('blackFlame')) {
+    const newest = MD.data.realmOrder.filter(id => MD.realms.unlocked(id)).pop();
+    if (newest !== S.realm.current && MD.realms.travel(newest)) mark('travel:' + newest + S.stats.kills, 'TRAVEL to ' + newest);
+  }
   while (MD.resources.canCraftPotion()) MD.resources.craftPotion();
   // spend: cheapest essence upgrade or ability level
   for (let i = 0; i < 20; i++) {
@@ -152,6 +193,8 @@ console.log('  --- after ' + minutes + ' min ---');
 console.log('  level', S.player.level, '| predator', S.predator.level, '| sage', S.sage.level, '| zone', MD.combat.zone().name, '(max ' + MD.combat.progress().maxZone + ')');
 console.log('  kills', S.stats.kills, 'deaths', S.stats.deaths, 'absorbs', S.stats.absorbs, '| essence', MD.fmt(S.resources.essence), '/s', MD.fmt(MD.stats.get().essenceRate, 1));
 console.log('  EP left', S.resources.evoPoints, '| species', MD.evolution.species().name, '| uniques', MD.evolution.uniqueName('predator') + '/' + MD.evolution.uniqueName('greatSage'), '| title', MD.evolution.title(), '| nodes', JSON.stringify(S.evolution.nodes), '| branches', JSON.stringify(S.evolution.branches), '| synergies', Object.keys(S.evolution.synergies).join(','));
+console.log('  realm', S.realm.current, '| raids', JSON.stringify(S.raids.cleared), 'tries', JSON.stringify(raidTries), '| gear', Object.keys(S.equipment.owned).join(','), '| equipped', JSON.stringify(S.equipment.equipped), '| luck', MD.stats.get().luck.toFixed(1));
+{ const z = MD.combat.zone(); const ids = z.pool.map(p => p.enemy).concat(z.boss ? [z.boss] : []); console.log('  odds here', ids.map(id => { const e = MD.combat.estimate(MD.data.enemies[id], z.mult); return id + ' ttk ' + e.ttk.toFixed(1) + ' tte ' + e.tte.toFixed(1); }).join(' | ')); console.log('  loadout', S.loadout.join(',')); for (const rid in MD.data.raids) { const r = MD.data.raids[rid]; console.log('  raid odds', rid, r.phases.map(ph => { const e = MD.combat.estimate(MD.data.enemies[ph.enemy], r.mult); return ph.enemy + ' ' + e.ttk.toFixed(1) + '/' + e.tte.toFixed(1); }).join(' | ')); } }
 console.log('  abilities', Object.keys(S.abilities).length, '| research', Object.keys(S.sage.research.done).join(','));
 console.log('  stats', JSON.stringify(Object.fromEntries(Object.entries(MD.stats.get()).filter(([k, v]) => typeof v === 'number').map(([k, v]) => [k, +v.toFixed(2)]))));
 console.log('  upgrades', JSON.stringify(S.upgrades), 'manualCasts', manualCasts);

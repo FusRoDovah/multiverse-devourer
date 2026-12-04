@@ -255,3 +255,13 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .branch-opt .btn { flex: none; }
 .modes { display: flex; gap: 6px; flex-wrap: wrap; }
 .btn.mode.on { border-color: var(--mana); color: var(--text); background: rgba(143, 123, 255, .15); }
+
+/* ---------- Phase 3: gear, raids ---------- */
+.raid-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; border-radius: var(--radius-sm); border: 1px solid rgba(255, 181, 71, .6); background: linear-gradient(90deg, rgba(255, 181, 71, .12), transparent); }
+.raid-card .phases { margin: 10px 0; padding-left: 20px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.raid-card .phases li.done { color: var(--good); }
+.raid-card .excl { padding: 8px 10px; border: 1px dashed rgba(255, 107, 107, .5); border-radius: var(--radius-sm); background: rgba(255, 107, 107, .05); }
+.raid-card.locked { opacity: .7; }
+.rarity-text.common { color: var(--r-common); } .rarity-text.uncommon { color: var(--r-uncommon); } .rarity-text.rare { color: var(--r-rare); }
+.rarity-text.epic { color: var(--r-epic); } .rarity-text.legendary { color: var(--r-legendary); }
+.gear .foot .btn { white-space: nowrap; }

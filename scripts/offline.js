@@ -29,6 +29,8 @@
       const eff = opts.efficiency != null ? opts.efficiency : O.efficiency();
       const before = { essence: st.resources.essence, research: st.resources.research, level: st.player.level, kills: st.stats.kills, sage: st.sage.level, pred: st.predator.level };
 
+      // Raids never run offline: a raid interrupted by a long pause is abandoned with its key refunded
+      if (MD.combat.rt.raid) { const id = MD.combat.rt.raid.id; MD.combat.rt.raid = null; st.raids.inProgress = null; MD.resources.addItem(MD.data.raids[id].key, 1); MD.combat.reset(true); MD.log('The raid was paused too long and called off. Key refunded.', 'warn'); }
       // 1. Passive production (100%)
       MD.resources.produce(sec);
 

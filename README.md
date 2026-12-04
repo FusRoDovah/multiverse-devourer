@@ -13,7 +13,7 @@ Double-click `index.html`. No install, no server, no build. Progress saves in yo
 - Settings: save, export/import, reset, number format.
 
 ## Status
-Phases 0–2 are complete (core game + progression: evolution, archetypes, ability branches and modes, synergies). See `CHECKPOINT.md` for what is implemented and what is next,
+Phases 0–3a are complete: core game, progression (evolution, archetypes, ability modes, synergies), the KonoSuba realm, equipment, crafting and raids. See `CHECKPOINT.md` for what is implemented and what is next,
 and `ARCHITECTURE.md` for how the code is organised.
 
 ## Tests (optional, need Node.js 18+)

@@ -1,0 +1,57 @@
+/* realms.js — realm unlocking, travel and realm modifiers (Phase 3). Zones/enemies stay data-driven in data/realms.js. */
+(function (MD) {
+  'use strict';
+  let acc = 0;
+  const RM = MD.realms = {
+    list() { return MD.data.realmOrder.map(id => MD.data.realms[id]); },
+    unlocked(id) { return !!MD.state.realm.unlocked[id]; },
+    reqStatus(id) { return MD.evolution.checkAll(MD.data.realms[id].unlock || []); },
+    /** Unlock any implemented realm whose requirements are met. */
+    checkUnlocks() {
+      for (const r of RM.list()) {
+        if (!r.implemented || RM.unlocked(r.id)) continue;
+        if (RM.reqStatus(r.id).ok) {
+          MD.state.realm.unlocked[r.id] = true;
+          RM.ensureProgress(r.id);
+          MD.log('A rift opens: the realm of ' + r.name + ' is now reachable (Realms tab).', 'level');
+          MD.bus.emit('realm:unlocked', { id: r.id });
+        }
+      }
+    },
+    ensureProgress(id) {
+      const p = MD.state.realm.progress;
+      if (!p[id]) p[id] = { maxZone: 0, zoneKills: {}, bossesDefeated: {}, lastZone: 0 };
+      return p[id];
+    },
+    travel(id) {
+      const r = MD.data.realms[id];
+      if (!r || !r.implemented || !RM.unlocked(id) || MD.state.realm.current === id) return false;
+      if (MD.raids.active()) return false;
+      const st = MD.state;
+      RM.ensureProgress(st.realm.current).lastZone = st.realm.zone;
+      st.realm.current = id;
+      const p = RM.ensureProgress(id);
+      st.realm.zone = Math.min(p.lastZone || 0, p.maxZone);
+      MD.combat.reset(true);
+      MD.stats.invalidate();
+      MD.log('Travelled to ' + r.name + '.', 'info');
+      MD.bus.emit('zone:changed');
+      return true;
+    },
+    has(modId) { return (MD.data.realms[MD.state.realm.current].modifiers || []).some(m => m.id === modId); },
+
+    /** KonoSuba "Fortune & Chaos": random encounter events; luck tilts them. Mutates the fresh enemy instance. */
+    onSpawn(en) {
+      if (!RM.has('chaos') || en.boss || en.def.raid || Math.random() > 0.12) return;
+      const luck = MD.stats.get().luck, good = Math.min(0.85, 0.5 + luck * 0.01);
+      if (Math.random() < good) {
+        if (Math.random() < 0.5) { en.rewardMult = 3; MD.combat.clog('🎲 Jackpot! This ' + en.name + ' is carrying triple rewards.', 'crit'); }
+        else { en.hp *= 0.5; MD.combat.clog('🎲 Lucky break: the ' + en.name + ' tripped and is badly hurt.', 'good'); }
+      } else {
+        en.maxHp *= 1.6; en.hp = en.maxHp; en.atk *= 1.2;
+        MD.combat.clog('🎲 Of course it went wrong: an unusually tough ' + en.name + '.', 'danger');
+      }
+    },
+    tick(dt) { acc += dt; if (acc < 1) return; acc = 0; RM.checkUnlocks(); }
+  };
+})(window.MD);
