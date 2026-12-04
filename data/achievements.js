@@ -59,6 +59,11 @@
     tarotAll: { cat: 'realms', name: 'Destiny\'s Spread', desc: 'Copy every Stand foretold by the tarot.', pts: 20, title: 'Reader of Fates',
       check: st => MD.data.majorArcana.filter(c => c.stand).every(c => !!st.abilities[c.stand]), progress: st => n(MD.data.majorArcana.filter(c => c.stand && st.abilities[c.stand]).length, MD.data.majorArcana.filter(c => c.stand).length) },
     stands20: { cat: 'realms', name: 'Stand Encyclopedia', desc: 'Own 20 Stands (borrowed ones do not count).', pts: 25, check: st => stands(st) >= 20, progress: st => n(stands(st), 20) },
+    poker1: { cat: 'realms', name: 'Call!', desc: 'Win a hand of poker against D\'Arby.', pts: 5, check: st => st.den.won >= 1 },
+    pokerCaught: { cat: 'secret', secret: true, name: 'Good Grief', desc: 'Catch D\'Arby cheating.', pts: 10, check: st => st.den.caught >= 1 },
+    pokerStreak: { cat: 'realms', name: 'On a Roll', desc: 'Win 6 hands in a row.', pts: 10, check: st => st.den.best >= 6, progress: st => n(st.den.best, 6) },
+    dollsAll: { cat: 'realms', name: 'Every Soul Returned', desc: 'Free every soul in Terence\'s dolls.', pts: 20, check: st => MD.data.soulDolls.filter(d => !d.final).every(d => st.den.dolls[d.id]), progress: st => n(MD.data.soulDolls.filter(d => !d.final && st.den.dolls[d.id]).length, MD.data.soulDolls.filter(d => !d.final).length) },
+    terence: { cat: 'realms', name: 'Game Over, Terence', desc: 'Beat Terence T. D\'Arby himself.', pts: 20, title: 'Soul Reader\'s Bane', check: st => !!st.den.dolls.terence },
     stands3: { cat: 'realms', name: 'Stand Collector', desc: 'Own 3 Stands (borrowed ones do not count).', pts: 10, check: st => stands(st) >= 3, progress: st => n(stands(st), 3) },
     /* Raids */
     orcRaid: { cat: 'raids', name: 'The Orc Disaster Ends', desc: 'Clear the Orc Disaster.', pts: 10, check: st => raid(st, 'orcDisaster') },

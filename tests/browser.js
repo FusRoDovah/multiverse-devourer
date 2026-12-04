@@ -639,6 +639,21 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.state.kitchen.cooked === 1 && MD.state.items.wolfFang === 21 && !!document.querySelector('#modal-root')), "kitchen: Shion cooks via UI");
   await page.click('#modal-root footer .btn'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !!document.querySelector('.kitchen-meal:not(.empty)')), 'kitchen: the current meal is shown');
+  // ---- Gamblers' Den ----
+  ok(await page.evaluate(() => document.querySelector('.tabs [data-tab="den"]').classList.contains('locked') === !MD.den.unlocked()), "Gamblers' Den tab is locked exactly until D'Arby is defeated");
+  await page.evaluate(() => { const z = MD.data.realms.jojo.zones.find(z => z.boss === 'darby'); MD.state.realm.unlocked.jojo = true; const p = MD.state.realm.progress.jojo || (MD.state.realm.progress.jojo = { frontier: z.id, zoneKills: {}, bossesDefeated: {}, lastZone: z.id }); p.bossesDefeated[z.id] = true; MD.state.resources.essence = 1e13; MD.ui.setTab('den'); MD.ui.markDirty('*'); });
+  await page.waitForFunction(() => !!document.querySelector('[data-action="deal"][data-i="0"]'), null, { timeout: 5000 });
+  await page.click('[data-action="deal"][data-i="0"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !!MD.state.den.hand && !!document.querySelector('[data-action="pokerAct"][data-v="call"]')), 'poker: deal via UI shows your card and the choices');
+  await page.screenshot({ path: path.join(out, '49-poker.png') });
+  await page.click('[data-action="pokerAct"][data-v="call"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !MD.state.den.hand && !!document.querySelector('.pk-last')), 'poker: calling settles the hand and shows the result');
+  await page.click('[data-action="dollGo"][data-id="midler"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !!MD.state.den.match && document.querySelectorAll('[data-action="denPlay"]').length === 4), "Terence: a match via UI offers three moves and 'Let your Stand play'");
+  await page.screenshot({ path: path.join(out, '50-terence.png') });
+  for (let i = 0; i < 9; i++) { if (!(await page.evaluate(() => !!MD.state.den.match))) break; await page.click('[data-action="denPlay"][data-v="guard"]'); await page.waitForTimeout(150); }
+  ok(await page.evaluate(() => !MD.state.den.match && !!document.querySelector('#modal-root .modal')), 'Terence: the match ends with a result dialog');
+  await page.evaluate(() => MD.ui.closeModal());
   await page.screenshot({ path: path.join(out, '46-kitchen.png') });
 
   // ---- Phase 4b: reincarnation ----

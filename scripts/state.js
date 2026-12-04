@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 19;
+  const SAVE_VERSION = 20;
 
   function createState() {
     const now = Date.now();
@@ -28,6 +28,7 @@
       kitchen: { meal: null, cooked: 0, disasters: 0, book: {} },  // v18: Shion's Kitchen
       arrow: { attempts: 0, awakened: 0, rejections: 0, streak: 0, rejectedUntil: 0 },  // v19: Stand Arrow
       tarot: { readings: 0, progress: {}, fated: {}, last: [] },  // v19: Avdol's tarot readings
+      den: { patience: 20, patienceAt: 0, hands: 0, won: 0, lost: 0, streak: 0, best: 0, caught: 0, hand: null, dolls: {}, matches: 0, match: null },  // v20: Gamblers' Den
       ciel: { rooms: true, risk: 'balanced', dungeon: { on: false, id: null, target: 0 }, raid: { on: false, id: null }, log: [], stats: { runs: 0, raids: 0 } }, // v16         // v15: Command Seals
       autoCast: {},
       predator: { level: 1, xp: 0, autoAbsorb: true, absorbed: {} },
@@ -133,6 +134,12 @@
     if (st.servant && !(st.abilities[st.servant] && MD.data.abilities[st.servant] && MD.data.abilities[st.servant].servant)) st.servant = null;
     { const c = st.ciel; if (!MD.data.dungeons[c.dungeon.id]) c.dungeon.id = null; if (!MD.data.raids[c.raid.id]) c.raid.id = null; if (!MD.ciel.RISK[c.risk]) c.risk = 'balanced';
       c.dungeon.target = Math.max(0, Math.floor(c.dungeon.target) || 0); if (!Array.isArray(c.log)) c.log = []; c.log = c.log.slice(0, 30); }
+    { const d = st.den, cfg = MD.data.denConfig;
+      d.patience = MD.num.clamp(Math.floor(+d.patience || 0), 0, cfg.handsPerHour); d.patienceAt = Math.max(0, +d.patienceAt || 0);
+      for (const k of ['hands', 'won', 'lost', 'streak', 'best', 'caught', 'matches']) d[k] = Math.max(0, Math.floor(+d[k] || 0));
+      for (const k in d.dolls) if (!MD.data.soulDolls.some(x => x.id === k)) delete d.dolls[k];
+      const h = d.hand; if (h && !(isFinite(h.stake) && h.mine >= 1 && h.mine <= 13 && h.his >= 1 && h.his <= 13)) d.hand = null;
+      const m = d.match; if (m && !(MD.data.soulDolls.some(x => x.id === m.doll) && MD.data.denMoves[m.planned] && MD.data.denMoves[m.hint] && Array.isArray(m.log))) d.match = null; }
     { const t = st.tarot, cards = MD.data.majorArcana;
       for (const k in t.progress) if (!cards.some(c => c.id === k && c.stand) || !(t.progress[k] > 0)) delete t.progress[k]; else t.progress[k] = Math.floor(t.progress[k]);
       for (const e in t.fated) if (!(MD.data.enemies[e] && MD.data.enemies[e].fated) || (t.fated[e] !== 'pending' && t.fated[e] !== 'met')) delete t.fated[e];
@@ -239,6 +246,8 @@
     17() {},
     // v18 → v19: Stand Arrow and tarot readings — filled by defaults.
     18() {},
+    // v19 → v20: the Gamblers' Den — filled by defaults.
+    19() {},
     // v15 → v16: Ciel's operations (state.ciel) — filled by defaults.
     15() {},
     // v14 → v15 (Fate): the Servant slot and Command Seals — filled by defaults.

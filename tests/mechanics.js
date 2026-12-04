@@ -827,7 +827,7 @@ ok(TA.encounter(()=>0)==='avdolTrial'&&TA.encounter(()=>0.99)===null,'tarot: aft
 MD.abilities.acquire('magiciansRed');ok(TA.encounter(()=>0)===null&&TA.done(TA.card('magician')),'tarot: once copied they stop appearing');
 const m0=MD.state.abilities.magiciansRed.mastery;pick.used=[];TA.read(pick(['priestess','empress','magician']));ok(MD.state.abilities.magiciansRed.mastery>m0,'tarot: cards of owned Stands train them');
 const fr=MD.state.items.arrowFragment||0;pick.used=[];TA.read(pick(['moon','fool','devil']));ok((MD.state.items.arrowFragment||0)===fr+1,'tarot: omens (The Moon gives an Arrow Fragment)');
-const bad=JSON.parse(JSON.stringify(MD.state));bad.tarot.fated={nobody:'pending',avdolTrial:'x'};bad.tarot.progress={world:3,lovers:-1};const sv=MD.stateSchema.sanitize(bad);ok(!Object.keys(sv.tarot.fated).length&&!Object.keys(sv.tarot.progress).length&&MD.SAVE_VERSION===19,'tarot: damaged entries are dropped on load (save v19)');}
+const bad=JSON.parse(JSON.stringify(MD.state));bad.tarot.fated={nobody:'pending',avdolTrial:'x'};bad.tarot.progress={world:3,lovers:-1};const sv=MD.stateSchema.sanitize(bad);ok(!Object.keys(sv.tarot.fated).length&&!Object.keys(sv.tarot.progress).length&&MD.SAVE_VERSION>=19,'tarot: damaged entries are dropped on load (save v19+)');}
 // ---------- Reincarnation with the newer systems ----------
 {fresh();const st=MD.state;st.evolution.species=3;st.realm.unlocked.jojo=true;st.realm.unlocked.fate=true;
 st.grailWar.titles=2;st.grailWar.blessing=4;st.tempest.allies.shion={kills:0};st.items.wolfFang=9;MD.kitchen.cook(['wolfFang','wolfFang','wolfFang'],()=>0.99);
@@ -842,4 +842,38 @@ ok(!st.items.grailShard&&!st.items.arrowFragment&&!st.items.tarotCard,'reincarna
 ok(!st.ciel.raid.on&&!st.ciel.dungeon.on,"reincarnation switches Ciel's operations off");
 ok(!MD.grailWar.unlocked()&&!MD.tarot.unlocked()&&!MD.arrow.unlocked()&&!MD.grailWar.active(),'after reincarnation the tournament, tarot and Arrow wait for their realms again');
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.tarot.fated.zz==='pending'&&sv.kitchen.meal&&isFinite(MD.stats.get().atk),'state after reincarnation survives save/load');}
+// ---------- Batch: Gamblers' Den ----------
+{const DN=MD.den,cfg=MD.data.denConfig;fresh();
+ok(!DN.unlocked()&&!DN.canDeal(0),'den: locked until D\'Arby is defeated');
+MD.state.realm.unlocked.jojo=true;{const z=MD.data.realms.jojo.zones.find(z=>z.boss==='darby');MD.state.realm.progress.jojo={frontier:z.id,zoneKills:{},bossesDefeated:{},lastZone:z.id};MD.state.realm.progress.jojo.bossesDefeated[z.id]=true;}
+MD.state.resources.essence=1e12;ok(DN.unlocked()&&DN.canDeal(0),'den: opens after D\'Arby');
+const seq=a=>{const q=a.slice();return()=>q.length?q.shift():0.5;};
+// deal: mine=K (0.99), his=2 (0.05), no cheat (0.9), tell correct (0), suspicious? not cheated -> 0.9 (no false alarm)
+const e0=MD.state.resources.essence;let h=DN.deal(0,seq([0.99,0.05,0.9,0,0.9]));ok(h&&h.mine===13&&h.his===1&&!h.cheated&&h.tell==='weak'&&!h.suspicious&&DN.st().patience===cfg.handsPerHour-1&&!DN.canDeal(0),'poker: a deal spends the ante and patience; one hand at a time');
+let r=DN.act('call');ok(r.outcome==='win'&&MD.state.resources.essence===e0+cfg.stakes[0]&&DN.st().streak===1,'poker: winning a call pays the pot (+1 stake net)');
+h=DN.deal(0,seq([0.0,0.99,0.0,0,0]));ok(h.cheated&&h.his===13&&h.suspicious,'poker: D\'Arby cheats with Osiris (raises his card); Great Sage can spot it');
+const e1=MD.state.resources.essence;r=DN.act('accuse');ok(r.outcome==='caught'&&MD.state.resources.essence===e1+3*cfg.stakes[0]&&r.delta===2*cfg.stakes[0]&&MD.state.items.soulChip===1&&DN.st().caught===1,'poker: catching a cheat wins three stakes and a Soul Chip');
+h=DN.deal(0,seq([0.5,0.5,0.9,0,0.9]));const e2=MD.state.resources.essence;r=DN.act('accuse');ok(r.outcome==='falseAccusation'&&MD.state.resources.essence===e2-cfg.stakes[0]&&DN.st().streak===0,'poker: a false accusation costs a stake');
+h=DN.deal(0,seq([0.5,0.1,0.9,0,0.9]));r=DN.act('raise',()=>0);ok(r.outcome==='heFolds'&&r.delta===cfg.stakes[0],'poker: a raise can make him fold a weak hand');
+h=DN.deal(0,seq([0.1,0.9,0.9,0,0.9]));const e3=MD.state.resources.essence;r=DN.act('fold');ok(r.outcome==='fold'&&MD.state.resources.essence===e3,'poker: folding loses only the ante');
+DN.st().streak=2;h=DN.deal(0,seq([0.99,0.05,0.9,0,0.9]));DN.act('call');ok(MD.state.items.soulChip===2,'poker: every third win in a row earns a Soul Chip');
+DN.st().patience=0;DN.st().patienceAt=Date.now()-3600000/cfg.handsPerHour*2-10;ok(DN.patience()===2,'poker: patience comes back over time');
+DN.st().patience=0;DN.st().patienceAt=Date.now();ok(!DN.canDeal(0),'poker: no hands without patience');DN.st().patience=20;
+MD.state.stand=null;const c0=DN.catchChance();MD.abilities.acquire('starPlatinum');MD.abilities.equipStand('starPlatinum');ok(DN.catchChance()===1&&c0<1,'poker: Star Platinum always sees the cheat');
+// Terence
+ok(DN.canChallenge('midler')&&!DN.canChallenge('nena')&&!DN.canChallenge('terence'),'Terence: dolls in order, Terence last');
+let m=DN.challenge('midler',()=>0);ok(m&&m.planned&&m.hint&&!DN.canChallenge('midler'),'Terence: a match starts with a planned move and a hint');
+// rig: never read (rng 0.99 for read), counter the planned move
+let out;for(let i=0;i<9&&DN.st().match;i++){const mm=DN.st().match,win=Object.keys(MD.data.denMoves).find(k=>MD.data.denMoves[k].beats===mm.planned);out=DN.play(win,seq([0.99,0.2,0.0]));}
+ok(out&&out.end==='won'&&DN.freed('midler')&&MD.abilities.owned('highPriestess')&&MD.state.items.soulChip===2+cfg.firstWinChips,'Terence: beating him frees the soul doll and copies its Stand');
+m=DN.challenge('nena',()=>0);for(let i=0;i<9&&DN.st().match;i++){const mm=DN.st().match;out=DN.play('strike',seq([0.0,0.2,0.0]));}
+ok(out&&out.end==='lost'&&!DN.freed('nena'),'Terence: when Atum reads you every time, you lose');
+const s0=MD.stats.get();const r0=DN.readChance('nena');MD.state.evolution.uniques.greatSage=2;MD.stats.invalidate();ok(DN.readChance('nena')<r0&&DN.hintChance()>0.6,'Terence: a higher wisdom tier makes you harder to read and Great Sage sharper');
+DN.challenge('nena',()=>0);ok(DN.play('stand',seq([0.5,0.5,0.5]))!==null,'Terence: your Stand can play for you');DN.forfeit();
+const chips=MD.state.items.soulChip;MD.state.items.soulChip=50;ok(DN.buy('dice')&&MD.equipment.owned('loadedDice')&&!DN.canBuy('dice')&&MD.state.items.soulChip===50-MD.data.denShop.dice.cost,'counter: Soul Chips buy the Loaded Dice (once)');
+const pr=MD.state.items.tarotCard||0;DN.buy('tarot');ok(MD.state.items.tarotCard===pr+3,'counter: Tarot Cards for chips');
+MD.abilities.acquire('empress');const tm=MD.state.abilities.empress.mastery;MD.tarot.apply(MD.tarot.card('empress'),1,[]);ok(MD.state.abilities.empress.mastery>tm,'tarot: The Empress card trains the Empress Stand once you own it');
+DN.deal(0);DN.challenge('nena');const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.den.hand&&sv.den.match&&sv.den.dolls.midler&&MD.SAVE_VERSION===20,'den: hand, match and freed souls survive save/load (save v20)');
+const bad=JSON.parse(JSON.stringify(MD.state));bad.den.hand.mine=99;bad.den.match.doll='x';bad.den.dolls.nobody=true;const sb=MD.stateSchema.sanitize(bad);ok(!sb.den.hand&&!sb.den.match&&!sb.den.dolls.nobody,'den: damaged entries are dropped');
+MD.state.evolution.species=3;MD.prestige.reincarnate();ok(!MD.state.den.hand&&!MD.state.den.match&&MD.state.den.dolls.midler&&!MD.state.items.soulChip,'reincarnation: folds the hand, keeps freed souls, Soul Chips are materials');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

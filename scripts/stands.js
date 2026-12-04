@@ -106,7 +106,7 @@
       }
       if (card.owned) {
         if (MD.abilities.owned(card.owned)) { MD.abilities.gainMastery(card.owned, C.ownedMastery * weight); return '「' + MD.abilities.displayName(card.owned) + '」 resonates: +' + C.ownedMastery * weight + ' mastery.'; }
-        MD.resources.add('essence', C.essenceOmen * weight); return 'A Stand you do not have yet… the card turns to Essence (+' + MD.fmt(C.essenceOmen * weight) + ').';
+        if (!card.omen) { MD.resources.add('essence', C.essenceOmen * weight); return 'A Stand you do not have yet… the card turns to Essence (+' + MD.fmt(C.essenceOmen * weight) + ').'; }
       }
       switch (card.omen) {
         case 'refund': MD.resources.addItem('tarotCard', 2); break;

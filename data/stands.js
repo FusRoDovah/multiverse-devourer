@@ -127,8 +127,8 @@
   MD.data.majorArcana = [
     { id: 'fool', n: '0', name: 'The Fool', omen: 'refund', text: 'Iggy sniffs at the deck and steals coffee gum. 2 Tarot Cards come back.' },
     { id: 'magician', n: 'I', name: 'The Magician', stand: 'magiciansRed', user: 'avdolTrial' },
-    { id: 'priestess', n: 'II', name: 'The High Priestess', omen: 'research', text: 'A hidden truth: Research Data.' },
-    { id: 'empress', n: 'III', name: 'The Empress', omen: 'essence', text: 'Abundance: Essence.' },
+    { id: 'priestess', n: 'II', owned: 'highPriestess', name: 'The High Priestess', omen: 'research', text: 'A hidden truth: Research Data.' },
+    { id: 'empress', n: 'III', owned: 'empress', name: 'The Empress', omen: 'essence', text: 'Abundance: Essence.' },
     { id: 'emperor', n: 'IV', name: 'The Emperor', owned: 'emperor' },
     { id: 'hierophant', n: 'V', name: 'The Hierophant', stand: 'hierophantGreen', user: 'kakyoinBud' },
     { id: 'lovers', n: 'VI', name: 'The Lovers', stand: 'lovers', user: 'steelyDan' },
@@ -140,12 +140,12 @@
     { id: 'hanged', n: 'XII', name: 'The Hanged Man', owned: 'hangedMan' },
     { id: 'death', n: 'XIII', name: 'Death', owned: 'death13' },
     { id: 'temperance', n: 'XIV', name: 'Temperance', owned: 'yellowTemperance' },
-    { id: 'devil', n: 'XV', name: 'The Devil', omen: 'none', text: 'A bad omen… nothing happens. This time.' },
+    { id: 'devil', n: 'XV', owned: 'ebonyDevil', name: 'The Devil', omen: 'none', text: 'A bad omen… nothing happens. This time.' },
     { id: 'tower', n: 'XVI', name: 'The Tower', owned: 'towerOfGray' },
     { id: 'star', n: 'XVII', name: 'The Star', owned: 'starPlatinum' },
-    { id: 'moon', n: 'XVIII', name: 'The Moon', omen: 'fragment', text: 'Moonlight on the sea: an Arrow Fragment washes up.' },
+    { id: 'moon', n: 'XVIII', owned: 'darkBlueMoon', name: 'The Moon', omen: 'fragment', text: 'Moonlight on the sea: an Arrow Fragment washes up.' },
     { id: 'sun', n: 'XIX', name: 'The Sun', stand: 'sun', user: 'arabiaFats' },
-    { id: 'judgement', n: 'XX', name: 'Judgement', omen: 'redraw', text: 'Judgement: draw one more card.' },
+    { id: 'judgement', n: 'XX', owned: 'judgement', name: 'Judgement', omen: 'redraw', text: 'Judgement: draw one more card.' },
     { id: 'world', n: 'XXI', name: 'The World', owned: 'theWorld' }
   ];
   MD.data.tarotConfig = {
