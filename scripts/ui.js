@@ -2498,11 +2498,11 @@
         toggle(se.handForge !== false, 'toggleSetting', 'Forge gear by hand (Kaijin\'s timing strikes)', 'data-key="handForge"') +
         '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, H your Hero power, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs.</p>' +
         '</div></div>' +
-        PANELS.settings.cloud() +
+        (MD.admin.labOn() ? PANELS.settings.cloud() : '') +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +
         (MD.admin.on() ? '<p class="muted">Admin access is active. The 🛠 Admin tab gives full control over this save.</p><div class="row"><button class="btn" data-action="tab" data-tab="admin">Open Admin tab</button><button class="btn danger" data-action="adminRevoke">Remove admin access</button></div>'
           : '') +
-        (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views)', 'data-key="experimental"') : '') +
+        (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views, Google Drive cloud save)', 'data-key="experimental"') : '') +
         ('<p class="muted">Enter a code.</p><div class="row"><input class="btn" style="text-align:left" id="admin-code" autocomplete="off" spellcheck="false" placeholder="Code"><button class="btn primary" data-action="adminUnlock">Redeem</button></div>') +
         '</div></div>';
     }

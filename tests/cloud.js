@@ -39,6 +39,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + 
   });
   await p.goto(BASE); await p.waitForTimeout(1000);
   await p.evaluate(() => { const m = document.querySelector('.modal footer .btn'); if (m) m.click(); });
+  ok(await p.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); MD.ui.render(); return !/Google Drive/.test(document.querySelector('.panel.active').textContent) && !MD.cloud.available(); }), 'cloud save is hidden unless Experimental features are on');
+  await p.evaluate(() => { MD.admin.unlockLab('GREAT-SAGE-LAB'); });
 
   // Not configured: an honest message, no connect button
   await p.evaluate(() => { MD.cloud._clientId = ''; MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await p.waitForTimeout(300);
