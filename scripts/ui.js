@@ -49,7 +49,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, abView: 'abilities', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', den: { last: null }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, abView: 'abilities', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -124,6 +124,7 @@
       B.on('tower:changed', () => U.markDirty('tower', 'combat', 'overview'));
       B.on('grailwar:changed', () => U.markDirty('raids', 'combat', 'overview'));
       B.on('kitchen:changed', () => U.markDirty('tempest', 'overview'));
+      B.on('den:changed', () => U.markDirty('den'));
       B.on('tarot:fated', p => U.toast('🃏 The cards have spoken: <b>' + esc(MD.data.enemies[p.enemy].name) + '</b> will find you in the JoJo realm.', 'level'));
       B.on('kitchen:chef', () => U.toast('Shion awakened the Unique Skill <b>Chef</b>!', 'level'));
       B.on('grailwar:won', p => { U.markDirty('abilities'); U.modal({ title: '🏆 The Holy Grail is yours', html: '<p>You won the Holy Grail War Tournament against <b>' + esc(MD.data.grailMasters[p.master].name) + '</b>.</p>' + (p.gained.length ? '<p>New Servant' + (p.gained.length > 1 ? 's' : '') + ': <b>' + p.gained.map(esc).join('</b> and <b>') + '</b> — see Abilities › Servants.</p>' : '<p>You already had this Servant: +' + MD.data.grailWarConfig.repeatShards + ' Grail Shards instead.</p>') + '<p class="dim">Command Seals restored.</p>', buttons: [{ label: 'Splendid' }] }); });
@@ -230,6 +231,7 @@
         dungeons: Object.keys(MD.data.dungeons).some(id => DG.unlocked(id)) ? null : 'The first dungeon opens after you defeat Ifrit in the Jura Forest.',
         tempest: MD.tempest.unlocked() ? null : 'Opens when you evolve into a Demon Slime (Evolution tab).',
         tower: MD.tower.unlocked() ? null : 'Opens after the Mobile Fortress Destroyer raid, once you reach the Overlord realm.',
+        den: MD.den.unlocked() ? null : 'Defeat Daniel J. D\'Arby in Cairo (JoJo realm): his brother\'s game room and his own poker table open.',
         prestige: MD.evolution.ev().species >= 3 || MD.prestige.count() > 0 ? null : 'Reincarnation needs the True Demon Lord evolution.'
       };
     },
@@ -467,6 +469,9 @@
     gshop: id => MD.grailShop.can(id),
     pierce: i => MD.arrow.can(+i),
     tarot: () => MD.tarot.can(),
+    deal: i => MD.den.canDeal(+i),
+    dollGo: id => MD.den.canChallenge(id),
+    denBuy: id => MD.den.canBuy(id),
     cook: () => MD.kitchen.canCook(U.kitchen.sel),
     reroll: () => MD.guild.canReroll(),
     deploy: x => { const [r, z] = x.split('|'); return MD.expeditions.canDeploy(r, +z); },
@@ -641,6 +646,25 @@
         return '<div class="tarot-card' + (c.stand ? ' stand' : c.owned ? ' owned' : '') + '"><div class="kicker">' + x.pos + (x.pos === 'Future' ? ' ×2' : '') + '</div><div class="tc-n">' + c.n + '</div><b>' + esc(c.name) + '</b><p>' + esc(x.text) + '</p></div>'; }).join('') + '</div>',
         buttons: [{ label: 'Read again', onClick: () => { if (!MD.tarot.can()) { U.toast('Not enough Tarot Cards or Essence.', 'warn'); return false; } setTimeout(() => ACTIONS.tarotRead(), 0); } }, { label: 'OK', cls: 'primary' }] });
     },
+    deal: d => { if (MD.den.deal(+d.i)) U.markDirty('den'); },
+    pokerAct: d => {
+      const r = MD.den.act(d.v); if (!r) return;
+      U.markDirty('den');
+      U.den.last = r;
+    },
+    dollGo: d => { if (MD.den.challenge(d.id)) { U.den.last = null; U.markDirty('den'); } },
+    denPlay: d => {
+      const r = MD.den.play(d.v); if (!r) return; U.markDirty('den', 'abilities');
+      if (r.end) {
+        const dl = MD.data.soulDolls.find(x => x.id === r.doll);
+        U.modal({ title: r.end === 'won' ? '🎮 You win!' : '🎮 Terence wins', html: r.end === 'won'
+          ? '<p>' + (dl.final ? 'Terence stares at the screen. For once, his Stand read nothing useful.' : 'The doll\'s glass eyes clear: <b>' + esc(dl.name) + '</b>\'s soul is free.') + '</p>' + (r.stand ? '<p>Great Sage reads the freed soul and replicates its Stand: <b>「' + esc(MD.data.abilities[r.stand].name) + '」</b>.</p>' : '') + '<p>+' + r.chips + ' 🪙 Soul Chips.</p>'
+          : '<p>"Yes… no… yes. I could read every answer in your soul." Your entry fee stays on the table.</p><p class="dim">Tip: Great Sage\'s hint gets better with Raphael and Ciel; mind protection and a higher wisdom tier make you harder to read. Letting your Stand play is random — but unreadable.</p>',
+          buttons: [{ label: 'OK', cls: 'primary' }] });
+      }
+    },
+    denForfeit: () => { MD.den.forfeit(); U.markDirty('den'); },
+    denBuy: d => { if (MD.den.buy(d.id)) { U.toast(MD.data.denShop[d.id].name + ' bought.', 'good'); U.markDirty('den', 'inventory'); } },
     gshopBuy: d => { if (MD.grailShop.buy(d.id)) { U.toast(MD.data.grailShop[d.id].name + ' bought.', 'good'); U.markDirty('raids', 'combat'); } },
     cook: () => {
       const r = MD.kitchen.cook(U.kitchen.sel); if (!r) return;
@@ -665,7 +689,7 @@
     soulBuy: d => MD.prestige.buy(d.id),
     reincarnate: () => {
       const pv = MD.prestige.preview();
-      U.modal({ title: 'Reincarnate?', html: '<p>You gain <b>' + pv.total + ' Souls</b> and wake up in the sealed cave as a Slime. Abilities, unique skills, gear, analysis and records stay; levels, Essence, upgrades, materials, research and realm progress reset; species and archetype EP is refunded.</p>' + (() => { const held = [['grailShard', 'Grail Shards'], ['arrowFragment', 'Arrow Fragments'], ['tarotCard', 'Tarot Cards']].filter(x => MD.resources.itemCount(x[0]) > 0).map(x => fmt(MD.resources.itemCount(x[0])) + ' ' + x[1]); return held.length ? '<p class="c-warn">You still hold ' + held.join(', ') + ' — like every material, they are lost. Spend them first (Grail Shard shop, the Stand Arrow, tarot readings).</p>' : ''; })() + '<p>Type <b>REBORN</b> to confirm.</p><input type="text" id="reborn-word" autocomplete="off"><div class="err" id="reborn-err"></div>',
+      U.modal({ title: 'Reincarnate?', html: '<p>You gain <b>' + pv.total + ' Souls</b> and wake up in the sealed cave as a Slime. Abilities, unique skills, gear, analysis and records stay; levels, Essence, upgrades, materials, research and realm progress reset; species and archetype EP is refunded.</p>' + (() => { const held = [['grailShard', 'Grail Shards'], ['arrowFragment', 'Arrow Fragments'], ['tarotCard', 'Tarot Cards'], ['soulChip', 'Soul Chips']].filter(x => MD.resources.itemCount(x[0]) > 0).map(x => fmt(MD.resources.itemCount(x[0])) + ' ' + x[1]); return held.length ? '<p class="c-warn">You still hold ' + held.join(', ') + ' — like every material, they are lost. Spend them first (Grail Shard shop, the Stand Arrow, tarot readings).</p>' : ''; })() + '<p>Type <b>REBORN</b> to confirm.</p><input type="text" id="reborn-word" autocomplete="off"><div class="err" id="reborn-err"></div>',
         buttons: [{ label: 'Not yet' }, { label: 'Reincarnate', cls: 'danger', onClick: m => {
           if (m.querySelector('#reborn-word').value.trim().toUpperCase() !== 'REBORN') { m.querySelector('#reborn-err').textContent = 'Type REBORN to confirm.'; return false; }
           MD.prestige.reincarnate(); U.setTab('combat');
@@ -1308,6 +1332,7 @@
     whereFrom(id) {
       const d = MD.data.abilities[id], src = (d && d.source) || {}, st = MD.state;
       if (src.via === 'tarot') { const met = (st.stats.killsBy[src.enemy] || 0) > 0; return met ? 'Fully analyse ' + MD.data.enemies[src.enemy].name + ' (a fated encounter in the JoJo realm).' : 'Draw its tarot card in Avdol\'s readings (Abilities › Stands) until its user comes for you.'; }
+      if (src.type === 'den') { const dl = MD.data.soulDolls.find(x => x.id === src.doll); return 'Win ' + (dl && dl.final ? 'against Terence himself' : 'the soul doll of ' + (dl ? dl.name : '???')) + ' in Terence\'s game room (Gamblers\' Den).'; }
       if (src.type === 'arrow') return 'Awakened by the Stand Arrow (Abilities › Stands).';
       if (src.enemy && (src.type === 'absorb' || src.type === 'copy' || src.type === 'boss')) {
         const en = MD.data.enemies[src.enemy], h = PANELS.abilities.enemyHome(src.enemy) || {}, met = (st.stats.killsBy[src.enemy] || 0) > 0 || (st.sage.analysis[src.enemy] || 0) > 0;
@@ -2063,6 +2088,64 @@
     }
   };
 
+  /* ---------------- Gamblers' Den ---------------- */
+  PANELS.den = {
+    cardFace(v) { const n = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }[v] || String(v); return '<span class="pk-card">' + n + '</span>'; },
+    poker() {
+      const DN = MD.den, cfg = MD.data.denConfig, st = MD.state.den, h = st.hand, last = U.den.last;
+      const pat = DN.patience();
+      const stats = '<span class="dim" style="font-size:12.5px">Hands won ' + st.won + ' · lost ' + st.lost + ' · best streak ' + st.best + ' · cheats caught ' + st.caught + '</span>';
+      const odds = '<div class="dim" style="font-size:12.5px">Great Sage reads his tell ' + Math.round(DN.tellChance() * 100) + '% right (analyse D\'Arby to improve it) · spots a cheat ' + Math.round(DN.catchChance() * 100) + '%' + (DN.sp() ? ' (Star Platinum sees everything)' : ' (Star Platinum summoned: always)') + '.</div>';
+      let body;
+      if (h) {
+        const B = { weak: 'a weak card (2–5)', medium: 'a middling card (6–9)', strong: 'a strong card (10–K)' };
+        body = '<div class="pk-table"><div><div class="kicker">Your card</div>' + PANELS.den.cardFace(h.mine) + '</div><div><div class="kicker">D\'Arby</div><span class="pk-card back">🂠</span></div>' +
+          '<div class="pk-read"><div>Stake ◆ ' + fmt(h.stake) + (h.raised ? ' (raised)' : '') + '</div><div>Great Sage: his tell says <b>' + B[h.tell] + '</b>.</div>' +
+          (h.suspicious ? '<div class="c-warn"><b>Great Sage: his fingers moved. Osiris may have swapped his card.</b></div>' : '<div class="dim">Great Sage notices nothing odd.</div>') + '</div></div>' +
+          '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-action="pokerAct" data-v="fold">Fold (lose the ante)</button><button class="btn primary" data-action="pokerAct" data-v="call">Call — showdown, win ×2</button>' +
+          '<button class="btn" data-action="pokerAct" data-v="raise">Raise — ×2 stakes; he may fold a weak hand</button><button class="btn danger" data-action="pokerAct" data-v="accuse" data-tip="If he cheated you win three stakes and a Soul Chip. If he did not, you pay a stake as penalty.">Accuse him of cheating</button></div>';
+      } else {
+        const R = { fold: 'You folded.', caught: '<b class="c-good">You caught him cheating!</b> "…Good grief."', falseAccusation: '<b class="c-warn">He did not cheat.</b> You pay the penalty.', win: '<b class="c-good">You win the hand.</b>', tie: 'A tie — stakes returned.', lose: '<b class="c-warn">D\'Arby wins.</b>', heFolds: '<b class="c-good">D\'Arby folds.</b>' };
+        body = (last ? '<div class="pk-last">' + R[last.outcome] + ' You had ' + PANELS.den.cardFace(last.mine) + ', he had ' + PANELS.den.cardFace(last.his) + (last.cheated ? ' <span class="c-warn">(swapped by Osiris)</span>' : '') + ' → <b>' + (last.delta >= 0 ? '+' : '−') + '◆ ' + fmt(Math.abs(last.delta)) + '</b></div>' : '') +
+          '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' + cfg.stakes.map((v, i) => '<button class="btn' + (i === 0 ? ' primary' : '') + '" data-action="deal" data-i="' + i + '" data-can="deal:' + i + '">Deal · ante ◆ ' + fmt(v) + '</button>').join('') + '</div>';
+      }
+      return '<div class="card den-card"><div class="card-head"><h3>🃏 Poker with Daniel J. D\'Arby</h3><span class="kicker">patience <span data-k="pat">' + pat + '</span>/' + cfg.handsPerHour + '</span></div>' +
+        '<p class="muted" style="font-size:13px;margin-top:0">One card each, A low to K high. D\'Arby cheats now and then (Osiris swaps his card for a better one). Every ' + cfg.streakChip + ' hands won in a row earns a 🪙 Soul Chip; catching him cheating earns one too. He plays ' + cfg.handsPerHour + ' hands an hour.</p>' +
+        body + '<div style="margin-top:8px">' + odds + stats + '</div></div>';
+    },
+    terence() {
+      const DN = MD.den, cfg = MD.data.denConfig, st = MD.state.den, m = st.match, D = MD.data.soulDolls, MV = MD.data.denMoves;
+      const dolls = D.map((d, i) => { const fr = DN.freed(d.id), open = D.slice(0, i).every(x => DN.freed(x.id));
+        return '<div class="doll' + (fr ? ' freed' : open ? '' : ' locked') + '"><div>' + (open || fr ? d.icon + ' <b>' + esc(d.name) + '</b>' : '❔ <b>???</b>') + '</div><div class="dim" style="font-size:12px">' + (fr ? 'freed · 「' + esc(MD.data.abilities[d.stand].name) + '」' : open ? 'Atum reads you ' + Math.round(DN.readChance(d.id) * 100) + '%' : 'free the dolls before it') + '</div>' +
+          (open ? '<button class="btn sm' + (fr ? '' : ' primary') + '" data-action="dollGo" data-id="' + d.id + '" data-can="dollGo:' + d.id + '">' + (fr ? 'Replay · +' + cfg.winChips + ' 🪙' : d.final ? 'Challenge Terence' : 'Play for the soul') + '</button>' : '') + '</div>'; }).join('');
+      let match = '';
+      if (m) {
+        const d = D.find(x => x.id === m.doll), hint = MV[m.hint];
+        const log = m.log.slice(-5).map(x => '<li>' + (x.stand ? '「Stand」 ' : '') + MV[x.mine].icon + ' vs ' + MV[x.his].icon + ' — ' + (x.res === 'win' ? '<b class="c-good">won</b>' : x.res === 'lose' ? '<b class="c-warn">lost</b>' + (x.read ? ' (Atum read you)' : '') : 'draw') + '</li>').join('');
+        match = '<div class="den-match"><div class="kicker">' + d.icon + ' ' + esc(d.name) + ' · first to 3 · you ' + m.me + ' – ' + m.him + ' Terence (round ' + (m.rounds + 1) + ')</div>' +
+          '<p style="margin:6px 0">Great Sage (' + Math.round(DN.hintChance() * 100) + '% sure): <b>he will play ' + hint.icon + ' ' + hint.name + '</b>. Atum reads your choice ' + Math.round(DN.readChance(d.id) * 100) + '% of the time and counters it.</p>' +
+          '<div class="row" style="gap:6px;flex-wrap:wrap">' + Object.keys(MV).map(k => '<button class="btn' + (MV[k].beats === m.hint ? ' primary' : '') + '" data-action="denPlay" data-v="' + k + '">' + MV[k].icon + ' ' + MV[k].name + ' <span class="dim">beats ' + MV[MV[k].beats].name + '</span></button>').join('') +
+          '<button class="btn" data-action="denPlay" data-v="stand"' + (MD.state.stand ? '' : ' disabled') + ' data-tip="Your Stand chooses at random. Atum cannot read a choice you never made.">「Let your Stand play」</button><button class="btn ghost" data-action="denForfeit">Leave</button></div>' +
+          (log ? '<ul class="fx" style="margin-top:8px">' + log + '</ul>' : '') + '</div>';
+      }
+      return '<div class="card den-card"><div class="card-head"><h3>🎮 Terence T. D\'Arby\'s Game Room</h3><span class="kicker">' + Object.keys(st.dolls).length + '/' + D.length + ' souls freed</span></div>' +
+        '<p class="muted" style="font-size:13px;margin-top:0">Terence keeps the souls of everyone who lost to him in dolls. Beat him (Strike beats Feint, Feint beats Guard, Guard beats Strike — first to 3) to free one and copy its Stand. Entry ◆ ' + fmt(cfg.entry) + ' per match.</p>' +
+        match + '<div class="doll-grid">' + dolls + '</div></div>';
+    },
+    shop() {
+      const SH = MD.data.denShop;
+      return '<div class="card den-card"><div class="card-head"><h3>🪙 Soul Chip Counter</h3><span class="kicker">you have 🪙 ' + fmt(MD.resources.itemCount('soulChip')) + '</span></div><div class="row" style="gap:6px;flex-wrap:wrap">' +
+        Object.keys(SH).map(id => { const it = SH[id], own = it.give.equip && MD.equipment.owned(it.give.equip);
+          return '<button class="btn sm" data-action="denBuy" data-id="' + id + '" data-can="denBuy:' + id + '"' + (it.give.equip ? ' data-tip="' + esc(MD.data.equipment[it.give.equip].desc) + '"' : '') + '>' + it.icon + ' ' + esc(it.name) + (own ? ' (owned)' : '') + ' · 🪙 ' + it.cost + '</button>'; }).join('') + '</div></div>';
+    },
+    build() {
+      if (!MD.den.unlocked()) return '<div class="card dashed"><div class="card-head"><h2>🎲 Gamblers\' Den</h2><span class="chip">Locked</span></div><p class="muted">Defeat <b>Daniel J. D\'Arby</b> in Cairo (JoJo realm). The gambler and his younger brother Terence will have a table waiting.</p></div>';
+      return '<div class="section-title"><h2>🎲 Gamblers\' Den</h2><span class="dim">live play only · Essence stakes · Soul Chips</span></div>' +
+        '<div class="grid grid-2">' + PANELS.den.poker() + PANELS.den.terence() + '</div>' + PANELS.den.shop();
+    },
+    live(k) { if (k.pat) { const v = String(MD.den.patience()); if (k.pat.textContent !== v) { k.pat.textContent = v; U.liveCan(document.querySelector('.panel[data-panel="den"]')); } } }
+  };
+
   /* ---------------- Dungeons (roguelike delves) ---------------- */
   const ROOM_ICON = { fight: '⚔', elite: '☠', boss: '★', treasure: '💰', rest: '⛺', event: '❓' };
   const ROOM_NAME = { fight: 'Fight', elite: 'Elite', boss: 'Floor Guardian', treasure: 'Treasure', rest: 'Rest', event: 'Event' };
@@ -2264,8 +2347,8 @@
           '<div class="ds">' + (l ? 'Now: ' + esc(n.text(l)) : '<span class="dim">Not learned</span>') + (max ? '' : ' · <span class="dim">next: ' + esc(n.text(l + 1)) + '</span>') + '</div></div>' +
           (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="soulBuy" data-id="' + id + '" data-can="soulBuy:' + id + '">' + P.cost(id) + ' Souls</button>') + '</div>';
       }).join('');
-      const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Total EP: species and archetype nodes are refunded in full'];
-      const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments and Tarot Cards', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels', 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)'];
+      const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Total EP: species and archetype nodes are refunded in full'];
+      const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels', 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)'];
       return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>☯ Reincarnation</h2><span class="kicker">' + pr.count + ' reincarnation' + (pr.count === 1 ? '' : 's') + ' · ' + fmt(pr.totalSouls) + ' Souls earned</span></div>' +
         '<p class="muted" style="font-size:13px">A True Demon Lord can die and be born again. The souls you gathered in this life become <b>Souls</b> for the Soul Tree; you keep what you <i>are</i> and lose what you <i>have</i>.</p>' +
         '<div class="section-title"><h3>This life would give</h3><b class="c-accent">' + pv.total + ' Souls</b></div>' +

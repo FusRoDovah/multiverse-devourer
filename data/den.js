@@ -1,0 +1,73 @@
+/* data/den.js — the Gamblers' Den (JoJo, after D'Arby): poker with Daniel J. D'Arby, Terence T. D'Arby's game room,
+   and the Soul Chip counter (pure data). */
+(function (MD) {
+  'use strict';
+  const STAND = (o) => Object.assign({ rarity: 'stand', category: 'stand', stand: true, slottable: false, synergies: [], evolutionBranches: [],
+    restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], scaling: { perLevel: 0.1, perMastery: 0.04 },
+    upgrade: { base: 260000, growth: 1.6, maxLevel: 10 } }, o);
+
+  MD.data.denConfig = {
+    unlock: [{ type: 'boss', enemy: 'darby' }],
+    /* Poker: one card each (1–13). Great Sage reads a tell; D'Arby sometimes cheats with Osiris. */
+    stakes: [1e7, 1e8, 1e9],
+    handsPerHour: 20,          // D'Arby's patience; one hand back every 3 minutes
+    cheatChance: 0.2, cheatBoost: 3,
+    tellBase: 0.5, tellPerAnalysis: 0.35, // tell accuracy: 50% + up to 35% from analysing D'Arby
+    catchBase: 0.15, catchPerAnalysis: 0.35, catchStarPlatinum: 1, // chance to catch a cheat (Star Platinum always sees it)
+    foldWeak: 0.6,             // after your raise D'Arby folds a weak hand this often (never when he cheated)
+    streakChip: 3,             // a Soul Chip for every 3 hands won in a row
+    /* Terence's game room: best of 5 rounds of Strike / Guard / Feint against Atum's soul reading. */
+    entry: 5e7,
+    readBase: 0.5, readPerDoll: 0.03, readMind: 0.15, readPerSageTier: 0.08,  // Atum reading you
+    hintBase: 0.4, hintPerSageTier: 0.12, hintLuck: 0.003, hintMax: 0.85,      // Great Sage predicting Terence
+    winChips: 3, firstWinChips: 5
+  };
+  MD.data.denMoves = { strike: { name: 'Strike', icon: '👊', beats: 'feint' }, guard: { name: 'Guard', icon: '🛡', beats: 'strike' }, feint: { name: 'Feint', icon: '🌀', beats: 'guard' } };
+  /** Terence's soul dolls, in order. Freeing one gives you the Stand of the soul inside. The last match is Terence himself. */
+  MD.data.soulDolls = [
+    { id: 'midler', name: 'Rose (Midler)', stand: 'highPriestess', icon: '💄' },
+    { id: 'nena', name: 'Nena', stand: 'empress', icon: '👄' },
+    { id: 'devo', name: 'Devo the Cursed', stand: 'ebonyDevil', icon: '🪆' },
+    { id: 'tennille', name: 'The false Captain Tennille', stand: 'darkBlueMoon', icon: '🌊' },
+    { id: 'cameo', name: 'Cameo', stand: 'judgement', icon: '🧞' },
+    { id: 'oingo', name: 'Oingo', stand: 'khnum', icon: '🎭' },
+    { id: 'boingo', name: 'Boingo', stand: 'thoth', icon: '📖' },
+    { id: 'terence', name: 'Terence T. D\'Arby', stand: 'atum', icon: '🎮', final: true }
+  ];
+  MD.data.denShop = {
+    tarot: { name: '3 Tarot Cards', icon: '🃏', cost: 2, give: { item: 'tarotCard', n: 3 } },
+    arrow: { name: '2 Arrow Fragments', icon: '🏹', cost: 3, give: { item: 'arrowFragment', n: 2 } },
+    dice: { name: 'Loaded Dice', icon: '🎲', cost: 12, give: { equip: 'loadedDice' } },
+    doll: { name: 'Empty Soul Doll', icon: '🪆', cost: 20, give: { equip: 'emptySoulDoll' } }
+  };
+
+  MD.data.items.soulChip = { id: 'soulChip', name: 'Soul Chip', icon: '🪙', desc: 'D\'Arby\'s poker chips — each one, he says, is someone\'s soul. Spent at the Gamblers\' Den counter.' };
+
+  Object.assign(MD.data.equipment, {
+    loadedDice: { id: 'loadedDice', name: 'Loaded Dice', slot: 'accessory', rarity: 'legend', realm: 'jojo', source: 'den',
+      desc: 'D\'Arby swears they are fair. Luck bends around them.', mods: { luck: 12, crit: 0.04, stealPct: 0.08 } },
+    emptySoulDoll: { id: 'emptySoulDoll', name: 'Empty Soul Doll', slot: 'artifact', rarity: 'legend', realm: 'jojo', source: 'den',
+      desc: 'One of Terence\'s dolls, freed of its soul. It still listens.', mods: { essencePct: 0.12, xpPct: 0.08, analysisPct: 0.1 } }
+  });
+
+  /* ---------- Stands from Terence's soul dolls ---------- */
+  Object.assign(MD.data.abilities, {
+    highPriestess: STAND({ id: 'highPriestess', name: 'High Priestess', element: 'physical', description: 'A Stand that becomes any mineral or metal — a razor in a mirror, teeth in the seabed.',
+      source: { type: 'den', doll: 'midler' }, active: { kind: 'damage', cost: 14, cooldown: 9, mult: 2.2, pierce: 0.3, element: 'physical', statuses: [{ id: 'armorBreak', dur: 5 }], tags: [] }, passive: { accuracy: 0.06 }, counters: ['Armoured enemies'] }),
+    empress: STAND({ id: 'empress', name: 'Empress', element: 'poison', description: 'A parasitic growth that feeds on its host and talks back.',
+      source: { type: 'den', doll: 'nena' }, active: { kind: 'status', cost: 12, cooldown: 11, mult: 0.5, element: 'poison', statuses: [{ id: 'poison', dur: 7, power: 0.5 }, { id: 'weaken', dur: 5 }], tags: [] }, passive: { lifesteal: 0.02 }, counters: ['Tough enemies'] }),
+    ebonyDevil: STAND({ id: 'ebonyDevil', name: 'Ebony Devil', element: 'physical', description: 'A Stand that possesses a doll and runs on its user\'s grudge. The more you hurt him, the worse it gets.',
+      source: { type: 'den', doll: 'devo' }, active: { kind: 'damage', cost: 14, cooldown: 9, mult: 2.6, element: 'physical', statuses: [], tags: [] }, passive: { atkPct: 0.08 }, counters: ['Single targets'] }),
+    darkBlueMoon: STAND({ id: 'darkBlueMoon', name: 'Dark Blue Moon', element: 'water', description: 'A water Stand with razor scales and a whirlpool to drag you under.',
+      source: { type: 'den', doll: 'tennille' }, active: { kind: 'damage', cost: 14, cooldown: 8, mult: 0.55, hits: 4, element: 'water', statuses: [{ id: 'slow', dur: 4 }], tags: [] }, passive: { resist: { water: 0.3 }, playerEvasion: 0.03 }, counters: ['Enemies weak to water'] }),
+    judgement: STAND({ id: 'judgement', name: 'Judgement', element: 'arcane', description: 'A genie that grants three wishes — and makes clay copies of what you wished for.',
+      source: { type: 'den', doll: 'cameo' }, active: { kind: 'damage', cost: 16, cooldown: 11, mult: 1.6, element: 'arcane', statuses: [{ id: 'stun', dur: 1.0 }], tags: ['interrupt'] }, passive: { essencePct: 0.08 }, counters: ['Charged attacks'] }),
+    khnum: STAND({ id: 'khnum', name: 'Khnum', element: 'physical', description: 'Lets its user wear anyone\'s face. Nobody sees the next blow coming.',
+      source: { type: 'den', doll: 'oingo' }, active: { kind: 'defend', cost: 10, cooldown: 12, mult: 0, element: null, statuses: [], selfStatuses: [{ id: 'evade', dur: 5 }, { id: 'ambush', dur: 6 }], tags: [] }, passive: { playerEvasion: 0.05 }, counters: ['Charged attacks'] }),
+    thoth: STAND({ id: 'thoth', name: 'Thoth', element: 'arcane', description: 'A comic book that draws the future. Its prophecies always come true — just not how you think.',
+      source: { type: 'den', doll: 'boingo' }, active: { kind: 'defend', cost: 12, cooldown: 14, mult: 0, element: null, statuses: [], selfStatuses: [{ id: 'evade', dur: 8 }], tags: [] }, passive: { chargeReduce: 0.1, luck: 4 }, counters: ['Charged attacks'] }),
+    atum: STAND({ id: 'atum', name: 'Atum', element: 'arcane', description: 'Terence\'s Stand reads the soul: every yes and no you think. Then it takes the soul.',
+      source: { type: 'den', doll: 'terence' }, active: { kind: 'status', cost: 18, cooldown: 13, mult: 0.8, element: 'arcane', statuses: [{ id: 'stun', dur: 1.5 }, { id: 'weaken', dur: 6 }], tags: ['interrupt'] }, passive: { analysisPct: 0.25, crit: 0.05 },
+      upgrade: { base: 400000, growth: 1.6, maxLevel: 10 }, counters: ['Charged attacks'] })
+  });
+})(window.MD);

@@ -75,10 +75,29 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 - **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
 - **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
-  2) ✅ Stand batch: Awakening Trials + Tarot Readings · 3) D'Arby's Gambling Hall + Terence's Game Room ·
+  2) ✅ Stand batch: Awakening Trials + Tarot Readings · 3) ✅ D'Arby's Gambling Hall + Terence's Game Room ·
   4) **To Be Hero X** secret realm (two raids, a secret zone, a dungeon; research the lore first) · 5) Cabbage Season +
   Trade Caravans · 6) Walpurgis Banquet · 7) Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## The Gamblers' Den (save v20, v1.20.0)
+- New tab **🎲 Gamblers' Den** (locked with a hint until Daniel J. D'Arby is defeated in Cairo). Code: `data/den.js`,
+  `scripts/den.js` (`MD.den`). Live play only.
+- **Poker with Daniel J. D'Arby:** ante ◆ 10M / 100M / 1B, one card each (A–K). Great Sage reads his tell (50% + up to
+  35% from analysing D'Arby) and may notice a cheat (15% + up to 35%; **Star Platinum summoned: always**; 5% false alarm
+  otherwise). D'Arby cheats 20% of hands (Osiris: his card +3). Fold (lose ante) · Call (showdown, pot ×2) · Raise (double
+  stakes; he folds a weak hand 60% unless he cheated) · Accuse (he cheated: three stakes back + Soul Chip; he did not:
+  pay a stake). Patience: 20 hands an hour (one back every 3 min). Every 3 wins in a row: a Soul Chip.
+- **Terence T. D'Arby's game room:** soul dolls in order — Midler, Nena, Devo, false Captain Tennille, Cameo, Oingo, Boingo,
+  then Terence. Entry ◆ 50M; first to 3 rounds of Strike › Feint › Guard › Strike. Great Sage hints Terence's planned move
+  (40% + 12% per wisdom tier + luck, max 85%); Atum reads your choice (50% + 3% per doll − 15% with mind protection − 8%
+  per wisdom tier) and counters it. "Let your Stand play" (needs a Stand summoned): a random move Atum cannot read.
+  Nine rounds without a winner: the house wins. First win per doll frees it (+5 Soul Chips) and copies its Stand;
+  replays +3 chips. Stands: High Priestess, Empress, Ebony Devil, Dark Blue Moon, Judgement, Khnum, Thoth, **Atum**.
+- **Soul Chip counter:** 3 Tarot Cards (2), 2 Arrow Fragments (3), **Loaded Dice** (accessory, 12), **Empty Soul Doll**
+  (artifact, 20). Tarot: High Priestess, Empress, Devil, Moon and Judgement cards train those Stands once owned (omens before).
+- Reincarnation: an unfinished hand is folded and a match forfeited; freed souls and the poker record stay; Soul Chips are
+  materials (the confirm dialog warns). 5 achievements (Call!, Good Grief, On a Roll, Every Soul Returned, Game Over, Terence).
 
 ## Stand batch: the Stand Arrow and Avdol's tarot readings (save v19, v1.19.0)
 - Code: `data/stands.js` (14 Stands, 8 fated Stand users, two Stand evolutions, arrow/tarot config, Major Arcana),
@@ -103,6 +122,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.20.0** (2026-12-04) — the Gamblers' Den: poker with D'Arby, Terence's game room (8 Stands), Soul Chip counter.
 - **v1.19.0** (2026-12-04) — Stand Arrow Awakening Trials, Avdol's tarot readings, 14 new Stands; version moved to the bottom-right corner.
 - **v1.18.1** (2026-12-04) — version indicator in the header and Settings.
 - **v1.18.0** (2026-12-04) — Kaijin's Forge, Shion's Kitchen, Grail Shard shop; experimental research views behind a code.
