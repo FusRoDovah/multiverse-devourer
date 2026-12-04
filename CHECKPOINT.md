@@ -40,6 +40,8 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 - **Economy fix reverted** (owner's decision): Predator +10% materials per level, duplicates absorb half their kills at full pace.
   **Insatiable** (and Analytical Devourer) now double materials too, not just decoding.
 - **Duplicates** show materials farmed per duplicate, expected materials/hour per zone, and in the offline summary.
+- **Crafting result:** every craft shows the quality rolled (and, on a reforge, new vs previous and which one was kept).
+- **Abilities tab filters:** by skill class and by active/passive. Steal is classed as Magic.
 - **Gear & Crafting** split into Gear / Crafting / Materials sub-tabs; compact equipped strip; slot icons and slot filters on
   recipes; "only craftable" toggle.
 - **Admin mode:** Settings → Code → `RIMURU-TEMPEST` reveals the 🛠 Admin tab (resources, items, abilities, gear, research,
