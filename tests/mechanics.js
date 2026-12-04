@@ -673,4 +673,21 @@ ok(['worldLine1','neuralWeave1','cogitation2','cogitation1'].every(id=>san.sage.
 fresh();MD.state.prestige.tree.akashicRecords=1;paths();for(const id of ['autocast','autoAdvance'])MD.state.sage.research.done[id]=true;MD.state.evolution.species=3;MD.prestige.reincarnate();
 ok(MD.sage.has('autocast')&&MD.sage.has('cogitation1')&&!MD.sage.has('neuralWeave1'),'reincarnation keeps automation research with its path, nothing else');
 }
+// ---- Dungeon secrets: Astolfo (Fate F50), Star Platinum (JoJo F50), one per other dungeon ----
+{
+const DG=MD.dungeons,D=MD.data.dungeons;
+ok(Object.keys(D).every(id=>D[id].secret&&D[id].secret.floor>=40),'every dungeon has a deep-floor secret');
+ok(D.grailCavern&&D.grailCavern.realm==='fate'&&D.grailCavern.secret.floor===50&&D.grailCavern.secret.ability==='astolfo','Fate dungeon: Astolfo at floor 50');
+ok(D.cairoUnderground.secret.floor===50&&MD.data.abilities.starPlatinum.stand,'JoJo dungeon: secret Stand Star Platinum at floor 50');
+ok(MD.data.abilities.astolfo.servant==='rider','Astolfo is a Rider-class Servant');
+// No other source: nobody copies, absorbs or drops them
+const other=new Set();for(const e of Object.values(MD.data.enemies)){if(e.copy)other.add(e.copy.ability);if(e.absorb)for(const g of e.absorb.grants||[])other.add(g.ability);for(const d of e.drops||[])if(d.equip)other.add(d.equip);if(e.grantOnDefeat)other.add(e.grantOnDefeat);}
+for(const r of Object.values(MD.data.recipes))if(r.out.equip)other.add(r.out.equip);
+ok(Object.values(D).every(d=>!other.has(d.secret.ability||d.secret.equip)),'dungeon secrets have no other source');
+for(const id in D){fresh();const sc=D[id].secret,key=sc.ability||sc.equip,has=()=>sc.ability?MD.abilities.owned(key):MD.equipment.owned(key);
+ ok(!DG.claimSecret(id,sc.floor-1)&&!has(),D[id].name+': nothing before floor '+sc.floor);
+ ok(DG.claimSecret(id,sc.floor)&&has()&&!DG.claimSecret(id,sc.floor+1),D[id].name+': floor '+sc.floor+' gives '+(sc.ability?MD.data.abilities[key].name:MD.data.equipment[key].name)+', once');}
+fresh();MD.dungeons.claimSecret('grailCavern',50);ok(MD.state.servant==='astolfo','Astolfo answers the summons into an empty Servant slot');
+fresh();MD.state.dungeons.milestones['grailCavern:secret']=true;const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.dungeons.milestones['grailCavern:secret'],'claimed secrets survive save/load');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

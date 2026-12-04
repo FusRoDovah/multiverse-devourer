@@ -147,6 +147,7 @@
       // Records and first-time milestones
       if ((st.best[run.id] || 0) < f) { st.best[run.id] = f; MD.bus.emit('dungeon:record', { id: run.id, floor: f }); }
       DG.milestone(run.id, f);
+      DG.claimSecret(run.id, f);
       if (bossFloor && f >= RULES().RELIC_FLOOR && MD.equipment.owned(DG.def(run.id).relic) && Math.random() < RULES().RELIC_REPEAT_CHANCE) MD.equipment.gain(DG.def(run.id).relic, 'raid');
       run.floor++;
       DG.rollChoices();
@@ -162,6 +163,18 @@
       if (m.ep) MD.evolution.claim('dungeon:' + key, m.ep, DG.def(id).name + ' floor ' + f);
       if (m.fragments) { MD.resources.add('fragments', m.fragments); MD.log(DG.def(id).name + ' floor ' + f + ': +' + m.fragments + ' Realm Fragments.', 'level'); }
       if (m.relic && !MD.equipment.owned(DG.def(id).relic)) MD.equipment.gain(DG.def(id).relic, 'raid');
+    },
+    /** The dungeon's hidden deep-floor reward: once, the first time that floor is cleared. */
+    secretClaimed(id) { return !!DG.st().milestones[id + ':secret']; },
+    claimSecret(id, f) {
+      const sc = DG.def(id).secret; if (!sc || f < sc.floor || DG.secretClaimed(id)) return false;
+      DG.st().milestones[id + ':secret'] = true;
+      let name;
+      if (sc.ability) { MD.abilities.acquire(sc.ability, 'dungeon'); name = MD.data.abilities[sc.ability].name; }
+      else { MD.equipment.gain(sc.equip, 'raid'); name = MD.data.equipment[sc.equip].name; }
+      MD.log('✨ ' + DG.def(id).name + ', floor ' + sc.floor + ' — a secret: ' + name + '!', 'level');
+      MD.bus.emit('dungeon:secret', { id, name });
+      return true;
     },
     treasureLoot() {
       const run = DG.run(), t = DG.threat(run.id, run.floor), pool = DG.pool(run.id), items = {};

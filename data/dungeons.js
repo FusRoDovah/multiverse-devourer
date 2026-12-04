@@ -1,5 +1,6 @@
 /* data/dungeons.js — roguelike delves (Phase 3e, pure data).
-   dungeon: { id, realm, name, desc, unlock:[req], baseMult, growth, relic: equipId }
+   dungeon: { id, realm, name, desc, unlock:[req], baseMult, growth, relic: equipId, secret?: { floor, ability?|equip?, hint } }
+   secret: a hidden reward for clearing that floor once (shown as ??? until claimed).
    Enemy pool = the realm's ordinary zone enemies; bosses = the realm's zone bosses (cycled on boss floors).
    Every floor offers 2–3 rooms; every BOSS_EVERY floor is a boss. Threat = baseMult × growth^(floor−1). */
 (function (MD) {
@@ -9,19 +10,28 @@
   MD.data.dungeons = {
     labyrinth: { id: 'labyrinth', realm: 'jura', name: 'Ramiris\' Labyrinth', icon: '🌀',
       desc: 'The fairy Ramiris folds a dungeon into the forest floor beneath Tempest. Every floor rearranges itself; the monsters are copies of Jura\'s own.',
-      unlock: [{ type: 'boss', enemy: 'flameSpirit' }], baseMult: 28, growth: 1.08, relic: 'ramirisCharm' },
+      unlock: [{ type: 'boss', enemy: 'flameSpirit' }], baseMult: 28, growth: 1.08, relic: 'ramirisCharm',
+      secret: { floor: 40, ability: 'spatialMotion', hint: 'Ramiris keeps her best trick for whoever reaches the bottom.' } },
     keeleDungeon: { id: 'keeleDungeon', realm: 'konosuba', name: 'Keele\'s Dungeon', icon: '🕯',
       desc: 'A lich\'s old hideout outside Axel, picked clean by adventurers long ago — except the floors nobody ever came back from.',
-      unlock: [{ type: 'boss', enemy: 'headlessKnight' }], baseMult: 45, growth: 1.075, relic: 'keeleRing' },
+      unlock: [{ type: 'boss', enemy: 'headlessKnight' }], baseMult: 45, growth: 1.075, relic: 'keeleRing',
+      secret: { floor: 40, equip: 'aquaHagoromo', hint: 'A goddess once got very drunk down here and left something behind.' } },
     katzeCatacombs: { id: 'katzeCatacombs', realm: 'overlord', name: 'Katze Catacombs', icon: '⚱',
       desc: 'Beneath the cursed fog of the Katze Plains the dead never stop rising. The deeper you go, the older they are.',
-      unlock: [{ type: 'boss', enemy: 'thanatos' }], baseMult: 85, growth: 1.07, relic: 'boneDragonTalisman' },
+      unlock: [{ type: 'boss', enemy: 'thanatos' }], baseMult: 85, growth: 1.07, relic: 'boneDragonTalisman',
+      secret: { floor: 40, ability: 'realitySlash', hint: 'A tenth-tier spell is carved into the oldest crypt.' } },
     watchtower: { id: 'watchtower', realm: 'rezero', name: 'Pleiades Watchtower', icon: '🗼',
       desc: 'The tower in the Augria Dunes. Its floors are trials, and its guardian forgets nothing — but neither do you.',
-      unlock: [{ type: 'boss', enemy: 'archbishopSloth' }], baseMult: 140, growth: 1.065, relic: 'shaulaTail' },
+      unlock: [{ type: 'boss', enemy: 'archbishopSloth' }], baseMult: 140, growth: 1.065, relic: 'shaulaTail',
+      secret: { floor: 40, ability: 'swordSaint', hint: 'The tower remembers a sword that never lost.' } },
     cairoUnderground: { id: 'cairoUnderground', realm: 'jojo', name: 'Cairo Underground', icon: '🗝',
       desc: 'Tunnels under DIO\'s city, full of Stand users who never made the tarot deck.',
-      unlock: [{ type: 'boss', enemy: 'darby' }], baseMult: 200, growth: 1.06, relic: 'redStoneOfAja' }
+      unlock: [{ type: 'boss', enemy: 'darby' }], baseMult: 200, growth: 1.06, relic: 'redStoneOfAja',
+      secret: { floor: 50, ability: 'starPlatinum', hint: 'At the bottom, a Stand that has never been part of anyone\'s deck.' } },
+    grailCavern: { id: 'grailCavern', realm: 'fate', name: 'Ryuudou Great Cavern', icon: '🏔',
+      desc: 'The cavern under Mount Enzou where the Greater Grail sleeps. Its leylines summon echoes of every Servant that ever fought in Fuyuki.',
+      unlock: [{ type: 'boss', enemy: 'heracles' }], baseMult: 300, growth: 1.055, relic: 'grailVessel',
+      secret: { floor: 50, ability: 'astolfo', hint: 'Deep in the leylines, a Servant from another Grail War is having the time of their life.' } }
   };
 
   /* Boons: run-only buffs. Picked 1 of 3 after elites, bosses and some events. They stack. */

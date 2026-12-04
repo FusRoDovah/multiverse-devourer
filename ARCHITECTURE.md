@@ -183,7 +183,7 @@ player travels freely between unlocked realms (`MD.realms.travel`). Realm `modif
 `realms.js` (`onSpawn`). New enemy traits added in Phase 3: flee, thief, deadline, barrier, stealItem, devour;
 `copy` lets Great Sage replicate a sapient enemy's skill at full analysis; `drops` lists equipment drops.
 
-Research projects can carry `needs` (generic requirements), a UI `group`, and `repeatable: { growth, timeGrowth }`
+Research projects can carry `needs` (generic requirements), a UI `group`, `kind` ('minor' | 'notable' | 'keystone', constellation view), `mods` (plain stat bonuses applied by stats.js), and `repeatable: { growth, timeGrowth }`
 (levels live in `sage.research.levels`). Abilities can carry a magic `tier`; enemies with `magicImmunity.maxTier`
 nullify tiered abilities at or below it (`tierBonus` raises your effective tier). Other Phase 3b traits: undying,
 fearAura, drain, `charge.instantDeath`.
@@ -225,6 +225,8 @@ Phase 4a (Tower): works like dungeons — while `state.tower.climb` is set, `nex
 to `MD.tower.onVictory/fail`, the resting heal is off, realm modifiers do not apply. Player-side rules enter stats through
 `MD.tower.mods()`. `MD.equipment.costOf(id)` is the only place recipe costs are read (research can change them);
 `MD.equipment.maxLevel()` replaces the old constant.
+
+Dungeon secrets: `MD.dungeons.claimSecret(id, floor)` runs from `advance()` after milestones; claimed flag `dungeons.milestones[id + ':secret']`.
 
 Phase 3e (Dungeons): while `state.dungeons.run` is set, combat's `nextEncounter` asks `MD.dungeons.spawnPending()` for the
 chosen room's enemy, victory/defeat are routed to `MD.dungeons.onVictory/fail`, the resting heal is off, and an idle phase

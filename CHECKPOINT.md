@@ -18,7 +18,24 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
 
-## P## Fix: saves made in a secret zone were treated as damaged (+ damaged-save tools)
+## P## Dungeon secrets + Ryuudou Great Cavern (Fate dungeon)
+- **Ryuudou Great Cavern** (Fate, after Heracles; threat ×300, +5.5%/floor; relic **Lesser Grail Vessel**: +30% NP gain,
+  +20% Essence, +10% HP).
+- Every dungeon has a **deep-floor secret** (`dungeon.secret = { floor, ability|equip, hint }`), claimed once
+  (`milestones[id + ':secret']`), shown as "✧ F40: ???" with a hint until claimed, then a reveal dialog:
+  | Dungeon | Floor | Secret |
+  |---|---|---|
+  | Ramiris' Labyrinth | 40 | **Spatial Motion** (Extra: 5 s dodge + 2.5× ambush, +8% speed) |
+  | Keele's Dungeon | 40 | **Aqua's Hagoromo** (Legend armour: HP, regen, shorter statuses, curse time, water/holy resist) |
+  | Katze Catacombs | 40 | **Reality Slash** (tier-10 magic, 7× ATK, ignores all armour) |
+  | Pleiades Watchtower | 40 | **Divine Protection of the Sword Saint** (crit, crit damage, accuracy, ATK) |
+  | Cairo Underground | 50 | **Star Platinum** (secret Stand: 7 hits that interrupt) |
+  | Ryuudou Great Cavern | 50 | **Astolfo** (secret Rider Servant, NP Trap of Argalia: 3 hits that interrupt; +15 luck) |
+  A test enforces that they have no other source. Achievements: Bottom of Every Labyrinth (title), Hippogriff Racing.
+- Deep floors are endgame: F40/F50 threat ≈ 560–4,100 (reincarnation, Tower and dungeon research help).
+- Tests: mechanics 403 · browser 114 · sim 31.
+
+## Fix: saves made in a secret zone were treated as damaged (+ damaged-save tools)
 - **Bug:** `sanitize` checked whether the saved zone was an open secret zone with `MD.evolution.checkAll`, which reads
   `MD.state` — undefined at startup. Saving inside any secret zone (Storm Cavern, Crimson Demon Village, E-Rantel Cemetery,
   Sanctuary, Death 13's Dream, Unlimited Blade Works) made the next load throw "Cannot read properties of undefined (reading
@@ -35,6 +52,24 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   recipes, and to discover new materials.
 - **Cloud save via a Google account** (Drive app-data folder). Needs a hosted (http/https) copy of the game and a
   Google OAuth client ID; does not work from file://. Waiting for the owner's decision.
+
+## Research constellation (Path of Exile style) + 25 minor nodes
+- **New default Research view "✦ Constellation"** (Network and List remain). A radial passive tree around Great Sage
+  (the hub): ring = requirement depth, clusters by group around the circle, ordered so clusters that feed each other are
+  neighbours (Core → Advanced → Realms → Dungeons/Raids/Infinite Tower; Core → Repeatable/Duplicate/Storm Dragon).
+  Node kinds (`research.kind`): **minor** (small dot, stat bonus), **notable** (default), **keystone** (big, haloed:
+  thought2, isolation2, seal3, parallelBodies2, spoilsOfWar, ruleAdaptation, labyrinthCartography, classAnalysis, autoBuy,
+  standTheory). Allocated = gold path + cluster colour, available = breathing white, in progress = pulsing, locked = dark.
+  Drag to pan, −/+ zoom, "Overview" fits the window; starts centred on the hub; scroll kept across rebuilds.
+  Layout: `PANELS.sage.treeLayout()` (computed once).
+- **25 minor research nodes** (cheap, quick; `mods` applied generically in stats.js): the single start **Cogitation I**
+  (every path begins there), entry paths (Cogitation II/III, Neural Weave I/II, Mitosis Study, Storm Echo, Worldline
+  Theory I–V gated by realms, Depth Sense, Battle Planning, Altitude Training, Recursion), in-cluster steps (Cell Memory,
+  Seal Fissure) and **bridges** that need two clusters (Synaptic Bridge, Predator Logic, Hive Mind, Storm Logic,
+  Gauntlet Theory, Summit Logic, Looped Archive). 85 projects, up to 9 steps deep.
+- **Old saves:** sanitize grants the prerequisites of anything finished, running or queued (the tree stays connected).
+  Reincarnation with Akashic Records I keeps automation research together with its path.
+- The sealed Storm Dragon cluster shows ??? until its first seal can be studied (Storm Echo is the visible hint).
 
 ## Research network (metro map) + Abilities subtabs
 - **Research → Network view** (default; "List" keeps the old filterable list). Each research group is a metro line
