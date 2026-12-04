@@ -125,6 +125,7 @@
       B.on('grailwar:changed', () => U.markDirty('raids', 'combat', 'overview'));
       B.on('kitchen:changed', () => U.markDirty('tempest', 'overview'));
       B.on('den:changed', () => U.markDirty('den'));
+      B.on('walpurgis:changed', () => U.markDirty('raids'));
       B.on('caravans:changed', () => U.markDirty('tempest', 'overview'));
       B.on('cabbage:season', () => { U.toast('🥬 <b>Cabbage Season</b> has begun in KonoSuba! ' + MD.data.cabbageConfig.durationMin + ' minutes of flying cabbages.', 'level'); U.markDirty('combat'); });
       B.on('cloud:changed', () => U.markDirty('settings'));
@@ -656,6 +657,13 @@
         buttons: [{ label: 'Read again', onClick: () => { if (!MD.tarot.can()) { U.toast('Not enough Tarot Cards or Essence.', 'warn'); return false; } setTimeout(() => ACTIONS.tarotRead(), 0); } }, { label: 'OK', cls: 'primary' }] });
     },
     deal: d => { if (MD.den.deal(+d.i)) U.markDirty('den'); },
+    wpConvene: () => { if (MD.walpurgis.convene()) U.markDirty('raids'); },
+    wpChoose: d => {
+      const r = MD.walpurgis.choose(+d.i); if (!r) return; U.markDirty('raids', 'overview');
+      const L = MD.data.demonLords, ch = Object.keys(r.eff).map(id => L[id].icon + ' ' + L[id].name + ' ' + (r.eff[id] > 0 ? '+' : '') + r.eff[id]).join(' · ');
+      if (ch) U.toast(esc(ch), 'info');
+      if (r.done) U.modal({ title: '🌙 The banquet ends', html: '<p>+◆ ' + fmt(r.essence) + ' and a <b>Walpurgis Summons</b>.</p>' + (r.first ? '<p>Clayman refuses to accept the council\'s verdict. <b>The trial</b> is open in Raids (Jura) — the Summons is your key.</p>' : '') + '<p class="dim">The next banquet convenes in ' + MD.fmtTime((MD.walpurgis.nextPeriod() - Date.now()) / 1000) + '.</p>', buttons: [{ label: 'OK', cls: 'primary' }] });
+    },
     cvSend: () => { const c = MD.caravans.send(PANELS.tempest.cvOrder()); if (c) { U.toast('🐎 Caravan on its way to ' + esc(MD.data.caravanRoutes[c.dest].name) + '.', 'good'); U.caravan.qty = 0; U.markDirty('tempest'); } },
     cvMax: () => { const o = PANELS.tempest.cvOrder(); U.caravan.qty = Math.min(MD.caravans.capacity(o.escort), MD.resources.itemCount(o.cargo || '')); U.markDirty('tempest'); },
     goCabbage: () => { if (MD.realms.travel('konosuba') || MD.state.realm.current === 'konosuba') U.setTab('combat'); },
@@ -1983,11 +1991,32 @@
   };
 
   PANELS.raids = {
+    walpurgis() {
+      const WP = MD.walpurgis, st = MD.state.walpurgis, L = MD.data.demonLords, T = MD.data.walpurgisTopics, cfg = MD.data.walpurgisConfig;
+      const head = '<div class="section-title"><h2>🌙 Walpurgis Banquet</h2><span class="dim">the Demon Lords\' council · every ' + cfg.periodH + ' hours</span></div>';
+      if (!WP.unlocked()) return st.sessions ? '' : head + '<div class="card dashed"><p class="dim" style="margin:0">Become a <b>True Demon Lord</b> and the council will send you an invitation. Eight seats — and someone is not going to like you taking one.</p></div>';
+      const foresee = MD.evolution.tier('greatSage') >= 1;
+      const effChips = eff => Object.keys(eff).map(id => '<span class="chip ' + (eff[id] > 0 ? 'weak' : 'bad') + '">' + L[id].icon + ' ' + (eff[id] > 0 ? '+' : '') + eff[id] + '</span>').join(' ') || '<span class="dim">nobody cares</span>';
+      let main;
+      const cur = st.current;
+      if (cur) {
+        const tid = cur.topics[cur.idx], t = T[tid];
+        main = '<div class="wp-debate"><div class="kicker">Debate ' + (cur.idx + 1) + ' of ' + cur.topics.length + '</div><h3 style="margin:2px 0 4px">' + esc(t.name) + '</h3><p style="margin:0 0 8px">' + esc(t.text) + '</p>' +
+          t.stances.map((x, i) => '<div class="wp-stance"><button class="btn" data-action="wpChoose" data-i="' + i + '">' + esc(x.text) + '</button>' + (foresee ? '<div class="row" style="gap:4px;flex-wrap:wrap">' + effChips(WP.effect(tid, i)) + '</div>' : '') + '</div>').join('') +
+          (foresee ? '' : '<p class="dim" style="font-size:12px;margin:6px 0 0">Great Sage cannot predict how the Demon Lords will react. Raphael could.</p>') + '</div>';
+      } else if (WP.canConvene()) main = '<p class="muted" style="margin:0 0 8px">' + (st.sessions ? 'The council is gathering again.' : 'Your invitation has arrived. The first item on the agenda is… you.') + '</p><button class="btn primary" data-action="wpConvene">Attend the banquet</button>';
+      else main = '<p class="muted" style="margin:0">The next banquet convenes in <b data-k="wpNext"></b>. ' + (MD.state.raids.cleared.walpurgisTrial ? 'You hold a seat in the Octagram.' : st.sessions ? 'Clayman\'s trial waits in Raids (Jura): bring the Walpurgis Summons.' : '') + '</p>';
+      const lords = Object.keys(L).map(id => { const l = L[id], f = WP.favour(id), tiers = Object.keys(l.patronage).map(Number);
+        const pct = (f - cfg.min) / (cfg.max - cfg.min) * 100;
+        const pat = tiers.map(t => { const on = f >= t, m = l.patronage[t]; return '<span class="chip' + (on ? ' weak' : '') + '" data-tip="' + esc(Object.keys(m).map(k => k === 'resist' ? Object.keys(m.resist).map(e => '+' + Math.round(m.resist[e] * 100) + '% ' + e + ' resistance').join(', ') : (MOD_LABELS[k] ? MOD_LABELS[k](m[k]) : k + ' +' + m[k])).join(', ')) + '">' + t + (on ? ' ✓' : '') + '</span>'; }).join('');
+        return '<div class="wp-lord" data-tip="' + esc(l.line) + '"><div class="row between"><b>' + l.icon + ' ' + esc(l.name) + '</b><span class="' + (f > 0 ? 'c-good' : f < 0 ? 'c-warn' : 'dim') + '">' + (f > 0 ? '+' : '') + f + '</span></div><div class="dim" style="font-size:12px">' + esc(l.title) + '</div>' +
+          '<div class="wp-bar"><i style="left:50%;width:0"></i><b style="left:' + pct.toFixed(1) + '%"></b></div><div class="row" style="gap:4px">' + pat + '</div></div>'; }).join('');
+      return head + '<div class="card wp-card"><div class="grid grid-2"><div>' + main + '<p class="dim" style="font-size:12.5px;margin:10px 0 0">Banquets attended: ' + st.sessions + '. Each brings ' + cfg.essenceMinutes + ' minutes of Essence income and a Walpurgis Summons (the key to Clayman\'s trial).</p></div>' +
+        '<div><div class="kicker">Favour and patronage (25 / 50 / 75)</div><div class="wp-lords">' + lords + '</div></div></div></div>';
+    },
     live(k) {
-      if (!k.gwTimer) return;
-      const left = MD.grailWar.nextRotation() - Date.now();
-      if (left <= 0) { U.markDirty('raids'); return; }
-      const t = MD.fmtTime(left / 1000); if (k.gwTimer.textContent !== t) k.gwTimer.textContent = t;
+      if (k.wpNext) { const left = MD.walpurgis.nextPeriod() - Date.now(); if (left <= 0) U.markDirty('raids'); else { const t = MD.fmtTime(left / 1000); if (k.wpNext.textContent !== t) k.wpNext.textContent = t; } }
+      if (k.gwTimer) { const left = MD.grailWar.nextRotation() - Date.now(); if (left <= 0) U.markDirty('raids'); else { const t = MD.fmtTime(left / 1000); if (k.gwTimer.textContent !== t) k.gwTimer.textContent = t; } }
     },
     grailShop() {
       const GS = MD.grailShop, SH = MD.data.grailShop;
@@ -2053,7 +2082,7 @@
         gg.quests.map((q, i) => '<div class="item-row' + (q.progress >= q.need ? ' active' : '') + '"><div class="body"><div class="nm">' + esc(q.text) + ' <span class="lv">' + q.progress + '/' + q.need + '</span></div><div class="bar xp" style="margin:4px 0"><i style="width:' + (100 * q.progress / q.need).toFixed(0) + '%"></i></div><div class="ds">Reward: ' + esc(G.rewardText(q)) + '</div></div>' +
           (q.progress >= q.need ? '<button class="btn primary" data-action="claimQuest" data-i="' + i + '">Claim</button>' : '<button class="btn sm ghost" data-action="rerollQuest" data-i="' + i + '" data-can="reroll" data-tip="Swap this bounty for a new one (once every 30 minutes of play).">Swap</button>') + '</div>').join('') + '</div></div>';
       const autoKeys = MD.sage.has('autoKeys') ? '<div style="margin:-4px 0 12px">' + toggle(st.automation.autoKeys !== false, 'toggleAutoKeys', 'Great Sage crafts raid keys automatically') + '</div>' : '';
-      return PANELS.ciel('raids') + PANELS.raids.grailWar() + '<div class="section-title"><h2>Quests</h2></div>' + guild +
+      return PANELS.ciel('raids') + PANELS.raids.walpurgis() + PANELS.raids.grailWar() + '<div class="section-title"><h2>Quests</h2></div>' + guild +
         '<div class="section-title"><h2>Raids</h2><span class="dim">multi-phase fights · active play only (never progress offline) · HP and mana carry between phases</span></div>' + autoKeys +
         (act ? '<div class="card telegraph" style="animation:none;margin-bottom:12px">Raid in progress: ' + esc(MD.data.raids[act.id].name) + ' — see the Combat tab.</div>' : '') +
         '<div class="grid grid-2">' + cards + '</div>';

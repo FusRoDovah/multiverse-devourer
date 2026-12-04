@@ -684,7 +684,16 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => !!document.querySelector('.event-strip')), 'Cabbage Season: the event strip shows during the season');
   await page.screenshot({ path: path.join(out, '54-cabbage.png') });
   await page.evaluate(() => { Date.now = window.__realNow; MD.realms.travel('jura'); MD.ui.markDirty('*'); });
-  await page.waitForTimeout(400); await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); }); // the clock jump shows a "while you were away" summary
+  await page.waitForTimeout(400); await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
+  // ---- Walpurgis Banquet ----
+  await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.walpurgis.period = -1; MD.state.walpurgis.current = null; MD.stats.invalidate(); MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
+  await page.waitForFunction(() => !!document.querySelector('[data-action="wpConvene"]'), null, { timeout: 5000 });
+  await page.click('[data-action="wpConvene"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !!MD.state.walpurgis.current && document.querySelectorAll('[data-action="wpChoose"]').length === 3 && document.querySelectorAll('.wp-lord').length === 7), 'Walpurgis: the banquet opens with a debate, three stances and seven Demon Lords');
+  await page.screenshot({ path: path.join(out, '55-walpurgis.png') });
+  for (let i = 0; i < 3; i++) { await page.click('[data-action="wpChoose"][data-i="2"]'); await page.waitForTimeout(250); }
+  ok(await page.evaluate(() => !MD.state.walpurgis.current && MD.state.walpurgis.sessions >= 1 && !!document.querySelector('#modal-root .modal')), 'Walpurgis: three choices finish the banquet');
+  await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); }); // the clock jump shows a "while you were away" summary
   await page.screenshot({ path: path.join(out, '46-kitchen.png') });
 
   // ---- Phase 4b: reincarnation ----

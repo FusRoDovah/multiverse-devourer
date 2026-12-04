@@ -75,6 +75,11 @@
     caravan1: { cat: 'progress', name: 'First Caravan', desc: 'Complete a trade caravan.', pts: 5, check: st => st.caravans.trips >= 1 },
     caravan50: { cat: 'progress', name: 'Trade Federation', desc: 'Complete 50 trade caravans.', pts: 15, title: 'Merchant of Tempest', check: st => st.caravans.trips >= 50, progress: st => n(st.caravans.trips, 50) },
     caravanAmbush: { cat: 'secret', secret: true, name: 'Should Have Hired Benimaru', desc: 'Have a caravan ambushed.', pts: 5, check: st => (st.caravans.ambushed || 0) >= 1 },
+    walpurgis1: { cat: 'evolution', name: 'Walpurgis Night', desc: 'Attend the Walpurgis Banquet.', pts: 10, check: st => st.walpurgis.sessions >= 1 },
+    octagram: { cat: 'raids', name: 'Octagram', desc: 'Win the trial against Clayman in front of the council.', pts: 25, title: 'Demon Lord of the Octagram', check: st => raid(st, 'walpurgisTrial') },
+    milimFriend: { cat: 'secret', secret: true, name: 'Best Friends Forever', desc: 'Reach the highest favour with Milim.', pts: 10, check: st => (st.walpurgis.favour.milim || 0) - 100 >= 100 },
+    allPatrons: { cat: 'evolution', name: 'Friends in Dark Places', desc: 'Reach favour 50 with every Demon Lord.', pts: 25, check: st => Object.keys(MD.data.demonLords).every(id => (st.walpurgis.favour[id] || 100) - 100 >= 50),
+      progress: st => n(Object.keys(MD.data.demonLords).filter(id => (st.walpurgis.favour[id] || 100) - 100 >= 50).length, Object.keys(MD.data.demonLords).length) },
     stands3: { cat: 'realms', name: 'Stand Collector', desc: 'Own 3 Stands (borrowed ones do not count).', pts: 10, check: st => stands(st) >= 3, progress: st => n(stands(st), 3) },
     /* Raids */
     orcRaid: { cat: 'raids', name: 'The Orc Disaster Ends', desc: 'Clear the Orc Disaster.', pts: 10, check: st => raid(st, 'orcDisaster') },

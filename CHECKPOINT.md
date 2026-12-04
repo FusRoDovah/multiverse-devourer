@@ -76,8 +76,25 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 - **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
   2) ✅ Stand batch: Awakening Trials + Tarot Readings · 3) ✅ D'Arby's Gambling Hall + Terence's Game Room ·
   4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
-  Trade Caravans · 6) Walpurgis Banquet · 7) Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
+  Trade Caravans · 6) ✅ Walpurgis Banquet · 7) Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## The Walpurgis Banquet (save v23, v1.23.0)
+- Code: `data/walpurgis.js`, `scripts/walpurgis.js` (`MD.walpurgis`); UI: Raids & Quests, above the tournament.
+- Needs a **True Demon Lord**. The council convenes every 8 hours (real time); attend once per period: three debates
+  (the very first banquet always opens with **Clayman's Accusation**; later ones are drawn per period). Each stance has tags
+  (might, order, mercy, chaos, cunning, friendship, rest); every Demon Lord values them differently and gains or loses
+  favour (6 × weight per tag, −100…100). With Raphael or Ciel the stance buttons preview each lord's reaction.
+  A banquet pays 20 minutes of passive Essence income (≥ 1M) and a **Walpurgis Summons** (raid key).
+- Lords and patronage at favour 25 / 50 / 75 (permanent, kept through reincarnation): Guy Crimson (crit, crit damage,
+  damage), Milim Nava (ATK, ATK, damage), Ramiris (materials, XP, Essence), Dagruel (HP, DEF, HP), Luminous Valentine
+  (regeneration, holy/arcane resistance, lifesteal), Leon Cromwell (ability damage, cooldowns, ability damage), Deeno
+  (offline efficiency, offline cap, offline efficiency). Favour is stored +100 (saves keep numbers ≥ 0).
+- Raid **Walpurgis: The Trial** (Jura, ×140, opens after the first banquet): Cursed Puppets ×4 → **Clayman** (Puppet
+  Strings, fear aura, enrage). Exclusive: **Demon Lord's Haki** (unique passive: −10% enemy damage, +10% ATK, mind
+  protection). Tuned ≈1.8× the Battle of Falmuth (between Falmuth and the Great Tomb).
+- Reincarnation abandons a banquet in progress; favour stays; invitations resume at the next True Demon Lord.
+- Requirement type `walpurgis`. Achievements: Walpurgis Night, Octagram (title), Best Friends Forever (secret), Friends in Dark Places.
 
 ## Cabbage Season and Trade Caravans (save v22, v1.22.0)
 - Code: `data/trade.js`, `scripts/trade.js` (`MD.cabbage`, `MD.caravans`).
@@ -185,6 +202,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.23.0** (2026-12-04) — the Walpurgis Banquet: Demon Lord council, favour and patronage, Clayman's trial.
 - **v1.22.0** (2026-12-04) — Cabbage Season (KonoSuba event) and Tempest Trade Caravans.
 - **v1.21.2** (2026-12-04) — Google Drive cloud save moved behind Experimental features (sign-in not working yet).
 - **v1.21.1** (2026-12-04) — Google Drive cloud save, load a save file in Import, H in the keyboard hint.

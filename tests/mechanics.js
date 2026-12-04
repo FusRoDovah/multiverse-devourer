@@ -934,7 +934,24 @@ const exp=60*unitS*CV.saleMult(null),bought=Math.floor(exp/unitB);ok(!r.ambushed
 const c2={id:99,dest:'overlord',cargo:'wolfFang',qty:10,ret:null,escort:null,start:0,end:Date.now()};const e1=st.resources.essence;const r2=CV.settle(c2,()=>0);
 ok(r2.ambushed&&Math.abs((st.resources.essence-e1)-10*CV.price('wolfFang','overlord',c2.end)*CV.saleMult(null)*(1-KC.ambushLoss))<1e-6*e1+1,'an ambush costs 40%');
 st.caravans.list[0].end=Date.now()-1;CV.tick();ok(st.caravans.list.length===0&&st.caravans.trips===3&&st.caravans.log.length===3,'arrived caravans settle on their own (offline too)');
-CV.send({dest:'jura',cargo:'wolfFang',qty:5});const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.caravans.list.length===1&&sv.caravans.trips===3&&MD.SAVE_VERSION===22,'caravans survive save/load (save v22)');
+CV.send({dest:'jura',cargo:'wolfFang',qty:5});const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.caravans.list.length===1&&sv.caravans.trips===3&&MD.SAVE_VERSION>=22,'caravans survive save/load (save v22+)');
 const bad=JSON.parse(JSON.stringify(st));bad.caravans.list.push({dest:'nowhere',cargo:'x',qty:1,start:0,end:1});const sb=MD.stateSchema.sanitize(bad);ok(sb.caravans.list.length===1,'broken caravans are dropped');
 st.evolution.species=3;MD.prestige.reincarnate();ok(st.caravans.list.length===1&&st.caravans.trips===3,'reincarnation: caravans on the road still arrive');}
+// ---------- Batch: the Walpurgis Banquet ----------
+{const WP=MD.walpurgis,cfg=MD.data.walpurgisConfig;fresh();const st=MD.state;
+ok(!WP.unlocked()&&!WP.canConvene(),'Walpurgis: needs a True Demon Lord');st.evolution.species=3;MD.stats.invalidate();
+ok(WP.canConvene(),'Walpurgis: the council invites a True Demon Lord');
+const cur=WP.convene();ok(cur&&cur.topics[0]==='clayman'&&cur.topics.length===cfg.topics&&new Set(cur.topics).size===cfg.topics&&!WP.canConvene(),'the first banquet opens with Clayman\'s accusation; one banquet at a time');
+ok(JSON.stringify(WP.topicsFor(77,false))===JSON.stringify(WP.topicsFor(77,false))&&WP.topicsFor(77,false).indexOf('clayman')<0,'later banquets draw debates per period (deterministic)');
+const eff=WP.effect('clayman',2);ok(eff.milim===2*cfg.perPoint&&eff.leon<0,'stances shift favour by what each lord values (Milim loves friendship, Leon does not)');
+const a0=MD.stats.get().atkPct;WP.choose(2);WP.choose(0);const r=WP.choose(0);
+ok(r&&r.done&&st.walpurgis.sessions===1&&st.items.walpurgisInvitation===1&&st.walpurgis.period===WP.period()&&!WP.canConvene(),'three debates finish the banquet: Essence and a Walpurgis Summons; once per period');
+ok(MD.raids.unlocked('walpurgisTrial')&&MD.data.raids.walpurgisTrial.exclusive.abilities[0]==='demonLordHaki','the first banquet opens Clayman\'s trial (raid, Demon Lord\'s Haki)');
+WP.setFavour('milim',50);MD.stats.invalidate();const a1=MD.stats.get();ok(WP.tiers('milim').join()==='25,50'&&WP.mods().atkPct>=0.1,'patronage: favour 25 and 50 grant Milim\'s gifts');
+WP.setFavour('luminous',50);MD.stats.invalidate();ok(MD.stats.get().resist.holy>=0.2&&MD.stats.get().regenPct>0,'patronage: Luminous grants regeneration and holy resistance');
+WP.setFavour('guy',-500);
+st.walpurgis.current=null;st.walpurgis.period=-1;WP.convene();WP.choose(0);const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));
+ok(sv.walpurgis.current&&sv.walpurgis.current.idx===1&&sv.walpurgis.favour.guy===cfg.min+100&&MD.SAVE_VERSION===23,'a banquet in progress survives save/load; favour is clamped (save v23)');
+const bad=JSON.parse(JSON.stringify(st));bad.walpurgis.current.topics=['nope'];bad.walpurgis.favour.nobody=5;const sb=MD.stateSchema.sanitize(bad);ok(!sb.walpurgis.current&&!('nobody' in sb.walpurgis.favour),'broken banquets and unknown lords are dropped');
+const fm=WP.favour('milim');MD.prestige.reincarnate();ok(!st.walpurgis.current&&WP.favour('milim')===fm&&fm>=50&&st.walpurgis.sessions===1&&!WP.unlocked(),'reincarnation: the banquet in progress is abandoned, favour stays, invitations wait for the next True Demon Lord');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
