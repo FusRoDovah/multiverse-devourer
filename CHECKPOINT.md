@@ -62,6 +62,20 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   - *Return by Death Loops* (Re:Zero) — a puzzle loop: each death reveals the next step; solve it in the fewest loops.
   - *Ranga's Pups* — breed/raise tempest wolves with traits that join as minor allies.
   - Holy Grail War extras: a Grail Shard shop, and *Masterwork Servants* (tournament ascension levels).
+  - *Stand Arrow — Awakening Trials* (JoJo): collect Arrow Fragments (JoJo dungeons, raids, Tower); raise a Resolve gauge
+    before each piercing (harder waves, forgo rewards, accept a curse). More Resolve = better odds of a rare Stand, harsher
+    failure (HP/Essence loss, temporary "Rejected" debuff); pity guarantee; owning the Stand Arrow improves odds.
+    New Stands from later Parts: Crazy Diamond, Killer Queen, Gold Experience, Sticky Fingers, Echoes (Act 1→3 via
+    mastery), Heaven's Door.
+  - *Tarot Readings with Avdol* (JoJo): three-card readings from your Tarot Card deck; matching cards toward the Major
+    Arcana spread summons that card's Stand user as a special fight, copied on victory. Completes Part 3: Magician's Red,
+    Hierophant Green, Silver Chariot, Justice, Lovers, Sun, Wheel of Fortune, Strength.
+  - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
+    Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
+- **Planned batch order** (owner agreed): 1) Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
+  2) Stand batch: Awakening Trials + Tarot Readings (~14 Stands) · 3) D'Arby's Gambling Hall + Terence's Game Room ·
+  4) Cabbage Season + Trade Caravans · 5) Ranga's Pups · 6) Walpurgis Banquet · 7) Return by Death Loops ·
+  8) Masterwork Servants. Technology research tree separately (≈ size of batches 5–7 together).
 
 ## Polish pass
 - Audit script (every tab and subtab, fresh game and everything unlocked, desktop 1440): no NaN/undefined text, no
