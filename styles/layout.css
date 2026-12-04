@@ -34,6 +34,9 @@
 .tabs button.active { color: var(--bg); background: var(--accent); font-weight: 600; }
 .tabs button.future { color: var(--dim); }
 .tabs button.future.active { background: var(--panel-3); color: var(--text); }
+.tabs button.locked { color: var(--dim); opacity: .7; }
+.tabs button.locked::after { content: ' 🔒'; font-size: 10px; opacity: .8; }
+.tabs button.locked.active { color: var(--bg); opacity: 1; }
 .tabs .badge-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); margin-left: 6px; vertical-align: middle; }
 
 .panel { display: none; animation: fadeIn .25s var(--ease); }

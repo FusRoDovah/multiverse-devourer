@@ -63,6 +63,20 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   - *Ranga's Pups* — breed/raise tempest wolves with traits that join as minor allies.
   - Holy Grail War extras: a Grail Shard shop, and *Masterwork Servants* (tournament ascension levels).
 
+## Polish pass
+- Audit script (every tab and subtab, fresh game and everything unlocked, desktop 1440): no NaN/undefined text, no
+  clipped buttons, no console errors; soak at ×10 through farming, Ciel delves, Ciel raid farming, the tournament, the
+  Tower and offline time: no errors, full rebuilds 10–20 ms with everything unlocked.
+- **Where does a skill come from?** `PANELS.abilities.whereFrom(id)`: Fusions list every missing ingredient with its source
+  (e.g. Feral Instinct — absorb Wolgarm, Re:Zero; Storm Saturation — Storm-Touched Slime, hidden Storm Cavern in Jura) and
+  a tooltip on each chip; locked ability, Stand and Servant cards use it too. Unmet enemies show only zone + realm, hidden
+  zones stay hidden.
+- **Locked tabs** (Duplicates, Dungeons, Tempest, Tower, Reincarnation) are dimmed with 🔒 and a tooltip saying how to open them.
+- Stands / Servants subtabs appear once JoJo / Fate is reached (or one is owned).
+- Reforge button wraps instead of overflowing the gear card; ×10/×100 only shown when that many levels remain; archetype
+  attunement shows "85 ✓" instead of "85 / 4"; tournament rotation timer ticks live; Fate realm text mentions Ruler;
+  Overview income label clarified; admin "finish research" no longer throws.
+
 ## Fix: unsummoned Stands/Servants gained mastery; hover flicker
 - **Mastery leak:** every kill gave +1 mastery to *every owned passive*, including Stands and Servants sitting outside their
   slot. Now only passives that actually apply train (`MD.abilities.passiveActive(id)`, also used by stats.js). Audit of other
