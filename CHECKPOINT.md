@@ -58,6 +58,19 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
      becomes Inventory & Crafting; automation research can queue crafts.
    - Phase 4: artifact upgrades/fusion in the Infinite Tower, prestige keeps one chosen artifact.
 
+## Planned: Raids (framework + Jura raid in Phase 3, later raids with their realms, harder tiers in Phase 4)
+- Multi-phase set-piece fights with rule changes per phase, a Great Sage pre-raid briefing, preparation (loadout, modes, crafted consumables, equipment), limited entries via raid keys, active-only (no offline progress). Failed attempts keep analysis of the phases reached.
+- **Every raid has exclusive rewards that cannot be obtained any other way** (not absorbable from normal enemies, not craftable, not in shops). Tagged `source: { type: 'raid', raid }` in data; repeat clears give raid materials/upgrades for them.
+  | Realm | Raid | Exclusive ability | Exclusive equipment/artifact |
+  |---|---|---|---|
+  | Jura Forest | The Orc Disaster (horde waves → Orc Lord, who eats his own fallen to heal) | **Starved** — absorbing the Orc Lord's skill; empowers Predator/Gluttony (shared hunger: absorbs heal and stack ATK) | **Orc Lord's Cleaver** (weapon: heavy hits that heal you) |
+  | KonoSuba | Mobile Fortress Destroyer (barrier break with Explosion, timed self-destruct race) | **Explosion: Overload** branch/mode for Explosion | **Coronatite** (artifact: enormous mana regen that overheats if not spent) |
+  | Overlord | Assault on the Great Tomb (floor guardians, each a different counter check) | **Grasp Heart** (instant kill on enemies below a threshold that fail a resistance check) | **World Item** tier (one equipped at a time, rule-bending) |
+  | Re:Zero | Subjugation of the White Whale (memory-erasing fog, learn its pattern over attempts) | **Erasing Fog** (once per fight: the enemy forgets — resets its charge/enrage) | **White Whale's Horn** (accessory: analysis carried over between fights) |
+  | JoJo | DIO's Mansion (Stand-user gauntlet → DIO) | **The World** — obtainable *only* here; rare, powerful, counterable, mastery-driven | **DIO's Knife Set** (thrown during stopped time) |
+- True Demon Lord evolution requires clearing the Orc Disaster raid (the "Harvest Festival" follows the war).
+- Open decision: raids with named allies (Tensura "naming" → companions) or solo. Ask before Phase 3.
+
 ## Tests
 - `npm run test:sim` — data integrity, Phase 2 mechanics (branches, respec refunds, one-time EP), save round-trip, offline, pacing.
 - `npm run test:browser` — every main control incl. evolution, species, branch choice, respec, v1-save migration, phone layout.
