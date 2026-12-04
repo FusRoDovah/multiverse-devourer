@@ -438,6 +438,18 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="toggleSetting"][data-key="animatedBg"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => document.getElementById('bg-canvas').style.display === 'none'), 'animated background can be turned off');
   await page.click('[data-action="toggleSetting"][data-key="animatedBg"]');
+  // Notifications light up the background (throttled; can be switched off)
+  await page.waitForTimeout(600);
+  const fl0 = await page.evaluate(() => MD.background.flashCount());
+  await page.evaluate(() => { MD.state.settings.reduceMotion = false; MD.ui.toast('Test notification', 'good'); });
+  await page.waitForTimeout(180);
+  ok(await page.evaluate(f => MD.background.flashCount() === f + 1 && !!document.getElementById('bg-flash') && getComputedStyle(document.getElementById('bg-flash')).opacity > 0.3, fl0), 'a notification lights up the background');
+  await page.screenshot({ path: path.join(out, '43-bg-flash.png') });
+  await page.waitForTimeout(1300);
+  await page.evaluate(() => { MD.state.settings.bgFlash = false; });
+  const fl1 = await page.evaluate(() => { MD.ui.toast('Quiet', 'warn'); return MD.background.flashCount(); });
+  ok(fl1 === fl0 + 1, 'the glow can be switched off in Settings');
+  await page.evaluate(() => { MD.state.settings.bgFlash = true; });
 
   // ---- Fate: Servant slot, NP, Command Seal; upgrades ×10/Max ----
   await page.evaluate(() => { MD.state.realm.unlocked.fate = true; MD.abilities.acquire('cuChulainn'); MD.state.sage.research.done.autocast = true; MD.state.autoCast.cuChulainn = false; MD.realms.travel('fate'); MD.ui.markDirty('*'); });
