@@ -104,7 +104,7 @@
       MD.stats.invalidate();
       MD.log((skill === 'greatSage' ? 'Great Sage' : 'Predator') + ' evolved into ' + n.name + '!', 'level');
       if (skill === 'predator') MD.predator.recheckAll();
-      if (skill === 'greatSage') { MD.sage.fillSlots(); E.discoverSynergies(); }
+      if (skill === 'greatSage') { MD.sage.fillSlots(); E.discoverSynergies(); E.grantRaphaelBranches(); }
       MD.bus.emit('evolution:changed', { kind: 'unique', skill });
       return true;
     },
@@ -185,17 +185,33 @@
     },
     has(mod) { return !!E.nodeMods()[mod]; },
 
-    /* ---------- Ability branches ---------- */
+    /* ---------- Ability branches & modes ----------
+       First branch: a choice (mastery/usage reqs + EP). Second branch: unlocked at mastery 10 (+ its reqs + EP),
+       or granted free by Raphael. With both owned, actives and contradictory passives become switchable modes;
+       compatible passives (MD.data.stackableBranches) simply apply both at once. */
+    MODE_SWITCH_CD: 3,
+    ownedBranches(abilityId) { return E.ev().branchOwned[abilityId] || []; },
     branch(abilityId) {
       const id = E.ev().branches[abilityId]; if (!id) return null;
       return (MD.data.branches[abilityId] || []).find(b => b.id === id) || null;
     },
+    stacks(abilityId) { return MD.data.stackableBranches.indexOf(abilityId) >= 0 && E.ownedBranches(abilityId).length >= 2; },
+    hasModes(abilityId) { return E.ownedBranches(abilityId).length >= 2 && !E.stacks(abilityId); },
+    /** Branch definitions currently in effect (both when stacking, otherwise the active mode). */
+    activeBranches(abilityId) {
+      if (E.stacks(abilityId)) return E.ownedBranches(abilityId).map(id => MD.data.branches[abilityId].find(b => b.id === id)).filter(Boolean);
+      const b = E.branch(abilityId); return b ? [b] : [];
+    },
+    branchCost(abilityId, b) { return E.ownedBranches(abilityId).length && E.raphael() ? 0 : b.ep; },
     branchStatus(abilityId, b) {
-      const a = MD.state.abilities[abilityId];
+      const a = MD.state.abilities[abilityId], owned = E.ownedBranches(abilityId);
       if (!a) return { ok: false, why: ['Ability not owned'] };
-      if (E.ev().branches[abilityId]) return { ok: false, why: ['A branch is already chosen'] };
-      const why = [], r = b.req;
-      if (r.mastery && MD.abilities.masteryLevel(abilityId) < r.mastery) why.push('Mastery ' + r.mastery + ' (have ' + MD.abilities.masteryLevel(abilityId) + ')');
+      if (owned.indexOf(b.id) >= 0) return { ok: false, owned: true, why: ['Already unlocked'] };
+      const second = owned.length > 0, why = [];
+      if (second && E.raphael()) return { ok: true, why: [], free: true };
+      const r = b.req, ml = MD.abilities.masteryLevel(abilityId);
+      const needMastery = second ? Math.max(10, r.mastery || 0) : r.mastery;
+      if (needMastery && ml < needMastery) why.push('Mastery ' + needMastery + ' (have ' + ml + ')' + (second ? ' — or evolve Great Sage into Raphael' : ''));
       if (r.kills && a.kills < r.kills) why.push(r.kills + ' finishing blows with it (have ' + a.kills + ')');
       if (r.procs && a.procs < r.procs) why.push(r.procs + ' successful ' + (abilityId === 'shadowMotion' ? 'dodges' : 'interrupts') + ' (have ' + a.procs + ')');
       if (r.manual && a.manual < r.manual) why.push(r.manual + ' manual casts (have ' + a.manual + ')');
@@ -205,21 +221,71 @@
     chooseBranch(abilityId, branchId) {
       const b = (MD.data.branches[abilityId] || []).find(x => x.id === branchId);
       if (!b || !E.branchStatus(abilityId, b).ok) return false;
-      MD.resources.spend('evoPoints', b.ep);
-      E.ev().branches[abilityId] = b.id;
+      const ev = E.ev(), cost = E.branchCost(abilityId, b), first = !E.ownedBranches(abilityId).length;
+      MD.resources.spend('evoPoints', cost);
+      ev.branchOwned[abilityId] = E.ownedBranches(abilityId).concat(b.id);
+      ev.branchSpent[abilityId] = (ev.branchSpent[abilityId] || 0) + cost;
+      if (first) ev.branches[abilityId] = b.id;
       MD.stats.invalidate();
-      MD.log(MD.data.abilities[abilityId].name + ' evolved: ' + b.name + '.', 'level');
+      const name = MD.data.abilities[abilityId].name;
+      if (first && E.raphael()) E.grantRaphaelBranches();
+      if (first) MD.log(name + ' evolved: ' + b.name + '.', 'level');
+      else MD.log(name + ': ' + b.name + ' unlocked. ' + (E.stacks(abilityId) ? 'Both forms are now active at once.' : 'Switch between modes freely.'), 'level');
       MD.bus.emit('evolution:changed', { kind: 'branch', abilityId });
       return true;
     },
-    branchRespecCost() { return Math.ceil(250 * Math.pow(2, E.ev().branchRespecs)); },
-    resetBranch(abilityId) {
-      const b = E.branch(abilityId); if (!b || !MD.resources.canAfford('essence', E.branchRespecCost())) return false;
-      MD.resources.spend('essence', E.branchRespecCost());
-      delete E.ev().branches[abilityId]; E.ev().branchRespecs++;
-      MD.resources.add('evoPoints', b.ep);
+    /** Raphael owns both branches of every evolved ability: grant the missing second branch for free. */
+    grantRaphaelBranches() {
+      if (!E.raphael()) return;
+      const ev = E.ev();
+      for (const id in ev.branchOwned) {
+        const owned = ev.branchOwned[id];
+        if (owned.length !== 1) continue;
+        const other = MD.data.branches[id].find(b => b.id !== owned[0]);
+        if (!other) continue;
+        ev.branchOwned[id] = owned.concat(other.id);
+        MD.log('Raphael: analysed ' + MD.data.abilities[id].name + ' and unlocked ' + other.name + '. ' + (E.stacks(id) ? 'Both forms now active.' : 'Modes available.'), 'sage');
+      }
       MD.stats.invalidate();
-      MD.log(MD.data.abilities[abilityId].name + ' reverted to its base form. ' + b.ep + ' EP refunded.', 'warn');
+    },
+    /** Switch the active mode. Free outside combat; in combat each ability has a short switch cooldown. */
+    setMode(abilityId, branchId, auto) {
+      if (!E.hasModes(abilityId) || E.ownedBranches(abilityId).indexOf(branchId) < 0) return false;
+      if (E.ev().branches[abilityId] === branchId) return true;
+      const rt = MD.combat.rt, fighting = rt.phase === 'fighting';
+      if (fighting && !auto && (rt.modeCd[abilityId] || 0) > 0) return false;
+      E.ev().branches[abilityId] = branchId;
+      if (fighting && !auto) rt.modeCd[abilityId] = E.MODE_SWITCH_CD;
+      MD.stats.invalidate();
+      const b = MD.data.branches[abilityId].find(x => x.id === branchId);
+      if (fighting) MD.combat.clog((auto ? MD.evolution.uniqueName('greatSage') + ' switches ' : 'Switched ') + MD.data.abilities[abilityId].name + ' to ' + b.name + '.', 'skill');
+      MD.bus.emit('evolution:mode', { abilityId });
+      return true;
+    },
+    cycleMode(abilityId) {
+      const o = E.ownedBranches(abilityId); if (o.length < 2) return false;
+      return E.setMode(abilityId, o[(o.indexOf(E.ev().branches[abilityId]) + 1) % o.length]);
+    },
+    /** Raphael: choose the best mode for each ability against this enemy. Rules live in MD.data.modeRules. */
+    autoModes(enemyDef) {
+      if (!E.raphael() || !MD.state.automation.autoModes) return;
+      for (const id in E.ev().branchOwned) {
+        if (!E.hasModes(id)) continue;
+        const rule = MD.data.modeRules[id]; if (!rule) continue;
+        const pick = rule(enemyDef, MD.stats.get());
+        if (pick) E.setMode(id, pick, true);
+      }
+    },
+    branchRespecCost() { return Math.ceil(250 * (1 + 0.5 * E.ev().branchRespecs)); },
+    resetBranch(abilityId) {
+      if (!E.ownedBranches(abilityId).length || !MD.resources.canAfford('essence', E.branchRespecCost())) return false;
+      MD.resources.spend('essence', E.branchRespecCost());
+      const ev = E.ev(), refund = ev.branchSpent[abilityId] || 0;
+      delete ev.branches[abilityId]; delete ev.branchOwned[abilityId]; delete ev.branchSpent[abilityId];
+      ev.branchRespecs++;
+      MD.resources.add('evoPoints', refund);
+      MD.stats.invalidate();
+      MD.log(MD.data.abilities[abilityId].name + ' reverted to its base form. ' + refund + ' EP refunded.', 'warn');
       MD.bus.emit('evolution:changed', { kind: 'branch', abilityId });
       return true;
     },

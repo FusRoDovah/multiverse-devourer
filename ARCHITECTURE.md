@@ -40,7 +40,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 Planned for later phases (not yet present): `scripts/realms.js`, `scripts/prestige.js`, `scripts/tower.js`.
 
-## 2. Game-state schema (save version 2)
+## 2. Game-state schema (save version 3)
 
 ```js
 {
@@ -61,9 +61,10 @@ Planned for later phases (not yet present): `scripts/realms.js`, `scripts/presti
                progress:{ [realmId]: { maxZone, zoneKills:{ [zoneIdx]: n }, bossesDefeated:{ [zoneIdx]: true } } } },
   combat:    { autoAdvance, autoBoss },                               // toggles; live fight is transient, never saved
   stats:     { kills, deaths, absorbs, essenceEarned, killsBy:{ [enemyId]: n }, tempo, spellCasts },
-  evolution: { species, uniques:{ greatSage, predator }, nodes:{ [track]: 0..5 }, branches:{ [abilityId]: branchId },
+  evolution: { species, uniques:{ greatSage, predator }, nodes:{ [track]: 0..5 },
+               branches:{ [abilityId]: activeModeId }, branchOwned:{ [abilityId]: [branchId…≤2] }, branchSpent:{ [abilityId]: EP },  // v3
                synergies:{ [id]:true }, claimed:{ [epKey]:true }, respecs, branchRespecs },
-  automation:{ autoBuy:{ [upgradeId]:bool }, autoSynth },
+  automation:{ autoBuy:{ [upgradeId]:bool }, autoSynth, autoModes },
   log:       [ { t, type, text } ]                                   // last 60 entries
 }
 ```
@@ -116,6 +117,10 @@ Definitions in `data/abilities.js` follow one shape:
 Owned-ability state is separate (`state.abilities`). Evolution branches live in `data/evolution.js`
 (`MD.data.branches[abilityId]`) as modifier sets. `MD.abilities.effective(id)` applies the chosen branch and is
 the only way combat, stats and UI read an ability's numbers. Effects are resolved by `combat.js`; passives by `stats.js`.
+Branches are owned sets: the first is a choice; the second unlocks at mastery 10 (or free with Raphael). With both owned,
+abilities listed in `MD.data.stackableBranches` (compatible passives) apply both at once; every other ability gets
+switchable modes (`state.evolution.branches` = active mode; 3 s switch cooldown in combat). Raphael picks modes per
+enemy via `MD.data.modeRules`. Ciel (Phase 4) is planned to fuse contradictory pairs.
 Unique skills keep their ids (`predator`, `greatSage`); their tier lives in `state.evolution.uniques` and
 `MD.abilities.displayName()` shows the current name.
 

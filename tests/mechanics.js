@@ -52,4 +52,30 @@ fresh();MD.state.sage.research.done.autoBuy=true;MD.state.automation.autoBuy={co
 // 4th slot
 fresh();E.ev().species=1;MD.state.resources.evoPoints=10;MD.state.player.level=24;MD.abilities.acquire('blackFlame');E.ev().uniques.predator=1;ok(E.evolveSpecies()&&MD.state.loadout.length===4,'Demon Lord Seed gives 4th slot');
 const re=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(re.loadout.length===4,'4th slot survives save/load');
+// ---- Phase 2.1: modes ----
+fresh();MD.abilities.acquire('waterBlade');MD.state.loadout=['waterBlade',null,null];MD.state.abilities.waterBlade.mastery=90;MD.state.abilities.waterBlade.kills=30;MD.state.resources.evoPoints=10;
+ok(E.chooseBranch('waterBlade','current')&&!E.hasModes('waterBlade'),'modes: first form chosen');
+ok(!E.branchStatus('waterBlade',MD.data.branches.waterBlade[1]).ok,'modes: second form needs mastery 10');
+MD.state.abilities.waterBlade.mastery=1200;ok(E.chooseBranch('waterBlade','lance')&&E.hasModes('waterBlade')&&MD.state.resources.evoPoints===8,'modes: second form at mastery 10');
+const cdCurrent=MD.abilities.activeInfo('waterBlade').cooldown;fight('direWolf');ok(E.setMode('waterBlade','lance')&&MD.abilities.displayName('waterBlade')==='Pressure Lance'&&MD.abilities.activeInfo('waterBlade').cooldown>cdCurrent,'modes: switching changes the ability');
+ok(!E.setMode('waterBlade','current'),'modes: switch cooldown in combat');
+C.step(3.1);rt.phase='resting';ok(E.setMode('waterBlade','current'),'modes: free outside combat');
+// stackable passive
+fresh();MD.abilities.acquire('senseHeat');MD.state.abilities.senseHeat.mastery=1200;MD.state.resources.evoPoints=10;MD.stats.invalidate();const acc0=MD.stats.get().accuracy,cm0=MD.stats.get().critMult;
+E.chooseBranch('senseHeat','magicSense');E.chooseBranch('senseHeat','predatorEye');MD.stats.invalidate();
+ok(E.stacks('senseHeat')&&!E.hasModes('senseHeat')&&MD.stats.get().accuracy>acc0*1.9&&MD.stats.get().critMult===cm0+0.5,'stacking passive: Magic Sense + Predator\'s Eye both apply');
+// contradictory passive -> modes
+fresh();MD.abilities.acquire('bodyArmor');MD.state.abilities.bodyArmor.mastery=1200;MD.state.resources.evoPoints=10;E.chooseBranch('bodyArmor','fortress');E.chooseBranch('bodyArmor','carapace');
+ok(E.hasModes('bodyArmor')&&!E.stacks('bodyArmor'),'contradictory passive (Body Armor) becomes modes');
+// Raphael grants both + auto mode
+fresh();MD.abilities.acquire('waterBlade');MD.state.abilities.waterBlade.mastery=90;MD.state.resources.evoPoints=20;E.chooseBranch('waterBlade','current');
+MD.state.sage.level=6;MD.state.sage.research.done.prediction=true;for(const id of Object.keys(MD.data.enemies).slice(0,10))MD.state.sage.analysis[id]=100;E.evolveUnique('greatSage');
+ok(E.hasModes('waterBlade'),'Raphael grants the second form for free');
+fight('armorsaurus');ok(MD.state.evolution.branches.waterBlade==='lance','Raphael picks Pressure Lance vs Armorsaurus');
+fight('giantBat');ok(MD.state.evolution.branches.waterBlade==='current','Raphael picks Current Control vs Giant Bat');
+// revert refunds everything spent
+MD.state.resources.essence=1e6;const ep0=MD.state.resources.evoPoints;ok(E.resetBranch('waterBlade')&&MD.state.resources.evoPoints===ep0+1&&!E.ownedBranches('waterBlade').length,'revert refunds EP actually spent (Raphael form was free)');
+// v2 -> v3 migration
+const v2=JSON.parse(JSON.stringify(MD.state));v2.version=2;delete v2.evolution.branchOwned;delete v2.evolution.branchSpent;v2.evolution.branches={waterBlade:'lance'};v2.abilities.waterBlade=v2.abilities.waterBlade||{level:1,mastery:0,uses:0};
+const m3=MD.stateSchema.sanitize(v2);ok(m3.version===3&&m3.evolution.branchOwned.waterBlade.join()==='lance'&&m3.evolution.branchSpent.waterBlade===1,'v2 save migrates to modes');
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

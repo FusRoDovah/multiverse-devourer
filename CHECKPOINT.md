@@ -1,9 +1,9 @@
-# Development Checkpoint — end of Phase 2
+# Development Checkpoint — end of Phase 2.1
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · **2 Progression ✅** · 3 Realms · 4 Endgame · 5 Polish
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · **2.1 Ability modes ✅** · 3 Realms · 4 Endgame · 5 Polish
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -17,6 +17,14 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+
+## Phase 2.1 — ability modes (save v3)
+- An ability's first evolution branch is a choice; the **second unlocks at mastery 10** (+ its own reqs + EP) — no refund/re-buy needed.
+- **Compatible passives stack** once both are owned (currently Sense Heat: Magic Sense + Predator's Eye → "Sense Heat (Unified)"). List: `MD.data.stackableBranches`.
+- **Actives and contradictory passives** (Body Armor, Regeneration) become **modes**: switch freely out of combat, 3 s cooldown per ability in combat; ⇄ button on combat slots.
+- **Raphael** grants every second form for free and switches modes per enemy (`MD.data.modeRules`, toggleable). **Ciel** (Phase 4) will fuse contradictory pairs.
+- Revert removes all forms, refunds the EP actually spent, costs Essence (+50% per revert instead of doubling).
+- New design rule for Phase 3 realm abilities (Steal, Explosion, Stands): define both branches, and mark compatible passives stackable.
 
 ## Balance snapshot (`node tests/sim.js 180`, bot that uses every system)
 Wolf Leader ~57 min · Flame Spirit ~118 min · bot ends with ~12 nodes across 5 tracks and 6 branches — not everything, so choices matter.

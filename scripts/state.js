@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 2;
+  const SAVE_VERSION = 3;
 
   function createState() {
     const now = Date.now();
@@ -29,8 +29,8 @@
       },
       combat: { autoAdvance: true, autoBoss: true },
       stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0 },
-      evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, branches: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
-      automation: { autoBuy: {}, autoSynth: true },
+      evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, branches: {}, branchOwned: {}, branchSpent: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
+      automation: { autoBuy: {}, autoSynth: true, autoModes: true },
       log: []
     };
   }
@@ -75,7 +75,13 @@
     ev.species = MD.num.clamp(Math.floor(ev.species), 0, MD.data.species.length - 1);
     for (const k in ev.uniques) ev.uniques[k] = MD.num.clamp(Math.floor(ev.uniques[k]), 0, MD.data.uniques[k].length - 1);
     for (const k in ev.nodes) if (!MD.data.archetypes[k]) delete ev.nodes[k]; else ev.nodes[k] = MD.num.clamp(Math.floor(ev.nodes[k]), 0, 5);
-    for (const k in ev.branches) { const b = MD.data.branches[k]; if (!b || !b.some(x => x.id === ev.branches[k])) delete ev.branches[k]; }
+    for (const k in ev.branchOwned) {
+      const b = MD.data.branches[k];
+      ev.branchOwned[k] = Array.isArray(ev.branchOwned[k]) && b ? ev.branchOwned[k].filter((id, i, arr) => b.some(x => x.id === id) && arr.indexOf(id) === i).slice(0, 2) : [];
+      if (!ev.branchOwned[k].length || !st.abilities[k]) { delete ev.branchOwned[k]; delete ev.branchSpent[k]; }
+    }
+    for (const k in ev.branches) { if (!(ev.branchOwned[k] || []).includes(ev.branches[k])) delete ev.branches[k]; }
+    for (const k in ev.branchOwned) if (!ev.branches[k]) ev.branches[k] = ev.branchOwned[k][0];
     for (const k in ev.synergies) if (!MD.data.synergies[k]) delete ev.synergies[k];
     const slots = ev.species >= 2 ? 4 : 3;
     while (st.loadout.length < slots) st.loadout.push(null);
@@ -121,6 +127,15 @@
     1(st) {
       const r = st.sage && st.sage.research;
       if (r) { r.slots = r.active ? [r.active] : []; r.queue = []; delete r.active; }
+    },
+    // v2 → v3: branches become owned sets (modes). The single chosen branch is owned and active; its EP is recorded for refunds.
+    2(st) {
+      const ev = st.evolution; if (!ev) return;
+      ev.branchOwned = {}; ev.branchSpent = {};
+      for (const k in ev.branches || {}) {
+        const b = (MD.data.branches[k] || []).find(x => x.id === ev.branches[k]);
+        if (b) { ev.branchOwned[k] = [b.id]; ev.branchSpent[k] = b.ep; }
+      }
     }
   };
 
