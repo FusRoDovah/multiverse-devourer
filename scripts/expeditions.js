@@ -6,6 +6,7 @@
 (function (MD) {
   'use strict';
   let acc = 0;
+  const ABSORB_SHARE = 1; // share of a duplicate's kills it absorbs (exact, via a fractional carry — live and offline agree)
 
   const X = MD.expeditions = {
     unlocked() { return MD.abilities.owned('duplicate'); },
@@ -31,16 +32,23 @@
       for (const e of z.pool) { tw += e.w; if (!MD.combat.estimate(MD.data.enemies[e.enemy], z.mult, pw, { abilities: false }).win) lw += e.w; }
       return { rates, lossShare: tw ? lw / tw : 0 };
     },
-    /** Expected materials per hour from a duplicate here: { [itemId]: n } (needs auto-absorb and absorbable enemies). */
+    ABSORB_SHARE,
+    /** Expected materials per hour from a duplicate here, while it survives: { [itemId]: n }.
+        Uses exactly the numbers simulate() uses (win rates, absorb share, material bonuses). */
     materialRates(realm, zone) {
       const out = {}, o = X.odds(realm, zone), s = MD.stats.get();
       if (!MD.state.predator.autoAbsorb) return out;
-      const f = (1 + s.materialPct + MD.predator.levelMaterialBonus()) * (1 - o.lossShare);
+      const f = ABSORB_SHARE * (1 + s.materialPct + MD.predator.levelMaterialBonus());
       for (const id in o.rates.killRates) {
         const e = MD.data.enemies[id]; if (!e.absorb || !MD.predator.eligibility(id, null).ok) continue;
-        for (const it in e.absorb.items) { const [lo, hi] = e.absorb.items[it]; out[it] = (out[it] || 0) + o.rates.killRates[id] * 3600 * 0.5 * (lo + hi) / 2 * f; }
+        for (const it in e.absorb.items) { const [lo, hi] = e.absorb.items[it]; out[it] = (out[it] || 0) + o.rates.killRates[id] * 3600 * (lo + hi) / 2 * f; }
       }
       return out;
+    },
+    /** Expected seconds before a duplicate is destroyed here (Infinity when every fight is winnable). */
+    lifetime(realm, zone) {
+      const o = X.odds(realm, zone), loss = o.lossShare * o.rates.encountersPerSec;
+      return loss > 0 ? 1 / loss : Infinity;
     },
     canDeploy(realm, zone) {
       if (X.slots().length >= X.slotCount()) return false;
@@ -91,7 +99,9 @@
           st.stats.killsBy[id] = (st.stats.killsBy[id] || 0) + n; st.stats.kills += n;
           MD.sage.analyze(id, MD.data.enemies[id].analysisRate * Math.min(n, 5) * 0.25);
           if (st.predator.autoAbsorb && MD.predator.eligibility(id, null).ok) {
-            const got = MD.predator.absorbQuiet(id, z.mult, Math.ceil(n * 0.5));
+            x.absorbCarry = (x.absorbCarry || 0) + n * ABSORB_SHARE;
+            const a = Math.floor(x.absorbCarry); x.absorbCarry -= a;
+            const got = a > 0 ? MD.predator.absorbQuiet(id, z.mult, a) : {};
             const it = x.earned.items || (x.earned.items = {});
             for (const k in got) { it[k] = (it[k] || 0) + got[k]; out.items[k] = (out.items[k] || 0) + got[k]; }
           }

@@ -1,9 +1,9 @@
-# Development Checkpoint — end of Phase 3d
+# Development Checkpoint — end of Phase 3e
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · **3d JoJo + Stand slot ✅** · 3e Dungeons (roguelike delves) · 4 Endgame (+ Tempest town, allies) · 5 Polish (+ titles & achievements)
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · 3d JoJo + Stand slot ✅ · **3e Dungeons ✅** · 4 Endgame (+ Tempest town, allies) · 5 Polish (+ titles & achievements)
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -17,6 +17,26 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+
+## Phase 3e — Dungeons (roguelike delves) + duplicate estimate fix (save v10)
+- **⛬ Dungeons tab**, one dungeon per realm: Ramiris' Labyrinth (Jura, after Ifrit), Keele's Dungeon (KonoSuba, after the
+  Headless Knight), Katze Catacombs (Overlord, after Thanatos), Pleiades Watchtower (Re:Zero, after the Archbishop),
+  Cairo Underground (JoJo, after D'Arby). Entering travels to the realm and starts at full HP.
+- Each floor offers 2–3 rooms: **Fight**, **Elite** (×1.6 threat, ×2 loot, +1 Fragment, boon), **Treasure**, **Rest**
+  (+40% HP, full mana), **Event** (Blood Shrine, Gambler, Healing Spring). Every 5th floor is a **guardian** (a realm boss,
+  ×1.25 threat, ×3 loot, +3 Fragments, boon). Threat grows 6–8% per floor. Great Sage rates every fight room.
+- **Boons** (10, stackable, run-only): Might, Vigor, Vampiric Edge, Focus, Precision, Renewal, Haste, Arcana, Ward, Greed.
+- **Satchel:** dungeon loot (Essence, the enemies' materials, Fragments) gathers in a satchel — leave between rooms to keep
+  it all, die or give up to keep half. Kills still give normal Essence/XP/analysis and can be absorbed. HP carries between
+  rooms (no resting heal). No zone travel, zone switching or raids during a run.
+- **Milestones** (first time per dungeon): F5 +2 EP, F10 the **dungeon relic**, F15 +3 EP, F20 +25 Fragments, F25 +5 EP,
+  F30 +50 Fragments. Relics are dungeon-exclusive (Ramiris' Labyrinth Charm, Keele's Ring, Bone Dragon Talisman, Shaula's
+  Stinger, Red Stone of Aja); guardian floors past 10 have a 35% chance to drop it again (better quality kept).
+- Runs are saved; they never progress offline. A fight interrupted by closing the game or a long pause restarts on return.
+- **Duplicate materials fixed:** live play rounded "half a kill" up to a whole absorption (live gave 2× the estimate,
+  offline matched it), and risky zones showed an hourly rate a duplicate never survives to earn. Now absorption uses an
+  exact fractional carry (share: every kill, the rate players had live), live = offline = Expected (verified by a test),
+  and risky zones show "while it lasts (~1m 30s)".
 
 ## Phase 3d — JoJo, the Stand slot, DIO's Mansion (save v9)
 - **JoJo's Bizarre Adventure** (unlocks after the Archbishop of Sloth): Singapore Harbour (×200) → Calcutta Streets (×230) →
@@ -74,7 +94,6 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   Tomb. The bot always heads to the newest realm, so this path needs real-play feedback.
 
 ## Planned next
-- **3e Dungeons:** roguelike delves per realm — choose rooms (fight, elite, treasure, rest, event), run-only buffs, deeper = better loot, run buffs lost on death.
 
 ## Phase 3c — Re:Zero, White Whale raid, material economy fix (save v7)
 - **Re:Zero** (unlocks after Thanatos): Capital Slums → Earlham Forest → Cult Approach → Witch Cult Cave (boss: Archbishop of Sloth).
@@ -140,7 +159,7 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 - Offline combat estimate ignores branch/synergy special effects (uses base damage model).
 - Tower and Prestige tabs are honest "not implemented" pages; other realms listed but not enterable.
 
-## Next: 3e Dungeons (roguelike delves), then Phase 4
+## Next: Phase 4 — Infinite Tower, prestige, Tempest town, named allies; Ciel, Beelzebuth and Azathoth reachable
 
 ## (older notes below kept for reference)
 

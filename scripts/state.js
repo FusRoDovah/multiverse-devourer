@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 9;
+  const SAVE_VERSION = 10;
 
   function createState() {
     const now = Date.now();
@@ -38,6 +38,7 @@
       guild: { quests: [], rank: 0, completed: 0, refreshAt: 0 },
       flags: {},
       insight: {},
+      dungeons: { best: {}, milestones: {}, runs: 0, run: null },  // v10
       log: []
     };
   }
@@ -93,6 +94,19 @@
     const slots = ev.species >= 2 ? 4 : 3;
     while (st.loadout.length < slots) st.loadout.push(null);
     st.loadout.length = slots;
+    { const dg = st.dungeons, run = dg.run;
+      for (const k in dg.best) if (!MD.data.dungeons[k]) delete dg.best[k];
+      if (run && (typeof run !== 'object' || !MD.data.dungeons[run.id] || !(run.floor >= 1))) dg.run = null;
+      else if (run) {
+        run.floor = Math.floor(run.floor); run.boons = (Array.isArray(run.boons) ? run.boons : []).filter(b => MD.data.boons[b]);
+        run.satchel = run.satchel && typeof run.satchel === 'object' ? run.satchel : { essence: 0, fragments: 0, items: {} };
+        run.satchel.items = run.satchel.items || {}; for (const k in run.satchel.items) if (!MD.data.items[k]) delete run.satchel.items[k];
+        if (!Array.isArray(run.choices)) run.choices = [];
+        run.choices = run.choices.filter(c => c && c.type && (!c.enemy || MD.data.enemies[c.enemy]));
+        if (run.room && (!run.room.enemy || !MD.data.enemies[run.room.enemy])) run.room = null;
+        if (run.boonChoice && !Array.isArray(run.boonChoice)) run.boonChoice = null;
+        if (run.event && !MD.data.dungeonEvents[run.event]) run.event = null;
+      } }
     if (st.stand && !(st.abilities[st.stand] && MD.data.abilities[st.stand] && MD.data.abilities[st.stand].stand)) st.stand = null;
     st.loadout = st.loadout.map(id => (id && st.abilities[id] && !st.abilities[id].mergedInto && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
     if (!Array.isArray(st.log)) st.log = [];
@@ -181,6 +195,8 @@
     3(st) {},
     // v4 → v5 (Phase 3b): research levels, expeditions, guild, flags — all filled by defaults.
     4(st) {},
+    // v9 → v10 (Phase 3e): dungeons — filled by defaults.
+    9(st) {},
     // v8 → v9 (Phase 3d): the Stand slot — filled by defaults.
     8(st) {},
     // v6 → v7 (Phase 3c): Insight stacks per enemy — filled by defaults.

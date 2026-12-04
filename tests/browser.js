@@ -245,6 +245,26 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '25-dio-raid.png') });
   await page.click('.raid-banner [data-action="abandonRaid"]'); await page.click('.modal footer .btn.danger');
   await page.evaluate(() => { MD.state.settings.admin = false; MD.state.settings.adminGod = false; MD.realms.travel('jura'); MD.ui.applySettings(); });
+  // ---- Phase 3e: dungeons ----
+  await page.evaluate(() => { MD.state.realm.progress.jura.bossesDefeated.burningRuins = true; MD.state.settings.admin = true; MD.state.settings.adminGod = true; MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="dungeons"]'); await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(out, '26-dungeons.png'), fullPage: true });
+  await page.click('[data-action="dgEnter"][data-id="labyrinth"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.dungeons.active() && MD.dungeons.run().floor === 1), 'enter Ramiris\' Labyrinth via UI');
+  await page.screenshot({ path: path.join(out, '27-dungeon-floor.png'), fullPage: true });
+  const fightIdx = await page.evaluate(() => MD.dungeons.run().choices.findIndex(c => c.type === 'fight' || c.type === 'elite'));
+  await page.click('[data-action="dgChoose"][data-i="' + fightIdx + '"]'); await page.waitForTimeout(800);
+  ok(await page.evaluate(() => MD.ui.tab === 'combat' && !!MD.combat.rt.fight), 'choosing a fight room starts the fight in Combat');
+  ok(await page.$('.dungeon-banner') !== null, 'dungeon banner shown in combat');
+  await page.screenshot({ path: path.join(out, '28-dungeon-combat.png') });
+  await page.evaluate(() => { MD.combat.rt.fight.enemy.hp = 0; });
+  await page.waitForFunction(() => MD.dungeons.run() && MD.dungeons.run().floor === 2, null, { timeout: 5000 });
+  await page.click('.tabs [data-tab="dungeons"]'); await page.waitForTimeout(300);
+  if (await page.$('[data-action="dgBoon"]')) { await page.click('[data-action="dgBoon"]'); await page.waitForTimeout(300); }
+  const ess0d = await page.evaluate(() => MD.state.resources.essence);
+  await page.click('[data-action="dgLeave"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(300);
+  ok(await page.evaluate(e => !MD.dungeons.active() && MD.state.resources.essence > e && MD.state.dungeons.best.labyrinth === 1, ess0d), 'leave the dungeon via UI and claim the satchel');
+  await page.evaluate(() => { MD.state.settings.admin = false; MD.state.settings.adminGod = false; MD.ui.applySettings(); });
   await page.evaluate(() => MD.realms.travel('jura'));
 
   // Great Sage tab and research

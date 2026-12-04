@@ -13,7 +13,7 @@
     active() { return MD.combat.rt.raid || null; },
     unlocked(id) { return MD.evolution.checkAll(RD.def(id).unlock).ok && MD.realms.unlocked(RD.def(id).realm); },
     canEnter(id) {
-      return RD.unlocked(id) && !RD.active() && MD.state.realm.current === RD.def(id).realm && MD.resources.itemCount(RD.def(id).key) >= 1;
+      return RD.unlocked(id) && !RD.active() && !MD.dungeons.active() && MD.state.realm.current === RD.def(id).realm && MD.resources.itemCount(RD.def(id).key) >= 1;
     },
     enter(id) {
       if (!RD.canEnter(id)) return false;

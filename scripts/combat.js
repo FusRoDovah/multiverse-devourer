@@ -81,6 +81,7 @@
     nextEncounter() {
       const st = MD.state;
       if (rt.raid) { C.startRaidPhase(); return; }
+      if (MD.dungeons.active()) { MD.dungeons.spawnPending(); return; }
       if (C.bossAvailable() && C.automation() && st.combat.autoBoss && rt.bossRetry <= 0 && (!C.bossDone(C.zi()) || C.bossAbsorbPending())) {
         // Combat Routine only challenges when Great Sage projects a win; otherwise it keeps farming.
         const z = C.zone(), odds = C.estimate(MD.data.enemies[z.boss], z.mult);
@@ -132,12 +133,12 @@
       return !!(e && e.absorb && e.absorb.grants.some(g => !MD.abilities.owned(g.ability)));
     },
     challengeBoss() {
-      if (rt.raid || !C.bossAvailable()) return false;
+      if (rt.raid || MD.dungeons.active() || !C.bossAvailable()) return false;
       C.spawn(C.zone().boss);
       return true;
     },
     selectZone(i) {
-      if (rt.raid) return false;
+      if (rt.raid || MD.dungeons.active()) return false;
       if (i < 0 || i >= C.realm().zones.length || !C.zoneOpen(i)) return false;
       MD.state.realm.zone = C.realm().zones[i].id;
       rt.fight = null; rt.phase = 'resting'; rt.timer = 0.5; rt.consecutiveDefeats = 0;
@@ -481,8 +482,12 @@
       rt.advanceHold = Math.max(0, rt.advanceHold - dt);
       if (p.hp > s.maxHp) p.hp = s.maxHp;
 
+      if (rt.phase === 'dungeon') {
+        if (!MD.dungeons.active()) { rt.phase = 'resting'; rt.timer = 0.5; }
+        return; // between dungeon rooms: waiting for your choice, no healing
+      }
       if (rt.phase === 'resting') {
-        C.healPlayer(s.maxHp * 0.12 * dt);
+        if (!MD.dungeons.active()) C.healPlayer(s.maxHp * 0.12 * dt); // HP carries between dungeon rooms
         rt.timer -= dt;
         if (rt.timer <= 0) C.nextEncounter();
         return;
@@ -656,6 +661,12 @@
         if (!MD.raids.onVictory()) { rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME * 2; }
         return;
       }
+      if (MD.dungeons.active()) {
+        C.absorbAfterKill(d, mult, en);
+        MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, dungeon: true });
+        MD.dungeons.onVictory(en);
+        return;
+      }
       if (d.boss) {
         if (!prog.bossesDefeated[z.id]) {
           prog.bossesDefeated[z.id] = true;
@@ -672,12 +683,7 @@
         }
       }
 
-      // Absorption
-      const r = MD.predator.tryAbsorb(d.id, mult, { killingElement: en.killingElement });
-      if (!r.done && r.reason !== 'off') {
-        if (rt.lastAbsorbMsg[d.id] !== r.reason) { MD.log('Predator could not absorb ' + d.name + ': ' + r.reason, 'warn'); rt.lastAbsorbMsg[d.id] = r.reason; }
-        clog('Absorption failed: ' + r.reason, 'miss');
-      } else if (r.done) { rt.lastAbsorbMsg[d.id] = null; clog('Predator absorbed ' + d.name + '.', 'absorb'); }
+      C.absorbAfterKill(d, mult, en);
 
       rt.consecutiveDefeats = 0;
       MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss });
@@ -691,6 +697,13 @@
         return;
       }
       rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME;
+    },
+    absorbAfterKill(d, mult, en) {
+      const r = MD.predator.tryAbsorb(d.id, mult, { killingElement: en.killingElement });
+      if (!r.done && r.reason !== 'off') {
+        if (rt.lastAbsorbMsg[d.id] !== r.reason) { MD.log('Predator could not absorb ' + d.name + ': ' + r.reason, 'warn'); rt.lastAbsorbMsg[d.id] = r.reason; }
+        clog('Absorption failed: ' + r.reason, 'miss');
+      } else if (r.done) { rt.lastAbsorbMsg[d.id] = null; clog('Predator absorbed ' + d.name + '.', 'absorb'); }
     },
     unlockNext(zi, realmId) {
       const r = realmId || MD.state.realm.current, prog = C.progress(r), zones = MD.data.realms[r].zones, nxt = C.nextMain(zi, r);
@@ -733,6 +746,13 @@
         return;
       }
       MD.sage.analyze(en.id, en.def.analysisRate * 0.5 * MD.stats.get().defeatAnalysis * (C.learning() ? 3 : 1));
+      if (MD.dungeons.active()) {
+        MD.dungeons.fail('defeated by ' + en.name);
+        clog('You fall in the dungeon. Reforming…', 'danger');
+        rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
+        MD.bus.emit('combat:defeat', { id: en.id, dungeon: true });
+        return;
+      }
       MD.log('Defeated by ' + en.name + '. Great Sage recorded what it learned.', 'warn');
       clog('You were defeated by ' + en.name + '. Reforming…', 'danger');
       if (en.boss) rt.bossRetry = BOSS_RETRY;

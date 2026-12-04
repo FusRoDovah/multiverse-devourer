@@ -341,7 +341,7 @@ rt.raid.phase=2;C.startRaidPhase();rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C
 ok(MD.abilities.owned('theWorld')&&MD.equipment.owned('dioKnives'),'DIO\'s Mansion grants The World and DIO\'s Knife Set');
 ok(MD.data.abilities.theWorld.raidOnly==='dioMansion'&&!Object.values(MD.data.enemies).some(e=>e.copy&&e.copy.ability==='theWorld'),'The World is raid-exclusive');
 // save
-const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.version===9&&sv.stand===MD.state.stand,'Stand slot survives save/load (v9)');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.version===MD.SAVE_VERSION&&sv.stand===MD.state.stand,'Stand slot survives save/load');
 const bad=JSON.parse(JSON.stringify(MD.state));bad.stand='waterBlade';ok(MD.stateSchema.sanitize(bad).stand===null,'only a Stand can sit in the Stand slot');
 }
 // ---- raid gear quality ----
@@ -355,5 +355,48 @@ ok(rr&&rr.improved&&MD.resources.itemCount('orcTusk')===6&&MD.state.resources.fr
 fresh();MD.state.raids.cleared.orcDisaster=1;MD.equipment.gain('orcCleaver','raid');MD.state.equipment.owned.orcCleaver.quality=1.0;MD.state.realm.progress.jura.bossesDefeated.burningRuins=true;MD.resources.addItem('warBanner',1);
 MD.raids.enter('orcDisaster');rt.raid.phase=2;C.startRaidPhase();Math.random=()=>0.3;rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);Math.random=origRandom;
 ok(MD.state.raids.cleared.orcDisaster===2&&MD.state.equipment.owned.orcCleaver.quality>1.0,'repeat raid clears can drop the exclusive gear again with a new roll');
+}
+// ---- Phase 3e: dungeons + duplicate material estimate ----
+{
+// duplicates: live ticks, offline and the estimate agree
+function dupSetup(){fresh();MD.abilities.acquire('duplicate');MD.state.realm.progress.jura.zoneKills.sealedCave=99;MD.state.resources.essence=1e12;MD.state.player.mana=1e9;MD.state.predator.level=11;MD.state.sage.analysis.hipokute=100;MD.expeditions.deploy('jura',0);}
+dupSetup();const est=MD.expeditions.materialRates('jura',0).hipokute;const b1=MD.resources.itemCount('hipokute');MD.expeditions.simulate(3600);const off=MD.resources.itemCount('hipokute')-b1;
+dupSetup();MD.state.abilities.duplicate.mastery=0;const b2=MD.resources.itemCount('hipokute');for(let t=0;t<3600;t++){MD.state.abilities.duplicate.mastery=0;MD.expeditions.simulate(1);}const live=MD.resources.itemCount('hipokute')-b2;
+ok(Math.abs(off/est-1)<0.08&&Math.abs(live/est-1)<0.08,'duplicate materials: estimate '+Math.round(est)+'/h, offline '+off+', live '+live);
+ok(MD.expeditions.lifetime('jura',0)===Infinity,'safe zone: duplicates last forever');
+// dungeon basics
+fresh();ok(!MD.dungeons.unlocked('labyrinth'),'Labyrinth locked before Ifrit');MD.state.realm.progress.jura.bossesDefeated.burningRuins=true;ok(MD.dungeons.unlocked('labyrinth'),'Labyrinth opens after Ifrit');
+MD.state.player.hp=1;ok(MD.dungeons.enter('labyrinth')&&MD.dungeons.active()&&MD.state.player.hp===MD.stats.get().maxHp,'enter a dungeon at full HP');
+let run=MD.dungeons.run();ok(run.choices.length>=2&&run.choices.some(c=>c.type==='fight'||c.type==='elite'),'each floor offers 2–3 rooms with a way forward');
+ok(!MD.realms.travel('konosuba')&&!C.selectZone(1),'no travel or zone switching during a run');
+// fight a room
+const fi=run.choices.findIndex(c=>c.type==='fight'||c.type==='elite');MD.dungeons.choose(fi);C.step(0.5);ok(rt.fight&&rt.fight.enemy.id===run.room.enemy,'choosing a fight spawns its enemy');
+MD.state.player.hp=5;rt.fight.enemy.hp=0;C.fightStep(0.01,MD.stats.get(),MD.state.player);run=MD.dungeons.run();
+ok(run.floor===2&&run.satchel.essence>0&&MD.state.dungeons.best.labyrinth===1,'victory: loot to satchel, next floor, record');
+const hpAfter=MD.state.player.hp;C.step(5);ok(MD.state.player.hp===hpAfter&&rt.phase==='dungeon','no healing between dungeon rooms ('+hpAfter+' → '+MD.state.player.hp+', '+rt.phase+')');
+// boons
+MD.dungeons.offerBoons();const bid=run.boonChoice[0];const atk0=MD.stats.get().atk;MD.dungeons.takeBoon(bid);ok(run.boons.length===1&&!run.boonChoice,'take a boon');
+run.boons=['might'];MD.stats.invalidate();const a1=MD.stats.get().atk;run.boons=[];MD.stats.invalidate();ok(a1>MD.stats.get().atk,'boons apply to stats during the run');run.boons=['might'];MD.stats.invalidate();
+// rest/treasure/event
+run.choices=[{type:'treasure'}];const e0=run.satchel.essence;MD.dungeons.choose(0);ok(run.satchel.essence>e0&&run.floor===3,'treasure room fills the satchel');
+run.choices=[{type:'event',event:'spring'}];MD.dungeons.choose(0);ok(run.event==='spring','event room asks a question');MD.state.player.hp=5;MD.dungeons.resolveEvent('sip');ok(MD.state.player.hp>5&&!run.event,'event resolved');
+// guardian floor
+run.floor=5;MD.dungeons.rollChoices();ok(run.choices.length===1&&run.choices[0].type==='boss','every 5th floor is a guardian');
+// leave keeps all
+const satE=Math.floor(run.satchel.essence),ess0=MD.state.resources.essence;ok(MD.dungeons.leave()&&!MD.dungeons.active()&&MD.state.resources.essence-ess0===satE,'leaving keeps the whole satchel');
+// death keeps half
+MD.dungeons.enter('labyrinth');run=MD.dungeons.run();run.satchel.essence=1000;run.satchel.items={hipokute:10};const fi2=run.choices.findIndex(c=>c.type==='fight'||c.type==='elite');MD.dungeons.choose(fi2);C.step(0.5);
+const ess1=MD.state.resources.essence,h1=MD.resources.itemCount('hipokute');MD.state.player.hp=0;C.fightStep(0.01,MD.stats.get(),MD.state.player);
+ok(!MD.dungeons.active()&&Math.round(MD.state.resources.essence-ess1)>=500&&MD.resources.itemCount('hipokute')-h1===5,'dying keeps half of the satchel');
+// milestones + relic
+MD.dungeons.enter('labyrinth');run=MD.dungeons.run();run.floor=10;MD.dungeons.advance(true);ok(MD.equipment.owned('ramirisCharm')&&MD.data.equipment.ramirisCharm.dungeonOnly==='labyrinth','floor 10 grants the dungeon relic');
+ok(!Object.values(MD.data.recipes).some(r=>r.out.equip==='ramirisCharm')&&!Object.values(MD.data.enemies).some(e=>(e.drops||[]).some(d=>d.equip==='ramirisCharm')),'dungeon relics have no other source');
+// save/load mid-fight: the room restarts
+const fi3=run.choices.findIndex(c=>c.type==='fight'||c.type==='elite'||c.type==='boss');MD.dungeons.choose(fi3);C.step(0.5);
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.dungeons.run&&sv.dungeons.run.room&&sv.dungeons.run.room.enemy===run.room.enemy,'a run (and its current room) survives save/load');
+MD.offline.apply(3600,{efficiency:1});ok(MD.dungeons.active()&&!rt.fight,'offline: the run pauses (fight restarts on return)');
+C.step(1);ok(rt.fight&&rt.fight.enemy.id===MD.dungeons.run().room.enemy,'…and the room restarts');
+ok(!MD.raids.canEnter('orcDisaster'),'no raids during a dungeon run');
+MD.dungeons.giveUp();ok(!MD.dungeons.active(),'give up ends the run');
 }
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

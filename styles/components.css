@@ -339,3 +339,10 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .ability.stand { border-top-color: var(--r-stand); background: linear-gradient(180deg, rgba(232, 121, 249, .07), var(--panel)); }
 .slot.stand { border-color: rgba(232, 121, 249, .55); }
 .slot.stand .nm { color: var(--r-stand); }
+
+/* ---- Dungeons ---- */
+.dg-room { display: flex; flex-direction: column; gap: 4px; border-top: 3px solid var(--line-2); }
+.dg-room.fight { border-top-color: var(--accent); } .dg-room.elite { border-top-color: var(--danger); } .dg-room.boss { border-top-color: var(--warn); }
+.dg-room.treasure { border-top-color: var(--essence); } .dg-room.rest { border-top-color: var(--good); } .dg-room.event { border-top-color: var(--mana); }
+.dg-room .btn { align-self: flex-start; }
+.dungeon-banner { border-color: rgba(143, 123, 255, .5); }
