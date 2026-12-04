@@ -72,6 +72,8 @@
       B.on('equipment:recipe', () => { U.markDirty('inventory'); U.flagTab('inventory'); });
       B.on('realm:unlocked', p => { U.toast('New realm: <b>' + esc(MD.data.realms[p.id].name) + '</b>', 'level'); U.markDirty('realms', 'raids'); U.flagTab('realms'); });
       B.on('raid:changed', () => U.markDirty('raids', 'combat'));
+      B.on('tower:changed', () => U.markDirty('tower', 'combat', 'overview'));
+      B.on('tower:record', p => { U.toast('Tower record: floor ' + p.floor, 'level'); });
       B.on('dungeon:changed', () => U.markDirty('dungeons', 'combat', 'overview'));
       B.on('dungeon:payout', p => U.toast((p.share >= 1 ? 'Satchel claimed' : 'You kept half of your satchel') + (p.got.length ? ': ' + esc(p.got.join(', ')) : '.'), p.share >= 1 ? 'level' : 'warn'));
       B.on('dungeon:record', p => U.toast('New record: ' + esc(MD.data.dungeons[p.id].name) + ' floor ' + p.floor, 'level'));
@@ -309,6 +311,7 @@
     deploy: x => { const [r, z] = x.split('|'); return MD.expeditions.canDeploy(r, +z); },
     reforge: id => MD.equipment.canReforge(id),
     dgEnter: id => MD.dungeons.canEnter(id),
+    towerStart: f => MD.tower.canStart(+f),
     skillEvo: id => MD.abilities.canEvolveSkill(id).ok,
     fuse: id => MD.abilities.canFuse(id).ok,
     modeSwitch: id => !(MD.combat.rt.phase === 'fighting' && (MD.combat.rt.modeCd[id] || 0) > 0),
@@ -407,7 +410,7 @@
     craft2: d => {
       const r = MD.equipment.craft(d.id); if (!r) return;
       if (r.kind === 'item') { U.toast('Crafted ' + r.n + '× <b>' + esc(MD.data.items[r.id].name) + '</b> (you have ' + MD.resources.itemCount(r.id) + ').', 'level'); return; }
-      U.gearResult(r, 'Craft again · ' + costText(MD.data.recipes[d.id].cost), () => MD.equipment.canCraft(d.id), () => ACTIONS.craft2(d));
+      U.gearResult(r, 'Craft again · ' + costText(MD.equipment.costOf(d.id)), () => MD.equipment.canCraft(d.id), () => ACTIONS.craft2(d));
     },
     reforgeGear: d => {
       const r = MD.equipment.reforge(d.id); if (!r) { U.toast('Not enough raid materials.', 'warn'); return; }
@@ -432,13 +435,16 @@
         buttons: [{ label: 'Not yet' }, { label: 'Begin raid', cls: 'primary', onClick: () => { if (MD.raids.enter(d.id)) U.setTab('combat'); } }]
       });
     },
+    towerStart: d => { if (MD.tower.start(+d.f)) U.setTab('combat'); else U.toast('You cannot start a climb right now.', 'warn'); },
+    towerLeave: () => U.modal({ title: 'Stop climbing?', html: '<p>The climb ends. Your record and everything you earned stay.</p>', buttons: [{ label: 'Keep climbing' }, { label: 'Stop', cls: 'danger', onClick: () => { MD.tower.leave(); } }] }),
+    towerAutoRetry: () => { MD.state.tower.autoRetry = !MD.state.tower.autoRetry; U.markDirty('tower'); },
     dgEnter: d => { if (MD.dungeons.enter(d.id)) U.markDirty('*'); else U.toast('You cannot enter right now (finish your raid first).', 'warn'); },
     dgChoose: d => { MD.dungeons.choose(+d.i); const r = MD.dungeons.run(); if (r && r.room) U.setTab('combat'); },
     dgBoon: d => MD.dungeons.takeBoon(d.id),
     dgEvent: d => MD.dungeons.resolveEvent(d.opt),
     dgLeave: () => U.modal({ title: 'Leave the dungeon?', html: '<p>You keep <b>everything</b> in your satchel. The run ends; your deepest floor is recorded.</p>',
       buttons: [{ label: 'Keep delving' }, { label: 'Leave with the satchel', cls: 'primary', onClick: () => { MD.dungeons.leave(); } }] }),
-    dgGiveUp: () => U.modal({ title: 'Give up this run?', html: '<p>Like dying: you keep <b>half</b> of your satchel. (Leave between rooms to keep all of it.)</p>',
+    dgGiveUp: () => U.modal({ title: 'Give up this run?', html: '<p>Like dying: you keep <b>' + Math.round(MD.dungeons.deathKeep() * 100) + '%</b> of your satchel. (Leave between rooms to keep all of it.)</p>',
       buttons: [{ label: 'Keep fighting' }, { label: 'Give up', cls: 'danger', onClick: () => { MD.dungeons.giveUp(); } }] }),
     abandonRaid: () => U.modal({ title: 'Abandon the raid?', html: '<p>This counts as a failure. The key is not refunded.</p>', buttons: [{ label: 'Keep fighting' }, { label: 'Abandon', cls: 'danger', onClick: () => { MD.raids.abandon(); } }] }),
     toggleAutoSynth: () => MD.automation.toggleSynth(),
@@ -630,7 +636,7 @@
           (auto ? '<div class="slot-auto row">' + toggle(st.autoCast[sid], 'toggleAuto', 'Auto', 'data-id="' + sid + '"') + '</div>' : '') + '</div>';
       return '<div class="grid grid-combat"><div class="stack"><div class="card">' +
         '<div data-k="raidbar"></div>' +
-        '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
+        '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
         '<div class="zp"><div class="bar-label"><span>' + esc(z.desc) + '</span><b data-k="zkills"></b></div>' + bar('xp', 'zbar') + '</div>' +
         (z.boss ? '<button class="btn sm" data-action="boss" data-can="boss" data-k="bossbtn" data-tip="Challenge ' + esc(MD.data.enemies[z.boss].name) + '. Available after exploring the zone.">★ Challenge ' + esc(MD.data.enemies[z.boss].name) + '</button>' : '') +
         '</div>' +
@@ -738,6 +744,9 @@
         const r = MD.data.raids[rt.raid.id], ph = r.phases[rt.raid.phase];
         setHTML(k.raidbar, '<div class="raid-banner"><div><div class="kicker">Raid · ' + esc(MD.data.realms[r.realm].name) + '</div><b>' + r.icon + ' ' + esc(r.name) + '</b> — phase ' + (rt.raid.phase + 1) + '/' + r.phases.length + ': ' + esc(ph ? ph.name : '') +
           (ph && ph.waves > 1 ? ' (wave ' + Math.min(ph.waves, rt.raid.wave + 1) + '/' + ph.waves + ')' : '') + '</div><button class="btn sm danger" data-action="abandonRaid">Abandon</button></div>');
+      } else if (MD.tower.active()) {
+        const fl = MD.tower.floor(MD.state.tower.climb.floor);
+        setHTML(k.raidbar, '<div class="raid-banner tower-banner"><div><div class="kicker">Infinite Tower · record ' + MD.state.tower.best + '</div><b>♜ Floor ' + fl.floor + '</b>' + (fl.rules.length ? ' — ' + fl.rules.map(r => MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name)).join(', ') : '') + '</div><button class="btn sm danger" data-action="towerLeave">Stop climbing</button></div>');
       } else if (MD.dungeons.active()) {
         const run = MD.dungeons.run(), dd = MD.dungeons.def(run.id);
         setHTML(k.raidbar, '<div class="raid-banner dungeon-banner"><div><div class="kicker">Dungeon · ' + esc(MD.data.realms[dd.realm].name) + '</div><b>' + dd.icon + ' ' + esc(dd.name) + '</b> — floor ' + run.floor + (run.boons.length ? ' · ' + run.boons.length + ' boon' + (run.boons.length > 1 ? 's' : '') : '') + ' · satchel ◆ ' + fmt(run.satchel.essence) + '</div>' +
@@ -812,6 +821,8 @@
       if (fuseReady.length) out.push('Skill Fusion ready: ' + fuseReady.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities tab).');
       if (readyBranches.length) out.push('Ability evolution available: ' + readyBranches.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities tab).');
       for (const r of MD.realms.list()) if (MD.realms.unlocked(r.id) && r.id !== st.realm.current && !(st.realm.progress[r.id] && Object.keys(st.realm.progress[r.id].zoneKills).length)) out.push('A new realm awaits: travel to ' + r.name + ' (Realms tab).');
+      if (MD.tower.active()) out.unshift('Climbing the Infinite Tower: floor ' + st.tower.climb.floor + ' (record ' + st.tower.best + ').');
+      else if (MD.tower.unlocked() && !st.tower.climbs) out.push('The Infinite Tower has opened (Tower tab).');
       if (MD.dungeons.active()) { const run = MD.dungeons.run(); out.unshift('Dungeon run in progress: ' + MD.dungeons.def(run.id).name + ', floor ' + run.floor + ' (Dungeons tab).'); }
       else for (const id in MD.data.dungeons) if (MD.dungeons.unlocked(id) && !st.dungeons.best[id]) out.push('A dungeon has opened: ' + MD.data.dungeons[id].name + ' (Dungeons tab).');
       for (const id in MD.data.raids) if (MD.raids.unlocked(id) && !st.raids.cleared[id]) out.push('Raid available: ' + MD.data.raids[id].name + (MD.resources.itemCount(MD.data.raids[id].key) ? ' — you have a key.' : ' — craft its key in Gear & Crafting.'));
@@ -1051,7 +1062,7 @@
         }
         return '<div class="item-row ' + (state === 'done' ? 'done' : state === 'active' || state === 'queued' ? 'active' : '') + '"><div class="body"><div class="nm">' + esc(r.name) + (r.repeatable ? ' <span class="lv">Lv ' + lvl + '</span>' : '') + '</div><div class="ds">' + esc(r.desc) + '</div></div>' + right + '</div>';
       };
-      const groups = [['core', 'Core'], ['advanced', 'Advanced'], ['duplicate', 'Duplicate'], ['veldora', 'The Sealed Storm Dragon'], ['realm', 'Realm research'], ['repeat', 'Repeatable']];
+      const groups = [['core', 'Core'], ['advanced', 'Advanced'], ['duplicate', 'Duplicate'], ['veldora', 'The Sealed Storm Dragon'], ['realm', 'Realm research'], ['dungeon', 'Dungeons'], ['raid', 'Raids'], ['tower', 'Infinite Tower'], ['repeat', 'Repeatable']];
       const rs = groups.map(([g, title]) => {
         const ids = Object.keys(MD.data.research).filter(id => (MD.data.research[id].group || 'core') === g);
         if (g === 'veldora' && !ids.some(id => MD.sage.researchState(id) !== 'lockedNeeds' && MD.sage.researchState(id) !== 'lockedSage') && !R.done.seal1) return '<div class="kicker" style="margin:10px 0 4px">' + title + '</div><p class="dim" style="margin:0">Something ancient sleeps in the Sealed Cave. Fully analyse the cave spring to learn more.</p>';
@@ -1132,14 +1143,14 @@
   PANELS.inventory = {
     gearCard(id) {
       const EQ = MD.equipment, d = EQ.def(id), o = EQ.eq().owned[id], slot = EQ.equippedIn(id), f = EQ.power(id);
-      const up = o.level < EQ.MAX_LEVEL ? EQ.upgradeCost(id) : null;
+      const up = o.level < EQ.maxLevel() ? EQ.upgradeCost(id) : null;
       let btns = slot ? '<button class="btn sm on" data-action="unequipGear" data-id="' + id + '">Equipped · remove</button>' : '<button class="btn sm" data-action="equipGear" data-id="' + id + '">Equip</button>';
       if (up) btns += '<button class="btn sm" data-action="upgradeGear" data-id="' + id + '" data-can="gearUp:' + id + '">Upgrade · ' + costText(up.fragments ? up : { essence: up.essence }) + '</button>';
       if (d.hidden && !o.analysed) btns += '<button class="btn sm" data-action="analyseGear" data-id="' + id + '" data-can="gearAnalyse:' + id + '" data-tip="Great Sage reveals and activates its hidden effect.">Analyse · ◉ ' + fmt(EQ.analyseCost(id)) + '</button>';
       if (d.raidOnly) btns += '<button class="btn sm" data-action="reforgeGear" data-id="' + id + '" data-can="reforge:' + id + '" data-tip="Re-roll its quality with materials from ' + esc(MD.data.raids[d.raidOnly].name) + '; the better roll is kept. Repeat clears also have a 50% chance to drop it again.">Reforge · ' + costText(MD.equipment.reforgeCost(id)) + '</button>';
       if (d.absorbTrait) btns += '<button class="btn sm danger" data-action="absorbGear" data-id="' + id + '" data-tip="' + esc(d.absorbTrait.text) + ' — destroys the item.">Absorb</button>';
       return '<div class="card ability gear ' + d.rarity + '"><div class="title"><h3>' + esc(d.name) + '</h3><span class="rarity ' + d.rarity + '">' + MD.data.gearGrades[d.rarity].name + '</span></div>' +
-        '<div class="tags"><span class="chip">' + MD.data.equipSlots[d.slot] + '</span><span class="chip">' + esc(MD.data.realms[d.realm].name) + '</span><span class="chip">Lv ' + o.level + '/' + EQ.MAX_LEVEL + '</span><span class="chip">' + EQ.qText(o.quality) + '</span>' + (d.raidOnly ? '<span class="chip weak">Raid-exclusive</span>' : '') + '</div>' +
+        '<div class="tags"><span class="chip">' + MD.data.equipSlots[d.slot] + '</span><span class="chip">' + esc(MD.data.realms[d.realm].name) + '</span><span class="chip">Lv ' + o.level + '/' + EQ.maxLevel() + '</span><span class="chip">' + EQ.qText(o.quality) + '</span>' + (d.raidOnly ? '<span class="chip weak">Raid-exclusive</span>' : '') + '</div>' +
         '<p class="desc">' + esc(d.desc) + '</p><ul class="fx">' + modText(d.mods, f).map(x => '<li>' + esc(x) + '</li>').join('') +
         (d.hidden ? '<li class="' + (o.analysed ? 'c-good' : 'dim') + '">' + (o.analysed ? esc(d.hidden.text) : 'Hidden effect: ??? (analyse to reveal)') + '</li>' : '') +
         (d.absorbTrait ? '<li class="c-accent">' + esc(d.absorbTrait.text) + '</li>' : '') + '</ul>' +
@@ -1174,7 +1185,7 @@
           const ownedNote = d && EQ.owned(r.out.equip) ? ' <span class="chip">owned · reforges quality</span>' : r.out.item ? ' <span class="dim">(have ' + MD.resources.itemCount(r.out.item) + ')</span>' : '';
           const desc = d ? modText(d.mods).join(', ') : MD.data.items[r.out.item].desc;
           const ic = d ? '<div class="ic slot-ic" title="' + MD.data.equipSlots[d.slot] + '">' + SLOT_ICON[d.slot] + '</div>' : '<div class="ic slot-ic" title="Item">' + MD.data.items[r.out.item].icon + '</div>';
-          return '<div class="item-row">' + ic + '<div class="body"><div class="nm">' + (d ? '<span class="rarity-text ' + d.rarity + '">' + esc(outName) + '</span> <span class="chip">' + MD.data.equipSlots[d.slot] + ' · ' + MD.data.gearGrades[d.rarity].name + '</span>' : esc(outName) + ' <span class="chip">Item</span>') + ownedNote + '</div><div class="ds">' + esc(desc) + '</div><div class="ds">' + costText(r.cost) + '</div></div><button class="btn" data-action="craft2" data-id="' + id + '" data-can="craft2:' + id + '">Craft</button></div>';
+          return '<div class="item-row">' + ic + '<div class="body"><div class="nm">' + (d ? '<span class="rarity-text ' + d.rarity + '">' + esc(outName) + '</span> <span class="chip">' + MD.data.equipSlots[d.slot] + ' · ' + MD.data.gearGrades[d.rarity].name + '</span>' : esc(outName) + ' <span class="chip">Item</span>') + ownedNote + '</div><div class="ds">' + esc(desc) + '</div><div class="ds">' + costText(EQ.costOf(id)) + '</div></div><button class="btn" data-action="craft2" data-id="' + id + '" data-can="craft2:' + id + '">Craft</button></div>';
         }).join('');
         body = '<div class="section-title"><h2>Recipes</h2><span class="dim">' + all.length + ' known' + (unknown ? ' · ' + unknown + ' still to discover (analyse enemies, beat bosses, explore realms)' : '') + '</span></div>' + filterRow('invSlot', f, true) +
           '<div style="margin:-2px 0 10px">' + toggle(only, 'invCraftable', 'Only show what I can craft now') + '</div>' +
@@ -1301,7 +1312,7 @@
         } else {
           main = '<div class="section-title"><h2>Floor ' + run.floor + (DG.isBossFloor(run.floor) ? ' — guardian floor' : '') + '</h2><span class="dim">pick a room · HP does not regenerate between rooms</span></div>' +
             '<div class="grid grid-cards">' + run.choices.map(PANELS.dungeons.roomCard).join('') + '</div>' +
-            '<div class="row" style="margin-top:12px"><button class="btn" data-action="dgLeave">Leave with the satchel</button><span class="dim" style="font-size:12.5px">Leaving between rooms keeps everything; dying keeps half.</span></div>';
+            '<div class="row" style="margin-top:12px"><button class="btn" data-action="dgLeave">Leave with the satchel</button><span class="dim" style="font-size:12.5px">Leaving between rooms keeps everything; dying keeps ' + Math.round(MD.dungeons.deathKeep() * 100) + '%.</span></div>';
         }
         return '<div class="card"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">floor ' + run.floor + ' · threat ×' + DG.threat(run.id, run.floor) + ' · best ' + (st.dungeons.best[run.id] || 0) + '</span></div>' +
           '<dl class="kv"><dt>HP</dt><dd>' + fmt(Math.max(0, st.player.hp)) + ' / ' + fmt(MD.stats.get().maxHp) + '</dd><dt>Satchel</dt><dd>' + satchel + '</dd><dt>Boons</dt><dd>' + boons + '</dd></dl></div>' + main;
@@ -1417,8 +1428,36 @@
         (E.raphael() ? '</p><div style="margin-top:8px">' + toggle(MD.state.automation.autoModes, 'toggleAutoModes', 'Raphael switches ability modes per enemy') + '</div>' : '</p>');
     }
   };
-  PANELS.tower = future('Infinite Tower', 4, ['Endless floors with mechanic-driven difficulty', 'Periodic bosses and build-specific challenges', 'Milestones, rare rewards and personal records']);
-  PANELS.prestige = future('Prestige', 4, ['A reset that expands the game: new ability slots, evolution branches, automation and realm modifiers', 'Full preview of what is lost and gained, with confirmation']);
+  PANELS.tower = {
+    floorRow(f, cur) {
+      const fl = MD.tower.floor(f), e = MD.data.enemies[fl.enemy], k = MD.tower.k(), known = MD.sage.analysis(e.id) > 0 || MD.state.stats.killsBy[e.id];
+      const o = MD.combat.estimate(e, fl.mult);
+      return '<div class="item-row' + (cur ? ' active' : '') + '"><div class="ic">' + (fl.boss ? '★' : f) + '</div><div class="body"><div class="nm">' + (fl.boss ? 'Floor ' + f + ' — guardian: ' : 'Floor ' + f + ': ') + (known ? e.icon + ' ' + esc(e.name) : '❔ Unknown foe') + ' <span class="chip">×' + fl.mult + '</span></div>' +
+        '<div class="ds">' + (fl.rules.length ? fl.rules.map(r => '<span class="chip status bad" title="' + esc(MD.data.towerRules[r].text(k)) + '">' + MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name) + ': ' + esc(MD.data.towerRules[r].text(k)) + '</span>').join(' ') : '<span class="dim">no rules</span>') + '</div>' +
+        '<div class="ds ' + (o.win ? '' : 'c-bad') + '">Great Sage (before rules): ' + (o.win ? (o.margin > 2 ? 'a safe win' : 'winnable') : 'you would probably lose') + '</div></div></div>';
+    },
+    build() {
+      const T = MD.tower, st = MD.state, tw = st.tower, c = MD.data.towerConfig;
+      if (!T.unlocked()) return '<div class="card"><div class="card-head"><h2>♜ Infinite Tower</h2><span class="chip">Locked</span></div><p class="muted">Endless floors. Each one has a single opponent drawn from every realm, and from floor ' + c.RULES_FROM + ' on, rules that change how the fight works.</p>' +
+        '<ul class="reqs">' + c.unlock.map(q => { const r = MD.evolution.check(q); return '<li class="' + (r.ok ? 'ok' : '') + '">' + (r.ok ? '✓' : '✗') + ' ' + esc(r.text) + '</li>'; }).join('') + '</ul></div>';
+      const preview = T.R().towerCartography ? 5 : 1;
+      const auto = T.R().towerAutomation ? '<div style="margin-top:8px">' + toggle(tw.autoRetry, 'towerAutoRetry', 'Climbing Routine: start again from the best checkpoint after a defeat') + '</div>' : '';
+      const head = '<div class="card"><div class="card-head"><h2>♜ Infinite Tower</h2><span class="kicker">record: floor ' + tw.best + ' · climbs: ' + tw.climbs + '</span></div>' +
+        '<p class="muted" style="font-size:13px">One opponent per floor, from every realm; every ' + c.BOSS_EVERY + 'th floor is a guardian. From floor ' + c.RULES_FROM + ' each floor has rules (a second from ' + c.TWO_RULES_FROM + ', a third from ' + c.THREE_RULES_FROM + '). Floors are always the same. Between floors you recover ' + Math.round((T.R().ascentMomentum ? 0.5 : c.HEAL_BETWEEN) * 100) + '% HP and ' + Math.round(c.MANA_BETWEEN * 100) + '% mana — nothing else heals. A defeat ends the climb; your record stays.</p>' +
+        '<p class="dim" style="font-size:12.5px;margin:0">First clears: Essence and a Realm Fragment per floor; guardian floors give 3 Fragments, a Tower Seal and 2 EP. Checkpoints every ' + T.checkpointEvery() + ' floors.</p>' + auto + '</div>';
+      if (T.active()) {
+        const cf = tw.climb.floor, rows = []; for (let f = cf; f < cf + preview; f++) rows.push(PANELS.tower.floorRow(f, f === cf));
+        return head + '<div class="section-title"><h2>Climbing — floor ' + cf + '</h2><span class="dim">started at floor ' + tw.climb.start + '</span></div><div class="list">' + rows.join('') + '</div>' +
+          '<div class="row" style="margin-top:10px"><button class="btn" data-action="tab" data-tab="combat">Go to combat</button><button class="btn danger" data-action="towerLeave">Stop climbing</button></div>';
+      }
+      const starts = T.starts();
+      const rows = []; for (let f = tw.best + 1; f < tw.best + 1 + preview; f++) rows.push(PANELS.tower.floorRow(f, false));
+      return head + '<div class="section-title"><h2>Start a climb</h2><span class="dim">' + (MD.raids.active() || MD.dungeons.active() ? 'finish your raid or dungeon first' : 'from floor 1 or a checkpoint') + '</span></div>' +
+        '<div class="row" style="flex-wrap:wrap">' + starts.map(f => '<button class="btn' + (f === starts[starts.length - 1] ? ' primary' : '') + '" data-action="towerStart" data-f="' + f + '" data-can="towerStart:' + f + '">Floor ' + f + '</button>').join('') + '</div>' +
+        '<div class="section-title"><h2>Next unclimbed floor' + (preview > 1 ? 's' : '') + '</h2>' + (preview === 1 ? '<span class="dim">Tower Cartography shows 5</span>' : '') + '</div><div class="list">' + rows.join('') + '</div>';
+    }
+  };
+  PANELS.prestige = future('Prestige', '4b', ['A reset that expands the game: new ability slots, evolution branches, automation and realm modifiers', 'Full preview of what is lost and gained, with confirmation']);
 
   /* ---------------- Settings ---------------- */
   PANELS.admin = {

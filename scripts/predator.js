@@ -93,7 +93,7 @@
       st.stats.absorbs += n;
       for (const id in e.absorb.items) {
         const [lo, hi] = e.absorb.items[id];
-        const avg = (lo + hi) / 2 * (1 + s.materialPct + P.levelMaterialBonus()) * n;
+        const avg = (lo + hi) / 2 * (1 + s.materialPct + P.levelMaterialBonus()) * (1 + s.duplicateLoot) * n;
         const got = Math.floor(avg) + (Math.random() < avg % 1 ? 1 : 0);
         if (got > 0) { MD.resources.addItem(id, got); out[id] = got; }
       }

@@ -70,7 +70,7 @@
         enraged: false, reforms: 0, killingElement: null, barrierUp: !!d.traits.barrier, stolen: 0, stealDone: false, atkStacks: 0, rewardMult: 1
       };
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0 };
-      if (!rt.raid) MD.realms.onSpawn(en);
+      if (!rt.raid && !MD.tower.active()) MD.realms.onSpawn(en);
       MD.evolution.autoModes(d);
       rt.playerStatuses = [];
       rt.pTimer = 0;
@@ -82,6 +82,7 @@
       const st = MD.state;
       if (rt.raid) { C.startRaidPhase(); return; }
       if (MD.dungeons.active()) { MD.dungeons.spawnPending(); return; }
+      if (MD.tower.active()) { MD.tower.spawnPending(); return; }
       if (C.bossAvailable() && C.automation() && st.combat.autoBoss && rt.bossRetry <= 0 && (!C.bossDone(C.zi()) || C.bossAbsorbPending())) {
         // Combat Routine only challenges when Great Sage projects a win; otherwise it keeps farming.
         const z = C.zone(), odds = C.estimate(MD.data.enemies[z.boss], z.mult);
@@ -110,6 +111,7 @@
     standHidden(en) { return !!(en.def.traits.standUser && !MD.state.stand); },
     chargeVisible(en) {
       if (C.standHidden(en) && MD.stats.get().spiritSight < 1) return false;
+      if (en.fog && MD.stats.get().spiritSight < 1 && (en.fog === 'full' || MD.sage.analysis(en.id) < 50)) return false;
       if (MD.stats.get().spiritSight >= 1) return true;
       const a = MD.sage.analysis(en.id);
       if (en.def.traits.unseen && a < 75) return false;
@@ -133,12 +135,12 @@
       return !!(e && e.absorb && e.absorb.grants.some(g => !MD.abilities.owned(g.ability)));
     },
     challengeBoss() {
-      if (rt.raid || MD.dungeons.active() || !C.bossAvailable()) return false;
+      if (rt.raid || MD.dungeons.active() || MD.tower.active() || !C.bossAvailable()) return false;
       C.spawn(C.zone().boss);
       return true;
     },
     selectZone(i) {
-      if (rt.raid || MD.dungeons.active()) return false;
+      if (rt.raid || MD.dungeons.active() || MD.tower.active()) return false;
       if (i < 0 || i >= C.realm().zones.length || !C.zoneOpen(i)) return false;
       MD.state.realm.zone = C.realm().zones[i].id;
       rt.fight = null; rt.phase = 'resting'; rt.timer = 0.5; rt.consecutiveDefeats = 0;
@@ -487,7 +489,7 @@
         return; // between dungeon rooms: waiting for your choice, no healing
       }
       if (rt.phase === 'resting') {
-        if (!MD.dungeons.active()) C.healPlayer(s.maxHp * 0.12 * dt); // HP carries between dungeon rooms
+        if (!MD.dungeons.active() && !MD.tower.active()) C.healPlayer(s.maxHp * 0.12 * dt); // HP carries between dungeon rooms / tower floors
         rt.timer -= dt;
         if (rt.timer <= 0) C.nextEncounter();
         return;
@@ -533,7 +535,8 @@
         }
         x.t -= dt; if (x.t <= 0) en.statuses.splice(i, 1);
       }
-      if (tr.regen && en.hp > 0) en.hp = Math.min(en.maxHp, en.hp + en.maxHp * tr.regen * dt);
+      if ((tr.regen || en.extraRegen) && en.hp > 0) en.hp = Math.min(en.maxHp, en.hp + en.maxHp * ((tr.regen || 0) + (en.extraRegen || 0)) * dt);
+      if (en.timeLimit && f.elapsed >= en.timeLimit && en.hp > 0) { clog('⏳ Time is up on this floor.', 'danger'); p.hp = 0; C.defeat('the time limit'); return; }
       // Player dots from swallowing
       const sw = rt.playerStatuses.find(x => x.id === 'swallowed');
       if (sw) p.hp -= sw.power * sw.srcAtk * dt;
@@ -595,7 +598,7 @@
 
       // Enemy action
       if (en.def.interval > 0 && en.hp > 0 && !has(en.statuses, 'stun') && !has(en.statuses, 'timeStop')) {
-        let speed = has(en.statuses, 'slow') ? 1 / 1.6 : 1;
+        let speed = (has(en.statuses, 'slow') ? 1 / 1.6 : 1) * (en.speedMult || 1);
         if (en.enraged && !has(en.statuses, 'weaken')) speed *= tr.enrage.speedMult;
         if (en.charging) {
           en.charging.t -= dt * speed;
@@ -659,6 +662,12 @@
       if (rt.raid) {
         MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, raid: true });
         if (!MD.raids.onVictory()) { rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME * 2; }
+        return;
+      }
+      if (MD.tower.active()) {
+        C.absorbAfterKill(d, mult, en);
+        MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, tower: true });
+        MD.tower.onVictory();
         return;
       }
       if (MD.dungeons.active()) {
@@ -746,6 +755,13 @@
         return;
       }
       MD.sage.analyze(en.id, en.def.analysisRate * 0.5 * MD.stats.get().defeatAnalysis * (C.learning() ? 3 : 1));
+      if (MD.tower.active()) {
+        MD.tower.fail(en.name);
+        clog('You fall in the Tower. Reforming…', 'danger');
+        rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
+        MD.bus.emit('combat:defeat', { id: en.id, tower: true });
+        return;
+      }
       if (MD.dungeons.active()) {
         MD.dungeons.fail('defeated by ' + en.name);
         clog('You fall in the dungeon. Reforming…', 'danger');

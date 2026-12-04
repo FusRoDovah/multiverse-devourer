@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 10;
+  const SAVE_VERSION = 11;
 
   function createState() {
     const now = Date.now();
@@ -39,6 +39,7 @@
       flags: {},
       insight: {},
       dungeons: { best: {}, milestones: {}, runs: 0, run: null },  // v10
+      tower: { best: 0, climbs: 0, climb: null, autoRetry: true },  // v11
       log: []
     };
   }
@@ -107,6 +108,7 @@
         if (run.boonChoice && !Array.isArray(run.boonChoice)) run.boonChoice = null;
         if (run.event && !MD.data.dungeonEvents[run.event]) run.event = null;
       } }
+    { const tw = st.tower; tw.best = Math.max(0, Math.floor(tw.best)); if (tw.climb && !(tw.climb.floor >= 1)) tw.climb = null; else if (tw.climb) tw.climb.floor = Math.floor(tw.climb.floor); }
     if (st.stand && !(st.abilities[st.stand] && MD.data.abilities[st.stand] && MD.data.abilities[st.stand].stand)) st.stand = null;
     st.loadout = st.loadout.map(id => (id && st.abilities[id] && !st.abilities[id].mergedInto && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
     if (!Array.isArray(st.log)) st.log = [];
@@ -195,6 +197,8 @@
     3(st) {},
     // v4 → v5 (Phase 3b): research levels, expeditions, guild, flags — all filled by defaults.
     4(st) {},
+    // v10 → v11 (Phase 4a): the Infinite Tower — filled by defaults.
+    10(st) {},
     // v9 → v10 (Phase 3e): dungeons — filled by defaults.
     9(st) {},
     // v8 → v9 (Phase 3d): the Stand slot — filled by defaults.

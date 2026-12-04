@@ -1,9 +1,9 @@
-# Development Checkpoint — end of Phase 3e
+# Development Checkpoint — Phase 4a
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · 3d JoJo + Stand slot ✅ · **3e Dungeons ✅** · 4 Endgame (+ Tempest town, allies) · 5 Polish (+ titles & achievements)
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · 3d JoJo + Stand slot ✅ · 3e Dungeons ✅ · **4a Infinite Tower + research ✅** · 4b Prestige (+ Ciel, Beelzebuth, Azathoth, Spiritual Lifeform) · 4c Tempest town + named allies · 5 Polish (+ titles & achievements)
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -17,6 +17,26 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+
+## Phase 4a — Infinite Tower + research expansion (save v11)
+- **♜ Infinite Tower** (opens after the Destroyer raid + reaching Overlord): one opponent per floor from every realm, every
+  10th floor a guardian (zone and raid bosses). Threat ×40 at floor 1, +5% per floor. Floors are deterministic (seeded).
+  **Floor rules** from floor 5 (2 from 25, 3 from 60): Iron Hide, Giant, Brutal, Swift, Regenerating, Time Limit (45 s),
+  Magic Seal (−50% ability damage), Glass Cannon (+50% dealt and taken), Fog (hidden telegraphs).
+  Between floors: +25% HP, +50% mana, no other healing. Defeat ends the climb; the record stays. Start from floor 1 or a
+  checkpoint (every 10 floors). First clears: Essence ×3 and 1 Fragment; guardian floors 3 Fragments, a **Tower Seal**, 2 EP.
+  Tower Seals craft **Climber's Band** (floor 20) and **Crown of the Summit** (God grade, floor 50). Never offline.
+- **New research (15):**
+  - Dungeons: Delver's Instinct (always 3 rooms), Spatial Satchel (keep 75% on death), Boon Attunement (4 boons),
+    Labyrinth Cartography (−1% threat growth per floor).
+  - Raids: Raid Logistics (keys −25% materials), Phase Recovery (40% heal between phases), Spoils of War (rewards ×1.5,
+    repeat gear 75%).
+  - Infinite Tower: Tower Cartography (see 5 floors ahead, checkpoints every 5), Ascent Momentum (50% heal between floors),
+    Rule Adaptation (rules 30% weaker, Fog partial), Climbing Routine (auto-restart from the best checkpoint Great Sage
+    expects to win; stops instead of dying in a loop).
+  - General: Magisteel Refinement (gear level cap 15), Expedition Logistics (+25% duplicate materials),
+    Stand Resonance (repeatable, +5% Stand power per level).
+  New requirement types: towerFloor, dungeonFloor, raidsCleared.
 
 ## Phase 3e — Dungeons (roguelike delves) + duplicate estimate fix (save v10)
 - **⛬ Dungeons tab**, one dungeon per realm: Ramiris' Labyrinth (Jura, after Ifrit), Keele's Dungeon (KonoSuba, after the
@@ -157,9 +177,16 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 - Ciel, Beelzebuth, Azathoth, True Demon Lord, Spiritual Lifeform are visible but locked behind Phase 3/4 content.
 - Passive abilities all apply at once — intended, no passive slot cap.
 - Offline combat estimate ignores branch/synergy special effects (uses base damage model).
-- Tower and Prestige tabs are honest "not implemented" pages; other realms listed but not enterable.
+- The Prestige tab is an honest "not implemented" page (Phase 4b).
 
-## Next: Phase 4 — Infinite Tower, prestige, Tempest town, named allies; Ciel, Beelzebuth and Azathoth reachable
+## Next: 4b Prestige (Ciel, Beelzebuth, Azathoth, Spiritual Lifeform reachable), then 4c Tempest town + named allies, then Phase 5
+
+### 4b plan
+- Prestige (Ciel, Beelzebuth, Azathoth, Spiritual Lifeform reachable).
+- **Boss EP (requested):** today only the Dire Wolf Leader (4) and Ifrit (5) give EP. Every zone boss gets a one-time EP
+  reward scaled to its place in the progression, retroactive for saves that already beat them (claims are idempotent):
+  Headless Knight 6 · Charybdis 6 · Grim Reaper Thanatos 8 · Shogo Taguchi 8 · Archbishop of Sloth 10 · D'Arby 12.
+  Raid bosses keep their 5 EP first-clear claim; dungeon and Tower EP stay as milestones.
 
 ## (older notes below kept for reference)
 

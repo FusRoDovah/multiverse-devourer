@@ -36,6 +36,9 @@
         case 'locked': return { ok: false, text: r.text, locked: true };
         case 'item': { const n = MD.resources.itemCount(r.item); return { ok: n >= (r.value || 1), text: 'Own ' + (r.value || 1) + '× ' + MD.data.items[r.item].name, have: n }; }
         case 'raid': return { ok: !!(st.raids && st.raids.cleared[r.raid]), text: 'Clear the raid ' + MD.data.raids[r.raid].name };
+        case 'towerFloor': return { ok: st.tower.best >= r.value, text: 'Clear Infinite Tower floor ' + r.value, have: st.tower.best };
+        case 'dungeonFloor': { const b = Math.max(0, ...Object.values(st.dungeons.best)); return { ok: b >= r.value, text: 'Reach floor ' + r.value + ' in any dungeon', have: b }; }
+        case 'raidsCleared': { const n = Object.keys(st.raids.cleared).filter(k => st.raids.cleared[k] > 0).length; return { ok: n >= r.value, text: 'Clear ' + r.value + ' different raids', have: n }; }
         case 'realm': return { ok: !!st.realm.unlocked[r.realm], text: 'Reach ' + MD.data.realms[r.realm].name };
         case 'analysis': { const a = MD.sage.analysis(r.enemy); return { ok: a >= r.value, text: r.value + '% analysis of ' + MD.data.enemies[r.enemy].name, have: Math.floor(a) }; }
       }
