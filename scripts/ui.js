@@ -579,9 +579,42 @@
         ]
       });
     },
+    downloadCorrupt: () => {
+      const c = MD.saveManager.corruptSave(); if (!c) { U.toast('No damaged save is stored.', 'warn'); return; }
+      const stamp = c.at ? new Date(c.at).toISOString().slice(0, 19).replace(/[:T]/g, '-') : 'unknown-date';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([c.text], { type: 'application/json' }));
+      a.download = 'multiverse-devourer-damaged-save-' + stamp + '.json'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      U.toast('Damaged save downloaded.');
+    },
+    restoreCorrupt: () => U.modal({
+      title: 'Restore the damaged save?',
+      html: '<p>Great Sage will try to load the stored save again. If it works, it <b>replaces your current game</b> (export first if you want to keep it).</p><div class="err" id="restore-err"></div>',
+      buttons: [{ label: 'Cancel' }, { label: 'Restore it', cls: 'primary', onClick: m => {
+        try { MD.saveManager.restoreCorrupt(); U.markDirty('*'); U.toast('Your save is back. Welcome home.', 'good'); }
+        catch (e) { m.querySelector('#restore-err').textContent = e.message; return false; }
+      } }]
+    }),
+    exportCorrupt: () => {
+      const str = MD.saveManager.corruptExportString(); if (!str) { U.toast('No damaged save is stored.', 'warn'); return; }
+      U.modal({
+        title: 'Damaged save: export code',
+        html: '<p>This is the save that could not be loaded, as an export code. Paste it to whoever is helping you, or use <b>Import</b> later to try it again. Your current game is not touched.</p><textarea readonly id="corrupt-text">' + esc(str) + '</textarea>',
+        onOpen: m => { const t = m.querySelector('textarea'); t.focus(); t.select(); },
+        buttons: [
+          { label: 'Copy', onClick: m => { const t = m.querySelector('textarea'); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(str) : Promise.reject()).then(() => U.toast('Export code copied.'), () => { document.execCommand('copy'); U.toast('Export code copied.'); }); return false; } },
+          { label: 'Done', cls: 'primary' }
+        ]
+      });
+    },
+    discardCorrupt: () => U.modal({
+      title: 'Delete the damaged save?',
+      html: '<p>This removes the stored copy of the save that could not be loaded. Download it first if you might want it later. Your current game is not affected.</p>',
+      buttons: [{ label: 'Cancel' }, { label: 'Delete it', cls: 'danger', onClick: () => { MD.saveManager.discardCorrupt(); U.markDirty('settings'); U.toast('Damaged save deleted.'); } }]
+    }),
     importSave: () => U.modal({
       title: 'Import save',
-      html: '<p>Paste exported save text. <b>This replaces your current game.</b> Export first if you want to keep it.</p><textarea id="import-text" placeholder="Paste here…"></textarea><div class="err" id="import-err"></div>',
+      html: '<p>Paste exported save text (or the contents of a downloaded save file). <b>This replaces your current game.</b> Export first if you want to keep it.</p><textarea id="import-text" placeholder="Paste here…"></textarea><div class="err" id="import-err"></div>',
       buttons: [{ label: 'Cancel' }, {
         label: 'Import', cls: 'primary', onClick: m => {
           try { MD.saveManager.importString(m.querySelector('textarea').value); U.toast('Save imported.'); }
@@ -1738,6 +1771,10 @@
         '<div class="row"><button class="btn primary" data-action="saveNow">Save now</button><button class="btn" data-action="exportSave">Export</button><button class="btn" data-action="importSave">Import</button></div>' +
         '<dl class="kv" style="margin-top:12px"><dt>Last saved</dt><dd>' + new Date(st.meta.lastSave).toLocaleString() + '</dd><dt>Started</dt><dd>' + new Date(st.meta.created).toLocaleDateString() + '</dd><dt>Save version</dt><dd>' + MD.SAVE_VERSION + '</dd>' +
         '<dt>Offline cap</dt><dd>' + MD.fmtTime(MD.offline.cap()) + ' at ' + MD.fmtPct(MD.offline.efficiency()) + ' combat</dd></dl>' +
+        (() => { const c = MD.saveManager.corruptSave(); return !c ? '' :
+          '<div class="corrupt-box" role="note"><div class="section-title"><h3>⚠ Damaged save stored</h3></div>' +
+          '<p class="muted" style="margin:0 0 8px">A save that could not be loaded was kept' + (c.at ? ' on ' + esc(new Date(c.at).toLocaleString()) : '') + ' (' + fmt(c.bytes) + ' characters). <b>Restore it</b> tries to load it again (a loading bug that caused this has been fixed). <b>Show export code</b> gives you the save as text you can share for diagnosis.</p>' +
+          '<div class="row"><button class="btn primary" data-action="restoreCorrupt">Restore it…</button><button class="btn" data-action="exportCorrupt">Show export code</button><button class="btn" data-action="downloadCorrupt">Download</button><button class="btn ghost" data-action="discardCorrupt">Delete it…</button></div></div>'; })() +
         '<div class="section-title"><h3 class="c-bad">Danger zone</h3></div><button class="btn danger" data-action="resetGame">Reset all progress…</button></div>' +
         '<div class="card"><div class="card-head"><h2>Preferences</h2></div><div class="stack">' +
         '<label class="row between"><span>Your name</span><input class="btn" style="text-align:left" data-change="playerName" maxlength="24" value="' + esc(st.player.name) + '"></label>' +
@@ -1746,7 +1783,7 @@
         toggle(se.showOffline, 'toggleSetting', 'Show “while you were away” summary', 'data-key="showOffline"') +
         toggle(se.reduceMotion, 'toggleSetting', 'Reduce motion', 'data-key="reduceMotion"') +
         toggle(se.animatedBg !== false, 'toggleSetting', 'Animated background (' + ({ sage: 'Great Sage', raphael: 'Raphael', ciel: 'Ciel' })[MD.background ? MD.background.mode() : 'sage'] + ')', 'data-key="animatedBg"') +
-        '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, F Focus Analysis, Esc closes dialogs.</p>' +
+        '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs.</p>' +
         '</div></div>' +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +
         (MD.admin.on() ? '<p class="muted">Admin access is active. The 🛠 Admin tab gives full control over this save.</p><div class="row"><button class="btn" data-action="tab" data-tab="admin">Open Admin tab</button><button class="btn danger" data-action="adminRevoke">Remove admin access</button></div>'

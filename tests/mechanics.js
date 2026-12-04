@@ -636,4 +636,25 @@ ok(MD.equipment.owned('goddessPanties')&&MD.data.equipment.goddessPanties.slot==
 fresh();for(const id of ['lightOfSaber','blackLightning'])MD.abilities.acquire(id);MD.state.evolution.synergies.crimsonThunder=true;MD.stats.invalidate();ok(MD.stats.get().tieredDmgPct>=0.15,'Crimson Thunder synergy applies its bonus');
 ok(['adamantBody','beastKing','nightLord','fortuneEater','reactorCore'].every(f=>MD.data.skillFusions[f]&&MD.data.abilities[f]),'five new cross-realm fusions');
 }
+// ---- Damaged save kept on a failed load ----
+{
+const SM=MD.saveManager,mem={};ctx.localStorage={getItem:k=>(k in mem?mem[k]:null),setItem:(k,v)=>{mem[k]=String(v);},removeItem:k=>{delete mem[k];}};
+fresh();MD.state.player.level=42;SM.save();MD.state.player.level=43;SM.save(); // backup = level 42, main = level 43
+ok(SM.corruptSave()===null,'no damaged save stored at first');
+mem.md_save='{"v":15,"t":1,"data":{BROKEN';const res=SM.load();
+const c=SM.corruptSave();
+ok(res.source==='backup'&&MD.state.player.level===42,'unreadable main save: the backup is restored');
+ok(c&&c.text==='{"v":15,"t":1,"data":{BROKEN'&&c.at>0,'…and the damaged save is kept, with the time it was found');
+SM.discardCorrupt();ok(SM.corruptSave()===null&&!('md_save_corrupt_at' in mem),'the damaged save can be deleted');
+// Regression: a save made inside a secret zone must load at startup (no MD.state yet) — it used to throw "reading 'sage'"
+fresh();MD.state.realm.unlocked.konosuba=true;MD.state.sage.analysis.crimsonMage=100;MD.state.realm.current='konosuba';MD.state.realm.zone='crimsonVillage';
+const secretSave=JSON.stringify({v:MD.SAVE_VERSION,t:1,data:MD.state});const live=MD.state;MD.state=undefined;
+let sec=null,err=null;try{sec=MD.stateSchema.sanitize(JSON.parse(secretSave).data);}catch(e){err=e.message;}MD.state=live;
+ok(sec&&sec.realm.zone==='crimsonVillage','a save made in a secret zone loads at startup'+(err?' ('+err+')':''));
+// …and a save stuck in md_save_corrupt by that bug can be restored
+mem.md_save_corrupt=secretSave;mem.md_save_corrupt_at='1';fresh();
+fresh();ok(SM.importString(SM.corruptExportString())&&MD.state.realm.zone==='crimsonVillage','the damaged save\'s export code imports like any export');fresh();ok(SM.restoreCorrupt()&&MD.state.realm.zone==='crimsonVillage'&&SM.corruptSave()===null,'restore the kept damaged save');
+fresh();ok(SM.importString(secretSave)&&MD.state.realm.zone==='crimsonVillage','import accepts a raw (downloaded) save file');
+delete ctx.localStorage;
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
