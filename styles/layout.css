@@ -11,7 +11,8 @@
 .brand { display: flex; gap: 10px; align-items: center; }
 .brand h1 { font-family: var(--font-display); font-size: 18px; letter-spacing: .06em; white-space: nowrap; }
 .brand-sub { color: var(--muted); font-size: 12px; }
-.brand h1 .ver { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0; color: var(--dim); vertical-align: 3px; margin-left: 4px; font-weight: 400; }
+.ver-corner { position: fixed; right: 10px; bottom: 6px; z-index: 5; font-family: var(--font-mono); font-size: 11px; color: var(--dim); opacity: .75; pointer-events: auto; user-select: none; }
+.ver-corner:hover { opacity: 1; }
 .brand-mark {
   width: 30px; height: 26px; border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
   background: radial-gradient(circle at 35% 30%, #c9f7ff, var(--accent) 45%, var(--accent-deep));

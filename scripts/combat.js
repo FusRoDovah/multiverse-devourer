@@ -61,7 +61,7 @@
     /* ---------- Encounter lifecycle ---------- */
     spawn(enemyId, multOverride) {
       const z = C.zone(), mult = multOverride || z.mult;
-      if (!enemyId) enemyId = N.pickWeighted(z.pool).enemy;
+      if (!enemyId) enemyId = MD.tarot.encounter() || N.pickWeighted(z.pool).enemy; // tarot: fated Stand users in JoJo zones
       const d = MD.data.enemies[enemyId];
       const en = {
         def: d, id: d.id, name: d.name, boss: !!d.boss,

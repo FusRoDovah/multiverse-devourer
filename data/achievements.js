@@ -54,6 +54,11 @@
     jojo: { cat: 'realms', name: 'Stand Users Attract', desc: 'Reach the JoJo realm.', pts: 10, check: st => !!st.realm.unlocked.jojo || (st.achievements.realmsEver || {}).jojo },
     fate: { cat: 'realms', name: 'I Ask of You, Are You My Master?', desc: 'Reach the Fate realm.', pts: 10, check: st => !!st.realm.unlocked.fate || (st.achievements.realmsEver || {}).fate },
     heracles: { cat: 'realms', name: 'Twelve Labours, Twelve Lives', desc: 'Defeat Berserker in the Einzbern Forest.', pts: 15, check: st => boss(st, 'fate', 'einzbernForest') },
+    arrow1: { cat: 'realms', name: 'Pierced by the Arrow', desc: 'Awaken a Stand with the Stand Arrow.', pts: 10, check: st => (st.arrow.awakened || 0) >= 1 },
+    requiem: { cat: 'secret', secret: true, name: 'This Is… Requiem', desc: 'Let the Arrow pierce Gold Experience.', pts: 25, title: 'Golden Wind', check: st => !!(st.abilities.goldExperience && st.abilities.goldExperience.stage >= 1) },
+    tarotAll: { cat: 'realms', name: 'Destiny\'s Spread', desc: 'Copy every Stand foretold by the tarot.', pts: 20, title: 'Reader of Fates',
+      check: st => MD.data.majorArcana.filter(c => c.stand).every(c => !!st.abilities[c.stand]), progress: st => n(MD.data.majorArcana.filter(c => c.stand && st.abilities[c.stand]).length, MD.data.majorArcana.filter(c => c.stand).length) },
+    stands20: { cat: 'realms', name: 'Stand Encyclopedia', desc: 'Own 20 Stands (borrowed ones do not count).', pts: 25, check: st => stands(st) >= 20, progress: st => n(stands(st), 20) },
     stands3: { cat: 'realms', name: 'Stand Collector', desc: 'Own 3 Stands (borrowed ones do not count).', pts: 10, check: st => stands(st) >= 3, progress: st => n(stands(st), 3) },
     /* Raids */
     orcRaid: { cat: 'raids', name: 'The Orc Disaster Ends', desc: 'Clear the Orc Disaster.', pts: 10, check: st => raid(st, 'orcDisaster') },

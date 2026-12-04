@@ -124,6 +124,7 @@
       B.on('tower:changed', () => U.markDirty('tower', 'combat', 'overview'));
       B.on('grailwar:changed', () => U.markDirty('raids', 'combat', 'overview'));
       B.on('kitchen:changed', () => U.markDirty('tempest', 'overview'));
+      B.on('tarot:fated', p => U.toast('🃏 The cards have spoken: <b>' + esc(MD.data.enemies[p.enemy].name) + '</b> will find you in the JoJo realm.', 'level'));
       B.on('kitchen:chef', () => U.toast('Shion awakened the Unique Skill <b>Chef</b>!', 'level'));
       B.on('grailwar:won', p => { U.markDirty('abilities'); U.modal({ title: '🏆 The Holy Grail is yours', html: '<p>You won the Holy Grail War Tournament against <b>' + esc(MD.data.grailMasters[p.master].name) + '</b>.</p>' + (p.gained.length ? '<p>New Servant' + (p.gained.length > 1 ? 's' : '') + ': <b>' + p.gained.map(esc).join('</b> and <b>') + '</b> — see Abilities › Servants.</p>' : '<p>You already had this Servant: +' + MD.data.grailWarConfig.repeatShards + ' Grail Shards instead.</p>') + '<p class="dim">Command Seals restored.</p>', buttons: [{ label: 'Splendid' }] }); });
       B.on('tower:record', p => { U.toast('Tower record: floor ' + p.floor, 'level'); });
@@ -464,6 +465,8 @@
     raid: id => MD.raids.canEnter(id),
     grailwar: () => MD.grailWar.canEnter(),
     gshop: id => MD.grailShop.can(id),
+    pierce: i => MD.arrow.can(+i),
+    tarot: () => MD.tarot.can(),
     cook: () => MD.kitchen.canCook(U.kitchen.sel),
     reroll: () => MD.guild.canReroll(),
     deploy: x => { const [r, z] = x.split('|'); return MD.expeditions.canDeploy(r, +z); },
@@ -614,6 +617,30 @@
     deployDup: d => { if (!MD.expeditions.deploy(d.realm, +d.zone)) U.toast('Cannot deploy there right now.', 'warn'); },
     recallDup: d => MD.expeditions.recall(+d.i),
     travelRealm: d => { MD.realms.travel(d.id); U.setTab('combat'); },
+    pierce: d => {
+      const i = +d.i, t = MD.data.arrowConfig.resolve[i], req = MD.arrow.requiemReady(i);
+      const go = () => {
+        const r = MD.arrow.pierce(i); if (!r) return;
+        U.markDirty('abilities', 'combat');
+        const nm = r.stand ? MD.abilities.displayName(r.stand) : '';
+        U.modal({ title: r.ok ? (r.requiem ? '✨ Gold Experience Requiem' : '🏹 Awakening') : '🏹 Rejected',
+          html: !r.ok ? '<p>The Arrow pierces you — and rejects you. You survive, barely.</p><p class="c-warn">For ' + r.minutes + ' minutes you deal ' + Math.round(-MD.data.arrowConfig.rejectDmg * 100) + '% less damage and cannot try again.</p><p class="dim">Each rejection brings you closer: after ' + MD.data.arrowConfig.pity + ' in a row, the next piercing always awakens something.</p>'
+            : r.requiem ? '<p>The Arrow chooses Gold Experience. It transcends into <b>Gold Experience Requiem</b>: every action against you returns to zero.</p>'
+            : r.isNew ? '<p>Something stands behind you. A new Stand: <b>「' + esc(nm) + '」</b>.</p><p class="dim">' + esc(MD.data.abilities[r.stand].description) + '</p>'
+            : '<p><b>「' + esc(nm) + '」</b> answers the Arrow again and grows stronger (+' + MD.data.arrowConfig.dupMastery + ' mastery).</p>',
+          buttons: r.ok && r.isNew ? [{ label: 'Later' }, { label: 'Summon it', cls: 'primary', onClick: () => { MD.abilities.equipStand(r.stand); } }] : [{ label: 'OK', cls: 'primary' }] });
+      };
+      U.modal({ title: '🏹 Pierce yourself — ' + t.name, html: '<p>Cost: 🏹 ' + t.fragments + ' Arrow Fragments, ◆ ' + fmt(t.essence) + ' Essence. Chance: <b>' + Math.round(MD.arrow.chance(i) * 100) + '%</b>.</p>' +
+        (req ? '<p class="c-good"><b>Gold Experience is summoned and fully mastered: if the Arrow accepts you, it becomes Requiem.</b></p>' : '') +
+        '<p class="dim">If the Arrow rejects you: ' + t.rejectMin + ' minutes of ' + Math.round(-MD.data.arrowConfig.rejectDmg * 100) + '% less damage.</p>', buttons: [{ label: 'Not yet' }, { label: 'Pierce', cls: 'danger', onClick: () => { setTimeout(go, 0); } }] });
+    },
+    tarotRead: () => {
+      const r = MD.tarot.read(); if (!r) return;
+      U.markDirty('abilities');
+      U.modal({ title: '🃏 Avdol\'s reading', html: '<div class="tarot-spread">' + r.map(x => { const c = MD.tarot.card(x.card);
+        return '<div class="tarot-card' + (c.stand ? ' stand' : c.owned ? ' owned' : '') + '"><div class="kicker">' + x.pos + (x.pos === 'Future' ? ' ×2' : '') + '</div><div class="tc-n">' + c.n + '</div><b>' + esc(c.name) + '</b><p>' + esc(x.text) + '</p></div>'; }).join('') + '</div>',
+        buttons: [{ label: 'Read again', onClick: () => { if (!MD.tarot.can()) { U.toast('Not enough Tarot Cards or Essence.', 'warn'); return false; } setTimeout(() => ACTIONS.tarotRead(), 0); } }, { label: 'OK', cls: 'primary' }] });
+    },
     gshopBuy: d => { if (MD.grailShop.buy(d.id)) { U.toast(MD.data.grailShop[d.id].name + ' bought.', 'good'); U.markDirty('raids', 'combat'); } },
     cook: () => {
       const r = MD.kitchen.cook(U.kitchen.sel); if (!r) return;
@@ -638,7 +665,7 @@
     soulBuy: d => MD.prestige.buy(d.id),
     reincarnate: () => {
       const pv = MD.prestige.preview();
-      U.modal({ title: 'Reincarnate?', html: '<p>You gain <b>' + pv.total + ' Souls</b> and wake up in the sealed cave as a Slime. Abilities, unique skills, gear, analysis and records stay; levels, Essence, upgrades, materials, research and realm progress reset; species and archetype EP is refunded.</p><p>Type <b>REBORN</b> to confirm.</p><input type="text" id="reborn-word" autocomplete="off"><div class="err" id="reborn-err"></div>',
+      U.modal({ title: 'Reincarnate?', html: '<p>You gain <b>' + pv.total + ' Souls</b> and wake up in the sealed cave as a Slime. Abilities, unique skills, gear, analysis and records stay; levels, Essence, upgrades, materials, research and realm progress reset; species and archetype EP is refunded.</p>' + (() => { const held = [['grailShard', 'Grail Shards'], ['arrowFragment', 'Arrow Fragments'], ['tarotCard', 'Tarot Cards']].filter(x => MD.resources.itemCount(x[0]) > 0).map(x => fmt(MD.resources.itemCount(x[0])) + ' ' + x[1]); return held.length ? '<p class="c-warn">You still hold ' + held.join(', ') + ' — like every material, they are lost. Spend them first (Grail Shard shop, the Stand Arrow, tarot readings).</p>' : ''; })() + '<p>Type <b>REBORN</b> to confirm.</p><input type="text" id="reborn-word" autocomplete="off"><div class="err" id="reborn-err"></div>',
         buttons: [{ label: 'Not yet' }, { label: 'Reincarnate', cls: 'danger', onClick: m => {
           if (m.querySelector('#reborn-word').value.trim().toUpperCase() !== 'REBORN') { m.querySelector('#reborn-err').textContent = 'Type REBORN to confirm.'; return false; }
           MD.prestige.reincarnate(); U.setTab('combat');
@@ -1280,6 +1307,8 @@
     /** Plain-language source of an ability, without spoiling hidden things. */
     whereFrom(id) {
       const d = MD.data.abilities[id], src = (d && d.source) || {}, st = MD.state;
+      if (src.via === 'tarot') { const met = (st.stats.killsBy[src.enemy] || 0) > 0; return met ? 'Fully analyse ' + MD.data.enemies[src.enemy].name + ' (a fated encounter in the JoJo realm).' : 'Draw its tarot card in Avdol\'s readings (Abilities › Stands) until its user comes for you.'; }
+      if (src.type === 'arrow') return 'Awakened by the Stand Arrow (Abilities › Stands).';
       if (src.enemy && (src.type === 'absorb' || src.type === 'copy' || src.type === 'boss')) {
         const en = MD.data.enemies[src.enemy], h = PANELS.abilities.enemyHome(src.enemy) || {}, met = (st.stats.killsBy[src.enemy] || 0) > 0 || (st.sage.analysis[src.enemy] || 0) > 0;
         const verb = src.type === 'absorb' ? 'Absorb' : src.type === 'copy' ? 'Fully analyse' : 'Defeat';
@@ -1351,8 +1380,32 @@
       const st = MD.state, own = ids.filter(id => MD.abilities.owned(id)), lock = ids.filter(id => !MD.abilities.owned(id));
       const cur = st.stand ? '<b>「' + esc(MD.abilities.displayName(st.stand)) + '」</b> is summoned. <button class="btn sm ghost" data-action="unequipStand">Dismiss</button>' : 'No Stand summoned — pick one below.';
       return '<div class="section-title"><h2>Stand Slot</h2><span class="dim">one Stand at a time, separate from the loadout</span></div><p class="muted" style="margin:0 0 10px">' + cur + '</p>' +
+        PANELS.abilities.standSources() +
         (own.length ? '<div class="grid grid-cards">' + own.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">You have no Stand yet. Stand users wait in the JoJo realm.</p>') +
         (lock.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + lock.length + ' remaining</span></div><div class="grid grid-cards">' + lock.map(id => PANELS.abilities.lockedSpecial(id, MD.data.abilities[id].source.type === 'raid')).join('') + '</div>' : '');
+    },
+    standSources() {
+      const AR = MD.arrow, TA = MD.tarot, AC = MD.data.arrowConfig, TC = MD.data.tarotConfig, ar = MD.state.arrow, tt = MD.state.tarot;
+      if (!AR.unlocked()) return '';
+      const arrow = '<div class="card stand-src"><div class="card-head"><h3>🏹 The Stand Arrow</h3><span class="kicker">' + ar.awakened + ' awakened · ' + ar.rejections + ' rejected</span></div>' +
+        '<p class="muted" style="font-size:13px;margin-top:0">Pierce yourself with the Arrow. The more resolve, the rarer the Stand — and the harsher the rejection. Arrow Fragments drop from JoJo Stand users and DIO\'s Mansion.' + (MD.equipment.equippedIn('standArrow') ? ' <b class="c-good">Stand Arrow equipped: +' + Math.round(AC.arrowBonus * 100) + '% chance.</b>' : '') + '</p>' +
+        (AR.rejected() ? '<p class="c-warn" style="font-size:13px">Rejected — <span data-k="rejLeft"></span> until you can try again (−' + Math.round(-AC.rejectDmg * 100) + '% damage).</p>' : '') +
+        (ar.streak > 0 ? '<p class="dim" style="font-size:12.5px">Rejections in a row: ' + ar.streak + '/' + AC.pity + (ar.streak >= AC.pity ? ' — the next piercing will awaken something.' : '') + '</p>' : '') +
+        '<div class="arrow-tiers">' + AC.resolve.map((t, i) => { const od = AR.odds(i);
+          const tip = Object.keys(od).sort((a, b) => od[b] - od[a]).map(id => MD.data.abilities[id].name + ' ' + Math.round(od[id] * 100) + '%' + (MD.abilities.owned(id) ? ' (owned)' : '')).join(' · ');
+          return '<div class="arrow-tier"><b>' + t.icon + ' ' + t.name + '</b><div class="dim">' + Math.round(AR.chance(i) * 100) + '% to awaken · rejection ' + t.rejectMin + ' min</div><div class="dim" style="font-size:12px" data-tip="' + esc(tip) + '">' + esc(tip.split(' · ').slice(0, 3).join(' · ')) + (Object.keys(od).length > 3 ? ' …' : '') + '</div>' +
+            (AR.requiemReady(i) ? '<div class="c-good" style="font-size:12px">Gold Experience → Requiem</div>' : '') +
+            '<button class="btn sm' + (i === 2 ? ' danger' : '') + '" data-action="pierce" data-i="' + i + '" data-can="pierce:' + i + '">Pierce · 🏹 ' + t.fragments + ' · ◆ ' + fmt(t.essence) + '</button></div>'; }).join('') + '</div>' +
+        '<p class="dim" style="font-size:12px;margin-bottom:0">You have 🏹 ' + fmt(MD.resources.itemCount('arrowFragment')) + ' Arrow Fragments. Echoes evolves into ACT3 at mastery 10; Gold Experience only changes when the Arrow pierces it again (Golden Spirit, summoned, mastery 10).</p></div>';
+      const stands = MD.data.majorArcana.filter(c => c.stand);
+      const chips = stands.map(c => { const done = TA.done(c), f = tt.fated[c.user], p = tt.progress[c.id] || 0;
+        const state = done ? '✓' : f === 'pending' ? 'coming' : f === 'met' ? 'met' : '●'.repeat(Math.min(p, TC.need)) + '○'.repeat(Math.max(0, TC.need - p));
+        return '<span class="chip' + (done ? ' weak' : f ? ' warn' : '') + '" data-tip="' + esc(c.name + ' → ' + MD.data.abilities[c.stand].name + (f === 'met' && !done ? ': fully analyse ' + MD.data.enemies[c.user].name + ' in JoJo zones' : '')) + '">' + c.n + ' ' + esc(c.name.replace(/^The /, '')) + ' ' + state + '</span>'; }).join(' ');
+      const tarot = '<div class="card stand-src"><div class="card-head"><h3>🃏 Avdol\'s Tarot Readings</h3><span class="kicker">' + tt.readings + ' readings</span></div>' +
+        '<p class="muted" style="font-size:13px;margin-top:0">Three cards: past, present, future (counts double). A Stand user\'s card drawn ' + TC.need + ' times seals your fate — they will appear in the JoJo realm until Great Sage has copied their Stand. Cards of Stands you own train them.</p>' +
+        '<div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:10px">' + chips + '</div>' +
+        '<button class="btn primary" data-action="tarotRead" data-can="tarot">Read the cards · 🃏 ' + TC.cost.tarotCard + ' · ◆ ' + fmt(TC.cost.essence) + '</button> <span class="dim" style="font-size:12.5px">you have 🃏 ' + fmt(MD.resources.itemCount('tarotCard')) + '</span></div>';
+      return '<div class="grid grid-2" style="margin-bottom:14px">' + arrow + tarot + '</div>';
     },
     servantSection(ids) {
       const st = MD.state, SC = MD.data.servantClasses, C = MD.data.fateConfig;
@@ -1384,6 +1437,7 @@
     },
     live(k) {
       for (const id in MD.state.abilities) if (k['m_' + id]) setW(k['m_' + id], MD.abilities.masteryProgress(id).frac);
+      if (k.rejLeft) { const left = MD.state.arrow.rejectedUntil - Date.now(); if (left <= 0) U.markDirty('abilities'); else { const t = MD.fmtTime(left / 1000); if (k.rejLeft.textContent !== t) k.rejLeft.textContent = t; } }
     }
   };
 
@@ -2210,8 +2264,8 @@
           '<div class="ds">' + (l ? 'Now: ' + esc(n.text(l)) : '<span class="dim">Not learned</span>') + (max ? '' : ' · <span class="dim">next: ' + esc(n.text(l + 1)) + '</span>') + '</div></div>' +
           (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="soulBuy" data-id="' + id + '" data-can="soulBuy:' + id + '">' + P.cost(id) + ' Souls</button>') + '</div>';
       }).join('');
-      const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Total EP: species and archetype nodes are refunded in full'];
-      const lose = ['Level, Essence, Research Data, upgrades and materials', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels', 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)'];
+      const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Total EP: species and archetype nodes are refunded in full'];
+      const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments and Tarot Cards', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels', 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)'];
       return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>☯ Reincarnation</h2><span class="kicker">' + pr.count + ' reincarnation' + (pr.count === 1 ? '' : 's') + ' · ' + fmt(pr.totalSouls) + ' Souls earned</span></div>' +
         '<p class="muted" style="font-size:13px">A True Demon Lord can die and be born again. The souls you gathered in this life become <b>Souls</b> for the Soul Tree; you keep what you <i>are</i> and lose what you <i>have</i>.</p>' +
         '<div class="section-title"><h3>This life would give</h3><b class="c-accent">' + pv.total + ' Souls</b></div>' +

@@ -782,7 +782,7 @@ const pBase=KI.disasterChance(['hipokute','hipokute','hipokute']);MD.state.tempe
 MD.state.kitchen.cooked=KC.chefAt;ok(KI.chef()&&KI.disasterChance(['hansGel','hipokute','hipokute'])===0,'kitchen: Chef awakens after enough meals — no more disasters');
 MD.state.kitchen.meal.until=Date.now()-1;KI.tick();ok(MD.state.kitchen.meal===null&&!KI.active(),'kitchen: meals wear off');
 MD.state.items.hipokute=9;KI.cook(['hipokute','hipokute','hipokute']);const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.kitchen.meal&&sv.kitchen.meal.name===MD.state.kitchen.meal.name&&sv.kitchen.cooked===KC.chefAt+1,'kitchen: meal survives save/load');
-const old=JSON.parse(JSON.stringify(MD.state));delete old.kitchen;old.meta.version=17;ok(MD.stateSchema.sanitize(old).kitchen.cooked===0&&MD.SAVE_VERSION===18,'kitchen: v17 saves get an empty kitchen (save v18)');}
+const old=JSON.parse(JSON.stringify(MD.state));delete old.kitchen;old.meta.version=17;ok(MD.stateSchema.sanitize(old).kitchen.cooked===0&&MD.SAVE_VERSION>=18,'kitchen: v17 saves get an empty kitchen (save v18+)');}
 {const GS=MD.grailShop,SH=MD.data.grailShop;fresh();
 MD.state.realm.unlocked.fate=true;{const z=MD.data.realms.fate.zones.find(z=>z.boss==='heracles');MD.state.realm.progress.fate={frontier:MD.data.realms.fate.zones[0].id,zoneKills:{},bossesDefeated:{},lastZone:MD.data.realms.fate.zones[0].id};MD.state.realm.progress.fate.bossesDefeated[z.id]=true;}
 ok(!GS.can('fragments'),'shop: needs Grail Shards');MD.state.items.grailShard=200;
@@ -797,4 +797,49 @@ const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.gra
 MD.state.settings.experimental=false;ok(!MD.admin.labOn(),'experimental features can be switched off again');
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.settings.labUnlocked===true&&sv.settings.experimental===false,'lab settings survive save/load');}
 ok(/^\d+\.\d+\.\d+$/.test(MD.VERSION)&&/^\d{4}-\d{2}-\d{2}$/.test(MD.VERSION_DATE)&&require('fs').readFileSync(__dirname+'/../CHECKPOINT.md','utf8').includes('**v'+MD.VERSION+'**'),'game version is set and listed in the CHECKPOINT version history');
+// ---------- Batch: Stand Arrow and tarot readings ----------
+{const AR=MD.arrow,AC=MD.data.arrowConfig;fresh();
+ok(!AR.unlocked()&&!AR.can(0),'arrow: locked before JoJo');MD.state.realm.unlocked.jojo=true;
+ok(!AR.can(0),'arrow: needs fragments and Essence');MD.state.items.arrowFragment=200;MD.state.resources.essence=1e13;
+ok(AR.can(0)&&AR.can(2),'arrow: open in JoJo with fragments and Essence');
+const o0=AR.odds(0),o2=AR.odds(2);ok(!o0.goldExperience&&o2.goldExperience>0.15&&Math.abs(Object.values(o2).reduce((a,b)=>a+b,0)-1)<1e-9,'arrow: more resolve, rarer Stands (Gold Experience only with resolve)');
+const r1=AR.pierce(0,()=>0.99);ok(r1&&!r1.ok&&AR.rejected()&&!AR.can(0)&&MD.stats.get().dmgPct<0&&MD.state.items.arrowFragment===197,'arrow: a rejection costs the fragments, debuffs and blocks retrying');
+MD.state.arrow.rejectedUntil=0;MD.stats.invalidate();
+MD.state.arrow.streak=AC.pity;ok(AR.chance(1)===1,'arrow: pity — after enough rejections the next piercing always works');
+let seq=[0.0,0.0];const r2=AR.pierce(0,()=>seq.length?seq.shift():0);ok(r2.ok&&r2.isNew&&MD.abilities.owned(r2.stand)&&MD.data.abilities[r2.stand].stand&&MD.state.arrow.streak===0,'arrow: awakening grants a Stand');
+const ow=r2.stand;ok(AR.odds(0)[ow]<o0[ow],'arrow: owned Stands become less likely');
+MD.abilities.acquire('goldExperience');MD.abilities.equipStand('goldExperience');MD.state.abilities.goldExperience.mastery=99999;
+ok(AR.requiemReady(2)&&!AR.requiemReady(1)&&!MD.abilities.canEvolveSkill('goldExperience').ok,'arrow: Requiem only via the Arrow at Golden Spirit');
+const r3=AR.pierce(2,()=>0);ok(r3.requiem&&MD.abilities.stage('goldExperience')===1&&MD.abilities.view('goldExperience').name==='Gold Experience Requiem','arrow: Golden Spirit pierces Gold Experience into Requiem');
+MD.abilities.acquire('echoes');MD.state.abilities.echoes.mastery=99999;MD.state.resources.evoPoints=10;ok(MD.abilities.evolveSkill('echoes')&&MD.abilities.view('echoes').name==='Echoes ACT3','Echoes evolves into ACT3 at mastery 10');
+const leak=Object.keys(MD.data.abilities).filter(id=>MD.data.abilities[id].source.type==='arrow').filter(id=>Object.values(MD.data.enemies).some(e=>(e.copy&&e.copy.ability===id)||(e.absorb&&(e.absorb.grants||[]).some(g=>g.ability===id))));ok(leak.length===0,'Arrow Stands have no other source');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.arrow.awakened===MD.state.arrow.awakened&&sv.arrow.rejections===1,'arrow: record survives save/load');}
+{const TA=MD.tarot,TC=MD.data.tarotConfig;fresh();MD.state.realm.unlocked.jojo=true;
+ok(MD.data.majorArcana.length===22&&MD.data.majorArcana.filter(c=>c.stand).every(c=>MD.data.enemies[c.user].copy.ability===c.stand&&MD.data.enemies[c.user].fated),'tarot: 22 Major Arcana, 8 foretold Stands with their users');
+ok(!TA.can(),'tarot: needs Tarot Cards');MD.state.items.tarotCard=100;MD.state.resources.essence=1e12;
+const deckIdx=id=>MD.data.majorArcana.findIndex(c=>c.id===id);
+// rng that draws Magician three times over two readings: past/present/future positions
+const pick=(ids)=>{let q=ids.slice();return()=>{const id=q.shift();const deck=MD.data.majorArcana.filter(c=>!pick.used.includes(c.id));const i=deck.findIndex(c=>c.id===id);pick.used.push(id);return (i+0.5)/deck.length;};};
+pick.used=[];let r=TA.read(pick(['empress','priestess','magician']));ok(r.length===3&&MD.state.tarot.progress.magician===2&&MD.state.items.tarotCard===98,'tarot: three cards; the future card counts double');
+pick.used=[];r=TA.read(pick(['magician','empress','priestess']));ok(MD.state.tarot.fated.avdolTrial==='pending'&&!MD.state.tarot.progress.magician,'tarot: enough draws seal a fated encounter');
+MD.realms.travel('jojo');MD.combat.reset(true);ok(TA.encounter(()=>0.99)==='avdolTrial'&&MD.state.tarot.fated.avdolTrial==='met','tarot: the fated user appears at the next JoJo encounter');
+ok(TA.encounter(()=>0)==='avdolTrial'&&TA.encounter(()=>0.99)===null,'tarot: afterwards they recur sometimes until copied');
+MD.abilities.acquire('magiciansRed');ok(TA.encounter(()=>0)===null&&TA.done(TA.card('magician')),'tarot: once copied they stop appearing');
+const m0=MD.state.abilities.magiciansRed.mastery;pick.used=[];TA.read(pick(['priestess','empress','magician']));ok(MD.state.abilities.magiciansRed.mastery>m0,'tarot: cards of owned Stands train them');
+const fr=MD.state.items.arrowFragment||0;pick.used=[];TA.read(pick(['moon','fool','devil']));ok((MD.state.items.arrowFragment||0)===fr+1,'tarot: omens (The Moon gives an Arrow Fragment)');
+const bad=JSON.parse(JSON.stringify(MD.state));bad.tarot.fated={nobody:'pending',avdolTrial:'x'};bad.tarot.progress={world:3,lovers:-1};const sv=MD.stateSchema.sanitize(bad);ok(!Object.keys(sv.tarot.fated).length&&!Object.keys(sv.tarot.progress).length&&MD.SAVE_VERSION===19,'tarot: damaged entries are dropped on load (save v19)');}
+// ---------- Reincarnation with the newer systems ----------
+{fresh();const st=MD.state;st.evolution.species=3;st.realm.unlocked.jojo=true;st.realm.unlocked.fate=true;
+st.grailWar.titles=2;st.grailWar.blessing=4;st.tempest.allies.shion={kills:0};st.items.wolfFang=9;MD.kitchen.cook(['wolfFang','wolfFang','wolfFang'],()=>0.99);
+st.tarot.fated.zz='pending';st.tarot.progress.magician=2;st.arrow.awakened=3;MD.abilities.acquire('stickyFingers');MD.abilities.equipStand('stickyFingers');MD.abilities.acquire('cuChulainn');MD.fate.summon('cuChulainn');
+st.items.grailShard=30;st.items.arrowFragment=12;st.items.tarotCard=7;st.ciel.raid.on=true;st.flags.flawlessForge=1;
+const atk0=MD.stats.get().atk;const g=MD.prestige.reincarnate();
+ok(g>=0&&st.grailWar.titles===2&&st.grailWar.blessing===4&&MD.grailShop.mods().atkPct>0,'reincarnation keeps Grail War titles and the Grail Blessing');
+ok(st.kitchen.cooked===1&&!!MD.kitchen.active()&&MD.kitchen.unlocked(),"reincarnation keeps Shion's cooking and the current meal");
+ok(st.tarot.fated.zz==='pending'&&st.tarot.progress.magician===2&&st.arrow.awakened===3&&st.flags.flawlessForge===1,'reincarnation keeps tarot destinies, the Arrow record and the forge record');
+ok(st.stand==='stickyFingers'&&MD.fate.servant()==='cuChulainn','reincarnation keeps the summoned Stand and Servant');
+ok(!st.items.grailShard&&!st.items.arrowFragment&&!st.items.tarotCard,'reincarnation clears materials (Grail Shards, Arrow Fragments, Tarot Cards)');
+ok(!st.ciel.raid.on&&!st.ciel.dungeon.on,"reincarnation switches Ciel's operations off");
+ok(!MD.grailWar.unlocked()&&!MD.tarot.unlocked()&&!MD.arrow.unlocked()&&!MD.grailWar.active(),'after reincarnation the tournament, tarot and Arrow wait for their realms again');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.tarot.fated.zz==='pending'&&sv.kitchen.meal&&isFinite(MD.stats.get().atk),'state after reincarnation survives save/load');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
