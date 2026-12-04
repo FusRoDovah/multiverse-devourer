@@ -30,6 +30,29 @@
     assassin: { name: 'Assassin', icon: '🗡', beats: 'rider', skill: 'Presence Concealment', mods: { crit: 0.08, critMult: 0.2 },
       text: '+8% critical chance, +0.2× critical damage' },
     berserker: { name: 'Berserker', icon: '💢', beats: null, skill: 'Mad Enhancement', mods: { atkPct: 0.25 },
-      text: '+25% ATK; deals ×1.5 to every class but takes ×1.4 from them' }
+      text: '+25% ATK; deals ×1.5 to every class but takes ×1.4 from them' },
+    ruler: { name: 'Ruler', icon: '⚖', beats: null, ruler: true, skill: 'Revelation', mods: { statusTakenPct: 0.2, defPct: 0.1 },
+      text: 'Outside the class triangle: normal damage to every class, ×0.8 damage taken from them; harmful statuses 20% shorter, +10% DEF' }
+  };
+  MD.data.fateConfig.rulerTake = 0.8;
+
+  /* ---------- The Holy Grail War Tournament ----------
+     A bracket of 8: you and 7 Masters drawn from the roster. It rotates every `rotateHours` (real time, deterministic).
+     A match is the opponent's three Servants in a row (HP carries over within a match, full heal between matches).
+     The final opponent is the bracket's headliner: beating them wins their ace Servant (tournament-exclusive).
+     Your first title brings Jeanne d'Arc (Ruler). */
+  MD.data.grailWarConfig = { unlock: [{ type: 'boss', enemy: 'heracles' }], rotateHours: 8, rounds: ['Quarterfinal', 'Semifinal', 'Final'], mult: [420, 460, 500],
+    shards: [1, 2, 4], essenceMult: 3, champion: 'jeanne', repeatShards: 5 };
+  MD.data.grailMasters = {
+    shirou: { name: 'Shirou Emiya', icon: '🗡', ace: 'artoria', enemy: 'gwArtoria', team: ['archerEmiya', 'riderMedusa'], line: 'A boy who wants to be a hero, and the King of Knights.' },
+    shishigou: { name: 'Kairi Shishigou', icon: '🚬', ace: 'mordred', enemy: 'gwMordred', team: ['hassan', 'lancerCu'], line: 'A necromancer with a shotgun and a very rebellious knight.' },
+    rottweil: { name: 'Rottweil Berzinsky', icon: '🏹', ace: 'atalanta', enemy: 'gwAtalanta', team: ['kojiro', 'casterMedea'], line: "The Red faction's huntress answers to him — for now." },
+    ritsuka: { name: 'Ritsuka Fujimaru', icon: '🔷', ace: 'scathach', enemy: 'gwScathach', team: ['lancerCu', 'archerEmiya'], line: "Chaldea's last Master brought the Queen of the Land of Shadows." },
+    jinako: { name: 'Jinako Carigiri', icon: '🎮', ace: 'karna', enemy: 'gwKarna', team: ['hassan', 'riderMedusa'], line: 'She would rather be gaming. Her Lancer is the son of the sun.' },
+    waver: { name: 'Waver Velvet', icon: '📚', ace: 'iskandar', enemy: 'gwIskandar', team: ['kojiro', 'lancerCu'], line: 'A nervous student and the King of Conquerors.' },
+    ryuunosuke: { name: 'Ryuunosuke Uryuu', icon: '🩸', ace: 'gilles', enemy: 'gwGilles', team: ['hassan', 'casterMedea'], line: 'Cheerful, and absolutely not someone you want to meet.' },
+    kotomine: { name: 'Shirou Kotomine', icon: '✝', ace: 'semiramis', enemy: 'gwSemiramis', team: ['archerEmiya', 'kojiro'], line: 'A priest with a sixty-year plan and an Empress of poison.' },
+    kariya: { name: 'Kariya Matou', icon: '🐛', ace: 'lancelotServant', enemy: 'gwLancelot', team: ['riderMedusa', 'hassan'], line: 'Crest worms eat him alive so his black knight can fight.' },
+    olga: { name: 'Olga Marie Animusphere', icon: '🌐', ace: 'luBu', enemy: 'gwLuBu', team: ['casterMedea', 'lancerCu'], line: 'The director of Chaldea, very much not in control of her Berserker.' }
   };
 })(window.MD);

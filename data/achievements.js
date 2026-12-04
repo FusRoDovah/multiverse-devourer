@@ -94,7 +94,12 @@
       check: st => Object.keys(MD.data.dungeons).every(d => !MD.data.dungeons[d].secret || st.dungeons.milestones[d + ':secret']) },
     astolfoFound: { cat: 'secret', secret: true, name: 'Hippogriff Racing', desc: 'Contract with Astolfo.', pts: 10, check: st => !!st.abilities.astolfo && !st.abilities.astolfo.temp },
     sevenClasses: { cat: 'secret', secret: true, name: 'Seven Classes', desc: 'Have a Servant of every class: Saber, Archer, Lancer, Rider, Caster, Assassin and Berserker.', pts: 20, title: 'Master of the Holy Grail',
-      check: st => Object.keys(MD.data.servantClasses).every(c => Object.keys(st.abilities).some(id => MD.data.abilities[id] && MD.data.abilities[id].servant === c)) },
+      check: st => Object.keys(MD.data.servantClasses).filter(c => !MD.data.servantClasses[c].ruler).every(c => Object.keys(st.abilities).some(id => MD.data.abilities[id] && MD.data.abilities[id].servant === c)) },
+    grailTitle: { cat: 'secret', secret: true, name: 'The Grail Answers', desc: 'Win the Holy Grail War Tournament.', pts: 10, title: 'Victor of the Grail War', check: st => (st.grailWar.titles || 0) > 0 },
+    grailRoster: { cat: 'secret', secret: true, name: 'Throne of Heroes', desc: 'Win every tournament-exclusive Servant.', pts: 25, title: 'Keeper of the Throne',
+      check: st => Object.keys(MD.data.grailMasters).every(m => !!st.abilities[MD.data.grailMasters[m].ace]),
+      progress: st => n(Object.keys(MD.data.grailMasters).filter(m => !!st.abilities[MD.data.grailMasters[m].ace]).length, Object.keys(MD.data.grailMasters).length) },
+    rulerFound: { cat: 'secret', secret: true, name: 'Revelation', desc: 'Contract with a Ruler.', pts: 5, check: st => Object.keys(st.abilities).some(id => MD.data.abilities[id] && MD.data.abilities[id].servant === 'ruler') },
     commandSeal: { cat: 'secret', secret: true, name: 'By the Command Seal', desc: 'Use a Command Seal.', pts: 5, check: st => (st.fate.used || 0) > 0 },
     theWorld: { cat: 'secret', secret: true, name: 'Toki wo Tomare', desc: 'Own The World.', pts: 10, check: st => !!(st.abilities.theWorld && !st.abilities.theWorld.temp) },
     shionCook: { cat: 'secret', secret: true, name: 'Do Not Eat the Cooking', desc: 'Put Shion in your party.', pts: 5, check: st => st.tempest.party.indexOf('shion') >= 0 }

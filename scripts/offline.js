@@ -43,7 +43,7 @@
 
       // 3. Combat estimate in the current zone (bosses are never fought while away)
       // Dungeon runs never progress while away: the current fight restarts, no zone farming happens.
-      const inDungeon = MD.dungeons.active() || MD.tower.active(); if (MD.dungeons.active()) MD.dungeons.pause(); if (MD.tower.active()) MD.tower.pause();
+      const inDungeon = MD.dungeons.active() || MD.tower.active() || MD.grailWar.active(); if (MD.dungeons.active()) MD.dungeons.pause(); if (MD.tower.active()) MD.tower.pause(); if (MD.grailWar.active()) MD.grailWar.pause();
       const zi = MD.combat.zi(), z = MD.combat.zone(zi), rates = inDungeon ? { killRates: {}, essence: 0, xp: 0 } : MD.combat.zoneRates(zi);
       let totalKills = 0;
       const killsBy = {};

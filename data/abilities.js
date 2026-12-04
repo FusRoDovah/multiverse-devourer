@@ -635,6 +635,106 @@
       passive: null, slottable: true, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 2e6, growth: 1.7, maxLevel: 10 },
       counters: ['Vampires, undead and Pillar Men (holy)', 'Charged attacks'], synergies: [], restrictions: ['Raid-exclusive'], evolutionBranches: []
     },
+    /* ---- Holy Grail War Tournament Servants (tournament-exclusive) ---- */
+    artoria: {
+      id: 'artoria', name: 'Artoria Pendragon', rarity: 'servant', category: 'servant', element: 'holy', servant: 'saber', np: 'Excalibur: Sword of Promised Victory', tournamentOnly: true,
+      description: 'Tournament prize. Saber. The King of Knights. A torrent of golden light — and while she is summoned, the sheath\'s blessing mends your wounds.',
+      source: { type: 'tournament' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 12, pierce: 0.3, element: 'holy', statuses: [], selfStatuses: [], tags: [] },
+      passive: { regenPct: 0.004, atkPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 4e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Everything — especially undead and demons (holy)', 'Lancers (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Holy Grail War Tournament'], evolutionBranches: []
+    },
+    mordred: {
+      id: 'mordred', name: 'Mordred', rarity: 'servant', category: 'servant', element: 'lightning', servant: 'saber', np: 'Clarent Blood Arthur: Rebellion Against My Beautiful Father', tournamentOnly: true,
+      description: 'Tournament prize. Saber. The Knight of Treachery. Red lightning poured down a stolen sword.',
+      source: { type: 'tournament' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 11, element: 'lightning', statuses: [{ id: 'stun', dur: 1 }], selfStatuses: [], tags: ['interrupt'] },
+      passive: { critMult: 0.3, atkPct: 0.08 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 4e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Charged attacks (interrupts)', 'Lancers (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Holy Grail War Tournament'], evolutionBranches: []
+    },
+    atalanta: {
+      id: 'atalanta', name: 'Atalanta', rarity: 'servant', category: 'servant', element: 'physical', servant: 'archer', np: 'Phoebus Catastrophe: Complaint Message on the Arrow', tournamentOnly: true,
+      description: 'Tournament prize. Archer. The chaste huntress prays to Apollo and Artemis — and the sky rains arrows.',
+      source: { type: 'tournament' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 0.95, hits: 12, element: 'physical', statuses: [], selfStatuses: [], tags: [] },
+      passive: { speedPct: 0.1, accuracy: 0.06 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 4e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Evasive enemies (many hits)', 'Sabers (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Holy Grail War Tournament'], evolutionBranches: []
+    },
+    scathach: {
+      id: 'scathach', name: 'Scáthach', rarity: 'servant', category: 'servant', element: 'physical', servant: 'lancer', np: 'Gáe Bolg Alternative: Piercing Spear of Death', tournamentOnly: true,
+      description: 'Tournament prize. Lancer. The Queen of the Land of Shadows, teacher of Cú Chulainn. Two spears — and ordinary enemies below 40% HP may simply die.',
+      source: { type: 'tournament' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 4, hits: 2, pierce: 0.6, element: 'physical', statuses: [], selfStatuses: [], tags: ['death'] },
+      passive: { crit: 0.06, accuracy: 0.08 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 5e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Armoured enemies', 'Archers (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Holy Grail War Tournament'], evolutionBranches: []
+    },
+    karna: {
+      id: 'karna', name: 'Karna', rarity: 'servant', category: 'servant', element: 'fire', servant: 'lancer', np: 'Vasavi Shakti: O Sun, Abide to Death', tournamentOnly: true,
+      description: 'Tournament prize. Lancer. The son of the sun god gives up his golden armour for one spear of light. While summoned, Kavacha and Kundala protect you.',
+      source: { type: 'tournament' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 16, pierce: 0.5, element: 'fire', statuses: [], selfStatuses: [], tags: [] },
+      passive: { defPct: 0.2, hpPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 6e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Bosses (one enormous hit)', 'Archers (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Holy Grail War Tournament'], evolutionBranches: []
+    },
+    iskandar: {
+      id: 'iskandar', name: 'Iskandar', rarity: 'servant', category: 'servant', element: 'physical', servant: 'rider', np: 'Ionioi Hetairoi: Army of the King', tournamentOnly: true,
+      description: 'Tournament prize. Rider. The King of Conquerors calls his whole army into a desert of his heart: ten blows from his companions.',
+      source: { type: 'tournament' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 0.8, hits: 10, element: 'physical', statuses: [], selfStatuses: [], tags: [] },
+      passive: { atkPct: 0.08, dmgPct: 0.05 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 5e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Casters (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Holy Grail War Tournament'], evolutionBranches: []
+    },
+    gilles: {
+      id: 'gilles', name: 'Gilles de Rais', rarity: 'servant', category: 'servant', element: 'poison', servant: 'caster', np: 'Prelati\'s Spellbook: Textbook of the Abyss', tournamentOnly: true,
+      description: 'Tournament prize. Caster. Horrors pour from a book bound in human skin: heavy poison and weakness that keep eating.',
+      source: { type: 'tournament' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 2, element: 'poison', statuses: [{ id: 'poison', dur: 10, power: 1.0 }, { id: 'weaken', dur: 8 }], selfStatuses: [], tags: [] },
+      passive: { manaPct: 0.15, abilityDmgPct: 0.06 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 5e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Regenerating and enraging enemies', 'Assassins (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Holy Grail War Tournament'], evolutionBranches: []
+    },
+    semiramis: {
+      id: 'semiramis', name: 'Semiramis', rarity: 'servant', category: 'servant', element: 'poison', servant: 'assassin', np: 'Hanging Gardens of Babylon: The Empty Garden', tournamentOnly: true,
+      description: 'Tournament prize. Assassin. The Empress of poison raises her floating fortress: poison below, and a ward around you.',
+      source: { type: 'tournament' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 3, element: 'poison', statuses: [{ id: 'poison', dur: 8, power: 0.8 }], selfStatuses: [{ id: 'evade', dur: 6 }], tags: [] },
+      passive: { enemyAtkReduce: 0.06, manaRegenPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 5e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Charged attacks (the ward blocks one)', 'Riders (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Holy Grail War Tournament'], evolutionBranches: []
+    },
+    lancelotServant: {
+      id: 'lancelotServant', name: 'Lancelot', rarity: 'servant', category: 'servant', element: 'physical', servant: 'berserker', np: 'Knight of Owner: For Someone\'s Glory', tournamentOnly: true,
+      description: 'Tournament prize. Berserker. The fallen Knight of the Lake. Whatever he grabs becomes his weapon — including the enemy\'s strength: buffs, frenzy and regeneration are stripped.',
+      source: { type: 'tournament' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 5, element: 'physical', statuses: [], selfStatuses: [], tags: ['erase'] },
+      passive: { atkPct: 0.12, speedPct: 0.06 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 5e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Enraging and regenerating bosses'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Holy Grail War Tournament'], evolutionBranches: []
+    },
+    luBu: {
+      id: 'luBu', name: 'Lu Bu Fengxian', rarity: 'servant', category: 'servant', element: 'physical', servant: 'berserker', np: 'God Force: Five Soldiers of the Tyrant', tournamentOnly: true,
+      description: 'Tournament prize. Berserker. The strongest warrior of the Three Kingdoms and his transforming halberd.',
+      source: { type: 'tournament' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 8, pierce: 0.3, element: 'physical', statuses: [], selfStatuses: [], tags: [] },
+      passive: { hpPct: 0.1, critMult: 0.2 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 5e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Everything — at a price (Berserker)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Holy Grail War Tournament'], evolutionBranches: []
+    },
+    jeanne: {
+      id: 'jeanne', name: 'Jeanne d\'Arc', rarity: 'servant', category: 'servant', element: 'holy', servant: 'ruler', np: 'Luminosité Eternelle: God Is Here With Me', tournamentOnly: true,
+      description: 'Champion\'s prize. Ruler — outside the class triangle. Her flag becomes a holy barrier: you heal and the next attacks are warded off.',
+      source: { type: 'tournament' },
+      active: { kind: 'defend', cost: 0, cooldown: 1, mult: 0, heal: 0.3, element: 'holy', statuses: [], selfStatuses: [{ id: 'evade', dur: 8 }], tags: [] },
+      passive: { statusTakenPct: 0.1, hpPct: 0.12 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 8e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Every class (Ruler: neutral damage, less damage taken)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Holy Grail War Tournament'], evolutionBranches: []
+    },
     /* ---- Fate: Servants (Servant slot) ---- */
     hassan: {
       id: 'hassan', name: 'Hassan of the Cursed Arm', rarity: 'servant', category: 'servant', element: 'arcane', servant: 'assassin', np: 'Zabaniya: Delusional Heartbeat',

@@ -939,6 +939,87 @@
       hp: 545, atk: 8, def: 6, interval: 1.5, element: 'arcane', xp: 25000, essence: 90000,
       affinity: { holy: 1.8 }, traits: { aura: { element: 'arcane', dps: 0.08 }, curse: { chance: 0.3, limit: 8 }, deadline: { sec: 100, text: 'The Grail overflows. Fuyuki drowns in black mud.' } }, analysisRate: 16, absorb: null,
       hidden: '100 seconds. Holy damage, Curse Ward and every Noble Phantasm you have.'
+    },
+    /* ---- Holy Grail War Tournament (tournament-only opponents; their Servants are won, not copied) ---- */
+    gwArtoria: {
+      id: 'gwArtoria', name: 'Saber (Artoria)', kind: 'sapient', icon: '⚔', tournament: true, boss: true,
+      desc: 'Tournament. The King of Knights. Excalibur takes a long breath — interrupt it.',
+      hp: 120, atk: 7, def: 10, interval: 1.5, element: 'holy', xp: 8000, essence: 30000,
+      affinity: {}, traits: { servantClass: 'saber', charge: { name: 'Excalibur', every: 5, windup: 3.0, mult: 5.0 }, regen: 0.002 }, analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit fighting for its Master. Only the tournament can win it over.' }], grants: [], items: {} },
+      hidden: 'A Lancer is at a disadvantage here; an Archer has the advantage.'
+    },
+    gwMordred: {
+      id: 'gwMordred', name: 'Saber (Mordred)', kind: 'sapient', icon: '🗡', tournament: true, boss: true,
+      desc: 'Tournament. Reckless and furious; her red lightning grows wilder below half health.',
+      hp: 95, atk: 7, def: 9, interval: 1.3, element: 'lightning', xp: 8000, essence: 30000,
+      affinity: {}, traits: { servantClass: 'saber', enrage: { below: 0.5, atkMult: 1.4, speedMult: 1.2 }, charge: { name: 'Clarent Blood Arthur', every: 4, windup: 2.4, mult: 4.2 } }, analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit fighting for its Master. Only the tournament can win it over.' }], grants: [], items: {} },
+      hidden: 'Archers beat Sabers. Weaken stops her rage.'
+    },
+    gwAtalanta: {
+      id: 'gwAtalanta', name: 'Archer (Atalanta)', kind: 'sapient', icon: '🏹', tournament: true, boss: true,
+      desc: 'Tournament. Fast as the wind, and a rain of arrows on a telegraph.',
+      hp: 95, atk: 7, def: 7, interval: 1.0, element: 'physical', xp: 8000, essence: 30000,
+      affinity: {}, traits: { servantClass: 'archer', evasion: 0.2, charge: { name: 'Phoebus Catastrophe', every: 5, windup: 2.6, mult: 4.4 } }, analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit fighting for its Master. Only the tournament can win it over.' }], grants: [], items: {} },
+      hidden: 'A Lancer beats an Archer. Accuracy helps.'
+    },
+    gwScathach: {
+      id: 'gwScathach', name: 'Lancer (Scáthach)', kind: 'sapient', icon: '🔱', tournament: true, boss: true,
+      desc: 'Tournament. The teacher of heroes. Her second spear does not miss.',
+      hp: 100, atk: 7, def: 9, interval: 1.3, element: 'physical', xp: 8000, essence: 30000,
+      affinity: {}, traits: { servantClass: 'lancer', evasion: 0.15, charge: { name: 'Gáe Bolg Alternative', every: 4, windup: 2.2, mult: 4.4 } }, analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit fighting for its Master. Only the tournament can win it over.' }], grants: [], items: {} },
+      hidden: 'A Saber beats a Lancer. Interrupt her spear.'
+    },
+    gwKarna: {
+      id: 'gwKarna', name: 'Lancer (Karna)', kind: 'sapient', icon: '☀', tournament: true, boss: true,
+      desc: 'Tournament. Golden armour halves what reaches him; his spear of light ends fights.',
+      hp: 115, atk: 7, def: 14, interval: 1.5, element: 'fire', xp: 8000, essence: 30000,
+      affinity: {}, traits: { servantClass: 'lancer', charge: { name: 'Vasavi Shakti', every: 6, windup: 3.2, mult: 5.6 } }, analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit fighting for its Master. Only the tournament can win it over.' }], grants: [], items: {} },
+      hidden: 'Armour: piercing helps. A Saber has the advantage.'
+    },
+    gwIskandar: {
+      id: 'gwIskandar', name: 'Rider (Iskandar)', kind: 'sapient', icon: '🐂', tournament: true, boss: true,
+      desc: 'Tournament. The King of Conquerors charges on his chariot — then calls his army.',
+      hp: 105, atk: 7, def: 10, interval: 1.4, element: 'lightning', xp: 8000, essence: 30000,
+      affinity: {}, traits: { servantClass: 'rider', charge: { name: 'Via Expugnatio', every: 4, windup: 2.6, mult: 4.4 }, enrage: { below: 0.3, atkMult: 1.3, speedMult: 1.3 } }, analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit fighting for its Master. Only the tournament can win it over.' }], grants: [], items: {} },
+      hidden: 'An Assassin beats a Rider.'
+    },
+    gwGilles: {
+      id: 'gwGilles', name: 'Caster (Gilles de Rais)', kind: 'sapient', icon: '📕', tournament: true, boss: true,
+      desc: 'Tournament. Summoned horrors regenerate him while the spellbook is open.',
+      hp: 225, atk: 7, def: 6, interval: 1.6, element: 'arcane', xp: 8000, essence: 30000,
+      affinity: {}, traits: { servantClass: 'caster', regen: 0.004, onHit: { status: 'poison', chance: 0.4, dur: 5, power: 0.3 } }, analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit fighting for its Master. Only the tournament can win it over.' }], grants: [], items: {} },
+      hidden: 'A Rider beats a Caster. Burst him before the horrors mend him.'
+    },
+    gwSemiramis: {
+      id: 'gwSemiramis', name: 'Assassin (Semiramis)', kind: 'sapient', icon: '🐍', tournament: true, boss: true,
+      desc: 'Tournament. Poison everywhere, and a magic barrier in her garden.',
+      hp: 245, atk: 7, def: 7, interval: 1.5, element: 'poison', xp: 8000, essence: 30000,
+      affinity: {}, traits: { servantClass: 'assassin', barrier: { minMult: 3 }, onHit: { status: 'poison', chance: 0.5, dur: 6, power: 0.35 } }, analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit fighting for its Master. Only the tournament can win it over.' }], grants: [], items: {} },
+      hidden: 'A Caster beats an Assassin. Break the barrier with one strong hit.'
+    },
+    gwLancelot: {
+      id: 'gwLancelot', name: 'Berserker (Lancelot)', kind: 'sapient', icon: '🖤', tournament: true, boss: true,
+      desc: 'Tournament. The Black Knight. Anything he holds becomes a Noble Phantasm.',
+      hp: 70, atk: 7, def: 10, interval: 1.2, element: 'physical', xp: 8000, essence: 30000,
+      affinity: {}, traits: { servantClass: 'berserker', enrage: { below: 0.4, atkMult: 1.4, speedMult: 1.3 }, charge: { name: 'Arondight', every: 4, windup: 2.2, mult: 4.0 } }, analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit fighting for its Master. Only the tournament can win it over.' }], grants: [], items: {} },
+      hidden: 'Berserkers take more damage from every class — and deal more.'
+    },
+    gwLuBu: {
+      id: 'gwLuBu', name: 'Berserker (Lu Bu)', kind: 'sapient', icon: '⚡', tournament: true, boss: true,
+      desc: 'Tournament. The strongest of the Three Kingdoms. God Force cuts through anything.',
+      hp: 80, atk: 8, def: 9, interval: 1.4, element: 'physical', xp: 8000, essence: 30000,
+      affinity: {}, traits: { servantClass: 'berserker', enrage: { below: 0.35, atkMult: 1.5, speedMult: 1.2 }, charge: { name: 'God Force', every: 5, windup: 2.6, mult: 4.8 } }, analysisRate: 12,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit fighting for its Master. Only the tournament can win it over.' }], grants: [], items: {} },
+      hidden: 'Interrupt God Force; Weaken stops his rage.'
     }
   };
 })(window.MD);

@@ -59,7 +59,7 @@
     },
 
     /* ---------- Climb lifecycle ---------- */
-    canStart(from) { return T.unlocked() && !T.active() && !MD.raids.active() && !MD.dungeons.active() && T.starts().indexOf(from || 1) >= 0; },
+    canStart(from) { return T.unlocked() && !T.active() && !MD.raids.active() && !MD.dungeons.active() && !MD.grailWar.active() && T.starts().indexOf(from || 1) >= 0; },
     start(from) {
       from = from || 1;
       if (!T.canStart(from)) return false;

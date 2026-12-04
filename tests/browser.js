@@ -230,11 +230,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.sage.analysis.holHorse = 99.9; MD.sage.analyze('holHorse', 10); MD.abilities.acquire('towerOfGray'); MD.ui.markDirty('*'); });
   ok(await page.evaluate(() => MD.state.stand === 'emperor' && MD.state.loadout.indexOf('emperor') < 0), 'a copied Stand goes into the Stand slot');
   await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !document.querySelector('.panel.active [data-action="equipStand"]')), 'Stands are not listed under Abilities');
+  await page.click('[data-action="abView"][data-v="stands"]'); await page.waitForTimeout(300);
   await page.click('[data-action="equipStand"][data-id="towerOfGray"]'); await page.waitForTimeout(200);
-  ok(await page.evaluate(() => MD.state.stand) === 'towerOfGray', 'summon a different Stand via UI');
-  await page.click('[data-action="abCls"][data-v="stand"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.state.stand) === 'towerOfGray', 'summon a different Stand via the Stands subtab');
   await page.screenshot({ path: path.join(out, '23-stands.png'), fullPage: true });
-  await page.click('[data-action="abCls"][data-v="all"]');
+  await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(200);
   await page.click('.tabs [data-tab="combat"]'); await page.evaluate(() => { MD.state.player.mana = MD.stats.get().maxMana; MD.state.player.hp = MD.stats.get().maxHp; });
   await page.waitForFunction(() => MD.combat.rt.phase === 'fighting', null, { timeout: 15000 });
   await page.evaluate(() => { MD.combat.rt.cooldowns = {}; MD.state.player.mana = MD.stats.get().maxMana; });
@@ -486,7 +487,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.keyboard.press('n'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.fate.np < 100), 'key N releases the Noble Phantasm');
   await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);
-  ok(await page.$('[data-action="dismissServant"]') !== null, 'Abilities tab: Servant card with contract button');
+  ok(await page.evaluate(() => !document.querySelector('.panel.active [data-action="dismissServant"]')), 'Servants are not listed under Abilities');
+  await page.click('[data-action="abView"][data-v="servants"]'); await page.waitForTimeout(300);
+  ok(await page.$('.panel.active [data-action="dismissServant"]') !== null && await page.evaluate(() => /Class affinity/.test(document.querySelector('.panel.active').textContent) && /Ruler/.test(document.querySelector('.panel.active').textContent)), 'Servants subtab: contract card, class affinity incl. Ruler');
+  await page.screenshot({ path: path.join(out, '41-servants-tab.png') });
+  await page.click('[data-action="abView"][data-v="stands"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /Stand Slot/.test(document.querySelector('.panel.active').textContent)), 'Stands subtab');
   await page.click('[data-action="abView"][data-v="synergies"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => /Synergies/.test(document.querySelector('.panel.active h2').textContent) && !document.querySelector('.panel.active .ability')), 'Synergies subtab');
   await page.click('[data-action="abView"][data-v="fusions"]'); await page.waitForTimeout(300);
@@ -575,6 +581,16 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   const perf = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) { MD.ui.markDirty('*'); MD.ui.render(); } return (performance.now() - t) / 20; });
   await page.evaluate(() => { MD.state.settings.adminSpeed = 1; MD.state.settings.admin = false; MD.ui.applySettings(); });
   ok(perf < 60, 'a full panel rebuild takes ' + perf.toFixed(1) + 'ms');
+
+  // ---- Holy Grail War Tournament ----
+  await page.evaluate(() => { const z = MD.data.realms.fate.zones.find(z => z.boss === 'heracles'), p = MD.state.realm.progress.fate || (MD.state.realm.progress.fate = { frontier: MD.data.realms.fate.zones[0].id, zoneKills: {}, bossesDefeated: {}, lastZone: MD.data.realms.fate.zones[0].id }); p.bossesDefeated[z.id] = true; MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => document.querySelectorAll('.panel.active .gw-seed').length === 8 && !!document.querySelector('.panel.active .gw-prize')), 'tournament: bracket of 8 and the grand prize');
+  await page.screenshot({ path: path.join(out, '42-grail-war.png') });
+  await page.click('[data-action="gwEnter"]'); await page.waitForTimeout(600);
+  ok(await page.evaluate(() => MD.grailWar.active() && MD.ui.tab === 'combat' && !!document.querySelector('.grail-banner')), 'tournament: enter via UI, combat banner shows');
+  await page.click('.grail-banner [data-action="gwForfeit"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !MD.grailWar.active()), 'tournament: forfeit via UI');
 
   // ---- Phase 4b: reincarnation ----
   await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.player.level = 50; MD.state.resources.prestige = 100; MD.ui.markDirty('*'); });
