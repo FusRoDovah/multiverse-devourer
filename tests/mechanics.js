@@ -594,4 +594,46 @@ fresh();MD.abilities.acquire('duplicate');ok(MD.expeditions.slotCount()===1,'1 d
 const RD=MD.state.sage.research.done;RD.parallelBodies=true;E.ev().species=2;RD.parallelBodies2=true;ok(MD.expeditions.slotCount()===4,'Parallel Bodies, species and Parallel Bodies II: 4 slots');
 MD.state.tempest.buildings.expeditionOffice=5;ok(MD.expeditions.slotCount()===5,'Expedition Office level 5: 5 slots');
 }
+// ---- Fate: Servant slot, NP, Command Seals, class affinity; realm upgrades; bulk buy; dungeon events; rare Steal ----
+{
+const C=MD.combat,FT=MD.fate,R0=Math.random;
+ok(MD.data.realmOrder.includes('fate')&&MD.data.realms.fate.zones.some(z=>z.secret)&&Object.values(MD.data.raids).filter(r=>r.realm==='fate').length===2,'Fate realm: zones, a secret zone and two raids');
+fresh();MD.sage.analyze('lancerCu',200);ok(MD.abilities.owned('cuChulainn')&&MD.state.servant==='cuChulainn','a fully analysed Servant is replicated and fills the Servant slot');
+ok(!MD.abilities.equip('cuChulainn')&&MD.state.loadout.indexOf('cuChulainn')<0,'a Servant never goes into the ability loadout');
+MD.stats.invalidate();const sp1=MD.stats.get().speedPct;FT.dismiss();MD.stats.invalidate();ok(sp1>MD.stats.get().speedPct,'Lancer class skill applies only while summoned');FT.summon('cuChulainn');
+// class affinity
+const A=d=>FT.affinity(MD.data.enemies[d]);
+ok(A('archerEmiya').deal>1&&A('archerEmiya').take<1,'Lancer has the advantage over Archer');
+ok(A('casterMedea').deal===1,'Lancer vs Caster is neutral');
+FT.dismiss();ok(A('archerEmiya').deal===0.5,'without a Servant you deal 50% to Servants');ok(A('dragonToothWarrior').deal===1,'familiars are normal enemies');FT.summon('cuChulainn');
+MD.abilities.acquire('heracles');FT.summon('heracles');ok(A('casterMedea').deal>1&&A('casterMedea').take>1,'Berserker deals and takes more');FT.summon('cuChulainn');
+// NP gauge and Noble Phantasm
+en=fight('dragonToothWarrior');FT.np=0;ok(!FT.canNP(),'NP not ready at 0%');for(let i=0;i<30;i++)FT.onBasic();ok(FT.np>=100&&FT.canNP(),'basic attacks fill the NP gauge');
+const hp0=en.hp;ok(FT.releaseNP(true)&&en.hp<hp0&&FT.np===0,'Noble Phantasm deals damage and empties the gauge');
+// Command Seals
+const s0=FT.seals();ok(FT.useSeal()&&FT.np===100&&FT.seals()===s0-1,'a Command Seal fills the gauge');
+FT.np=0;FT.tick(MD.data.fateConfig.sealRegenSec+1);ok(FT.seals()===s0,'Command Seals return over time');
+// Save round-trip keeps the Servant
+const js=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(js.servant==='cuChulainn'&&js.fate.seals===s0,'Servant and seals survive save/load');
+// Realm material upgrades appear with their material
+fresh();ok(!MD.resources.upgradeVisible('adventurerLuck'),'Adventurer\'s Luck hidden before Toad Hide');let rev=0;const off=MD.bus.on('upgrade:revealed',()=>rev++);MD.resources.addItem('toadHide',50);
+ok(MD.resources.upgradeVisible('adventurerLuck')&&rev===1,'…and revealed with a notice once you get it');
+const l0=MD.stats.get().luck;MD.resources.buyUpgrade('adventurerLuck');MD.stats.invalidate();ok(MD.stats.get().luck===l0+1,'realm upgrades use any stat key (luck)');
+// Bulk buy
+fresh();MD.state.resources.essence=1e7;const n10=MD.resources.buyUpgradeMany('viscousStrike',10);ok(n10===10&&MD.state.upgrades.viscousStrike===10,'×10 buys ten levels');
+const nmax=MD.resources.buyUpgradeMany('viscousStrike',Infinity);ok(nmax>10&&!MD.resources.canBuyUpgrade('viscousStrike'),'Max buys until you cannot afford the next level');
+MD.resources.addItem('wolfFang',1e6);ok(MD.resources.buyUpgradeMany('fangEdge',100)===5,'bulk buy stops at the max level');
+// Dungeon coin toss shows its result
+fresh();MD.state.realm.unlocked.jura=true;const dg=Object.keys(MD.data.dungeons)[0];MD.state.realm.progress.jura.bossesDefeated.burningRuins=true;MD.state.dungeons.best[dg]=0;
+MD.dungeons.unlocked=()=>true;if(MD.dungeons.enter(dg)){const run=MD.dungeons.run();run.satchel.essence=1000;run.event='gambler';run.choices=[];Math.random=()=>0.1;MD.dungeons.resolveEvent('bet');Math.random=R0;
+ ok(run.lastEvent&&run.lastEvent.kind==='good'&&/win/.test(run.lastEvent.text)&&run.satchel.essence===1500,'coin toss win is recorded for the dungeon screen');
+ run.event='gambler';Math.random=()=>0.9;MD.dungeons.resolveEvent('bet');Math.random=R0;ok(run.lastEvent.kind==='bad'&&run.satchel.essence===750,'coin toss loss too');
+ MD.dungeons.giveUp();} else ok(false,'could not start a dungeon for the coin-toss test');
+// Rare Steal
+fresh();MD.abilities.acquire('steal');MD.state.loadout[0]='steal';en=fight('pickpocket');Math.random=()=>0.001;C.trySteal(en,MD.stats.get());Math.random=R0;
+ok(MD.equipment.owned('goddessPanties')&&MD.data.equipment.goddessPanties.slot==='accessory'&&MD.data.equipment.goddessPanties.mods.luck>=50,'a lucky Steal on a pickpocket takes the Luck Goddess\' Panties (accessory, +50 luck)');
+// Synergies with stat effects, new fusions
+fresh();for(const id of ['lightOfSaber','blackLightning'])MD.abilities.acquire(id);MD.state.evolution.synergies.crimsonThunder=true;MD.stats.invalidate();ok(MD.stats.get().tieredDmgPct>=0.15,'Crimson Thunder synergy applies its bonus');
+ok(['adamantBody','beastKing','nightLord','fortuneEater','reactorCore'].every(f=>MD.data.skillFusions[f]&&MD.data.abilities[f]),'five new cross-realm fusions');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

@@ -35,6 +35,7 @@
       // 1. Passive production (100%), Tempest's greenhouse
       MD.resources.produce(sec);
       MD.tempest.tick(sec);
+      MD.fate.tick(sec);
 
       // 2. Research
       const researchDone = [];

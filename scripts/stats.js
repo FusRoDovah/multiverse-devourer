@@ -18,6 +18,8 @@
   function milestoneMult(lvl) { let m = 1; for (const x of MILESTONES) if (lvl >= x) m *= MILESTONE_MULT; return m; }
   function nextMilestone(lvl) { return MILESTONES.find(x => x > lvl) || null; }
 
+  const PASSIVE_HANDLED = ['lifesteal', 'accuracy', 'crit', 'critMult', 'def', 'defPct', 'speedPct', 'regen', 'regenPct', 'essencePct', 'manaPct', 'absorbHealPct', 'analysisPct', 'resist',
+    'chargeReduce', 'xpPct', 'luck', 'curseTime', 'materialPct', 'explosionMult', 'devourBonus', 'atkPct', 'hpPct', 'undying', 'enemyAtkReduce', 'playerEvasion', 'spiritSight', 'mindProtection', 'statusTakenPct', 'absorbMana'];
   function compute() {
     const st = MD.state, L = st.player.level, E = MD.evolution;
     const s = {
@@ -44,7 +46,9 @@
       // Phase 4b
       researchSpeedPct: 0,
       // Phase 4c
-      masteryPct: 0, gearCostPct: 0, craftQuality: 0
+      masteryPct: 0, gearCostPct: 0, craftQuality: 0,
+      // Fate
+      npGainPct: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -67,6 +71,16 @@
       else if (k === 'manaRegenPct') manaRegenPct += v;
       else if (k === 'basicPct') s.basicMult += v;
       else if (k === 'regenPct') s.regenPct += v;
+      else if (k === 'resist') { for (const el in v) s.resist[el] = (s.resist[el] || 0) + v[el]; }
+      else if (k in s) s[k] += v;
+    }
+
+    // Servant class skills (Fate: only while a Servant is summoned)
+    const fm = MD.fate.mods();
+    for (const k in fm) {
+      const v = fm[k];
+      if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
+      else if (k === 'manaRegenPct') manaRegenPct += v;
       else if (k === 'resist') { for (const el in v) s.resist[el] = (s.resist[el] || 0) + v[el]; }
       else if (k in s) s[k] += v;
     }
@@ -120,6 +134,12 @@
       if (p.atkPct) atkPct += p.atkPct * eff;
       if (p.absorbCostPct) s.absorbCostPct += p.absorbCostPct * eff;
       if (p.materialPct) s.materialPct += p.materialPct * eff;
+      // Realm material upgrades: any other stat key
+      for (const k in p) {
+        if (['hp', 'atk', 'def', 'mana', 'manaRegen', 'essenceRate', 'researchRate', 'regen', 'crit', 'hpPct', 'atkPct', 'absorbCostPct', 'materialPct'].indexOf(k) >= 0) continue;
+        if (k === 'defPct') defPct += p[k] * eff; else if (k === 'manaPct') manaPct += p[k] * eff;
+        else if (k in s && typeof s[k] === 'number') s[k] += p[k] * eff;
+      }
     }
 
     // Research that feeds passives
@@ -132,6 +152,7 @@
       if (!eff || !eff.passive) continue;
       const isStand = MD.data.abilities[id].stand;
       if (isStand && st.stand !== id) continue;
+      if (MD.data.abilities[id].servant && st.servant !== id) continue; // a Servant's passive only while summoned
       const pw = abilityPower(id) * (1 + s.passivePowerPct) * (isStand ? 1 + s.standPowerPct : 1), p = eff.passive;
       if (p.lifesteal) s.lifesteal += p.lifesteal * pw;
       if (p.accuracy) s.accuracy += p.accuracy * pw;
@@ -162,6 +183,8 @@
       if (p.mindProtection) s.mindProtection = Math.max(s.mindProtection, 1);
       if (p.statusTakenPct) s.statusTakenPct += p.statusTakenPct;
       if (p.absorbMana) s.absorbMana += p.absorbMana;
+      // Any other stat key (newer skills): scales with power like the rest
+      for (const k in p) if (PASSIVE_HANDLED.indexOf(k) < 0 && k in s && typeof s[k] === 'number') s[k] += p[k] * pw;
     }
 
     // Research
@@ -177,6 +200,7 @@
     if (R.battleRecords) s.defeatAnalysis = 2;
     if (R.spatialStomach) { s.absorbCostPct -= 0.2; s.materialPct += 0.2; }
     if (R.raidSimulation) s.raidDmgPct += 0.1;
+    if (R.manaSupply) s.npGainPct += 0.25;
     if (R.thought2) { s.speedPct += 0.1; s.cooldownPct += 0.05; }
     if (R.isolation2) { s.offlineCapH += 4; s.offlineEffAdd += 0.1; }
     if (R.probability) s.luck += 10;
@@ -195,12 +219,14 @@
     s.researchPct += 0.03 * RL('archiveExpansion');
 
     // Unique-skill tiers
-    if (E.raphael()) { s.speedPct += 0.1; s.analysedBonus = 0.2; }
+    if (E.raphael()) { s.speedPct += 0.1; s.analysedBonus += 0.1; }
     if (E.gluttony()) { s.absorbCostPct -= 0.4; s.materialPct += 0.5; s.decodeReduce += 1; }
 
     // Synergies
     if (E.synergy('predatoryInstinct')) s.absorbHealPct += 0.15;
     if (E.synergy('ironHide')) s.regenPct *= 1.5;
+    // Synergies with plain stat effects
+    for (const id in MD.data.synergies) { const sy = MD.data.synergies[id]; if (sy.mods && E.synergy(id)) for (const k in sy.mods) if (k in s) s[k] += sy.mods[k]; }
 
     // Domain (Realm Architect capstone): per cleared zone in the current realm
     if (s.domain) {

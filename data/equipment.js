@@ -45,6 +45,9 @@
       hidden: { text: 'Every point of luck also adds a little critical damage', mods: { critMult: 0.25 } } },
     thiefGloves: { id: 'thiefGloves', name: 'Thief\'s Gloves', slot: 'accessory', rarity: 'rare', realm: 'konosuba', source: 'drop',
       desc: 'Dropped by pickpockets. Nimble fingers.', mods: { luck: 8, stealPct: 0.15 } },
+    goddessPanties: { id: 'goddessPanties', name: 'Luck Goddess\' Panties', slot: 'accessory', rarity: 'god', realm: 'konosuba', source: 'steal',
+      desc: 'Stolen with a single, very lucky Steal from a silver-haired thief who was more than she seemed. Somewhere, a goddess of fortune is furious — and blessing you anyway.',
+      mods: { luck: 50, stealPct: 0.1 } },
     knightArmor: { id: 'knightArmor', name: 'Headless Knight\'s Armour', slot: 'armor', rarity: 'unique', realm: 'konosuba', source: 'steal',
       desc: 'Stolen off a Demon King general. Curses slide off it.', mods: { defPct: 0.3, curseTime: 0.5 },
       absorbTrait: { text: 'Absorb it: permanently +30% curse/deadline time', mods: { curseTime: 0.3 } } },
@@ -131,7 +134,19 @@
     rabbitFootCharm: { id: 'rabbitFootCharm', name: 'Great Rabbit\'s Foot', slot: 'accessory', rarity: 'legend', realm: 'rezero', source: 'raid', raidOnly: 'greatRabbit',
       desc: 'Raid-exclusive. From the original. Very, very lucky — for you, not for her.', mods: { luck: 15, speedPct: 0.1, materialPct: 0.2 } },
     lisaLisaScarf: { id: 'lisaLisaScarf', name: 'Satiporoja Scarf', slot: 'armor', rarity: 'legend', realm: 'jojo', source: 'raid', raidOnly: 'pillarMen',
-      desc: 'Raid-exclusive. Lisa Lisa\'s Hamon-conducting silk. It hardens with every breath you take.', mods: { hpPct: 0.2, defPct: 0.2, regenPct: 0.004, resist: { fire: 0.15 } } }
+      desc: 'Raid-exclusive. Lisa Lisa\'s Hamon-conducting silk. It hardens with every breath you take.', mods: { hpPct: 0.2, defPct: 0.2, regenPct: 0.004, resist: { fire: 0.15 } } },
+    /* ---- Fate ---- */
+    kanshouBakuya: { id: 'kanshouBakuya', name: 'Kanshou & Bakuya', slot: 'weapon', rarity: 'unique', realm: 'fate', source: 'craft',
+      desc: 'Twin married swords, projected and reinforced. Thrown apart, they always fly back together.', mods: { atkPct: 0.3, crit: 0.05, speedPct: 0.06 } },
+    rhoAias: { id: 'rhoAias', name: 'Rho Aias Shield', slot: 'armor', rarity: 'unique', realm: 'fate', source: 'craft',
+      desc: 'Seven petals of light — a projected copy of the shield that stopped a hero\'s spear.', mods: { defPct: 0.25, hpPct: 0.15, resist: { physical: 0.1 } } },
+    tohsakaJewel: { id: 'tohsakaJewel', name: 'Tohsaka Pendant', slot: 'accessory', rarity: 'unique', realm: 'fate', source: 'craft',
+      desc: 'A ruby that has held mana for a decade. Your Servant feels it.', mods: { npGainPct: 0.25, manaPct: 0.15 },
+      hidden: { text: 'It once brought someone back from death: +10% HP', mods: { hpPct: 0.1 } } },
+    babylonKey: { id: 'babylonKey', name: 'Key of the King\'s Law', slot: 'artifact', rarity: 'god', realm: 'fate', source: 'raid', raidOnly: 'fourthGrailWar',
+      desc: 'Raid-exclusive. The key to the Gate of Babylon: the king\'s treasury, which holds the prototype of every treasure.', mods: { essencePct: 0.4, dmgPct: 0.12, luck: 12, materialPct: 0.2 } },
+    avalon: { id: 'avalon', name: 'Avalon', slot: 'armor', rarity: 'god', realm: 'fate', source: 'raid', raidOnly: 'grailCorruption',
+      desc: 'Raid-exclusive. Everdistant Utopia: the sheath of Excalibur. Its bearer\'s wounds close as they open.', mods: { hpPct: 0.3, regenPct: 0.008, statusTakenPct: 0.3, resist: { arcane: 0.2 } } }
   };
 
   // Realm set bonuses: wearing N pieces from the same realm
@@ -178,6 +193,11 @@
     hotSpringNotice: { out: { item: 'hotSpringNotice' }, cost: { toadHide: 6, cursedSteel: 4, destroyerPlate: 1, essence: 150000 }, discover: [{ type: 'raid', raid: 'destroyer' }] },
     demonSigil: { out: { item: 'demonSigil' }, cost: { boneDust: 12, soulShard: 4, dragonBone: 2, essence: 700000 }, discover: [{ type: 'raid', raid: 'greatTomb' }] },
     rabbitBounty: { out: { item: 'rabbitBounty' }, cost: { mabeastHorn: 12, whaleBaleen: 2, guiltyloweMane: 3, essence: 8e6 }, discover: [{ type: 'raid', raid: 'whiteWhale' }] },
-    pillarRelic: { out: { item: 'pillarRelic' }, cost: { stoneMaskShard: 8, tarotCard: 6, essence: 2.5e7 }, discover: [{ type: 'raid', raid: 'dioMansion' }] }
+    pillarRelic: { out: { item: 'pillarRelic' }, cost: { stoneMaskShard: 8, tarotCard: 6, essence: 2.5e7 }, discover: [{ type: 'raid', raid: 'dioMansion' }] },
+    kanshouBakuya: { out: { equip: 'kanshouBakuya' }, cost: { projectedSword: 8, jewelGem: 2, essence: 2e8 }, discover: [{ type: 'analysis', enemy: 'archerEmiya', value: 100 }] },
+    rhoAias: { out: { equip: 'rhoAias' }, cost: { projectedSword: 6, familiarFeather: 6, essence: 2e8 }, discover: [{ type: 'analysis', enemy: 'projectedBlade', value: 100 }] },
+    tohsakaJewel: { out: { equip: 'tohsakaJewel' }, cost: { jewelGem: 8, dragonTooth: 6, essence: 8e7 }, discover: [{ type: 'analysis', enemy: 'homunculus', value: 100 }] },
+    summoningCatalyst: { out: { item: 'summoningCatalyst' }, cost: { dragonTooth: 12, familiarFeather: 6, jewelGem: 4, essence: 3e8 }, discover: [{ type: 'boss', enemy: 'heracles' }] },
+    blackMudSample: { out: { item: 'blackMudSample' }, cost: { grailShard: 6, dragonTooth: 10, jewelGem: 6, essence: 8e8 }, discover: [{ type: 'raid', raid: 'fourthGrailWar' }] }
   };
 })(window.MD);

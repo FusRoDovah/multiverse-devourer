@@ -11,6 +11,7 @@
     magic: { name: 'Magic', order: 2 },
     resistance: { name: 'Resistance', order: 3 },
     stand: { name: 'Stand', order: 4 },
+    servant: { name: 'Heroic Spirit', order: 4.5 },
     unique: { name: 'Unique Skill', order: 5 },
     protection: { name: 'Divine Protection', order: 6 },
     ultimate: { name: 'Ultimate Skill', order: 7 },
@@ -633,6 +634,136 @@
       active: { kind: 'damage', cost: 30, cooldown: 11, mult: 1.5, hits: 3, element: 'holy', statuses: [{ id: 'stun', dur: 0.6 }], tags: ['interrupt'] },
       passive: null, slottable: true, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 2e6, growth: 1.7, maxLevel: 10 },
       counters: ['Vampires, undead and Pillar Men (holy)', 'Charged attacks'], synergies: [], restrictions: ['Raid-exclusive'], evolutionBranches: []
+    },
+    /* ---- Fate: Servants (Servant slot) ---- */
+    hassan: {
+      id: 'hassan', name: 'Hassan of the Cursed Arm', rarity: 'servant', category: 'servant', element: 'arcane', servant: 'assassin', np: 'Zabaniya: Delusional Heartbeat',
+      description: 'Assassin. A shadow with a demon\'s arm: he crushes a replica of the target\'s heart. Noble Phantasm ignores all armour.',
+      source: { type: 'copy', enemy: 'hassan' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 5, pierce: 1, element: 'arcane', statuses: [], tags: [] },
+      passive: { playerEvasion: 0.04 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 1.5e6, growth: 1.6, maxLevel: 10 },
+      counters: ['Armoured enemies'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP'], evolutionBranches: []
+    },
+    cuChulainn: {
+      id: 'cuChulainn', name: 'Cú Chulainn', rarity: 'servant', category: 'servant', element: 'physical', servant: 'lancer', np: 'Gae Bolg: Barbed Spear that Pierces with Death',
+      description: 'Lancer. The Hound of Culann. His spear reverses cause and effect: it has already pierced the heart before it is thrust.',
+      source: { type: 'copy', enemy: 'lancerCu' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 6.5, pierce: 0.6, element: 'physical', statuses: [], tags: [] },
+      passive: { hpPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 2e6, growth: 1.6, maxLevel: 10 },
+      counters: ['Bosses', 'Archers (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP'], evolutionBranches: []
+    },
+    medusa: {
+      id: 'medusa', name: 'Medusa', rarity: 'servant', category: 'servant', element: 'physical', servant: 'rider', np: 'Bellerophon: Bridle of Chivalry',
+      description: 'Rider. The Gorgon rides Pegasus as a falling star. Her Noble Phantasm is a single devastating charge.',
+      source: { type: 'copy', enemy: 'riderMedusa' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 7.5, element: 'physical', statuses: [], tags: [] },
+      passive: { speedPct: 0.08 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 2.5e6, growth: 1.6, maxLevel: 10 },
+      counters: ['Casters (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP'], evolutionBranches: []
+    },
+    medea: {
+      id: 'medea', name: 'Medea', rarity: 'servant', category: 'servant', element: 'arcane', servant: 'caster', np: 'Rule Breaker: All Spells Must Be Broken',
+      description: 'Caster. The Witch of Betrayal. Her crooked dagger severs contracts and dispels: the target forgets its charge, frenzy and regeneration.',
+      source: { type: 'copy', enemy: 'casterMedea' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 3, element: 'arcane', statuses: [], tags: ['erase'] },
+      passive: { manaPct: 0.2 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 3e6, growth: 1.6, maxLevel: 10 },
+      counters: ['Charged attacks', 'Enraging and regenerating enemies', 'Assassins (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP'], evolutionBranches: []
+    },
+    kojiro: {
+      id: 'kojiro', name: 'Sasaki Kojirō', rarity: 'servant', category: 'servant', element: 'physical', servant: 'assassin', np: 'Tsubame Gaeshi: Swallow Reversal',
+      description: 'Assassin. A swordsman who cut three arcs at the same instant. Three slashes that also interrupt.',
+      source: { type: 'copy', enemy: 'kojiro' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 2.4, hits: 3, element: 'physical', statuses: [{ id: 'stun', dur: 0.8 }], tags: ['interrupt'] },
+      passive: { accuracy: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 3e6, growth: 1.6, maxLevel: 10 },
+      counters: ['Charged attacks', 'Riders (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP'], evolutionBranches: []
+    },
+    heracles: {
+      id: 'heracles', name: 'Heracles', rarity: 'servant', category: 'servant', element: 'physical', servant: 'berserker', np: 'Nine Lives: Shooting the Hundred Heads',
+      description: 'Berserker. The greatest hero of Greece, made mad. Nine blows faster than sound.',
+      source: { type: 'copy', enemy: 'heracles' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 0.95, hits: 9, element: 'physical', statuses: [], tags: [] },
+      passive: { hpPct: 0.2, def: 4 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 6e6, growth: 1.6, maxLevel: 10 },
+      counters: ['Everything — at a price (Berserker takes more from Servants)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP'], evolutionBranches: []
+    },
+    emiya: {
+      id: 'emiya', name: 'EMIYA', rarity: 'servant', category: 'servant', element: 'physical', servant: 'archer', np: 'Unlimited Blade Works',
+      description: 'Archer. A hero from a future that should not exist. His reality marble holds every blade he has ever seen: five strikes that shatter armour.',
+      source: { type: 'copy', enemy: 'archerEmiya' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 1.6, hits: 5, element: 'physical', statuses: [{ id: 'armorBreak', dur: 6 }], tags: [] },
+      passive: { crit: 0.05 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 5e6, growth: 1.6, maxLevel: 10 },
+      counters: ['Armoured enemies', 'Sabers (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP'], evolutionBranches: []
+    },
+    gilgamesh: {
+      id: 'gilgamesh', name: 'Gilgamesh', rarity: 'servant', raidOnly: 'fourthGrailWar', category: 'servant', element: 'arcane', servant: 'archer', np: 'Enuma Elish: The Star of Creation That Split Heaven and Earth',
+      description: 'Raid-exclusive. Archer. The King of Heroes, owner of every treasure. Ea tears reality apart.',
+      source: { type: 'raid', raid: 'fourthGrailWar' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 15, pierce: 0.5, element: 'arcane', statuses: [], tags: [] },
+      passive: { essencePct: 0.3, dmgPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Everything'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP'], evolutionBranches: []
+    },
+    saberAlter: {
+      id: 'saberAlter', name: 'Artoria Pendragon (Alter)', rarity: 'servant', raidOnly: 'grailCorruption', category: 'servant', element: 'physical', servant: 'saber', np: 'Excalibur Morgan: Sword of Promised Victory',
+      description: 'Raid-exclusive. Saber. The King of Knights, blackened by the Grail\'s mud. A torrent of dark light.',
+      source: { type: 'raid', raid: 'grailCorruption' },
+      active: { kind: 'damage', cost: 0, cooldown: 1, mult: 13, pierce: 0.3, element: 'physical', statuses: [], tags: [] },
+      passive: { atkPct: 0.15 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 3e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Everything', 'Lancers (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP'], evolutionBranches: []
+    },
+    magicCircuits: {
+      id: 'magicCircuits', name: 'Magic Circuits', rarity: 'intrinsic', category: 'passive', element: null,
+      description: 'Absorbed from a dragon-tooth familiar: the nerve-like channels a magus uses to turn life force into mana.',
+      source: { type: 'absorb', enemy: 'dragonToothWarrior' },
+      active: null, passive: { manaPct: 0.2, npGainPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 8e5, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    adamantBody: {
+      id: 'adamantBody', name: 'Adamantine Body', rarity: 'extra', category: 'defensive', element: null,
+      description: 'Multilayer Barrier and the Earth Spirit\'s blessing fused: a body as hard as the ground it stands on, and as quick to mend.',
+      source: { type: 'fusion' },
+      active: null, passive: { def: 5, defPct: 0.35, hpPct: 0.15, regenPct: 0.004 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 3e6, growth: 1.6, maxLevel: 10 },
+      counters: ['Hard hitters'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    beastKing: {
+      id: 'beastKing', name: 'Beast King\'s Instinct', rarity: 'extra', category: 'passive', element: null,
+      description: 'Feral Instinct and the Great Rabbit\'s hunger fused: you move before the enemy does, and every bite feeds you.',
+      source: { type: 'fusion' },
+      active: null, passive: { playerEvasion: 0.1, speedPct: 0.18, lifesteal: 0.04 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 8e6, growth: 1.6, maxLevel: 10 },
+      counters: ['Fast enemies'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    nightLord: {
+      id: 'nightLord', name: 'Lord of the Night', rarity: 'extra', category: 'passive', element: null,
+      description: 'Vampirism and Despair Aura fused: your presence drains the strength from your enemies — into you.',
+      source: { type: 'fusion' },
+      active: null, passive: { lifesteal: 0.08, enemyAtkReduce: 0.15 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 1e6, growth: 1.6, maxLevel: 10 },
+      counters: ['Hard hitters'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    fortuneEater: {
+      id: 'fortuneEater', name: 'Fortune Eater', rarity: 'common', category: 'passive', element: null,
+      description: 'Ore Synthesis and Fresh Harvest fused: everything you devour turns into more — Essence, experience and luck.',
+      source: { type: 'fusion' },
+      active: null, passive: { essencePct: 0.3, xpPct: 0.2, luck: 10 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 2e5, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    reactorCore: {
+      id: 'reactorCore', name: 'Magicule Reactor', rarity: 'extra', category: 'passive', element: null,
+      description: 'Magic Circuits and Storm Saturation fused: the storm runs through your circuits. Huge mana, stronger skills, a faster Noble Phantasm.',
+      source: { type: 'fusion' },
+      active: null, passive: { manaPct: 0.4, abilityDmgPct: 0.1, npGainPct: 0.2, essencePct: 0.05 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 5e6, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: [], evolutionBranches: []
     }
   };
 })(window.MD);

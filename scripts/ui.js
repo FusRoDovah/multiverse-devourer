@@ -52,6 +52,7 @@
       B.on('ability:fused', () => all());
       B.on('loadout:changed', () => U.markDirty('abilities', 'combat'));
       B.on('upgrade:bought', () => U.markDirty('upgrades', 'inventory', 'overview'));
+      B.on('upgrade:revealed', p => { U.markDirty('upgrades'); U.toast('New upgrade: <b>' + esc(MD.data.upgrades[p.id].name) + '</b> (Upgrades tab).', 'good'); });
       B.on('items:changed', () => U.markDirty('inventory', 'upgrades'));
       B.on('research:changed', () => U.markDirty('sage', 'combat', 'overview', 'abilities', 'inventory'));
       B.on('research:done', p => { U.toast('Research complete: <b>' + esc(MD.data.research[p.id].name) + '</b>', 'sage'); U.flagTab('sage'); });
@@ -240,6 +241,7 @@
       if (e.key >= '1' && e.key <= String(MD.state.loadout.length)) { ACTIONS.cast({ slot: +e.key - 1 }); U.render(); }
       else if (e.key === 'f' || e.key === 'F') { ACTIONS.focus(); U.render(); }
       else if ((e.key === 's' || e.key === 'S') && MD.state.stand) { ACTIONS.castStand(); U.render(); }
+      else if ((e.key === 'n' || e.key === 'N') && MD.state.servant) { ACTIONS.releaseNP(); U.render(); }
     },
 
     /* ---------- Tooltip ---------- */
@@ -369,6 +371,8 @@
     modeSwitch: id => !(MD.combat.rt.phase === 'fighting' && (MD.combat.rt.modeCd[id] || 0) > 0),
     cast: slot => { const id = MD.state.loadout[+slot]; return id && MD.combat.canCast(id); },
     castStand: () => !!MD.state.stand && MD.combat.canCast(MD.state.stand),
+    releaseNP: () => MD.fate.canNP(),
+    commandSeal: () => MD.fate.canSeal(),
     focus: () => MD.combat.rt.phase === 'fighting' && MD.combat.rt.focusCd <= 0 && MD.state.player.mana >= MD.sage.FOCUS_COST && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100,
     boss: () => !MD.combat.rt.raid && MD.combat.bossAvailable() && !(MD.combat.rt.fight && MD.combat.rt.fight.enemy.boss)
   };
@@ -382,6 +386,10 @@
     cast: d => { const id = MD.state.loadout[+d.slot]; if (id) MD.combat.cast(id, true); },
     castStand: () => { if (MD.state.stand) MD.combat.cast(MD.state.stand, true); },
     equipStand: d => MD.abilities.equipStand(d.id),
+    summonServant: d => MD.fate.summon(d.id),
+    dismissServant: () => MD.fate.dismiss(),
+    releaseNP: () => MD.fate.releaseNP(true),
+    commandSeal: () => MD.fate.useSeal(),
     unequipStand: () => MD.abilities.unequipStand(),
     focus: () => { if (CAN.focus()) MD.combat.focus(); },
     boss: () => { MD.combat.challengeBoss(); U.markDirty('combat'); },
@@ -389,6 +397,7 @@
     toggleAutoAdvance: () => { MD.state.combat.autoAdvance = !MD.state.combat.autoAdvance; U.markDirty('combat'); },
     toggleAutoBoss: () => { MD.state.combat.autoBoss = !MD.state.combat.autoBoss; U.markDirty('combat'); },
     buyUpgrade: d => MD.resources.buyUpgrade(d.id),
+    buyUpgradeN: d => { const n = MD.resources.buyUpgradeMany(d.id, d.n === 'max' ? Infinity : +d.n || 1); if (n > 1) U.toast(MD.data.upgrades[d.id].name + ': +' + n + ' levels.', 'good'); },
     levelAbility: d => MD.abilities.levelUp(d.id),
     equip: d => { if (!MD.abilities.equip(d.id)) U.toast('All three slots are full. Unequip an ability first.', 'warn'); },
     unequip: d => MD.abilities.unequip(d.id),
@@ -624,12 +633,18 @@
     if (tier === 1) { const mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 1)); return '~' + fmt(Math.round(v / mag) * mag); }
     return '???';
   }
+  const PASSIVE_SHOWN = { lifesteal: 1, accuracy: 1, crit: 1, def: 1, defPct: 1, speedPct: 1, regenPct: 1, essencePct: 1, critMult: 1, manaPct: 1, hpPct: 1, atkPct: 1, materialPct: 1, devourBonus: 1, absorbMana: 1,
+    curseTime: 1, playerEvasion: 1, spiritSight: 1, mindProtection: 1, statusTakenPct: 1, undying: 1, luck: 1, xpPct: 1, enemyAtkReduce: 1, chargeReduce: 1, explosionMult: 1, absorbHealPct: 1, analysisPct: 1, resist: 1 };
   function abilityEffects(id) {
     const d = MD.abilities.view(id), out = [], owned = MD.abilities.owned(id), eff = MD.abilities.effective(id);
     const pw = owned ? MD.stats.abilityPower(id) : 1, s = MD.stats.get();
     if (eff.active) {
       const a = eff.active, info = owned ? MD.abilities.activeInfo(id) : { cost: a.cost, cooldown: a.cooldown, mult: a.mult, power: 1, hits: 1 };
-      out.push('Costs ' + fmt(info.cost, 1) + ' mana · cooldown ' + info.cooldown.toFixed(1) + 's');
+      if (d.servant) {
+        const sc = MD.data.servantClasses[d.servant];
+        out.push('<b>Noble Phantasm — ' + esc(d.np) + '</b>: released at 100% NP gauge (no mana, no cooldown)');
+        out.push(sc.icon + ' Class ' + sc.name + ' · ' + esc(sc.skill) + ' while summoned: ' + esc(sc.text) + (sc.beats ? ' · strong against ' + MD.data.servantClasses[sc.beats].name : ''));
+      } else out.push('Costs ' + fmt(info.cost, 1) + ' mana · cooldown ' + info.cooldown.toFixed(1) + 's');
       if (a.mult > 0) out.push('Deals ' + (info.hits > 1 ? info.hits + ' × ' : '') + info.mult.toFixed(2) + '× ATK as ' + elName(a.element) + ' damage (≈' + fmt(s.atk * info.mult) + (info.hits > 1 ? ' each' : '') + ')');
       if (a.pierce) out.push('Ignores ' + MD.fmtPct(a.pierce) + ' of defence');
       for (const sx of a.statuses || []) {
@@ -669,6 +684,8 @@
       if (p.absorbHealPct) out.push('Absorbing heals ' + MD.fmtPct(p.absorbHealPct) + ' of max HP');
       if (p.analysisPct) out.push('+' + MD.fmtPct(p.analysisPct) + ' analysis speed');
       if (p.resist) for (const el in p.resist) out.push(MD.fmtPct(Math.min(0.8, p.resist[el] * pw)) + ' ' + MD.data.elements[el].name + ' resistance');
+      for (const k in p) if (!PASSIVE_SHOWN[k] && MOD_LABELS[k]) out.push(MOD_LABELS[k](p[k] * pw)); // newer stat keys
+      if (d.servant) out.push('<span class="dim">The passive and class skill apply only while this Servant is summoned</span>');
     }
     if (eff.branch && id === 'shadowMotion' && eff.branch.id === 'step') out.push('After a dodge: next basic attack deals 2.5×');
     for (const n of d.notes || []) out.push(n);
@@ -706,6 +723,13 @@
         ? wrap('<button class="slot stand empty" data-action="tab" data-tab="abilities"><span class="key">S</span><span class="nm">「Stand」 empty</span><span class="meta">' + (hasStands ? 'Summon one in Abilities' : 'Copy one from a Stand user') + '</span></button>')
         : wrap('<button class="slot stand" data-action="castStand" data-can="castStand" data-k="standslot" data-tip="' + esc(MD.data.abilities[sid].description) + ' (key S)"><span class="key">S</span><span class="nm">「' + esc(MD.abilities.displayName(sid)) + '」</span><span class="meta" data-k="standm"></span><span class="cd" data-k="standcd"></span></button>',
           auto ? toggle(st.autoCast[sid], 'toggleAuto', 'Auto', 'data-id="' + sid + '"') : '');
+      // Servant slot (Fate): the button releases the Noble Phantasm at 100% NP; the control row spends a Command Seal
+      const hasServants = MD.fate.owned().length > 0, vid = MD.fate.servant();
+      const sealBtn = '<button class="btn sm ghost" data-action="commandSeal" data-can="commandSeal" data-k="sealbtn" data-tip="Command Seal: fill the NP gauge to 100% at once. One returns every ' + Math.round(MD.fate.sealEvery() / 60) + ' minutes.">✋ Seal</button>';
+      const servantSlot = !(hasServants || st.realm.unlocked.fate) ? '' : !vid
+        ? wrap('<button class="slot servant empty" data-action="tab" data-tab="abilities"><span class="key">N</span><span class="nm">Servant: none</span><span class="meta">' + (hasServants ? 'Form a contract in Abilities' : 'Analyse a Servant fully') + '</span></button>')
+        : wrap('<button class="slot servant" data-action="releaseNP" data-can="releaseNP" data-k="npslot" data-tip="' + esc(MD.data.abilities[vid].np) + ' — fires when the NP gauge is full (key N)"><span class="key">N</span><span class="nm">' + MD.data.servantClasses[MD.fate.cls()].icon + ' ' + esc(MD.data.abilities[vid].name) + '</span><span class="meta" data-k="npm"></span><span class="np-fill" data-k="npfill"></span></button>',
+          (auto ? toggle(st.autoCast[vid], 'toggleAuto', 'Auto', 'data-id="' + vid + '"') : '') + sealBtn);
       return '<div class="grid grid-combat"><div class="stack"><div class="card">' +
         '<div data-k="raidbar"></div>' +
         '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
@@ -721,7 +745,7 @@
         '<div class="vs">VS</div>' +
         '<div class="fighter" data-k="efighter"><div data-k="ebody"></div></div>' +
         '</div>' +
-        '<div class="actions">' + slots + standSlot +
+        '<div class="actions">' + slots + standSlot + servantSlot +
         wrap('<button class="slot focus" data-action="focus" data-can="focus" data-tip="Great Sage concentrates on the current enemy: +' + MD.sage.FOCUS_AMOUNT + '% analysis (before bonuses). Key F."><span class="key">F</span><span class="nm">◉ Focus Analysis</span><span class="meta" data-k="focm"></span><span class="cd" data-k="foccd"></span></button>') +
         '</div>' +
         (!auto ? '<p class="dim" style="margin:8px 0 0;font-size:12.5px">Abilities are manual (click or number keys) until Great Sage researches <b>Parallel Thought: Auto-Cast</b>. Manual casts always train mastery twice as fast.</p>' : '') +
@@ -775,6 +799,7 @@
         if (rt.raid && tr.devour) bits.push('Corpses left: ' + rt.raid.corpses);
         const insg = MD.combat.insight(en.id); if (insg > 0) bits.push('Insight ' + insg + ' (+' + (6 * insg) + '% dmg, −' + (6 * insg) + '% taken)');
         if (tr.possession && en.possessions) bits.push('Possessed ' + en.possessions + '/' + tr.possession.times + ' times');
+        if (tr.servantClass) { const sc = MD.data.servantClasses[tr.servantClass], fa = MD.fate.affinity(en.def); bits.push(sc.icon + ' ' + sc.name + ' class — ' + fa.text); }
         if (en.charging && !MD.combat.chargeVisible(en)) bits.push('…something is building up');
         setText(E.tm, bits.join(' · '));
         setHTML(E.st, statusChips(en.statuses, false) + (en.enraged ? '<span class="chip status bad">⚡ Enraged' + (en.statuses.some(x => x.id === 'weaken') ? ' (suppressed)' : '') + '</span>' : '') + (en.reforms ? '<span class="chip status bad">Reformed ' + en.reforms + '×</span>' : ''));
@@ -801,6 +826,13 @@
         setCls(k['slot' + i], 'ready', cd <= 0 && p.mana >= info.cost && rt.phase === 'fighting');
         setCls(k['slot' + i], 'nomana', p.mana < info.cost);
       });
+      if (k.npslot && MD.fate.servant()) {
+        const np = MD.fate.np;
+        setText(k.npm, 'NP ' + Math.floor(np) + '% · ✋' + MD.fate.seals());
+        k.npfill.style.width = np.toFixed(0) + '%';
+        setCls(k.npslot, 'ready', np >= 100 && rt.phase === 'fighting');
+      }
+      if (k.sealbtn) setText(k.sealbtn, '✋ Seal ×' + MD.fate.seals());
       if (st.stand && k.standslot) {
         const sd = st.stand, cd = rt.cooldowns[sd] || 0, info = MD.abilities.activeInfo(sd);
         setText(k.standm, fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
@@ -963,6 +995,10 @@
         foot += st.stand === id ? '<button class="btn sm on" data-action="unequipStand">「Summoned」 · dismiss</button>' : '<button class="btn sm" data-action="equipStand" data-id="' + id + '">Summon to Stand slot</button>';
         if (auto && st.stand === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
       }
+      if (d.servant) {
+        foot += st.servant === id ? '<button class="btn sm on" data-action="dismissServant">Contracted · dismiss</button>' : '<button class="btn sm" data-action="summonServant" data-id="' + id + '">Form a contract</button>';
+        if (auto && st.servant === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto NP', 'data-id="' + id + '"');
+      }
       if (d.slottable) {
         foot += eq ? '<button class="btn sm on" data-action="unequip" data-id="' + id + '">Equipped · remove</button>' : '<button class="btn sm" data-action="equip" data-id="' + id + '">Equip</button>';
         if (auto && eq) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
@@ -1100,22 +1136,34 @@
   PANELS.upgrades = {
     row(id) {
       const u = MD.data.upgrades[id], lvl = MD.resources.upgradeLevel(id), maxed = MD.resources.upgradeMaxed(id);
-      const eff = Object.keys(u.perLevel).map(k => STAT_LABELS[k] ? STAT_LABELS[k](u.perLevel[k]) : k).join(', ');
-      const cost = MD.resources.upgradeCost(id);
-      const costLabel = u.cost.item ? MD.data.items[u.cost.item].icon + ' ' + fmt(cost) + ' ' + MD.data.items[u.cost.item].name : '◆ ' + fmt(cost);
-      const have = u.cost.item ? ' <span class="dim">(have ' + fmt(MD.resources.itemCount(u.cost.item)) + ')</span>' : '';
+      const eff = Object.keys(u.perLevel).map(k => STAT_LABELS[k] ? STAT_LABELS[k](u.perLevel[k]) : MOD_LABELS[k] ? MOD_LABELS[k](u.perLevel[k]) : k).join(', ');
+      const cost = MD.resources.upgradeCost(id), it = u.cost.item ? MD.data.items[u.cost.item] : null;
+      const costLabel = it ? it.icon + ' ' + fmt(cost) + ' ' + it.name : '◆ ' + fmt(cost);
+      const have = it ? ' <span class="dim">(have ' + fmt(MD.resources.itemCount(u.cost.item)) + ')</span>' : '';
       const ms = !u.cost.item && !u.maxLevel;
       const msText = ms ? ' <span class="dim">Effect ×' + MD.stats.milestoneMult(lvl).toFixed(2) + (MD.stats.nextMilestone(lvl) ? ' · next ×' + MD.stats.MILESTONE_MULT + ' at Lv ' + MD.stats.nextMilestone(lvl) : '') + '</span>' : '';
       const auto = ms && MD.automation.canAutoBuy() ? '<div style="margin-top:4px">' + toggle(MD.state.automation.autoBuy[id], 'toggleAutoBuy', 'Auto-buy', 'data-id="' + id + '"') + '</div>' : '';
-      return '<div class="item-row"><div class="body"><div class="nm">' + esc(u.name) + ' <span class="lv">Lv ' + lvl + (u.maxLevel ? '/' + u.maxLevel : '') + '</span></div>' +
+      const left = u.maxLevel ? u.maxLevel - lvl : Infinity;
+      const bulk = n => { const b = MD.resources.upgradeBulk(id, n); return n === Infinity ? 'Buys every level you can afford now: ' + b.afford + ' (' + (it ? fmt(b.total) + ' ' + it.name : '◆ ' + fmt(b.total)) + ')' : 'Buys up to ' + n + ' levels. All ' + Math.min(n, left) + ' cost ' + (it ? fmt(b.total) + ' ' + it.name : '◆ ' + fmt(b.total)) + '; you can afford ' + b.afford + ' now.'; };
+      const multi = [10, 100].filter(n => left > 1).map(n => '<button class="btn sm ghost" data-action="buyUpgradeN" data-id="' + id + '" data-n="' + n + '" data-can="upgrade:' + id + '" data-tip="' + esc(bulk(n)) + '">×' + n + '</button>').join('') +
+        '<button class="btn sm ghost" data-action="buyUpgradeN" data-id="' + id + '" data-n="max" data-can="upgrade:' + id + '" data-tip="' + esc(bulk(Infinity)) + '">Max</button>';
+      return '<div class="item-row up-row"><div class="body"><div class="nm">' + esc(u.name) + ' <span class="lv">Lv ' + lvl + (u.maxLevel ? '/' + u.maxLevel : '') + '</span></div>' +
         '<div class="ds">' + esc(u.desc) + ' <b>Per level:</b> ' + esc(eff) + '.' + have + msText + '</div>' + auto + '</div>' +
-        (maxed ? '<span class="chip">Maxed</span>' : '<button class="btn" data-action="buyUpgrade" data-id="' + id + '" data-can="upgrade:' + id + '"><span class="cost ' + (u.cost.item ? '' : 'c-essence') + '">' + costLabel + '</span></button>') + '</div>';
+        (maxed ? '<span class="chip">Maxed</span>' : '<div class="up-buy"><button class="btn" data-action="buyUpgrade" data-id="' + id + '" data-can="upgrade:' + id + '"><span class="cost ' + (it ? '' : 'c-essence') + '">' + costLabel + '</span></button><div class="up-bulk">' + multi + '</div></div>') + '</div>';
     },
     build() {
-      const ids = Object.keys(MD.data.upgrades);
-      const ess = ids.filter(id => MD.data.upgrades[id].group === 'essence'), mat = ids.filter(id => MD.data.upgrades[id].group === 'material');
+      const ids = Object.keys(MD.data.upgrades), U2 = MD.data.upgrades;
+      const ess = ids.filter(id => U2[id].group === 'essence'), mat = ids.filter(id => U2[id].group === 'material' && !U2[id].realm);
+      const realmRows = MD.data.realmOrder.filter(r => r !== 'jura').map(r => {
+        const rs = ids.filter(id => U2[id].realm === r), vis = rs.filter(MD.resources.upgradeVisible);
+        if (!rs.length) return '';
+        const hidden = rs.length - vis.length;
+        return '<div class="section-title" style="margin-top:14px"><h3>' + esc(MD.data.realms[r].name) + '</h3><span class="dim">' + (hidden ? hidden + ' more appear when you first get their material' : '') + '</span></div>' +
+          (vis.length ? '<div class="list">' + vis.map(PANELS.upgrades.row).join('') + '</div>' : '<p class="dim" style="font-size:12.5px">??? — bring home a material from this realm.</p>');
+      }).join('');
       return '<div class="grid grid-2"><div><div class="section-title"><h2>Essence Upgrades</h2><span class="dim">effects ×' + MD.stats.MILESTONE_MULT + ' at Lv 10, 25, 50, 100…</span></div><div class="list">' + ess.map(PANELS.upgrades.row).join('') + '</div></div>' +
-        '<div><div class="section-title"><h2>Material Upgrades</h2><span class="dim">materials come only from Predator</span></div><div class="list">' + mat.map(PANELS.upgrades.row).join('') + '</div></div></div>';
+        '<div><div class="section-title"><h2>Material Upgrades</h2><span class="dim">materials come only from Predator</span></div><div class="list">' + mat.map(PANELS.upgrades.row).join('') + '</div>' +
+        '<p class="dim" style="font-size:12.5px;margin:10px 0 0">Every realm\'s materials unlock upgrades that carry a piece of its rules with them — useful in every world.</p>' + realmRows + '</div></div>';
     },
     // Costs and item counts change through events (upgrade:bought, items:changed); affordability via data-can.
   };
@@ -1215,6 +1263,9 @@
     masteryPct: v => 'Mastery ' + MD.fmtPct(v) + ' faster', gearCostPct: v => 'Gear upgrades −' + MD.fmtPct(v), craftQuality: v => 'Crafted quality +' + v.toFixed(3),
     offlineCapH: v => 'Offline cap +' + v.toFixed(1) + 'h', offlineEffAdd: v => '+' + MD.fmtPct(v) + ' offline efficiency',
     standPowerPct: v => '+' + MD.fmtPct(v) + ' Stand power', timeStopDmg: v => 'Time-stopped enemies take +' + MD.fmtPct(v) + ' more damage',
+    npGainPct: v => '+' + MD.fmtPct(v) + ' NP gain', tieredDmgPct: v => '+' + MD.fmtPct(v) + ' tiered-magic damage', enemyAtkReduce: v => 'Enemies deal ' + MD.fmtPct(v) + ' less damage',
+    weaknessBonus: v => 'Hits on a weakness deal +' + MD.fmtPct(v) + ' more', analysedBonus: v => '+' + MD.fmtPct(v) + ' damage vs fully analysed enemies', raidDmgPct: v => '+' + MD.fmtPct(v) + ' damage in raids',
+    duplicatePower: v => 'Duplicates +' + MD.fmtPct(v) + ' power', def: v => '+' + fmt(v, 1) + ' DEF',
     manaCostPct: v => v < 0 ? 'Abilities cost ' + MD.fmtPct(-v) + ' more mana' : 'Abilities cost ' + MD.fmtPct(v) + ' less mana'
   };
   function modText(mods, f) {
@@ -1476,6 +1527,8 @@
             '<div class="grid grid-cards">' + run.choices.map(PANELS.dungeons.roomCard).join('') + '</div>' +
             '<div class="row" style="margin-top:12px"><button class="btn" data-action="dgLeave">Leave with the satchel</button><span class="dim" style="font-size:12.5px">Leaving between rooms keeps everything; dying keeps ' + Math.round(MD.dungeons.deathKeep() * 100) + '%.</span></div>';
         }
+        const le = run.lastEvent;
+        if (le) main = '<div class="dg-result ' + le.kind + '" role="status"><span class="ic">' + le.icon + '</span><div><b>' + esc(le.name) + '</b><div>' + esc(le.text) + '</div></div></div>' + main;
         return '<div class="card"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">floor ' + run.floor + ' · threat ×' + DG.threat(run.id, run.floor) + ' · best ' + (st.dungeons.best[run.id] || 0) + '</span></div>' +
           '<dl class="kv"><dt>HP</dt><dd>' + fmt(Math.max(0, st.player.hp)) + ' / ' + fmt(MD.stats.get().maxHp) + '</dd><dt>Satchel</dt><dd>' + satchel + '</dd><dt>Boons</dt><dd>' + boons + '</dd></dl></div>' + main;
       }

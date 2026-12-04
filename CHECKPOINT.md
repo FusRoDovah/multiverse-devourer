@@ -1,4 +1,4 @@
-# Development Checkpoint — Phase 5 + content batch
+# Development Checkpoint — Phase 5 + content batches
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
@@ -18,7 +18,43 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
 
-## Pha## Content batch — secret zones, second raids, Research tab, 5 duplicates (save v14, no migration needed)
+## P## Fate realm, Servant slot, realm upgrades, bulk buy (save v15)
+- **Fate/stay night** (after D'Arby + DIO's Mansion): Fuyuki Night Streets (330) → Miyama Riverside (360) → Ryuudou Temple
+  (390) → Einzbern Forest (430, boss **Berserker/Heracles**: God Hand revives him 3× unless fully analysed; 14 EP).
+  Secret zone **Unlimited Blade Works** (410, fully analyse Caster). Realm rule **Holy Grail War**.
+- **Servant slot** (`state.servant`, `MD.fate`, data in `data/fate.js`): a Servant is an ability with `servant: class`, copied
+  by analysing a Servant enemy to 100%. While summoned: its class skill + its passive. Its active is the **Noble Phantasm**,
+  released at 100% NP (no mana, no cooldown; key **N**, auto toggle). NP fills from basic hits (+5), casts (+8) and hits
+  taken (+3). **Command Seals**: 3, fill the gauge at once, one returns every 20 min (offline too; 10 min with Mana Supply
+  Theory). **Class affinity** vs enemies with `traits.servantClass`: Saber > Lancer > Archer > Saber, Rider > Caster >
+  Assassin > Rider (×1.5 dealt / ×0.7 taken, reversed when outmatched; Class Analysis research → ×1.75 / ×1.3), Berserker
+  ×1.5 dealt / ×1.4 taken both ways; no Servant → 50% damage to Servants. All of it is in the odds model.
+  Servants: Hassan, Kojirō (Assassin), Cú Chulainn (Lancer), Medusa (Rider), Medea (Caster), Heracles (Berserker),
+  EMIYA (Archer), raid-exclusive **Gilgamesh** (Archer) and **Artoria Alter** (Saber).
+- **Raids:** The Fourth Holy Grail War (440: Ionioi Hetairoi ×5 → Lancelot → Gilgamesh; Gilgamesh + Key of the King's Law)
+  and The Corrupted Grail (500: Shadow Servants ×3 → Saber Alter → Angra Mainyu, 100 s; Artoria Alter + Avalon).
+- **Gear:** Kanshou & Bakuya, Rho Aias Shield, Tohsaka Pendant (crafted), Key of the King's Law, Avalon (God grade, raids).
+  Materials: Dragon Tooth, Wire Feather, Charged Jewel, Projected Sword, Grail Shard, Black Mud; 2 raid keys.
+- **Balance** (odds model, Lancer build, level 140, vs Cairo regulars = 1): zones 1.1 → 1.65, Heracles 4 (unanalysed),
+  Gilgamesh ≈ 1.5× Kars with a Lancer (≈3× without), Saber Alter ≈ 2× Kars. Needs real-play feedback.
+- **Cross-realm synergies (8)** with plain stat effects (`synergy.mods`, applied generically in stats.js): Crimson Thunder,
+  Thief of Time, Sunlight and Prayer, Fog of Shadow, Venom and Death, Heart Collector, Projection, King's Treasury.
+  **Fusions (5):** Adamantine Body, Beast King's Instinct, Lord of the Night, Fortune Eater, Magicule Reactor
+  (+ new passive Magic Circuits from Dragon Tooth Warriors).
+- **Realm material upgrades (10):** two per realm (KonoSuba → Fate), hidden until you first get the material
+  (`upgradeVisible`, toast on reveal), each carrying a realm rule into every world (luck, curse time, tiered-magic damage,
+  soul ward, analysed bonus, evasion, Stand power, Hamon regen, NP gain, ability damage). Upgrades of any stat key now
+  apply generically.
+- **Upgrades ×10 / ×100 / Max** (`buyUpgradeMany`, tooltips with the total cost and how many you can afford).
+- **Dungeon events show their result** on the dungeon screen (`run.lastEvent`): coin toss win/loss with amounts, shrine,
+  spring. Cleared when you pick the next room.
+- **Luck Goddess' Panties** (God-grade accessory, +50 luck → ~100 upgraded, +10% steal): 0.3% per successful Steal on a
+  Pickpocket Thief (luck raises it, capped at 1%). Generic enemy trait `stealRare`. Secret achievement + title.
+- Fixes: passives with newer stat keys (e.g. Osiris's steal bonus) now apply; Raphael adds to the analysed bonus instead of
+  overwriting it; barrier check in the odds model counts Stand and Noble Phantasm.
+- Tests: mechanics 376 · browser 108 · sim 31, all passing.
+
+ha## Content batch — secret zones, second raids, Research tab, 5 duplicates (save v14, no migration needed)
 - **Header:** the equipped title now has its own line under the name (`.ttl-line`), so it never runs into the HP/Mana bars;
   a long name is cut with an ellipsis (full text on hover).
 - **Combat buttons:** every slot is a `.slot-wrap` (button + control row). Buttons in a row share one height, the Auto/⇄ row

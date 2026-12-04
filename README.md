@@ -13,7 +13,7 @@ Double-click `index.html`. No install, no server, no build. Progress saves in yo
 - Settings: save, export/import, reset, number format.
 
 ## Status
-All phases (0–5, including the Tensura overhaul) are complete: core game, progression (evolution, archetypes, ability modes, synergies), KonoSuba, Overlord, Re:Zero and JoJo realms, the Stand slot, roguelike dungeons, the Infinite Tower, reincarnation (prestige), the town of Tempest with named allies, achievements and titles, equipment, crafting, raids, duplicates, guild quests and the Veldora questline. Every realm has a secret zone and two raids; up to 5 duplicates. See `CHECKPOINT.md` for what is implemented and what is next,
+All phases (0–5, including the Tensura overhaul) are complete: core game, progression (evolution, archetypes, ability modes, synergies), KonoSuba, Overlord, Re:Zero, JoJo and Fate realms, the Stand slot, roguelike dungeons, the Infinite Tower, reincarnation (prestige), the town of Tempest with named allies, achievements and titles, equipment, crafting, raids, duplicates, guild quests and the Veldora questline. Fate/stay night with a Servant slot (Noble Phantasms, Command Seals, class affinity). Every realm has a secret zone and two raids; up to 5 duplicates. See `CHECKPOINT.md` for what is implemented and what is next,
 and `ARCHITECTURE.md` for how the code is organised.
 
 ## Tests (optional, need Node.js 18+)

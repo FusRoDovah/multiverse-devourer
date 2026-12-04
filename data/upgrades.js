@@ -52,6 +52,14 @@
     rabbitFur: { id: 'rabbitFur', name: 'Rabbit Fur', icon: '🐇', desc: 'Raid material from the Great Rabbit. There is always more.' },
     pillarRelic: { id: 'pillarRelic', name: 'Pillar Men\'s Tomb Map', icon: '🗺', desc: 'Raid key: the pillar in Rome where the Pillar Men sleep. Consumed on entry.' },
     pillarStone: { id: 'pillarStone', name: 'Pillar Stone', icon: '🗿', desc: 'Raid material from the Pillar Men\'s tomb.' },
+    dragonTooth: { id: 'dragonTooth', name: 'Dragon Tooth', icon: '🦷', desc: 'A familiar\'s seed. Plant it and a skeleton grows.' },
+    familiarFeather: { id: 'familiarFeather', name: 'Wire Feather', icon: '🪶', desc: 'Silver wire and hair, still humming with Einzbern alchemy.' },
+    jewelGem: { id: 'jewelGem', name: 'Charged Jewel', icon: '💎', desc: 'A gem that has stored mana for years. Tohsaka magecraft would spend it in one shot.' },
+    projectedSword: { id: 'projectedSword', name: 'Projected Sword', icon: '🗡', desc: 'A copy of a Noble Phantasm, slowly fading. Good enough to work with.' },
+    grailShard: { id: 'grailShard', name: 'Grail Shard', icon: '🏆', desc: 'A splinter of the Lesser Grail. Raid material from the Grail Wars.' },
+    blackMud: { id: 'blackMud', name: 'Black Mud', icon: '🖤', desc: 'Raid material from the Corrupted Grail. Do not touch it with bare hands.' },
+    summoningCatalyst: { id: 'summoningCatalyst', name: 'Summoning Catalyst', icon: '📜', desc: 'Raid key: a relic that calls Heroic Spirits from the Fourth War. Consumed on entry.' },
+    blackMudSample: { id: 'blackMudSample', name: 'Sealed Black Mud', icon: '🏺', desc: 'Raid key: a jar of the Grail\'s mud, pointing the way to the cavern. Consumed on entry.' },
     fullPotion: { id: 'fullPotion', name: 'Full Potion', icon: '🧪', desc: 'Restores 60% health. Used automatically below 30% health in combat (10s cooldown). Max 5 carried.' }
   };
 
@@ -78,7 +86,29 @@
     fangEdge: { id: 'fangEdge', name: 'Fang Edge', group: 'material', desc: 'Grow fang-like edges for critical strikes.',
       cost: { item: 'wolfFang', base: 2, growth: 1.6 }, perLevel: { crit: 0.03 }, maxLevel: 5 },
     spiritResonance: { id: 'spiritResonance', name: 'Spirit Resonance', group: 'material', desc: 'Resonate with a spirit core.',
-      cost: { item: 'spiritCore', base: 1, growth: 2 }, perLevel: { mana: 20, manaRegen: 0.5 }, maxLevel: 3 }
+      cost: { item: 'spiritCore', base: 1, growth: 2 }, perLevel: { mana: 20, manaRegen: 0.5 }, maxLevel: 3 },
+
+    /* Realm material upgrades: appear once you first get the material. Each carries a piece of its realm's rules with it. */
+    adventurerLuck: { id: 'adventurerLuck', name: 'Adventurer\'s Luck', group: 'material', realm: 'konosuba', desc: 'Fortune & Chaos taught you that luck is a stat. Train it.',
+      cost: { item: 'toadHide', base: 3, growth: 1.35 }, perLevel: { luck: 1 }, maxLevel: 20 },
+    cursedPlating: { id: 'cursedPlating', name: 'Cursed Steel Plating', group: 'material', realm: 'konosuba', desc: 'The Headless Knight\'s steel, worn as an inner shell. Curses take longer to land.',
+      cost: { item: 'cursedSteel', base: 2, growth: 1.5 }, perLevel: { defPct: 0.03, curseTime: 0.05 }, maxLevel: 10 },
+    tierStudy: { id: 'tierStudy', name: 'Tiered Incantation', group: 'material', realm: 'overlord', desc: 'Bone dust inks the circles of tiered magic. Tiered spells hit harder everywhere.',
+      cost: { item: 'boneDust', base: 3, growth: 1.4 }, perLevel: { tieredDmgPct: 0.04 }, maxLevel: 15 },
+    soulWard: { id: 'soulWard', name: 'Soul Ward', group: 'material', realm: 'overlord', desc: 'Preparation is everything: soul shards set as wards against despair.',
+      cost: { item: 'soulShard', base: 2, growth: 1.6 }, perLevel: { enemyAtkReduce: 0.01, analysisPct: 0.05 }, maxLevel: 10 },
+    patternMemory: { id: 'patternMemory', name: 'Pattern Memory', group: 'material', realm: 'rezero', desc: 'Encounter Learning, kept: every enemy you have fully analysed takes more damage.',
+      cost: { item: 'mabeastHorn', base: 3, growth: 1.4 }, perLevel: { analysedBonus: 0.03 }, maxLevel: 15 },
+    mabeastReflex: { id: 'mabeastReflex', name: 'Mabeast Reflexes', group: 'material', realm: 'rezero', desc: 'A Guiltylowe\'s instincts, grafted into your membrane.',
+      cost: { item: 'guiltyloweMane', base: 2, growth: 1.5 }, perLevel: { playerEvasion: 0.01, speedPct: 0.01 }, maxLevel: 10 },
+    tarotFate: { id: 'tarotFate', name: 'Tarot Resonance', group: 'material', realm: 'jojo', desc: 'Every Stand is named for a card. The deck strengthens whichever Stand you summon.',
+      cost: { item: 'tarotCard', base: 2, growth: 1.45 }, perLevel: { standPowerPct: 0.04 }, maxLevel: 15 },
+    hamonBreath: { id: 'hamonBreath', name: 'Hamon Breathing', group: 'material', realm: 'jojo', desc: 'The Stone Mask\'s shards taught you what sunlight is for. Breathe, and heal.',
+      cost: { item: 'stoneMaskShard', base: 2, growth: 1.5 }, perLevel: { regenPct: 0.0006, weaknessBonus: 0.02 }, maxLevel: 10 },
+    familiarBinding: { id: 'familiarBinding', name: 'Mana Supply Line', group: 'material', realm: 'fate', desc: 'Dragon-tooth familiars carry your mana to your Servant. The NP gauge fills faster.',
+      cost: { item: 'dragonTooth', base: 3, growth: 1.4 }, perLevel: { npGainPct: 0.04 }, maxLevel: 15 },
+    jewelCraft: { id: 'jewelCraft', name: 'Jewel Magecraft', group: 'material', realm: 'fate', desc: 'Years of stored mana, released in one shot. Every ability hits harder.',
+      cost: { item: 'jewelGem', base: 2, growth: 1.5 }, perLevel: { abilityDmgPct: 0.03 }, maxLevel: 15 }
   };
 
   MD.data.research = {
@@ -136,6 +166,10 @@
       desc: 'With a body that can take any shape, learn Duplicate: send copies of yourself on Expeditions to farm cleared zones.' },
     parallelBodies: { id: 'parallelBodies', name: 'Parallel Bodies', group: 'duplicate', sage: 7, cost: 900, time: 700, req: ['bodyDouble'],
       desc: '+1 duplicate slot.' },
+    manaSupply: { id: 'manaSupply', name: 'Mana Supply Theory', group: 'realm', sage: 12, cost: 60000, time: 3600, req: [], needs: [{ type: 'realm', realm: 'fate' }],
+      desc: 'Great Sage optimises the link between you and your Servant: +25% NP gain, and Command Seals return twice as fast.' },
+    classAnalysis: { id: 'classAnalysis', name: 'Class Analysis', group: 'realm', sage: 12, cost: 80000, time: 4200, req: ['manaSupply'], needs: [{ type: 'analysis', enemy: 'heracles', value: 100 }],
+      desc: 'Great Sage reads the Grail\'s class system: class advantage deals ×1.75 instead of ×1.5, and disadvantage only takes ×1.3.' },
     parallelBodies2: { id: 'parallelBodies2', name: 'Parallel Bodies II', group: 'duplicate', sage: 10, cost: 15000, time: 2400, req: ['parallelBodies'], needs: [{ type: 'species', value: 2 }],
       desc: '+1 duplicate slot.' },
     duplicateRefine: { id: 'duplicateRefine', name: 'Refined Duplicates', group: 'duplicate', sage: 8, cost: 1500, time: 900, req: ['bodyDouble'],

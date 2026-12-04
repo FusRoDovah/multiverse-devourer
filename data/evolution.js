@@ -230,7 +230,13 @@
     infiniteRegen: { ep: 5, inputs: [{ id: 'regeneration', evolved: true }, { id: 'undying' }] },
     universalDetection: { ep: 5, inputs: [{ id: 'senseHeat', evolved: true }, { id: 'feralInstinct' }] },
     naturalNull: { ep: 5, inputs: [{ id: 'heatResist', evolved: true }, { id: 'stormSaturation' }] },
-    spiritualResist: { ep: 6, inputs: [{ id: 'curseWard', evolved: true }, { id: 'magicResistance', evolved: true }] }
+    spiritualResist: { ep: 6, inputs: [{ id: 'curseWard', evolved: true }, { id: 'magicResistance', evolved: true }] },
+    // Realm-independent fusions: ingredients from different worlds
+    adamantBody: { ep: 6, inputs: [{ id: 'bodyArmor', evolved: true }, { id: 'earthSpirit' }] },
+    beastKing: { ep: 6, inputs: [{ id: 'feralInstinct' }, { id: 'swarmInstinct' }] },
+    nightLord: { ep: 5, inputs: [{ id: 'bloodDrain', evolved: true }, { id: 'despairAura' }] },
+    fortuneEater: { ep: 4, inputs: [{ id: 'oreSynthesis' }, { id: 'freshHarvest' }] },
+    reactorCore: { ep: 6, inputs: [{ id: 'magicCircuits' }, { id: 'stormSaturation' }] }
   };
 
   /* Passive abilities whose two branches do not contradict each other: owning both applies both at once.
@@ -270,11 +276,28 @@
     shadowFang: { name: 'Shadow Fang', pair: ['shadowMotion', 'coercion'], need: 4,
       desc: 'Every dodge Weakens the enemy for 3 seconds.' },
     analyticalDevourer: { name: 'Analytical Devourer', pair: ['predator', 'greatSage'], need: 6,
-      desc: 'Absorbing a fully analysed enemy counts as two absorptions.' }
+      desc: 'Absorbing a fully analysed enemy counts as two absorptions.' },
+    /* Realm-independent synergies: their effect is a plain stat bonus (`mods`), applied by stats.js while discovered. */
+    crimsonThunder: { name: 'Crimson Thunder', pair: ['lightOfSaber', 'blackLightning'], need: 6,
+      desc: 'Crimson Demon light and the Storm Dragon\'s lightning: +15% damage with tiered magic and +8% ability damage.', mods: { tieredDmgPct: 0.15, abilityDmgPct: 0.08 } },
+    thiefOfTime: { name: 'Thief of Time', pair: ['steal', 'theWorld'], need: 6,
+      desc: 'Steal in stopped time: +25% steal chance and +25% damage to time-stopped enemies.', mods: { stealPct: 0.25, timeStopDmg: 0.25 } },
+    sunAndHoly: { name: 'Sunlight and Prayer', pair: ['holySmite', 'sunlightOverdrive'], need: 6,
+      desc: 'Holy magic and Hamon: hits against a weakness deal +30% more.', mods: { weaknessBonus: 0.3 } },
+    fogOfShadow: { name: 'Fog of Shadow', pair: ['shamak', 'shadowMotion'], need: 5,
+      desc: 'Blinding darkness and shadow steps: +5% evasion and +5% critical chance.', mods: { playerEvasion: 0.05, crit: 0.05 } },
+    venomAndDeath: { name: 'Venom and Death', pair: ['deadlyPoison', 'negativeBurst'], need: 5,
+      desc: 'Corrosion and negative energy: +10% ability damage and enemies hit 6% softer.', mods: { abilityDmgPct: 0.1, enemyAtkReduce: 0.06 } },
+    heartAndHeart: { name: 'Heart Collector', pair: ['graspHeart', 'hassan'], need: 6,
+      desc: 'Two ways to crush a heart: +20% damage against fully analysed enemies.', mods: { analysedBonus: 0.2 } },
+    projectionMagic: { name: 'Projection', pair: ['emiya', 'steelThread'], need: 6,
+      desc: 'Trace on: your threads become blades. +0.3× critical damage, +5% critical chance.', mods: { critMult: 0.3, crit: 0.05 } },
+    kingsTreasury: { name: 'King\'s Treasury', pair: ['gilgamesh', 'predator'], need: 8,
+      desc: 'The Gate of Babylon meets an endless stomach: +30% materials and +20% Essence.', mods: { materialPct: 0.3, essencePct: 0.2 } }
   };
 
   MD.data.epSources = {
-    zoneClear: 1, boss: { direWolfLeader: 4, flameSpirit: 5, headlessKnight: 6, charybdis: 6, thanatos: 8, shogo: 8, archbishopSloth: 10, darby: 12 }, levelEvery: 5, masteryAt: [10],
+    zoneClear: 1, boss: { direWolfLeader: 4, flameSpirit: 5, headlessKnight: 6, charybdis: 6, thanatos: 8, shogo: 8, archbishopSloth: 10, darby: 12, heracles: 14 }, levelEvery: 5, masteryAt: [10],
     predatorEvery: 5, sageEvery: 3, synergy: 1
   };
 })(window.MD);

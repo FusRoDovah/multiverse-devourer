@@ -113,6 +113,7 @@
     addPlayerStatus(id, dur) { addStatus(rt.playerStatuses, id, dur, 0, 0); },
     /** Stand Rules: a Stand user's attacks are invisible to someone without a Stand. */
     standHidden(en) { return !!(en.def.traits.standUser && !MD.state.stand); },
+    playerDisabled() { return disabled(); },
     chargeVisible(en) {
       if (C.standHidden(en) && MD.stats.get().spiritSight < 1) return false;
       if (en.fog && MD.stats.get().spiritSight < 1 && (en.fog === 'full' || MD.sage.analysis(en.id) < 50)) return false;
@@ -189,6 +190,7 @@
       dmg *= 1 + s.dmgPct + (rt.raid ? s.raidDmgPct : 0);
       dmg *= 1 + 0.06 * C.insight(en.id);
       if (en.def.traits.standUser && !MD.state.stand) dmg *= 0.5;          // Stand Rules: only a Stand can face a Stand
+      if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).deal; // Holy Grail War: class affinity / no Servant
       if (has(en.statuses, 'timeStop')) dmg *= 1.5 + s.timeStopDmg;        // stopped time: free hits
       C.dealEnemy(dmg, element, opts.source || 'basic');
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
@@ -263,8 +265,10 @@
       else if (en.enraged) raw *= en.def.traits.enrage.atkMult;
       const el = en.def.element;
       const res = Math.min(0.9, (s.resist[el] || 0) + ((f.adapt && f.adapt[el]) || 0));
-      const dmg = raw * raw / (raw + s.def) * (1 - res) * N.rand(0.9, 1.1);
+      let dmg = raw * raw / (raw + s.def) * (1 - res) * N.rand(0.9, 1.1);
+      if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).take;
       p.hp -= dmg;
+      if (dmg > 0) MD.fate.onHitTaken();
       if (en.def.traits.drain && dmg > 0) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
       C.adapt(el);
       clog((label ? en.name + ' unleashes ' + label : en.name + ' hits you') + ' for ' + MD.fmt(dmg, 1) + '.', label ? 'danger' : 'hurt');
@@ -284,6 +288,7 @@
         rt.playerStatuses = rt.playerStatuses.filter(x => x.id === 'curseMark' || x.id === 'poison' || x.id === 'burn');
         p.mana = 0;
         for (const id of MD.state.loadout.concat([MD.state.stand])) if (id) rt.cooldowns[id] = MD.abilities.activeInfo(id).cooldown;
+        MD.fate.np = 0;
         clog('🌫 The fog erases you: buffs gone, mana gone, every cooldown restarted.', 'danger');
       }
       // Time stop: frozen in stopped time — unless your own Stand is The World
@@ -333,6 +338,7 @@
       if (manual) own.manual++;
       MD.abilities.gainMastery(id, manual ? 2 : 1); // active play: manual casts train mastery twice as fast
       C.applyAbility(id, info, false);
+      MD.fate.onCast();
       MD.bus.emit('combat:cast', { id });
       return true;
     },
@@ -412,6 +418,14 @@
           return true;
         }
         if (!MD.equipment.owned(eq) || N.chance(0.5)) { clog('STEAL! You took ' + MD.data.equipment[eq].name + '!', 'crit'); MD.equipment.gain(eq, 'steal'); return true; }
+      }
+      // A very rare treasure that only a successful Steal can take (luck helps a little)
+      const sr = d.traits.stealRare;
+      if (sr && N.chance(Math.min(0.01, sr.chance * (1 + s.luck * 0.01)))) {
+        const nm = MD.data.equipment[sr.equip].name, had = MD.equipment.owned(sr.equip);
+        clog('✨ STEAL!!! You are holding… ' + nm + '. ' + en.name + ' turns bright red and runs.', 'crit');
+        MD.equipment.gain(sr.equip, 'steal');
+        if (!had) MD.log('Legendary steal: ' + nm + ' (God grade)!', 'level');
       }
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You steal back ' + MD.fmt(en.stolen) + ' Essence.', 'good'); en.stolen = 0; }
       const amount = d.essence * rt.fight.zoneMult * 0.5 * (b && b.id === 'pilfer' ? 2 : 1) * (MD.sage.has('stealTheory') ? 1.5 : 1);
@@ -593,6 +607,8 @@
           if (en.hp <= 0) break;
         }
       }
+      // Servant: Noble Phantasm when the gauge is full
+      if (en.hp > 0) MD.fate.auto();
 
       // Named allies' assist skills (Tempest)
       if (en.hp > 0) MD.tempest.combatTick(dt, en);
@@ -600,7 +616,7 @@
       // Player basic attack
       if (!disabled() && en.hp > 0) {
         rt.pTimer += dt;
-        if (rt.pTimer >= s.interval) { rt.pTimer -= s.interval; C.hitEnemy(1, 'physical', { basic: true, canMiss: true }); }
+        if (rt.pTimer >= s.interval) { rt.pTimer -= s.interval; if (C.hitEnemy(1, 'physical', { basic: true, canMiss: true }) > 0) MD.fate.onBasic(); }
       }
 
       // Enemy action
@@ -819,7 +835,9 @@
       const ins = C.insight(d.id);
       pDps *= 1 + 0.06 * ins;
       { const ad = MD.tempest.assistDps(d.affinity); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult; } // party assists (ad = Σ mult/cooldown)
+      if (opts.abilities !== false && MD.fate.servant()) { const ad = MD.data.abilities[MD.fate.servant()], raw = pRaw * MD.abilities.activeInfo(ad.id).mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element]; pDps += MD.fate.npRate(s.interval) / Math.max(1e-9, MD.abilities.activeInfo(ad.id).mult) * raw * raw / (raw + armor * (1 - (ad.active.pierce || 0))) * aff * dmgMult; }
       if (tr.standUser && !MD.state.stand) pDps *= 0.5;
+      const fa = tr.servantClass ? MD.fate.affinity(d) : null; if (fa) pDps *= fa.deal;
       if (tr.charge && tr.charge.timeStop && MD.state.stand !== 'theWorld' && !counters) pDps *= 1 - tr.charge.timeStop / (d.interval * tr.charge.every + tr.charge.windup);
       pDps -= hp * (tr.regen || 0);
       let eDps = 0;
@@ -828,6 +846,7 @@
         const ch = tr.charge ? (tr.charge.every - 1 + tr.charge.mult * (1 - Math.min(0.6, s.chargeReduce))) / tr.charge.every : 1;
         eDps = per * ch / d.interval * Math.max(0.2, 1 - 0.06 * ins) * ((tr.unseen || (tr.standUser && !MD.state.stand)) && s.spiritSight < 1 ? 1 : 1 - s.playerEvasion);
         if (tr.enrage) eDps *= 1 + (tr.enrage.atkMult * tr.enrage.speedMult - 1) * tr.enrage.below;
+        if (fa) eDps *= fa.take;
         if (tr.drain) pDps -= eDps * tr.drain.pct;
       }
       if (tr.aura) eDps += atk * tr.aura.dps * (1 - (s.resist[tr.aura.element] || 0));
@@ -840,7 +859,7 @@
       if (tr.flee) tte = Math.min(tte, tr.flee.after);
       if (tr.curse) tte = Math.min(tte, Math.floor(tr.curse.limit * (1 + s.curseTime)) / tr.curse.chance * d.interval * (s.curseCleansing ? 3 : 1));
       if (tr.charge && tr.charge.instantDeath && s.deathResist < 1 && !counters) tte = Math.min(tte, d.interval * tr.charge.every + tr.charge.windup * (s.undying ? 2 : 1));
-      if (tr.barrier && !MD.state.loadout.some(id => id && (MD.abilities.activeInfo(id) || {}).mult >= tr.barrier.minMult)) tte = 0;
+      if (tr.barrier && !MD.state.loadout.concat([MD.state.stand, MD.fate.servant()]).some(id => id && (MD.abilities.activeInfo(id) || {}).mult >= tr.barrier.minMult)) tte = 0;
       return { win: ttk < tte, ttk, tte, margin: tte / Math.max(ttk, 1e-6) };
     },
     /** Expected per-second gains while auto-fighting in a zone (no bosses). */
