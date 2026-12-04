@@ -109,7 +109,29 @@
       desc: 'Its pages show what will happen. Great Sage reads them avidly.', mods: { analysisPct: 0.5, spiritSight: 1 },
       hidden: { text: 'The Gospel remembers your failures: Insight caps +2', mods: { insightCap: 2 } } },
     whaleHorn: { id: 'whaleHorn', name: 'White Whale\'s Horn', slot: 'accessory', rarity: 'legend', realm: 'rezero', source: 'raid', raidOnly: 'whiteWhale',
-      desc: 'Raid-exclusive. The fog cannot erase what it touches. Everything you face counts as 2 Insight stacks more familiar.', mods: { insightBonus: 2, analysisPct: 0.5 } }
+      desc: 'Raid-exclusive. The fog cannot erase what it touches. Everything you face counts as 2 Insight stacks more familiar.', mods: { insightBonus: 2, analysisPct: 0.5 } },
+    /* ---- Content batch: secret-zone crafts and second-raid exclusives ---- */
+    crimsonCloak: { id: 'crimsonCloak', name: 'Crimson Demon Cloak', slot: 'armor', rarity: 'rare', realm: 'konosuba', source: 'craft',
+      desc: 'Woven in the Crimson Demon Village, with a cape that flutters dramatically on cue.', mods: { manaPct: 0.2, abilityDmgPct: 0.1, hpPct: 0.08 } },
+    antiMagicWard: { id: 'antiMagicWard', name: 'Anti-Magic Ward', slot: 'accessory', rarity: 'unique', realm: 'konosuba', source: 'craft',
+      desc: 'A Mage-Killer core set in a brooch. Spells lose their bite against you.', mods: { resist: { arcane: 0.2, fire: 0.15, lightning: 0.15 } } },
+    orbOfDeath: { id: 'orbOfDeath', name: 'Orb of Death', slot: 'artifact', rarity: 'unique', realm: 'overlord', source: 'craft',
+      desc: 'An intelligent item that hungers for negative energy. It amplifies every spell you cast.', mods: { abilityDmgPct: 0.18, manaRegenPct: 0.2 },
+      hidden: { text: 'Its will bends to yours: abilities count one magic tier higher against immunities', mods: { tierBonus: 1 } } },
+    boneFeatherCloak: { id: 'boneFeatherCloak', name: 'Bone Feather Cloak', slot: 'armor', rarity: 'rare', realm: 'overlord', source: 'craft',
+      desc: 'Light as a vulture\'s wing. Blows glance off it.', mods: { playerEvasion: 0.06, hpPct: 0.12 } },
+    garfielGauntlets: { id: 'garfielGauntlets', name: 'Garfiel\'s Shield Gauntlets', slot: 'weapon', rarity: 'unique', realm: 'rezero', source: 'craft',
+      desc: 'Shields worn as fists, the way the Sanctuary\'s guardian fights.', mods: { atkPct: 0.26, defPct: 0.12, regenPct: 0.002 } },
+    dreamHourglass: { id: 'dreamHourglass', name: 'Dream Hourglass', slot: 'accessory', rarity: 'unique', realm: 'jojo', source: 'craft',
+      desc: 'Sand from Death 13\'s dream. Time runs differently for whoever holds it.', mods: { cooldownPct: 0.1, curseTime: 0.25 } },
+    hansCore: { id: 'hansCore', name: 'Hans\'s Venom Core', slot: 'accessory', rarity: 'legend', realm: 'konosuba', source: 'raid', raidOnly: 'hansRaid',
+      desc: 'Raid-exclusive. The deadly slime\'s nucleus, crystallised. Poison becomes something you give, not something you take.', mods: { resist: { poison: 0.5 }, statusTakenPct: 0.25, lifesteal: 0.03 } },
+    jaldabaothMask: { id: 'jaldabaothMask', name: 'Jaldabaoth\'s Mask', slot: 'artifact', rarity: 'legend', realm: 'overlord', source: 'raid', raidOnly: 'jaldabaoth',
+      desc: 'Raid-exclusive. The demon emperor\'s mask. Nothing reaches the mind behind it.', mods: { dmgPct: 0.12, mindProtection: 1, resist: { fire: 0.2 } } },
+    rabbitFootCharm: { id: 'rabbitFootCharm', name: 'Great Rabbit\'s Foot', slot: 'accessory', rarity: 'legend', realm: 'rezero', source: 'raid', raidOnly: 'greatRabbit',
+      desc: 'Raid-exclusive. From the original. Very, very lucky — for you, not for her.', mods: { luck: 15, speedPct: 0.1, materialPct: 0.2 } },
+    lisaLisaScarf: { id: 'lisaLisaScarf', name: 'Satiporoja Scarf', slot: 'armor', rarity: 'legend', realm: 'jojo', source: 'raid', raidOnly: 'pillarMen',
+      desc: 'Raid-exclusive. Lisa Lisa\'s Hamon-conducting silk. It hardens with every breath you take.', mods: { hpPct: 0.2, defPct: 0.2, regenPct: 0.004, resist: { fire: 0.15 } } }
   };
 
   // Realm set bonuses: wearing N pieces from the same realm
@@ -146,6 +168,16 @@
     summitCrown: { out: { equip: 'summitCrown' }, cost: { towerSeal: 6, essence: 5e7 }, discover: [{ type: 'towerFloor', value: 50 }] },
     witchGospel: { out: { equip: 'witchGospel' }, cost: { gospelPage: 12, essence: 6e6 }, discover: [{ type: 'analysis', enemy: 'cultFinger', value: 100 }] },
     expeditionWrit: { out: { item: 'expeditionWrit' }, cost: { mabeastHorn: 10, guiltyloweMane: 4, gospelPage: 4, essence: 4e6 }, discover: [{ type: 'boss', enemy: 'archbishopSloth' }] },
-    emergencyNotice: { out: { item: 'emergencyNotice' }, cost: { toadHide: 6, cursedSteel: 3, manatite: 1, essence: 60000 }, discover: [{ type: 'boss', enemy: 'headlessKnight' }] }
+    emergencyNotice: { out: { item: 'emergencyNotice' }, cost: { toadHide: 6, cursedSteel: 3, manatite: 1, essence: 60000 }, discover: [{ type: 'boss', enemy: 'headlessKnight' }] },
+    crimsonCloak: { out: { equip: 'crimsonCloak' }, cost: { crimsonCloth: 8, manatite: 2, essence: 150000 }, discover: [{ type: 'analysis', enemy: 'crimsonDemon', value: 100 }] },
+    antiMagicWard: { out: { equip: 'antiMagicWard' }, cost: { antiMagicCore: 6, cursedSteel: 4, essence: 200000 }, discover: [{ type: 'analysis', enemy: 'mageKiller', value: 100 }] },
+    orbOfDeath: { out: { equip: 'orbOfDeath' }, cost: { orbFragment: 8, soulShard: 3, essence: 900000 }, discover: [{ type: 'analysis', enemy: 'zuranonAcolyte', value: 100 }] },
+    boneFeatherCloak: { out: { equip: 'boneFeatherCloak' }, cost: { vultureFeather: 8, boneDust: 10, essence: 800000 }, discover: [{ type: 'analysis', enemy: 'boneVulture', value: 100 }] },
+    garfielGauntlets: { out: { equip: 'garfielGauntlets' }, cost: { sanctuaryStone: 8, guiltyloweMane: 2, essence: 8e6 }, discover: [{ type: 'analysis', enemy: 'garfiel', value: 100 }] },
+    dreamHourglass: { out: { equip: 'dreamHourglass' }, cost: { dreamSand: 8, tarotCard: 2, essence: 3e7 }, discover: [{ type: 'analysis', enemy: 'dreamPhantom', value: 100 }] },
+    hotSpringNotice: { out: { item: 'hotSpringNotice' }, cost: { toadHide: 6, cursedSteel: 4, destroyerPlate: 1, essence: 150000 }, discover: [{ type: 'raid', raid: 'destroyer' }] },
+    demonSigil: { out: { item: 'demonSigil' }, cost: { boneDust: 12, soulShard: 4, dragonBone: 2, essence: 700000 }, discover: [{ type: 'raid', raid: 'greatTomb' }] },
+    rabbitBounty: { out: { item: 'rabbitBounty' }, cost: { mabeastHorn: 12, whaleBaleen: 2, guiltyloweMane: 3, essence: 8e6 }, discover: [{ type: 'raid', raid: 'whiteWhale' }] },
+    pillarRelic: { out: { item: 'pillarRelic' }, cost: { stoneMaskShard: 8, tarotCard: 6, essence: 2.5e7 }, discover: [{ type: 'raid', raid: 'dioMansion' }] }
   };
 })(window.MD);

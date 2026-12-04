@@ -285,9 +285,14 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '31-research.png'), fullPage: true });
   await page.evaluate(() => MD.realms.travel('jura'));
 
-  // Great Sage tab and research
+  // Research tab
   await page.click('.tabs [data-tab="sage"]');
   await page.waitForTimeout(300);
+  ok((await page.textContent('.tabs [data-tab="sage"]')).includes('Research'), 'the Great Sage tab is now called Research');
+  await page.click('[data-action="resFilter"][data-v="done"]'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => { const rows = [...document.querySelectorAll('.panel.active .rgroup .item-row')]; return rows.length > 0 && rows.every(r => r.classList.contains('done')); }), 'Completed filter lists only completed research');
+  await page.click('[data-action="resFilter"][data-v="available"]'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => ![...document.querySelectorAll('.panel.active .rgroup .item-row')].some(r => r.classList.contains('done')) && !document.querySelector('details.bestiary').open), 'by default completed research is hidden and the bestiary is collapsed');
   await page.screenshot({ path: path.join(out, '05-sage.png'), fullPage: true });
 
   // Other tabs render without errors
@@ -390,7 +395,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.selectOption('#ad-item', 'magicOre'); await page.fill('#ad-item-n', '77');
   const ore0 = await page.evaluate(() => MD.resources.itemCount('magicOre'));
   await page.click('[data-action="admin"][data-op="item"]'); await page.waitForTimeout(200);
-  ok(await page.evaluate(() => MD.resources.itemCount('magicOre')) === ore0 + 77, 'admin: give items via UI');
+  const ore1 = await page.evaluate(() => MD.resources.itemCount('magicOre'));
+  ok(ore1 >= ore0 + 77 && ore1 <= ore0 + 80, 'admin: give items via UI'); // combat may absorb a little ore meanwhile
   await page.click('[data-action="admin"][data-op="god"]'); ok(await page.evaluate(() => MD.admin.god()), 'admin: god mode via UI');
   await page.screenshot({ path: path.join(out, '22-admin.png'), fullPage: true });
   await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
@@ -412,9 +418,14 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.selectOption('select[data-change="tpPost"][data-b="residential"]', 'ranga'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.state.tempest.posts.residential === 'ranga' && !MD.tempest.inParty('ranga')), 'post an ally to a building via UI');
   await page.screenshot({ path: path.join(out, '34-tempest.png'), fullPage: true });
+  ok(await page.evaluate(() => ['market', 'expeditionOffice', 'colosseum'].every(id => document.querySelector('[data-action="tpBuild"][data-id="' + id + '"]'))), 'Tempest lists the Market, Expedition Office and Colosseum');
   await page.click('[data-action="tpJoin"][data-id="ranga"]'); await page.waitForTimeout(200);
   await page.click('.tabs [data-tab="combat"]'); await page.waitForTimeout(500);
   ok(await page.$('.party-row') !== null, 'combat shows the party');
+  ok(await page.evaluate(() => {
+    const rows = {}; document.querySelectorAll('.actions .slot').forEach(b => { const r = b.getBoundingClientRect(); (rows[Math.round(r.top)] = rows[Math.round(r.top)] || []).push(r.height); });
+    return Object.values(rows).every(h => Math.max(...h) - Math.min(...h) < 1) && Object.keys(rows).length > 0;
+  }), 'ability buttons in a row all have the same height');
   await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
   await page.click('[data-action="toggleSetting"][data-key="animatedBg"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => document.getElementById('bg-canvas').style.display === 'none'), 'animated background can be turned off');
@@ -426,6 +437,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok((await page.textContent('.panel.active')).includes('points'), 'Achievements tab lists achievements and points');
   await page.selectOption('select[data-change="setTitle"]', 'lv100'); await page.waitForTimeout(400);
   ok((await page.textContent('#hdr-player')).includes('Calamity'), 'chosen title appears next to your name');
+  ok(await page.evaluate(() => {
+    const t = document.querySelector('.player-chip .ttl-line'), b = document.querySelector('.mini-bars'), n = document.querySelector('.player-chip .nm');
+    const tr = t.getBoundingClientRect(), br = b.getBoundingClientRect(), nr = n.getBoundingClientRect();
+    return t.textContent.includes('Calamity') && tr.top >= nr.bottom - 1 && (tr.right <= br.left + 1 || tr.top >= br.bottom || tr.bottom <= br.top);
+  }), 'the title sits on its own line and does not run into the HP/Mana bars');
   await page.screenshot({ path: path.join(out, '35-achievements.png'), fullPage: true });
   await page.focus('.tabs [data-tab="achievements"]'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.ui.tab === 'settings' && document.activeElement.dataset.tab === 'settings'), 'arrow keys move between tabs');

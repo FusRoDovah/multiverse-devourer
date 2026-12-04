@@ -49,7 +49,10 @@
         { id: 'castleRoad', name: 'Castle Road', desc: 'Undead patrol the road. Something chants in red.', mult: 52,
           pool: [{ enemy: 'undeadKnight', w: 3 }, { enemy: 'lesserLich', w: 2 }, { enemy: 'crimsonMage', w: 0.7 }], killsToClear: 60, boss: null },
         { id: 'abandonedCastle', name: 'Abandoned Castle', desc: 'The headless knight\'s keep. He curses visitors.', mult: 60,
-          pool: [{ enemy: 'undeadKnight', w: 3 }, { enemy: 'lesserLich', w: 1.5 }, { enemy: 'crimsonMage', w: 0.5 }], killsToClear: 70, boss: 'headlessKnight' }
+          pool: [{ enemy: 'undeadKnight', w: 3 }, { enemy: 'lesserLich', w: 1.5 }, { enemy: 'crimsonMage', w: 0.5 }], killsToClear: 70, boss: 'headlessKnight' },
+        { id: 'crimsonVillage', name: 'Crimson Demon Village', desc: 'Home of the red-eyed archwizards — and the anti-magic golem they keep for target practice.', mult: 58,
+          secret: [{ type: 'analysis', enemy: 'crimsonMage', value: 100 }], secretHint: 'Great Sage could trace the Crimson Demons home. (Fully analyse a Crimson Demon Archwizard.)',
+          pool: [{ enemy: 'crimsonDemon', w: 3 }, { enemy: 'mageKiller', w: 2 }], killsToClear: 60, boss: null }
       ]
     },
     overlord: {
@@ -66,7 +69,10 @@
         { id: 'tombSurface', name: 'Tomb Surface', desc: 'The mausoleum grounds. Fear hangs in the air.', mult: 105,
           pool: [{ enemy: 'deathKnight', w: 2 }, { enemy: 'soulEater', w: 2 }, { enemy: 'elderLich', w: 2 }, { enemy: 'skeletalDragon', w: 1 }], killsToClear: 70, boss: null },
         { id: 'tombEntrance', name: 'Tomb Entrance', desc: 'Where the reaper waits.', mult: 120,
-          pool: [{ enemy: 'soulEater', w: 3 }, { enemy: 'deathKnight', w: 2 }, { enemy: 'skeletalDragon', w: 1.5 }], killsToClear: 80, boss: 'thanatos' }
+          pool: [{ enemy: 'soulEater', w: 3 }, { enemy: 'deathKnight', w: 2 }, { enemy: 'skeletalDragon', w: 1.5 }], killsToClear: 80, boss: 'thanatos' },
+        { id: 'eRantelCemetery', name: 'E-Rantel Cemetery', desc: 'The Zurrernorn cult performs its Dance of Death below the city walls. Bone vultures circle the crypts.', mult: 115,
+          secret: [{ type: 'research', id: 'tierTheory' }], secretHint: 'Great Sage reads a ritual in the tiered magic. (Research Tiered Magic Theory.)',
+          pool: [{ enemy: 'zuranonAcolyte', w: 3 }, { enemy: 'boneVulture', w: 2 }], killsToClear: 70, boss: null }
       ]
     },
     rezero: {
@@ -83,7 +89,10 @@
         { id: 'cultApproach', name: 'Cult Hideout Approach', desc: 'Hooded figures move between the trees.', mult: 170,
           pool: [{ enemy: 'cultFinger', w: 3 }, { enemy: 'guiltylowe', w: 1 }, { enemy: 'mabeastWolgarm', w: 1 }], killsToClear: 70, boss: null },
         { id: 'cultCave', name: 'Witch Cult Cave', desc: 'The Archbishop of Sloth waits, twitching, in the dark.', mult: 190,
-          pool: [{ enemy: 'cultFinger', w: 3 }, { enemy: 'bowelHunter', w: 1 }], killsToClear: 80, boss: 'archbishopSloth' }
+          pool: [{ enemy: 'cultFinger', w: 3 }, { enemy: 'bowelHunter', w: 1 }], killsToClear: 80, boss: 'archbishopSloth' },
+        { id: 'sanctuary', name: 'The Sanctuary', desc: 'A barrier-sealed village where the Trial shows you your past. Its half-beast guardian bites first and asks later.', mult: 185,
+          secret: [{ type: 'analysis', enemy: 'archbishopSloth', value: 100 }], secretHint: 'The Gospel mentions a sanctuary. (Fully analyse the Archbishop of Sloth.)',
+          pool: [{ enemy: 'garfiel', w: 2 }, { enemy: 'trialShade', w: 3 }], killsToClear: 70, boss: null }
       ]
     },
     jojo: {
@@ -100,7 +109,10 @@
         { id: 'desert', name: 'Egyptian Desert', desc: 'Sand, sun, and something listening from the dunes. DIO\'s servants wait for nightfall.', mult: 260,
           pool: [{ enemy: 'ndoul', w: 3 }, { enemy: 'fleshBudZombie', w: 2 }], killsToClear: 90, boss: null },
         { id: 'cairo', name: 'Cairo', desc: 'DIO\'s city. Magnets, shadows — and a gambler in a back-alley bar.', mult: 300,
-          pool: [{ enemy: 'mariah', w: 2 }, { enemy: 'alessi', w: 2 }, { enemy: 'fleshBudZombie', w: 1 }], killsToClear: 110, boss: 'darby' }
+          pool: [{ enemy: 'mariah', w: 2 }, { enemy: 'alessi', w: 2 }, { enemy: 'fleshBudZombie', w: 1 }], killsToClear: 110, boss: 'darby' },
+        { id: 'deathDream', name: 'Death 13\'s Dream', desc: 'Fall asleep in the desert and wake up in a nightmare carnival. Only a Stand can fight here.', mult: 290,
+          secret: [{ type: 'analysis', enemy: 'ndoul', value: 100 }], secretHint: 'Something waits in your dreams. (Fully analyse N\'Doul.)',
+          pool: [{ enemy: 'mannish', w: 2 }, { enemy: 'dreamPhantom', w: 3 }], killsToClear: 80, boss: null }
       ]
     }
   };

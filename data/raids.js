@@ -80,6 +80,54 @@
       ],
       exclusive: { abilities: ['theWorld'], equipment: ['dioKnives'] },
       repeat: { items: { tarotCard: [2, 4], arrowFragment: [1, 2] }, fragments: 15 }
+    },
+    hansRaid: {
+      id: 'hansRaid', realm: 'konosuba', name: 'Hans, the Deadly Poison Slime', icon: '🟣',
+      desc: 'A Demon King general is poisoning the hot springs of Alcanretia. Underneath the disguise is a slime — and you know exactly how slimes work.',
+      unlock: [{ type: 'raid', raid: 'destroyer' }], key: 'hotSpringNotice', mult: 58,
+      phases: [
+        { name: 'Poisoned Springs', enemy: 'poisonSlime', waves: 4, briefing: 'Four waves of sludge. Every touch poisons; fire boils it, poison does nothing.' },
+        { name: 'The Guest', enemy: 'hans', waves: 1, briefing: 'Hans in human form. Interrupt the Corrosive Grab.' },
+        { name: 'The True Form', enemy: 'hansTrue', waves: 1, briefing: 'A mountain of poison: a constant poison aura, slow regeneration, and 90 seconds before he reaches the springs. Burn it or blow it up.' }
+      ],
+      exclusive: { abilities: ['deadlyPoison'], equipment: ['hansCore'] },
+      repeat: { items: { hansGel: [1, 2], manatite: [1, 1] }, fragments: 5 }
+    },
+    jaldabaoth: {
+      id: 'jaldabaoth', realm: 'overlord', name: 'Jaldabaoth\'s Invasion', icon: '😈',
+      desc: 'A demon emperor has raised a wall of hellfire around the royal capital. His insects and maids hold the streets.',
+      unlock: [{ type: 'raid', raid: 'greatTomb' }], key: 'demonSigil', mult: 125,
+      phases: [
+        { name: 'Gate of Flames', enemy: 'evilInsect', waves: 5, briefing: 'Five swarms of fire insects. They resist fire and burn you; water drowns them.' },
+        { name: 'The Maids', enemy: 'maidDemon', waves: 2, briefing: 'Two masked maids. They dodge 25% of attacks — accuracy and interrupts.' },
+        { name: 'Jaldabaoth', enemy: 'jaldabaoth', waves: 1, briefing: 'Fear aura, burning hits, immunity to tier ≤4 magic, and Hellfire on a telegraph. Holy light hurts him; fire barely does.' }
+      ],
+      exclusive: { abilities: ['hellfire'], equipment: ['jaldabaothMask'] },
+      repeat: { items: { demonHorn: [1, 2], soulShard: [1, 2] }, fragments: 9 }
+    },
+    greatRabbit: {
+      id: 'greatRabbit', realm: 'rezero', name: 'The Great Rabbit', icon: '🐇',
+      desc: 'The second of the Three Great Mabeasts: a single rabbit that is also millions of rabbits. Find the original before they eat everything.',
+      unlock: [{ type: 'raid', raid: 'whiteWhale' }], key: 'rabbitBounty', mult: 200,
+      phases: [
+        { name: 'The Swarm', enemy: 'rabbitSwarm', waves: 8, briefing: 'Eight waves of fast, biting rabbits that heal from every bite. Kill them quickly.' },
+        { name: 'The Tide', enemy: 'rabbitTide', waves: 1, briefing: 'A living flood: constant damage and fast regeneration. Fire and lightning thin it out.' },
+        { name: 'The Original', enemy: 'rabbitMother', waves: 1, briefing: 'Ninety seconds before the swarm multiplies past counting. She heals from her bites and frenzies below half health.' }
+      ],
+      exclusive: { abilities: ['swarmInstinct'], equipment: ['rabbitFootCharm'] },
+      repeat: { items: { rabbitFur: [2, 3], mabeastHorn: [1, 2] }, fragments: 13 }
+    },
+    pillarMen: {
+      id: 'pillarMen', realm: 'jojo', name: 'Awakening of the Pillar Men', icon: '🗿',
+      desc: 'Beneath Rome, three ancient beings wake from their pillars. Sunlight is the only thing they ever feared.',
+      unlock: [{ type: 'raid', raid: 'dioMansion' }], key: 'pillarRelic', mult: 290,
+      phases: [
+        { name: 'Esidisi', enemy: 'esidisi', waves: 1, briefing: 'Boiling blood burns on hit. Interrupt Heat Mode. Holy light (sunlight) deals double.' },
+        { name: 'Wamuu', enemy: 'wamuu', waves: 1, briefing: 'Strikes first and dodges a quarter of attacks. Interrupt the Divine Sandstorm.' },
+        { name: 'Kars', enemy: 'kars', waves: 1, briefing: 'Regenerates and enrages below 30%. His Shining Blades telegraph. Holy damage is your best friend.' }
+      ],
+      exclusive: { abilities: ['sunlightOverdrive'], equipment: ['lisaLisaScarf'] },
+      repeat: { items: { pillarStone: [1, 2], stoneMaskShard: [1, 2] }, fragments: 16 }
     }
   };
 })(window.MD);

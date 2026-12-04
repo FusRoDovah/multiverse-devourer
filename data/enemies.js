@@ -631,6 +631,168 @@
       affinity: { holy: 2.0, fire: 1.2 }, traits: { standUser: true, regen: 0.001, enrage: { below: 0.3, atkMult: 1.4, speedMult: 1.3 }, charge: { name: 'ZA WARUDO', every: 4, windup: 2.5, mult: 3.2, timeStop: 2.5 } }, analysisRate: 20,
       absorb: null,
       hidden: 'Interrupt ZA WARUDO during the wind-up, or be frozen for 2.5 seconds. With The World equipped, stopped time cannot hold you.'
+    },
+    /* ======================= Secret zones (content batch) ======================= */
+    crimsonDemon: {
+      id: 'crimsonDemon', name: 'Crimson Demon Villager', kind: 'sapient', icon: '🧣',
+      desc: 'Every Crimson Demon introduces themselves with a pose. Then the Light of Saber cuts you in half.',
+      hp: 110, atk: 15, def: 3, interval: 2.0, element: 'arcane', xp: 90, essence: 110,
+      affinity: {}, traits: { charge: { name: 'Light of Saber', every: 3, windup: 1.8, mult: 3.2 } }, analysisRate: 10,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A person. Great Sage studies their magic instead.' }], grants: [], items: {} },
+      copy: { ability: 'lightOfSaber', analysis: 100 },
+      drops: [{ item: 'crimsonCloth', chance: 0.3 }],
+      hidden: 'Interrupt the pose — the blade comes right after it.'
+    },
+    mageKiller: {
+      id: 'mageKiller', name: 'Mage-Killer', kind: 'construct', icon: '🤖',
+      desc: 'An ancient anti-magic weapon, kept as a toy. No tiered magic touches it.',
+      hp: 170, atk: 11, def: 10, interval: 2.0, element: 'physical', xp: 100, essence: 130,
+      affinity: { physical: 1.2 }, traits: { magicImmunity: { maxTier: 10 } }, analysisRate: 9,
+      absorb: { mana: 20, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { antiMagicCore: [1, 1] } },
+      hidden: 'Tiered magic is useless. Steel, Stands and untiered skills are not.'
+    },
+    zuranonAcolyte: {
+      id: 'zuranonAcolyte', name: 'Zurrernorn Acolyte', kind: 'sapient', icon: '🕯',
+      desc: 'A death cultist feeding negative energy into the Orb of Death.',
+      hp: 100, atk: 13, def: 4, interval: 2.0, element: 'arcane', xp: 70, essence: 80,
+      affinity: { holy: 1.4 }, traits: { charge: { name: 'Negative Burst', every: 3, windup: 2.0, mult: 3.0 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A person. Great Sage studies their magic instead.' }], grants: [], items: {} },
+      copy: { ability: 'negativeBurst', analysis: 100 },
+      drops: [{ item: 'orbFragment', chance: 0.25 }],
+      hidden: 'They carry fragments of the Orb of Death.'
+    },
+    boneVulture: {
+      id: 'boneVulture', name: 'Bone Vulture', kind: 'undead', icon: '🦅',
+      desc: 'A skeletal bird summoned in flocks. Hard to hit, easy to break.',
+      hp: 80, atk: 12, def: 2, interval: 1.3, element: 'physical', xp: 55, essence: 70,
+      affinity: { poison: 0, holy: 1.8, physical: 1.2 }, traits: { evasion: 0.25 }, analysisRate: 9,
+      absorb: { mana: 14, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { vultureFeather: [1, 1], boneDust: [0, 1] } },
+      hidden: 'Accuracy helps. Holy light shatters it.'
+    },
+    garfiel: {
+      id: 'garfiel', name: 'Garfiel Tinsel', kind: 'sapient', icon: '🐯',
+      desc: 'The Sanctuary\'s guardian. While his feet touch the ground the earth itself heals him.',
+      hp: 170, atk: 12, def: 9, interval: 1.7, element: 'physical', xp: 300, essence: 380,
+      affinity: {}, traits: { regen: 0.003, enrage: { below: 0.4, atkMult: 1.4, speedMult: 1.2 }, charge: { name: 'Beast Transformation', every: 4, windup: 2.2, mult: 3.4 } }, analysisRate: 7,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'He is a person (mostly). Great Sage studies his Divine Protection instead.' }], grants: [], items: {} },
+      copy: { ability: 'earthSpirit', analysis: 100 },
+      drops: [{ item: 'sanctuaryStone', chance: 0.35 }],
+      hidden: 'Burst him down before the earth heals him. Interrupt the transformation.'
+    },
+    trialShade: {
+      id: 'trialShade', name: 'Shade of the Trial', kind: 'spirit', icon: '👤',
+      desc: 'Your own past, given a shape. It knows exactly what you were planning.',
+      hp: 150, atk: 12, def: 5, interval: 1.8, element: 'arcane', xp: 200, essence: 260,
+      affinity: { holy: 1.5 }, traits: { charge: { name: 'Regret', every: 4, windup: 2.4, mult: 2.0, erase: true } }, analysisRate: 8,
+      absorb: { mana: 24, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { sanctuaryStone: [1, 1] } },
+      hidden: 'Interrupt Regret or lose your buffs, mana and cooldowns.'
+    },
+    mannish: {
+      id: 'mannish', name: 'Mannish Boy', kind: 'sapient', icon: '👶',
+      desc: 'Stand user (Death 13). A baby. A terrifying baby. He kills you in your dreams.',
+      hp: 90, atk: 10, def: 4, interval: 1.6, element: 'arcane', xp: 240, essence: 300,
+      affinity: {}, traits: { standUser: true, unseen: true, charge: { name: 'Death 13: Lali-ho!', every: 3, windup: 2.0, mult: 3.0 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Stand user. Great Sage studies their Stand instead.' }], grants: [], items: {} },
+      copy: { ability: 'death13', analysis: 100 },
+      drops: [{ item: 'tarotCard', chance: 0.25 }, { item: 'dreamSand', chance: 0.3 }],
+      hidden: 'His scythe comes from nowhere. Spirit Sight or a high analysis shows it.'
+    },
+    dreamPhantom: {
+      id: 'dreamPhantom', name: 'Nightmare Clown', kind: 'spirit', icon: '🤡',
+      desc: 'A carnival figure from Death 13\'s dream. Fear is how it eats.',
+      hp: 130, atk: 11, def: 5, interval: 1.7, element: 'arcane', xp: 220, essence: 280,
+      affinity: { holy: 1.5 }, traits: { fearAura: { every: 10, dur: 1.2 }, evasion: 0.15 }, analysisRate: 9,
+      absorb: { mana: 22, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { dreamSand: [1, 1] } },
+      hidden: 'Mental Fortitude stops the fear.'
+    },
+
+    /* ---- Raid: Hans, the Deadly Poison Slime (KonoSuba) ---- */
+    poisonSlime: {
+      id: 'poisonSlime', name: 'Poison Sludge', kind: 'beast', icon: '🟣', raid: true,
+      desc: 'Raid. Bits of Hans seeping out of the hot springs. Every touch poisons.',
+      hp: 120, atk: 8, def: 3, interval: 1.6, element: 'poison', xp: 40, essence: 80,
+      affinity: { fire: 1.5, poison: 0 }, traits: { onHit: { status: 'poison', chance: 0.5, dur: 4, power: 0.25 } }, analysisRate: 20, absorb: null,
+      hidden: 'Fire boils it away. Poison does nothing.'
+    },
+    hans: {
+      id: 'hans', name: 'Hans', kind: 'beast', icon: '🧔', raid: true, boss: true,
+      desc: 'Raid. A Demon King general posing as a guest at the hot springs. His grip melts flesh.',
+      hp: 360, atk: 10, def: 7, interval: 1.6, element: 'poison', xp: 600, essence: 2500,
+      affinity: { fire: 1.4, poison: 0 }, traits: { onHit: { status: 'poison', chance: 0.4, dur: 5, power: 0.3 }, charge: { name: 'Corrosive Grab', every: 3, windup: 2.0, mult: 3.0 } }, analysisRate: 20, absorb: null,
+      hidden: 'Interrupt the grab. Fire.'
+    },
+    hansTrue: {
+      id: 'hansTrue', name: 'Hans, Deadly Poison Slime', kind: 'beast', icon: '🟪', raid: true, boss: true,
+      desc: 'Raid. A slime the size of a mountain, swallowing everything. You know a thing or two about that.',
+      hp: 750, atk: 9, def: 4, interval: 1.8, element: 'poison', xp: 2000, essence: 6000,
+      affinity: { fire: 1.5, poison: 0, arcane: 1.3 }, traits: { aura: { element: 'poison', dps: 0.08 }, regen: 0.002, deadline: { sec: 90, text: 'Hans reaches the hot springs. Alcanretia is poisoned.' } }, analysisRate: 20, absorb: null,
+      hidden: 'Ninety seconds. Burn it, or blow it up.'
+    },
+    /* ---- Raid: Jaldabaoth (Overlord) ---- */
+    evilInsect: {
+      id: 'evilInsect', name: 'Gate of Flames Insect', kind: 'beast', icon: '🪲', raid: true,
+      desc: 'Raid. Demonic insects pour out of the wall of hellfire around the capital.',
+      hp: 110, atk: 9, def: 6, interval: 1.4, element: 'fire', xp: 60, essence: 120,
+      affinity: { fire: 0.3, water: 1.5 }, traits: { onHit: { status: 'burn', chance: 0.3, dur: 3, power: 0.2 } }, analysisRate: 20, absorb: null,
+      hidden: 'They live in fire. Water drowns them.'
+    },
+    maidDemon: {
+      id: 'maidDemon', name: 'Demonic Maid', kind: 'sapient', icon: '🎭', raid: true,
+      desc: 'Raid. Masked maids serving Jaldabaoth. Graceful, evasive, merciless.',
+      hp: 200, atk: 10, def: 7, interval: 1.4, element: 'physical', xp: 300, essence: 900,
+      affinity: {}, traits: { evasion: 0.25, charge: { name: 'Cleaning Up', every: 3, windup: 1.8, mult: 3.0 } }, analysisRate: 20, absorb: null,
+      hidden: 'Accuracy and interrupts.'
+    },
+    jaldabaoth: {
+      id: 'jaldabaoth', name: 'Jaldabaoth', kind: 'sapient', icon: '😈', raid: true, boss: true,
+      desc: 'Raid. A demon emperor in a mask. His voice commands, and his hellfire burns souls.',
+      hp: 420, atk: 8, def: 9, interval: 1.8, element: 'fire', xp: 5000, essence: 16000,
+      affinity: { holy: 1.6, fire: 0.3 }, traits: { magicImmunity: { maxTier: 4 }, fearAura: { every: 9, dur: 1.2 }, onHit: { status: 'burn', chance: 0.4, dur: 4, power: 0.3 }, enrage: { below: 0.3, atkMult: 1.3, speedMult: 1.2 }, charge: { name: 'Hellfire', every: 4, windup: 2.6, mult: 3.5 } }, analysisRate: 18, absorb: null,
+      hidden: 'Fire barely touches him. Holy light, mind protection and an interrupt for Hellfire.'
+    },
+    /* ---- Raid: The Great Rabbit (Re:Zero) ---- */
+    rabbitSwarm: {
+      id: 'rabbitSwarm', name: 'Horned Rabbits', kind: 'beast', icon: '🐇', raid: true,
+      desc: 'Raid. Small, fast, endless. They eat everything — including each other.',
+      hp: 70, atk: 8, def: 2, interval: 0.9, element: 'physical', xp: 30, essence: 70,
+      affinity: { fire: 1.4 }, traits: { drain: { pct: 0.3 } }, analysisRate: 25, absorb: null,
+      hidden: 'Kill them fast; every bite heals them.'
+    },
+    rabbitTide: {
+      id: 'rabbitTide', name: 'Rabbit Tide', kind: 'beast', icon: '🌊', raid: true, boss: true,
+      desc: 'Raid. Ten thousand rabbits moving as one mouth.',
+      hp: 520, atk: 7, def: 4, interval: 1.0, element: 'physical', xp: 1200, essence: 4000,
+      affinity: { fire: 1.5, lightning: 1.3 }, traits: { aura: { element: 'physical', dps: 0.08 }, regen: 0.002 }, analysisRate: 18, absorb: null,
+      hidden: 'Area damage — fire and lightning — thins it out. Do not let it heal.'
+    },
+    rabbitMother: {
+      id: 'rabbitMother', name: 'The Great Rabbit', kind: 'beast', icon: '🐰', raid: true, boss: true,
+      desc: 'Raid. One of the Three Great Mabeasts. The original — every other rabbit is her copy.',
+      hp: 420, atk: 9, def: 6, interval: 1.2, element: 'physical', xp: 6000, essence: 20000,
+      affinity: { fire: 1.3 }, traits: { drain: { pct: 0.15 }, enrage: { below: 0.5, atkMult: 1.3, speedMult: 1.3 }, deadline: { sec: 90, text: 'The swarm multiplies past counting. You are eaten.' }, charge: { name: 'Feeding Frenzy', every: 4, windup: 2.0, mult: 3.0 } }, analysisRate: 18, absorb: null,
+      hidden: 'Ninety seconds. Kill the original and the swarm dies with her.'
+    },
+    /* ---- Raid: Awakening of the Pillar Men (JoJo) ---- */
+    esidisi: {
+      id: 'esidisi', name: 'Esidisi', kind: 'sapient', icon: '🔥', raid: true, boss: true,
+      desc: 'Raid. A Pillar Man whose blood boils at 500 degrees. Then he cries, and calms down.',
+      hp: 240, atk: 8, def: 7, interval: 1.5, element: 'fire', xp: 3000, essence: 9000,
+      affinity: { holy: 2.0, fire: 0.5 }, traits: { onHit: { status: 'burn', chance: 0.4, dur: 4, power: 0.3 }, charge: { name: 'Heat Mode: Boiling Blood', every: 3, windup: 2.0, mult: 3.0 } }, analysisRate: 20, absorb: null,
+      hidden: 'Sunlight — holy damage — is what Pillar Men fear.'
+    },
+    wamuu: {
+      id: 'wamuu', name: 'Wamuu', kind: 'sapient', icon: '🌪', raid: true, boss: true,
+      desc: 'Raid. The warrior of the Pillar Men. His Divine Sandstorm is a tornado fired from his arms.',
+      hp: 280, atk: 8, def: 8, interval: 1.3, element: 'physical', xp: 3500, essence: 11000,
+      affinity: { holy: 2.0 }, traits: { evasion: 0.25, firstStrike: true, charge: { name: 'Wind Mode: Divine Sandstorm', every: 3, windup: 2.2, mult: 3.6 } }, analysisRate: 20, absorb: null,
+      hidden: 'An honourable warrior — and a fast one. Interrupt the Sandstorm.'
+    },
+    kars: {
+      id: 'kars', name: 'Kars', kind: 'sapient', icon: '🗿', raid: true, boss: true,
+      desc: 'Raid. The leader of the Pillar Men, chasing the Red Stone of Aja to become the Ultimate Life Form.',
+      hp: 360, atk: 8, def: 9, interval: 1.3, element: 'physical', xp: 12000, essence: 40000,
+      affinity: { holy: 2.2 }, traits: { regen: 0.002, enrage: { below: 0.3, atkMult: 1.4, speedMult: 1.3 }, charge: { name: 'Light Mode: Shining Blades', every: 3, windup: 2.0, mult: 3.4 } }, analysisRate: 20, absorb: null,
+      hidden: 'Holy light (sunlight) and Hamon. Do not let him regenerate.'
     }
   };
 })(window.MD);

@@ -38,7 +38,21 @@
     dragonBone: { id: 'dragonBone', name: 'Dragon Bone', icon: '🐉', desc: 'Magic-proof bone from a skeletal dragon.' },
     soulShard: { id: 'soulShard', name: 'Soul Shard', icon: '💜', desc: 'A splinter of a devoured soul.' },
     tombInvitation: { id: 'tombInvitation', name: 'Invitation to the Tomb', icon: '✉', desc: 'Raid key: the Great Tomb opens its doors. Consumed on entry.' },
-        fullPotion: { id: 'fullPotion', name: 'Full Potion', icon: '🧪', desc: 'Restores 60% health. Used automatically below 30% health in combat (10s cooldown). Max 5 carried.' }
+    crimsonCloth: { id: 'crimsonCloth', name: 'Crimson Cloth', icon: '🧣', desc: 'Red fabric from the Crimson Demon Village. It soaks up mana.' },
+    antiMagicCore: { id: 'antiMagicCore', name: 'Anti-Magic Core', icon: '⚙', desc: 'The heart of a Mage-Killer. Spells fizzle near it.' },
+    orbFragment: { id: 'orbFragment', name: 'Orb of Death Fragment', icon: '🔮', desc: 'A shard of the Zurrernorn cult\'s intelligent orb. It whispers.' },
+    vultureFeather: { id: 'vultureFeather', name: 'Bone Feather', icon: '🪶', desc: 'A feather of bone from a summoned vulture.' },
+    sanctuaryStone: { id: 'sanctuaryStone', name: 'Sanctuary Stone', icon: '🪨', desc: 'A barrier stone from the Sanctuary. The earth spirit still lingers in it.' },
+    dreamSand: { id: 'dreamSand', name: 'Dream Sand', icon: '⏳', desc: 'Sand that fell out of a nightmare. It never quite stops moving.' },
+    hotSpringNotice: { id: 'hotSpringNotice', name: 'Alcanretia Alert', icon: '♨', desc: 'Raid key: the hot springs of the water city are being poisoned. Consumed on entry.' },
+    hansGel: { id: 'hansGel', name: 'Venom Gel', icon: '🟣', desc: 'Raid material from Hans. Upgrades raid gear.' },
+    demonSigil: { id: 'demonSigil', name: 'Demon Emperor\'s Sigil', icon: '🔥', desc: 'Raid key: a wall of hellfire surrounds the royal capital. Consumed on entry.' },
+    demonHorn: { id: 'demonHorn', name: 'Demon Horn', icon: '😈', desc: 'Raid material from Jaldabaoth\'s invasion.' },
+    rabbitBounty: { id: 'rabbitBounty', name: 'Great Rabbit Bounty', icon: '📜', desc: 'Raid key: the second of the Three Great Mabeasts has been sighted. Consumed on entry.' },
+    rabbitFur: { id: 'rabbitFur', name: 'Rabbit Fur', icon: '🐇', desc: 'Raid material from the Great Rabbit. There is always more.' },
+    pillarRelic: { id: 'pillarRelic', name: 'Pillar Men\'s Tomb Map', icon: '🗺', desc: 'Raid key: the pillar in Rome where the Pillar Men sleep. Consumed on entry.' },
+    pillarStone: { id: 'pillarStone', name: 'Pillar Stone', icon: '🗿', desc: 'Raid material from the Pillar Men\'s tomb.' },
+    fullPotion: { id: 'fullPotion', name: 'Full Potion', icon: '🧪', desc: 'Restores 60% health. Used automatically below 30% health in combat (10s cooldown). Max 5 carried.' }
   };
 
   MD.data.upgrades = {
@@ -121,6 +135,8 @@
     bodyDouble: { id: 'bodyDouble', name: 'Body Double', group: 'duplicate', sage: 5, cost: 300, time: 400, req: [], needs: [{ type: 'species', value: 1 }],
       desc: 'With a body that can take any shape, learn Duplicate: send copies of yourself on Expeditions to farm cleared zones.' },
     parallelBodies: { id: 'parallelBodies', name: 'Parallel Bodies', group: 'duplicate', sage: 7, cost: 900, time: 700, req: ['bodyDouble'],
+      desc: '+1 duplicate slot.' },
+    parallelBodies2: { id: 'parallelBodies2', name: 'Parallel Bodies II', group: 'duplicate', sage: 10, cost: 15000, time: 2400, req: ['parallelBodies'], needs: [{ type: 'species', value: 2 }],
       desc: '+1 duplicate slot.' },
     duplicateRefine: { id: 'duplicateRefine', name: 'Refined Duplicates', group: 'duplicate', sage: 8, cost: 1500, time: 900, req: ['bodyDouble'],
       desc: 'Duplicates fight at +15% of your power.' },
