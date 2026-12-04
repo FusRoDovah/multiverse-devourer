@@ -43,6 +43,7 @@
     canEvolveSkill(id) {
       const ev = A.evolutionFor(id), why = [];
       if (!ev || !A.owned(id) || A.merged(id)) return { ok: false, why: ['Not evolvable'] };
+      if (ev.arrowOnly) return { ok: false, why: ['Only the Stand Arrow can do this (Golden Spirit, with it summoned and at mastery ' + A.MASTERY_MAX + ')'] };
       if (A.masteryLevel(id) < A.MASTERY_MAX) why.push('Mastery ' + A.MASTERY_MAX + ' (now ' + A.masteryLevel(id) + ')');
       if (MD.evolution.ep() < ev.ep) why.push(ev.ep + ' EP');
       return { ok: !why.length, why };

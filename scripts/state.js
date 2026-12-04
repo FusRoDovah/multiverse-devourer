@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 18;
+  const SAVE_VERSION = 19;
 
   function createState() {
     const now = Date.now();
@@ -26,6 +26,8 @@
       fate: { seals: 3, sealT: 0, used: 0 },
       grailWar: { run: null, titles: 0, matches: 0, best: 0, blessing: 0, reroll: null },  // v17: Holy Grail War Tournament (v18: shop)
       kitchen: { meal: null, cooked: 0, disasters: 0, book: {} },  // v18: Shion's Kitchen
+      arrow: { attempts: 0, awakened: 0, rejections: 0, streak: 0, rejectedUntil: 0 },  // v19: Stand Arrow
+      tarot: { readings: 0, progress: {}, fated: {}, last: [] },  // v19: Avdol's tarot readings
       ciel: { rooms: true, risk: 'balanced', dungeon: { on: false, id: null, target: 0 }, raid: { on: false, id: null }, log: [], stats: { runs: 0, raids: 0 } }, // v16         // v15: Command Seals
       autoCast: {},
       predator: { level: 1, xp: 0, autoAbsorb: true, absorbed: {} },
@@ -131,6 +133,12 @@
     if (st.servant && !(st.abilities[st.servant] && MD.data.abilities[st.servant] && MD.data.abilities[st.servant].servant)) st.servant = null;
     { const c = st.ciel; if (!MD.data.dungeons[c.dungeon.id]) c.dungeon.id = null; if (!MD.data.raids[c.raid.id]) c.raid.id = null; if (!MD.ciel.RISK[c.risk]) c.risk = 'balanced';
       c.dungeon.target = Math.max(0, Math.floor(c.dungeon.target) || 0); if (!Array.isArray(c.log)) c.log = []; c.log = c.log.slice(0, 30); }
+    { const t = st.tarot, cards = MD.data.majorArcana;
+      for (const k in t.progress) if (!cards.some(c => c.id === k && c.stand) || !(t.progress[k] > 0)) delete t.progress[k]; else t.progress[k] = Math.floor(t.progress[k]);
+      for (const e in t.fated) if (!(MD.data.enemies[e] && MD.data.enemies[e].fated) || (t.fated[e] !== 'pending' && t.fated[e] !== 'met')) delete t.fated[e];
+      if (!Array.isArray(t.last)) t.last = []; t.last = t.last.filter(x => x && cards.some(c => c.id === x.card)).slice(0, 4);
+      const a = st.arrow; for (const k of ['attempts', 'awakened', 'rejections', 'streak']) a[k] = Math.max(0, Math.floor(+a[k] || 0));
+      a.rejectedUntil = Math.max(0, +a.rejectedUntil || 0); }
     { const k = st.kitchen, m = k.meal; if (m && !(m.tastes && typeof m.tastes === 'object' && isFinite(m.mult) && isFinite(m.until))) k.meal = null;
       if (!k.book || typeof k.book !== 'object') k.book = {};
       const g = st.grailWar; g.blessing = MD.num.clamp(Math.floor(+g.blessing || 0), 0, MD.data.grailShop.blessing.max);
@@ -229,6 +237,8 @@
     16() {},
     // v17 → v18: Shion's Kitchen, Grail Shard shop, hand forging — filled by defaults.
     17() {},
+    // v18 → v19: Stand Arrow and tarot readings — filled by defaults.
+    18() {},
     // v15 → v16: Ciel's operations (state.ciel) — filled by defaults.
     15() {},
     // v14 → v15 (Fate): the Servant slot and Command Seals — filled by defaults.

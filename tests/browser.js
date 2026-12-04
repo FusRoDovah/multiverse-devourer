@@ -505,6 +505,16 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '41-servants-tab.png') });
   await page.click('[data-action="abView"][data-v="stands"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => /Stand Slot/.test(document.querySelector('.panel.active').textContent)), 'Stands subtab');
+  await page.evaluate(() => { MD.state.items.arrowFragment = 50; MD.state.items.tarotCard = 50; MD.state.resources.essence = 1e13; MD.state.realm.unlocked.jojo = true; MD.ui.markDirty('*'); });
+  await page.waitForFunction(() => !!document.querySelector('[data-action="pierce"][data-i="0"]') && !document.querySelector('[data-action="pierce"][data-i="0"]').disabled, null, { timeout: 5000 });
+  await page.screenshot({ path: path.join(out, '47-stand-sources.png') });
+  await page.click('[data-action="pierce"][data-i="0"]'); await page.click('#modal-root footer .btn.danger'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.arrow.attempts === 1 && MD.state.items.arrowFragment === 47 && !!document.querySelector('#modal-root .modal')), 'Stand Arrow: pierce via UI shows the result');
+  await page.evaluate(() => MD.ui.closeModal()); await page.waitForTimeout(300);
+  await page.click('[data-action="tarotRead"]'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.tarot.readings === 1 && document.querySelectorAll('#modal-root .tarot-card').length >= 3), 'tarot: a reading via UI shows three cards');
+  await page.screenshot({ path: path.join(out, '48-tarot-reading.png') });
+  await page.evaluate(() => MD.ui.closeModal()); await page.waitForTimeout(200);
   await page.click('[data-action="abView"][data-v="synergies"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => /Synergies/.test(document.querySelector('.panel.active h2').textContent) && !document.querySelector('.panel.active .ability')), 'Synergies subtab');
   await page.click('[data-action="abView"][data-v="fusions"]'); await page.waitForTimeout(300);

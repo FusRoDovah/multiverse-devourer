@@ -74,14 +74,36 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
     Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
 - **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
-- **Planned batch order** (owner agreed): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
-  2) Stand batch: Awakening Trials + Tarot Readings (~14 Stands) · 3) D'Arby's Gambling Hall + Terence's Game Room ·
-  4) Cabbage Season + Trade Caravans · 5) Ranga's Pups · 6) Walpurgis Banquet · 7) Return by Death Loops ·
-  8) Masterwork Servants. Technology research tree separately (≈ size of batches 5–7 together).
+- **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
+  2) ✅ Stand batch: Awakening Trials + Tarot Readings · 3) D'Arby's Gambling Hall + Terence's Game Room ·
+  4) **To Be Hero X** secret realm (two raids, a secret zone, a dungeon; research the lore first) · 5) Cabbage Season +
+  Trade Caravans · 6) Walpurgis Banquet · 7) Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
+  Death Loops. Technology research tree separately.
+
+## Stand batch: the Stand Arrow and Avdol's tarot readings (save v19, v1.19.0)
+- Code: `data/stands.js` (14 Stands, 8 fated Stand users, two Stand evolutions, arrow/tarot config, Major Arcana),
+  `scripts/stands.js` (`MD.arrow`, `MD.tarot`). UI: Abilities › Stands, two cards above the Stand list.
+- **Stand Arrow — Awakening Trials** (JoJo realm): pierce yourself at Calm (3 Arrow Fragments, 70%), Determined (5, 55%)
+  or Golden Spirit (8, 40%) resolve; more resolve = rarer Stands, longer rejection (10/20/30 min of −20% damage, no retry).
+  +10% with the Stand Arrow equipped; after 3 rejections in a row the next piercing always works. Owned Stands come up
+  less (×0.25) and give +150 mastery instead. Arrow-only Stands: Echoes ACT1 (evolves into **ACT3** at mastery 10, 3 EP),
+  Sticky Fingers, Heaven's Door, Crazy Diamond, Killer Queen, Gold Experience. **Gold Experience Requiem**: Golden Spirit
+  while Gold Experience is summoned at mastery 10 (`skillEvolutions.goldExperience.arrowOnly`, no EP route).
+- **Avdol's Tarot Readings**: 2 Tarot Cards + 10M Essence draw past / present / future (future counts double) from the 22
+  Major Arcana. A foretold Stand's card drawn to 3 points seals a **fated encounter**: that user appears at the next JoJo
+  zone encounter (`MD.tarot.encounter()` in `combat.spawn`) and then 30% of the time until Great Sage copies the Stand.
+  Foretold: Magician's Red (Avdol's test), Hierophant Green (Kakyoin, flesh bud), Silver Chariot (Polnareff, flesh bud),
+  Justice (Enya), Lovers (Steely Dan), Sun (Arabia Fats), Wheel of Fortune (ZZ), Strength (Forever). Cards of owned Stands
+  give +60 mastery; omens: The Fool (2 cards back), High Priestess / Hermit (Research), Empress (Essence), Moon (Arrow
+  Fragment), Judgement (extra card), Devil (nothing… this time).
+- `whereFrom` knows `source.via: 'tarot'` and `source.type: 'arrow'`. Achievements: Pierced by the Arrow, This Is…
+  Requiem (secret, title), Destiny's Spread (title), Stand Encyclopedia (20 Stands).
+- Version label moved to the bottom-right corner (owner); toasts sit slightly higher to clear it.
 
 ## Version history
-The game version (`MD.VERSION` in scripts/core.js) is shown next to the title and in Settings → Save. Bump it with every
+The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.19.0** (2026-12-04) — Stand Arrow Awakening Trials, Avdol's tarot readings, 14 new Stands; version moved to the bottom-right corner.
 - **v1.18.1** (2026-12-04) — version indicator in the header and Settings.
 - **v1.18.0** (2026-12-04) — Kaijin's Forge, Shion's Kitchen, Grail Shard shop; experimental research views behind a code.
 - v1.17.x — Holy Grail War Tournament, Ruler, Stands/Servants subtabs, mastery and flicker fixes, polish pass, GitHub Pages.
