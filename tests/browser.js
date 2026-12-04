@@ -182,6 +182,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '15-research.png'), fullPage: true });
   await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.zoneKills.sealedCave = 99; MD.state.resources.essence += 1e9; MD.state.player.mana = MD.stats.get().maxMana; MD.ui.markDirty('duplicates'); });
   await page.click('.tabs [data-tab="duplicates"]'); await page.waitForTimeout(300);
+  await page.waitForFunction(() => { MD.state.player.mana = MD.stats.get().maxMana; MD.ui.liveCan(document.querySelector('.panel.active')); const b = document.querySelector('[data-action="deployDup"][data-realm="jura"][data-zone="0"]'); return b && !b.disabled; }, null, { timeout: 5000 });
   await page.click('[data-action="deployDup"][data-realm="jura"][data-zone="0"]');
   ok(await page.evaluate(() => MD.state.expeditions.slots.length) === 1, 'deploy a duplicate via UI');
   await page.screenshot({ path: path.join(out, '16-duplicates.png'), fullPage: true });
@@ -275,6 +276,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { Math.random = window.__r; });
   ok(await page.evaluate(() => { const b = document.querySelector('.dg-result.bad'); return !!b && /lose/.test(b.textContent) && /500/.test(b.textContent); }), 'the coin toss result (lost 500 Essence) is shown in the dungeon');
   await page.screenshot({ path: path.join(out, '29-dungeon-cointoss.png') });
+  await page.evaluate(() => { const r = MD.dungeons.run(); r.boons = ['might', 'might', 'vigor']; r.boonChoice = ['might', 'haste', 'ward']; MD.ui.markDirty('dungeons'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !document.getElementById('tooltip').classList.contains('show') || document.querySelector('.panel.active [data-tip]:hover')), 'no stale tooltip from another tab');
+  ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').textContent; return /Might ×2 · \+40% ATK/.test(t) && /Total after taking it: \+60% ATK/.test(t) && /\+12% attack speed/.test(t); }), 'boons show what they add (stacked and after taking one more)');
+  await page.screenshot({ path: path.join(out, '29b-dungeon-boons.png') });
+  await page.evaluate(() => { const r = MD.dungeons.run(); r.boons = []; r.boonChoice = null; MD.stats.invalidate(); MD.ui.markDirty('dungeons'); }); await page.waitForTimeout(300);
   const ess0d = await page.evaluate(() => MD.state.resources.essence);
   await page.click('[data-action="dgLeave"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(300);
   ok(await page.evaluate(e => !MD.dungeons.active() && MD.state.resources.essence > e && MD.state.dungeons.best.labyrinth >= 1, ess0d), 'leave the dungeon via UI and claim the satchel');

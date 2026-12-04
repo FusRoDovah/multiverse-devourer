@@ -515,3 +515,8 @@ body.reduce-motion .ct-node.avail .ct-dot, body.reduce-motion .ct-node.run .ct-d
 .mx-legend .lg.ct { border-radius: 50%; background: #141729; border-color: #8a8fb0; }
 .mx-legend .lg.ct.minor { width: 9px; height: 9px; } .mx-legend .lg.ct.keystone { width: 16px; height: 16px; outline: 2px dashed #8a8fb0; outline-offset: 2px; }
 .chip.secret-chip { border-style: dashed; border-color: rgba(251, 191, 36, .5); color: var(--essence); }
+
+/* Dungeon boons: what each adds */
+.boon-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.boon-chip b { color: var(--good); font-weight: 600; }
+.boon-card .boon-add { margin: 6px 0; color: var(--good); font-weight: 600; font-size: 14px; }

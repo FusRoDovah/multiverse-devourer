@@ -53,6 +53,12 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 - **Cloud save via a Google account** (Drive app-data folder). Needs a hosted (http/https) copy of the game and a
   Google OAuth client ID; does not work from file://. Waiting for the owner's decision.
 
+## Dungeon boons show their numbers; UI fixes
+- The run summary lists boons stacked with their total (e.g. "Might ×2 · +40% ATK"); boon choice cards show what the boon
+  adds and, if you already have it, the total after taking it.
+- Fixes: a panel refresh keeps keyboard focus on the same control; a tooltip whose element disappears (tab switch,
+  refresh) is hidden instead of lingering; two timing-sensitive browser checks made robust.
+
 ## Research constellation (Path of Exile style) + 25 minor nodes
 - **New default Research view "✦ Constellation"** (Network and List remain). A radial passive tree around Great Sage
   (the hub): ring = requirement depth, clusters by group around the circle, ordered so clusters that feed each other are

@@ -135,6 +135,8 @@
 
     render() {
       if (!MD.state) return;
+      // A tooltip whose element was replaced or hidden (panel rebuild, tab switch) never gets its mouseout: hide it here
+      if (U.tipAnchor && (!U.tipAnchor.isConnected || !U.tipAnchor.offsetParent)) { $('#tooltip').classList.remove('show'); U.tipAnchor = null; }
       U.liveHeader();
       const name = U.tab, el = $('.panel[data-panel="' + name + '"]'), P = PANELS[name];
       if (!el || !P) return;
@@ -148,7 +150,10 @@
         const keepScroll = {}; el.querySelectorAll('[data-keep-scroll]').forEach(n => { keepScroll[n.dataset.keepScroll] = [n.scrollLeft, n.scrollTop]; });
         const shutDk = new Set([...el.querySelectorAll('details[data-dk]:not([open])')].map(d => d.dataset.dk)); // rendered open by default, closed by the player
         const vals = {}; el.querySelectorAll('input[id], select[id], textarea[id]').forEach(n => { if (!n.dataset.change) vals[n.id] = n.value; });
+        // Keep keyboard focus on the same control across the rebuild (found again by its data attributes)
+        const fsel = ae && el.contains(ae) && ae.dataset ? ['action', 'id', 'tab', 'key', 'v', 'slot', 'opt'].filter(k => ae.dataset[k]).map(k => '[data-' + k + '="' + CSS.escape(ae.dataset[k]) + '"]').join('') : '';
         el.innerHTML = P.build();
+        if (fsel) { const nf = el.querySelector(fsel); if (nf && nf.focus) nf.focus({ preventScroll: true }); }
         el.querySelectorAll('[data-keep-scroll]').forEach(n => { const k = keepScroll[n.dataset.keepScroll] || U.scrollMemo[n.dataset.keepScroll];
           if (k) { n.scrollLeft = k[0]; n.scrollTop = k[1]; }
           else if (n.dataset.center) { const [cx, cy] = n.dataset.center.split(',').map(Number); n.scrollLeft = cx - n.clientWidth / 2; n.scrollTop = cy - n.clientHeight / 2; } });
@@ -259,7 +264,7 @@
     /* ---------- Tooltip ---------- */
     onTipOver(e) {
       const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) return;
-      const tip = $('#tooltip'); tip.innerHTML = esc(t.dataset.tip); tip.classList.add('show');
+      const tip = $('#tooltip'); tip.innerHTML = esc(t.dataset.tip); tip.classList.add('show'); U.tipAnchor = t;
       const r = t.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
       let x = r.left + r.width / 2 - tw / 2, y = r.bottom + 8;
       if (y + th > innerHeight - 8) y = r.top - th - 8;
@@ -1736,10 +1741,20 @@
       if (DG.active()) {
         const run = DG.run(), d = DG.def(run.id), sa = run.satchel;
         const satchel = '◆ ' + fmt(sa.essence) + ' Essence' + (sa.fragments ? ' · ✦ ' + sa.fragments + ' Fragments' : '') + Object.keys(sa.items).map(k => ' · ' + MD.data.items[k].icon + ' ' + sa.items[k] + ' ' + esc(MD.data.items[k].name)).join('');
-        const boons = run.boons.length ? run.boons.map(b => '<span class="chip weak" title="' + esc(MD.data.boons[b].text) + '">' + MD.data.boons[b].icon + ' ' + esc(MD.data.boons[b].name) + '</span>').join(' ') : '<span class="dim">none yet</span>';
+        // Boons: stacked counts with what they add in total (e.g. Might ×2 · +40% ATK), plus the run's combined bonus
+        const BN = MD.data.boons, bcount = {}; for (const b of run.boons) bcount[b] = (bcount[b] || 0) + 1;
+        const bonusText = mods => mods.lootPct != null && Object.keys(mods).length === 1 ? ['+' + MD.fmtPct(mods.lootPct) + ' loot in the satchel'] : Object.keys(mods).map(k => k === 'lootPct' ? '+' + MD.fmtPct(mods[k]) + ' loot in the satchel' : MOD_LABELS[k] ? MOD_LABELS[k](mods[k]) : k);
+        const scaled = (b, n) => { const m = {}; for (const k in BN[b].mods) m[k] = BN[b].mods[k] * n; return m; };
+        const boons = run.boons.length ? '<div class="boon-list">' + Object.keys(bcount).map(b => '<span class="chip weak boon-chip" title="' + esc(BN[b].text) + ' per boon">' + BN[b].icon + ' ' + esc(BN[b].name) + (bcount[b] > 1 ? ' ×' + bcount[b] : '') + ' · <b>' + esc(bonusText(scaled(b, bcount[b])).join(', ')) + '</b></span>').join(' ') + '</div>' : '<span class="dim">none yet</span>';
         let main;
         if (run.boonChoice) {
-          main = '<div class="section-title"><h2>Choose a boon</h2><span class="dim">lasts until the run ends</span></div><div class="grid grid-cards">' + run.boonChoice.map(b => '<div class="card dg-room"><h3>' + MD.data.boons[b].icon + ' ' + esc(MD.data.boons[b].name) + '</h3><p class="muted" style="margin:6px 0">' + esc(MD.data.boons[b].text) + '</p><button class="btn primary" data-action="dgBoon" data-id="' + b + '">Take it</button></div>').join('') + '</div>';
+          main = '<div class="section-title"><h2>Choose a boon</h2><span class="dim">lasts until the run ends · boons stack</span></div><div class="grid grid-cards">' + run.boonChoice.map(b => {
+            const have = bcount[b] || 0;
+            return '<div class="card dg-room boon-card"><h3>' + BN[b].icon + ' ' + esc(BN[b].name) + (have ? ' <span class="chip">have ×' + have + '</span>' : '') + '</h3>' +
+              '<p class="boon-add">' + esc(bonusText(BN[b].mods).join(', ')) + '</p>' +
+              (have ? '<p class="dim" style="margin:0 0 6px;font-size:12.5px">Total after taking it: <b>' + esc(bonusText(scaled(b, have + 1)).join(', ')) + '</b></p>' : '') +
+              '<button class="btn primary" data-action="dgBoon" data-id="' + b + '">Take it</button></div>';
+          }).join('') + '</div>';
         } else if (run.event) {
           const ev = MD.data.dungeonEvents[run.event];
           main = '<div class="card"><div class="card-head"><h2>' + ev.icon + ' ' + esc(ev.name) + '</h2></div><p class="muted">' + esc(ev.text) + '</p><div class="row">' + ev.options.map(o => '<button class="btn" data-action="dgEvent" data-opt="' + o.id + '">' + esc(o.label) + '</button>').join('') + '</div></div>';
