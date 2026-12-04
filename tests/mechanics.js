@@ -748,4 +748,12 @@ const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.gra
 const bad=JSON.parse(JSON.stringify(MD.state));bad.grailWar.run.opponents=['nobody'];ok(MD.stateSchema.sanitize(bad).grailWar.run===null,'a damaged run is dropped on load');
 const old=JSON.parse(JSON.stringify(MD.state));delete old.grailWar;old.meta.version=16;ok(MD.stateSchema.sanitize(old).grailWar.titles===0,'v16 saves get an empty tournament record');
 GW.forfeit();}
+// ---------- Passive mastery only for passives that apply (Stands / Servants only while in their slot) ----------
+{fresh();['emperor','towerOfGray','cuChulainn','hassan'].forEach(id=>MD.abilities.acquire(id));MD.abilities.equipStand('emperor');MD.fate.summon('cuChulainn');
+const m0={};for(const id in MD.state.abilities)m0[id]=MD.state.abilities[id].mastery;
+MD.combat.reset(true);MD.combat.spawn('giantBat',1);MD.combat.rt.fight.enemy.hp=0;MD.combat.victory();
+const g=id=>MD.state.abilities[id].mastery-m0[id];
+ok(MD.data.abilities.towerOfGray.passive&&g('towerOfGray')===0&&g('hassan')===0,'kills do not train Stands or Servants that are not summoned');
+ok(g('emperor')>0&&g('cuChulainn')>0,'the summoned Stand and Servant still train their passive');
+ok(MD.abilities.passiveActive('emperor')&&!MD.abilities.passiveActive('towerOfGray')&&!MD.abilities.passiveActive('hassan'),'passiveActive: Stands and Servants only in their slot');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

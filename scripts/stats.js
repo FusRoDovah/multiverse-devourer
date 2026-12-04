@@ -148,11 +148,8 @@
     if (st.sage.research.done.expeditionLogistics) s.duplicateLoot += 0.25;
     // Ability passives (branch-modified). A Stand's passive only applies while it is in the Stand slot.
     for (const id in st.abilities) {
-      const eff = MD.abilities.effective(id);
-      if (!eff || !eff.passive) continue;
-      const isStand = MD.data.abilities[id].stand;
-      if (isStand && st.stand !== id) continue;
-      if (MD.data.abilities[id].servant && st.servant !== id) continue; // a Servant's passive only while summoned
+      if (!MD.abilities.passiveActive(id)) continue; // Stands and Servants: only while in their slot
+      const eff = MD.abilities.effective(id), isStand = MD.data.abilities[id].stand;
       const pw = abilityPower(id) * (1 + s.passivePowerPct) * (isStand ? 1 + s.standPowerPct : 1), p = eff.passive;
       if (p.lifesteal) s.lifesteal += p.lifesteal * pw;
       if (p.accuracy) s.accuracy += p.accuracy * pw;

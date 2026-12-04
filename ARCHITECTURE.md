@@ -134,6 +134,7 @@ and on `visibilitychange`/`beforeunload`.
 
 Logic modules never touch the DOM. They change state and emit events on `MD.bus`
 (`ability:acquired`, `combat:victory`, `research:done`, …). The UI listens and marks panels dirty.
+Panels rebuild by patching the DOM in place (`morph` in ui.js), not by replacing innerHTML, so hovered/focused nodes survive.
 All input goes through one delegated click listener per root using `data-action` attributes, so no
 listener is ever added twice.
 

@@ -63,6 +63,16 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   - *Ranga's Pups* — breed/raise tempest wolves with traits that join as minor allies.
   - Holy Grail War extras: a Grail Shard shop, and *Masterwork Servants* (tournament ascension levels).
 
+## Fix: unsummoned Stands/Servants gained mastery; hover flicker
+- **Mastery leak:** every kill gave +1 mastery to *every owned passive*, including Stands and Servants sitting outside their
+  slot. Now only passives that actually apply train (`MD.abilities.passiveActive(id)`, also used by stats.js). Audit of other
+  "for every owned ability" loops: Great Sage's advice suggested equipping Stands/Servants/merged skills for weaknesses and
+  interrupts — fixed; ally kills (party only), duplicates and research were already scoped correctly.
+- **Flicker:** a panel refresh (e.g. after every material drop) replaced its whole markup, so the hovered button was a new
+  element: hover style restarted and its tooltip vanished (very visible on Reforge). Panels and live `setHTML` updates now patch
+  the existing DOM in place (`morph` in ui.js); unchanged nodes keep their identity, hover, tooltip and animations. Form
+  controls are still replaced; cached render values (`_h`, `_w`, …) are dropped on patched elements.
+
 ## Holy Grail War Tournament, Ruler class, Stands & Servants subtabs (save v17)
 - `scripts/grailwar.js`, data in `data/fate.js` (`grailWarConfig`, `grailMasters`). `state.grailWar = { run, titles, matches, best }`.
 - Unlocks after defeating **Heracles** (Fate). Bracket of 8 (you + 7 of 10 Masters), deterministic per 8-hour period

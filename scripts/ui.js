@@ -8,7 +8,31 @@
 
   /* ---------- tiny DOM helpers ---------- */
   function setText(n, v) { if (n && n._t !== v) { n.textContent = v; n._t = v; } }
-  function setHTML(n, h) { if (n && n._h !== h) { n.innerHTML = h; n._h = h; } }
+  function setHTML(n, h) { if (n && n._h !== h) { if (n.firstChild) morph(n, h); else n.innerHTML = h; n._h = h; } } // morph: hovered buttons inside stay put
+  /* Patch `root` to match `html` in place instead of replacing it: nodes that stay the same keep their identity, so a
+     hovered button keeps its hover state, its tooltip and its CSS animations (no flicker when a panel refreshes).
+     Form controls are replaced outright (their live value/selection is restored by the caller). Cached render values
+     (properties starting with _) are dropped from every kept element, because its content may have changed. */
+  const FORM = { INPUT: 1, SELECT: 1, TEXTAREA: 1, OPTION: 1 };
+  function morph(root, html) {
+    const t = document.createElement('template'); t.innerHTML = html;
+    patchKids(root, t.content);
+  }
+  function patchKids(oldP, newP) {
+    const oc = oldP.childNodes, nc = [...newP.childNodes];
+    for (let i = 0; i < nc.length; i++) {
+      const o = oc[i], n = nc[i];
+      if (!o) { oldP.appendChild(n); continue; }
+      if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || (o.nodeType === 1 && (FORM[o.nodeName] || o.nodeName === 'CANVAS'))) { oldP.replaceChild(n, o); continue; }
+      if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; continue; }
+      for (const k of Object.keys(o)) if (k[0] === '_') delete o[k];
+      const na = n.attributes, oa = o.attributes;
+      for (let j = oa.length - 1; j >= 0; j--) { const nm = oa[j].name; if (!n.hasAttribute(nm)) o.removeAttribute(nm); }
+      for (let j = 0; j < na.length; j++) { const at = na[j]; if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value); }
+      patchKids(o, n);
+    }
+    while (oc.length > nc.length) oldP.removeChild(oldP.lastChild);
+  }
   function setW(n, frac) { if (!n) return; const w = (N.clamp(N.safe(frac), 0, 1) * 100).toFixed(1) + '%'; if (n._w !== w) { n.style.width = w; n._w = w; } }
   function setCls(n, cls, on) { if (n && n.classList.contains(cls) !== !!on) n.classList.toggle(cls, !!on); }
   function keys(root) { const m = {}; root.querySelectorAll('[data-k]').forEach(n => { m[n.dataset.k] = n; }); return m; }
@@ -155,7 +179,7 @@
         const vals = {}; el.querySelectorAll('input[id], select[id], textarea[id]').forEach(n => { if (!n.dataset.change) vals[n.id] = n.value; });
         // Keep keyboard focus on the same control across the rebuild (found again by its data attributes)
         const fsel = ae && el.contains(ae) && ae.dataset ? ['action', 'id', 'tab', 'key', 'v', 'slot', 'opt'].filter(k => ae.dataset[k]).map(k => '[data-' + k + '="' + CSS.escape(ae.dataset[k]) + '"]').join('') : '';
-        el.innerHTML = P.build();
+        morph(el, P.build());
         if (fsel) { const nf = el.querySelector(fsel); if (nf && nf.focus) nf.focus({ preventScroll: true }); }
         el.querySelectorAll('[data-keep-scroll]').forEach(n => { const k = keepScroll[n.dataset.keepScroll] || U.scrollMemo[n.dataset.keepScroll];
           if (k) { n.scrollLeft = k[0]; n.scrollTop = k[1]; }
