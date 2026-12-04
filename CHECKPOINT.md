@@ -61,6 +61,15 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 - Tower and Prestige tabs are honest "not implemented" pages; other realms listed but not enterable.
 
 ## Next: Phase 3c (Re:Zero + White Whale raid), then 3d (JoJo + DIO's Mansion)
+
+### Bundled into 3c by request: material economy fix (measured)
+Measured with real code (level 34, Predator 21, duplicate at 59% power): one duplicate farmed ~3,500 fights/h and
+**~1,000–5,000 materials/h** in safe zones; recipes cost 2–20. Root cause: Predator's +10% materials per level is uncapped
+(~4× at level 21), applied to every absorption, by the player and duplicates alike.
+1. Predator level material bonus → **+3% per level, capped at +60%**.
+2. Duplicates absorb **~1 in 4 kills** and do **not** get the Predator level bonus.
+3. Duplicates take a **fixed minimum time per fight** (travel/looting), so trivial zones stop yielding thousands per hour.
+Target: a duplicate brings **~20–60 of a zone's materials per hour**. Re-measure with the same script after the change.
 ## (older notes below kept for reference)
 
 ### Added to Phase 3b by request
