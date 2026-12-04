@@ -69,6 +69,9 @@
       if (ak < 2) {
         const keep = {}; if (ak >= 1) for (const id of AUTOMATION_RESEARCH) if (R.done[id]) keep[id] = true;
         R.done = keep; R.levels = {};
+        // kept research keeps its path (its prerequisites)
+        const close = id => { for (const q of MD.data.research[id].req) if (!R.done[q]) { R.done[q] = true; close(q); } };
+        for (const id in keep) close(id);
       }
       const unlocked = P.level('realmMemory') ? st.realm.unlocked : { jura: true };
       st.realm = { current: 'jura', zone: 'sealedCave', unlocked: Object.assign({}, unlocked, { jura: true }), progress: { jura: { frontier: 'sealedCave', zoneKills: {}, bossesDefeated: {}, lastZone: 'sealedCave' } } };

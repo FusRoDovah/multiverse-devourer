@@ -171,13 +171,18 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // ---- Phase 3b: research groups, duplicates, guild, Overlord ----
   await page.evaluate(() => { MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.sage.level = Math.max(8, MD.state.sage.level); MD.state.resources.research = 1e6; MD.state.sage.analysis.caveSpring = 100; MD.stats.invalidate(); MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="sage"]'); await page.waitForTimeout(300);
-  await page.locator('.mx-st[data-id="bodyDouble"]').click(); await page.waitForTimeout(300);
+  await page.evaluate(() => { for (const id of ['cogitation1', 'cogitation2', 'mitosis']) MD.state.sage.research.done[id] = true; MD.ui.markDirty('sage'); }); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.querySelectorAll('.ct-node').length === Object.keys(MD.data.research).length && !!document.querySelector('.ct-hub')), 'Research opens on the constellation: every project is a node around Great Sage');
+  await page.locator('.ct-node[data-id="bodyDouble"]').click(); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.ui.rsel === 'bodyDouble' && /Body Double/.test(document.querySelector('.metro-det').textContent)), 'clicking a constellation node shows its details');
+  await page.screenshot({ path: path.join(out, '15b-constellation.png') });
   await page.click('.metro-det [data-action="research"][data-id="bodyDouble"]');
   await page.evaluate(() => { MD.sage.tickResearch(1e6); MD.ui.markDirty('*'); });
   ok(await page.evaluate(() => MD.abilities.owned('duplicate')), 'Body Double research via UI grants Duplicate');
   await page.screenshot({ path: path.join(out, '15-research.png'), fullPage: true });
   await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.zoneKills.sealedCave = 99; MD.state.resources.essence += 1e9; MD.state.player.mana = MD.stats.get().maxMana; MD.ui.markDirty('duplicates'); });
   await page.click('.tabs [data-tab="duplicates"]'); await page.waitForTimeout(300);
+  await page.waitForFunction(() => { MD.state.player.mana = MD.stats.get().maxMana; MD.ui.liveCan(document.querySelector('.panel.active')); const b = document.querySelector('[data-action="deployDup"][data-realm="jura"][data-zone="0"]'); return b && !b.disabled; }, null, { timeout: 5000 });
   await page.click('[data-action="deployDup"][data-realm="jura"][data-zone="0"]');
   ok(await page.evaluate(() => MD.state.expeditions.slots.length) === 1, 'deploy a duplicate via UI');
   await page.screenshot({ path: path.join(out, '16-duplicates.png'), fullPage: true });
@@ -271,6 +276,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { Math.random = window.__r; });
   ok(await page.evaluate(() => { const b = document.querySelector('.dg-result.bad'); return !!b && /lose/.test(b.textContent) && /500/.test(b.textContent); }), 'the coin toss result (lost 500 Essence) is shown in the dungeon');
   await page.screenshot({ path: path.join(out, '29-dungeon-cointoss.png') });
+  await page.evaluate(() => { const r = MD.dungeons.run(); r.boons = ['might', 'might', 'vigor']; r.boonChoice = ['might', 'haste', 'ward']; MD.ui.markDirty('dungeons'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !document.getElementById('tooltip').classList.contains('show') || document.querySelector('.panel.active [data-tip]:hover')), 'no stale tooltip from another tab');
+  ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').textContent; return /Might ×2 · \+40% ATK/.test(t) && /Total after taking it: \+60% ATK/.test(t) && /\+12% attack speed/.test(t); }), 'boons show what they add (stacked and after taking one more)');
+  await page.screenshot({ path: path.join(out, '29b-dungeon-boons.png') });
+  await page.evaluate(() => { const r = MD.dungeons.run(); r.boons = []; r.boonChoice = null; MD.stats.invalidate(); MD.ui.markDirty('dungeons'); }); await page.waitForTimeout(300);
   const ess0d = await page.evaluate(() => MD.state.resources.essence);
   await page.click('[data-action="dgLeave"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(300);
   ok(await page.evaluate(e => !MD.dungeons.active() && MD.state.resources.essence > e && MD.state.dungeons.best.labyrinth >= 1, ess0d), 'leave the dungeon via UI and claim the satchel');
@@ -299,7 +310,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.tabs [data-tab="sage"]');
   await page.waitForTimeout(300);
   ok((await page.textContent('.tabs [data-tab="sage"]')).includes('Research'), 'the Great Sage tab is now called Research');
-  // Research network (metro map) is the default view
+  await page.click('[data-action="resMode"][data-v="map"]'); await page.waitForTimeout(400);
+  // Research network (metro map) view
   ok(await page.evaluate(() => document.querySelectorAll('.mx-st').length === Object.keys(MD.data.research).length && document.querySelectorAll('.mx-linehead').length >= 8), 'Research shows a metro-style network: every project is a station, every group a line');
   ok(await page.evaluate(() => [...document.querySelectorAll('.mx-transfer')].length > 0), 'cross-line requirements are drawn as transfers');
   await page.locator('.mx-st[data-id="analysisOpt"]').click(); await page.waitForTimeout(400);

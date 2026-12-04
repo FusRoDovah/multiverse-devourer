@@ -183,7 +183,7 @@ player travels freely between unlocked realms (`MD.realms.travel`). Realm `modif
 `realms.js` (`onSpawn`). New enemy traits added in Phase 3: flee, thief, deadline, barrier, stealItem, devour;
 `copy` lets Great Sage replicate a sapient enemy's skill at full analysis; `drops` lists equipment drops.
 
-Research projects can carry `needs` (generic requirements), a UI `group`, and `repeatable: { growth, timeGrowth }`
+Research projects can carry `needs` (generic requirements), a UI `group`, `kind` ('minor' | 'notable' | 'keystone', constellation view), `mods` (plain stat bonuses applied by stats.js), and `repeatable: { growth, timeGrowth }`
 (levels live in `sage.research.levels`). Abilities can carry a magic `tier`; enemies with `magicImmunity.maxTier`
 nullify tiered abilities at or below it (`tierBonus` raises your effective tier). Other Phase 3b traits: undying,
 fearAura, drain, `charge.instantDeath`.

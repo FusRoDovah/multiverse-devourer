@@ -6,6 +6,7 @@ const ctx={console,Date,Math,JSON,TextEncoder,TextDecoder,btoa:s=>Buffer.from(s,
 for(const f of files)vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const MD=ctx.MD;let fails=0;const origRandom=Math.random;const ok=(c,m)=>{console.log((c?'  ok   ':'  FAIL ')+m);if(!c)fails++;};
 function fresh(){MD.newGame();MD.combat.reset();MD.state.player.level=30;MD.stats.invalidate();MD.state.player.hp=MD.stats.get().maxHp;MD.state.player.mana=1e4;MD.state.upgrades.manaVessel=200;MD.stats.invalidate();MD.state.player.mana=MD.stats.get().maxMana;}
+function paths(){for(const id in MD.data.research)if(MD.data.research[id].kind==='minor')MD.state.sage.research.done[id]=true;MD.stats.invalidate();}
 function fight(id){MD.combat.spawn(id);return MD.combat.rt.fight.enemy;}
 const C=MD.combat,rt=C.rt,E=MD.evolution;
 // Steam Burst
@@ -43,10 +44,10 @@ fresh();MD.state.sage.level=6;MD.state.sage.research.done.prediction=true;for(co
 ok(!E.canEvolveUnique('greatSage'),'Raphael needs True Demon Lord and Degenerate');
 E.ev().species=3;MD.abilities.acquire('degenerate');
 ok(E.evolveUnique('greatSage')&&MD.sage.slotCount()===2&&MD.abilities.displayName('greatSage')==='Raphael','Raphael: evolves, 2 research slots');
-MD.state.resources.research=1e4;ok(MD.sage.start('potion')&&MD.sage.start('analysisOpt')&&MD.state.sage.research.slots.length===2,'Raphael: two projects run at once');
+paths();MD.state.resources.research=1e4;ok(MD.sage.start('potion')&&MD.sage.start('analysisOpt')&&MD.state.sage.research.slots.length===2,'Raphael: two projects run at once');
 en=fight('direWolf');MD.state.player.mana=MD.stats.get().maxMana;rt.focusCd=0;MD.state.sage.analysis.direWolf=0;C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(rt.focusCd>0,'Raphael: auto Focus Analysis');
 // research queue
-fresh();MD.state.sage.research.done.researchQueue=true;MD.state.sage.level=5;MD.state.resources.research=1e4;MD.sage.start('potion');MD.sage.start('analysisOpt');MD.sage.start('autoSynth');
+fresh();MD.state.sage.research.done.researchQueue=true;MD.state.sage.level=5;MD.state.resources.research=1e4;paths();MD.sage.start('potion');MD.sage.start('analysisOpt');MD.sage.start('autoSynth');
 ok(MD.state.sage.research.queue.join()==='analysisOpt,autoSynth','queue holds projects (autoSynth waits for its prerequisite)');
 MD.sage.tickResearch(1e4);ok(MD.state.sage.research.slots[0]&&MD.state.sage.research.slots[0].id==='analysisOpt','queue starts next on completion');
 // auto-buy
@@ -139,18 +140,18 @@ const v3=JSON.parse(JSON.stringify(MD.state));v3.version=3;delete v3.equipment;d
 {
 // repeatable research
 fresh();MD.state.sage.level=6;MD.state.resources.research=1e6;const c0=MD.sage.cost('recursiveOpt');
-ok(MD.sage.start('recursiveOpt'),'repeatable research starts');MD.sage.tickResearch(1e5);
+paths();ok(MD.sage.start('recursiveOpt'),'repeatable research starts');MD.sage.tickResearch(1e5);
 ok(MD.sage.rlevel('recursiveOpt')===1&&!MD.sage.has('recursiveOpt')&&MD.sage.cost('recursiveOpt')>c0&&MD.stats.get().dmgPct>0,'repeatable research levels up, cost rises, effect applies');
 ok(MD.sage.start('recursiveOpt'),'repeatable research can run again');
 // needs gating
-fresh();MD.state.sage.level=8;ok(MD.sage.researchState('seal1')==='lockedNeeds','Veldora research hidden behind cave spring analysis');
+fresh();paths();MD.state.sage.level=8;ok(MD.sage.researchState('seal1')==='lockedNeeds','Veldora research hidden behind cave spring analysis');
 MD.state.sage.analysis.caveSpring=100;ok(MD.sage.researchState('seal1')==='available','Veldora research opens after full analysis');
 // Veldora chain
 MD.state.resources.research=1e7;MD.state.sage.level=8;MD.state.realm.progress.konosuba={frontier:'abandonedCastle',zoneKills:{abandonedCastle:99},bossesDefeated:{abandonedCastle:true},lastZone:'axelPlains'};MD.state.realm.unlocked.konosuba=true;
-MD.sage.start('seal1');MD.sage.tickResearch(1e6);MD.sage.start('seal2');MD.sage.tickResearch(1e6);ok(MD.abilities.owned('stormBlessing'),'Seal Analysis II grants Storm Dragon\'s Blessing');
+paths();MD.sage.start('seal1');MD.sage.tickResearch(1e6);MD.sage.start('seal2');MD.sage.tickResearch(1e6);ok(MD.abilities.owned('stormBlessing'),'Seal Analysis II grants Storm Dragon\'s Blessing');
 MD.sage.start('seal3');MD.sage.tickResearch(1e6);ok(MD.abilities.owned('blackLightning')&&MD.state.flags.veldoraFreed,'Seal Analysis III frees Veldora: Black Lightning');
 // duplicates
-fresh();MD.state.evolution.species=1;MD.state.sage.level=6;MD.state.resources.research=1e5;MD.sage.start('bodyDouble');MD.sage.tickResearch(1e5);
+fresh();MD.state.evolution.species=1;MD.state.sage.level=6;MD.state.resources.research=1e5;paths();MD.sage.start('bodyDouble');MD.sage.tickResearch(1e5);
 ok(MD.abilities.owned('duplicate')&&MD.expeditions.slotCount()===1,'Body Double research grants Duplicate (1 slot)');
 MD.state.realm.progress.jura.zoneKills={sealedCave:99};MD.state.resources.essence=1e9;MD.state.player.mana=MD.stats.get().maxMana;
 ok(!MD.expeditions.canDeploy('jura',1),'cannot deploy to an uncleared zone');
@@ -656,6 +657,21 @@ mem.md_save_corrupt=secretSave;mem.md_save_corrupt_at='1';fresh();
 fresh();ok(SM.importString(SM.corruptExportString())&&MD.state.realm.zone==='crimsonVillage','the damaged save\'s export code imports like any export');fresh();ok(SM.restoreCorrupt()&&MD.state.realm.zone==='crimsonVillage'&&SM.corruptSave()===null,'restore the kept damaged save');
 fresh();ok(SM.importString(secretSave)&&MD.state.realm.zone==='crimsonVillage','import accepts a raw (downloaded) save file');
 delete ctx.localStorage;
+}
+// ---- Research constellation: one root, minor/notable/keystone nodes, paths kept connected ----
+{
+const RS=MD.data.research,ids=Object.keys(RS);
+ok(ids.filter(id=>!RS[id].req.length).join()==='cogitation1','the tree has a single starting node (Cogitation I)');
+ok(ids.filter(id=>RS[id].kind==='minor').length>=25&&ids.filter(id=>RS[id].kind==='keystone').length>=8,'25+ minor nodes and keystones');
+ok(ids.every(id=>RS[id].req.every(q=>RS[q])),'every prerequisite exists');
+fresh();ok(MD.sage.researchState('potion')==='lockedReq'&&MD.sage.researchState('cogitation1')==='available','a new game starts at Cogitation I');
+fresh();const rs0=MD.stats.get().researchSpeedPct;MD.state.sage.research.done.cogitation1=true;MD.stats.invalidate();ok(MD.stats.get().researchSpeedPct>rs0,'minor nodes apply their bonus');
+// an old save that finished Probability Analysis gets the whole path to it for free
+fresh();const old=JSON.parse(JSON.stringify(MD.state));old.sage.research.done={probability:true};const san=MD.stateSchema.sanitize(old);
+ok(['worldLine1','neuralWeave1','cogitation2','cogitation1'].every(id=>san.sage.research.done[id]),'old saves keep their research connected (prerequisites granted)');
+// reincarnation with Akashic Records I keeps automation research and its path
+fresh();MD.state.prestige.tree.akashicRecords=1;paths();for(const id of ['autocast','autoAdvance'])MD.state.sage.research.done[id]=true;MD.state.evolution.species=3;MD.prestige.reincarnate();
+ok(MD.sage.has('autocast')&&MD.sage.has('cogitation1')&&!MD.sage.has('neuralWeave1'),'reincarnation keeps automation research with its path, nothing else');
 }
 // ---- Dungeon secrets: Astolfo (Fate F50), Star Platinum (JoJo F50), one per other dungeon ----
 {

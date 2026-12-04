@@ -225,6 +225,11 @@
     // Synergies
     if (E.synergy('predatoryInstinct')) s.absorbHealPct += 0.15;
     if (E.synergy('ironHide')) s.regenPct *= 1.5;
+    // Research with plain stat effects (minor nodes)
+    for (const id in R) { const rs = MD.data.research[id]; if (!rs || !rs.mods) continue;
+      for (const k in rs.mods) { const v = rs.mods[k];
+        if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
+        else if (k === 'manaRegenPct') manaRegenPct += v; else if (k in s) s[k] += v; } }
     // Synergies with plain stat effects
     for (const id in MD.data.synergies) { const sy = MD.data.synergies[id]; if (sy.mods && E.synergy(id)) for (const k in sy.mods) if (k in s) s[k] += sy.mods[k]; }
 

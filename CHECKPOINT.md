@@ -53,6 +53,30 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 - **Cloud save via a Google account** (Drive app-data folder). Needs a hosted (http/https) copy of the game and a
   Google OAuth client ID; does not work from file://. Waiting for the owner's decision.
 
+## Dungeon boons show their numbers; UI fixes
+- The run summary lists boons stacked with their total (e.g. "Might ×2 · +40% ATK"); boon choice cards show what the boon
+  adds and, if you already have it, the total after taking it.
+- Fixes: a panel refresh keeps keyboard focus on the same control; a tooltip whose element disappears (tab switch,
+  refresh) is hidden instead of lingering; two timing-sensitive browser checks made robust.
+
+## Research constellation (Path of Exile style) + 25 minor nodes
+- **New default Research view "✦ Constellation"** (Network and List remain). A radial passive tree around Great Sage
+  (the hub): ring = requirement depth, clusters by group around the circle, ordered so clusters that feed each other are
+  neighbours (Core → Advanced → Realms → Dungeons/Raids/Infinite Tower; Core → Repeatable/Duplicate/Storm Dragon).
+  Node kinds (`research.kind`): **minor** (small dot, stat bonus), **notable** (default), **keystone** (big, haloed:
+  thought2, isolation2, seal3, parallelBodies2, spoilsOfWar, ruleAdaptation, labyrinthCartography, classAnalysis, autoBuy,
+  standTheory). Allocated = gold path + cluster colour, available = breathing white, in progress = pulsing, locked = dark.
+  Drag to pan, −/+ zoom, "Overview" fits the window; starts centred on the hub; scroll kept across rebuilds.
+  Layout: `PANELS.sage.treeLayout()` (computed once).
+- **25 minor research nodes** (cheap, quick; `mods` applied generically in stats.js): the single start **Cogitation I**
+  (every path begins there), entry paths (Cogitation II/III, Neural Weave I/II, Mitosis Study, Storm Echo, Worldline
+  Theory I–V gated by realms, Depth Sense, Battle Planning, Altitude Training, Recursion), in-cluster steps (Cell Memory,
+  Seal Fissure) and **bridges** that need two clusters (Synaptic Bridge, Predator Logic, Hive Mind, Storm Logic,
+  Gauntlet Theory, Summit Logic, Looped Archive). 85 projects, up to 9 steps deep.
+- **Old saves:** sanitize grants the prerequisites of anything finished, running or queued (the tree stays connected).
+  Reincarnation with Akashic Records I keeps automation research together with its path.
+- The sealed Storm Dragon cluster shows ??? until its first seal can be studied (Storm Echo is the visible hint).
+
 ## Research network (metro map) + Abilities subtabs
 - **Research → Network view** (default; "List" keeps the old filterable list). Each research group is a metro line
   (Core, Advanced, Duplicate, Storm Dragon, Realms, Dungeons, Raids, Infinite Tower, Repeatable), each project a
