@@ -25,7 +25,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, rf: 'available', dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, abView: 'abilities', rf: 'available', rmode: 'map', rsel: null, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -137,9 +137,11 @@
         // Keep expanded <details> open across rebuilds (they are keyed by data-dk), and keep values typed or picked in
         // form fields that have an id (admin tools, codes) — unless the field is data-change bound to state.
         const openDk = new Set([...el.querySelectorAll('details[open][data-dk]')].map(d => d.dataset.dk));
+        const keepScroll = {}; el.querySelectorAll('[data-keep-scroll]').forEach(n => { keepScroll[n.dataset.keepScroll] = [n.scrollLeft, n.scrollTop]; });
         const shutDk = new Set([...el.querySelectorAll('details[data-dk]:not([open])')].map(d => d.dataset.dk)); // rendered open by default, closed by the player
         const vals = {}; el.querySelectorAll('input[id], select[id], textarea[id]').forEach(n => { if (!n.dataset.change) vals[n.id] = n.value; });
         el.innerHTML = P.build();
+        el.querySelectorAll('[data-keep-scroll]').forEach(n => { const k = keepScroll[n.dataset.keepScroll]; if (k) { n.scrollLeft = k[0]; n.scrollTop = k[1]; } });
         if (openDk.size || shutDk.size) el.querySelectorAll('details[data-dk]').forEach(d => { if (openDk.has(d.dataset.dk)) d.open = true; else if (shutDk.has(d.dataset.dk)) d.open = false; });
         for (const id in vals) { const n = el.querySelector('#' + CSS.escape(id)); if (n && (n.tagName !== 'SELECT' || [...n.options].some(o => o.value === vals[id]))) n.value = vals[id]; }
         U.panelKeys[name] = keys(el);
@@ -236,7 +238,7 @@
         const nx = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
         nx.focus(); U.setTab(nx.dataset.tab); e.preventDefault(); return;
       }
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.toggle[data-action]')) { e.preventDefault(); e.target.click(); return; }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.toggle[data-action], [role="button"][data-action]:not(button)')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
       if (U.modalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key >= '1' && e.key <= String(MD.state.loadout.length)) { ACTIONS.cast({ slot: +e.key - 1 }); U.render(); }
       else if (e.key === 'f' || e.key === 'F') { ACTIONS.focus(); U.render(); }
@@ -480,7 +482,10 @@
     },
     abCls: d => { U.abf.cls = d.v; U.markDirty('abilities'); },
     abKind: d => { U.abf.kind = d.v; U.markDirty('abilities'); },
+    resSelect: d => { U.rsel = d.id; U.markDirty('sage'); },
+    resMode: d => { U.rmode = d.v; U.markDirty('sage'); },
     resFilter: d => { U.rf = d.v; U.markDirty('sage'); },
+    abView: d => { U.abView = d.v; U.markDirty('abilities'); },
     invView: d => { U.inv.view = d.v; U.inv.slot = 'all'; U.markDirty('inventory'); },
     invSlot: d => { U.inv.slot = d.v; U.markDirty('inventory'); },
     invCraftable: () => { U.inv.craftable = !U.inv.craftable; U.markDirty('inventory'); },
@@ -1078,7 +1083,7 @@
           (done || f.inputs.some(i => A.owned(i.id)) ? '<div class="ds">' + esc(d.description) + '</div>' : '') + '</div>' +
           (done ? '<span class="chip weak">Fused</span>' : '<button class="btn sm" data-action="fuseSkill" data-id="' + fid + '" data-can="fuse:' + fid + '"' + (c.ok ? '' : ' data-tip="Needs: ' + esc(c.why.join(' · ')) + '"') + '>Fuse · ' + f.ep + ' EP</button>') + '</div>';
       }).join('');
-      return '<div class="section-title"><h2>Skill Fusion</h2><span class="dim">' + (ok ? 'Synthesis (' + (MD.evolution.raphael() ? 'Raphael' : 'Degenerate') + '): fuse evolved skills into new ones — the ingredients merge into the result and keep working' : 'Needs the Unique Skill Degenerate (defeat Ifrit)') + '</span></div><div class="card"><div class="list">' + rows + '</div></div>';
+      return '<div class="section-title"><h2>Skill Fusion</h2><span class="dim">' + (ok ? 'Synthesis (' + (MD.evolution.raphael() ? 'Raphael' : 'Degenerate') + '): fuse evolved skills into new ones — the ingredients merge into the result and keep working' : 'Needs the Unique Skill Degenerate (defeat Ifrit)') + '</span></div><div class="list cols-2">' + rows + '</div>';
     },
     synergyLines(id) {
       const lines = [];
@@ -1141,10 +1146,18 @@
       const locked = Object.keys(MD.data.abilities).filter(id => !st.abilities[id] && MD.data.abilities[id].source.type !== 'fusion');
       const lo = st.loadout.map((id, i) => id ? '<div class="item-row"><div class="body"><div class="nm">' + (i + 1) + '. ' + esc(MD.abilities.displayName(id)) + '</div><div class="ds">' + fmt(MD.abilities.activeInfo(id).cost, 1) + ' MP · ' + MD.abilities.activeInfo(id).cooldown.toFixed(1) + 's cooldown</div></div><button class="btn sm ghost" data-action="unequip" data-id="' + id + '">Remove</button></div>'
         : '<div class="item-row" style="border-style:dashed"><div class="body"><div class="nm dim">' + (i + 1) + '. Empty</div><div class="ds">Equip an active ability below</div></div></div>').join('');
-      return '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (MD.state.stand ? ' · Stand: 「' + esc(MD.abilities.displayName(MD.state.stand)) + '」' : '') + '</span></div><div class="loadout-row">' + lo + '</div>' +
+      // Subtabs: Abilities · Synergies · Fusions
+      const synFound = Object.keys(MD.data.synergies).filter(id => MD.evolution.synergy(id)).length, synAll = Object.keys(MD.data.synergies).length;
+      const fuseDone = Object.keys(MD.data.skillFusions).filter(id => MD.abilities.owned(id)).length, fuseAll = Object.keys(MD.data.skillFusions).length;
+      const fuseReady = Object.keys(MD.data.skillFusions).filter(id => MD.abilities.canFuse(id).ok).length;
+      const V = U.abView;
+      const tabs = '<div class="subtabs">' + [['abilities', '✦ Abilities', all.length], ['synergies', '⚯ Synergies', synFound + '/' + synAll], ['fusions', '⚗ Fusions', fuseDone + '/' + fuseAll]].map(t =>
+        '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="abView" data-v="' + t[0] + '">' + t[1] + ' <span class="dim">' + t[2] + '</span>' + (t[0] === 'fusions' && fuseReady ? ' <span class="badge-dot" title="' + fuseReady + ' fusion(s) ready"></span>' : '') + '</button>').join('') + '</div>';
+      if (V === 'synergies') return tabs + PANELS.abilities.synergySection();
+      if (V === 'fusions') return tabs + PANELS.abilities.fusionSection();
+      return tabs + '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (MD.state.stand ? ' · Stand: 「' + esc(MD.abilities.displayName(MD.state.stand)) + '」' : '') + '</span></div><div class="loadout-row">' + lo + '</div>' +
         '<div class="section-title"><h2>Acquired</h2><span class="dim">' + (owned.length === all.length ? all.length + ' abilities' : owned.length + ' of ' + all.length + ' shown') + '</span></div>' + filters +
         (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No abilities match this filter.</p>') +
-        PANELS.abilities.synergySection() + PANELS.abilities.fusionSection() +
         (locked.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + locked.length + ' remaining in this realm</span></div><div class="grid grid-cards">' + locked.map(PANELS.abilities.lockedCard).join('') + '</div>' : '');
     },
     synergySection() {
@@ -1159,7 +1172,7 @@
         return '<div class="item-row' + (found ? '' : ' done') + '"><div class="body"><div class="nm">' + (found || x.owned ? esc(sy.name) : 'Unknown synergy') + ' <span class="dim">· ' + names + '</span></div><div class="ds">' + (found ? esc(sy.desc) : x.owned ? 'Great Sage is studying how these interact.' : 'Acquire both abilities to begin analysis.') + '</div></div>' + right + '</div>';
       }).join('');
       const n = Object.keys(MD.state.evolution.synergies).length;
-      return '<div class="section-title"><h2>Synergies</h2><span class="dim">' + n + '/' + Object.keys(MD.data.synergies).length + ' discovered by Great Sage · each gives 1 EP</span></div><div class="list">' + rows + '</div>';
+      return '<div class="section-title"><h2>Synergies</h2><span class="dim">' + n + '/' + Object.keys(MD.data.synergies).length + ' discovered by Great Sage · each gives 1 EP</span></div><div class="list cols-2">' + rows + '</div>';
     },
     live(k) {
       for (const id in MD.state.abilities) if (k['m_' + id]) setW(k['m_' + id], MD.abilities.masteryProgress(id).frac);
@@ -1208,17 +1221,7 @@
       const st = MD.state, sg = st.sage, R = sg.research, name = MD.evolution.uniqueName('greatSage');
       const row = id => {
         const r = MD.data.research[id], state = MD.sage.researchState(id), lvl = MD.sage.rlevel(id);
-        let right;
-        if (state === 'done') right = '<span class="chip weak">✓ Complete</span>';
-        else if (state === 'active') right = '<span class="chip">In progress</span>';
-        else if (state === 'queued') right = '<button class="btn sm ghost" data-action="cancelResearch" data-id="' + id + '" data-tip="Remove from queue (full refund)">Queued · remove</button>';
-        else if (state === 'lockedSage') right = '<span class="chip">Needs Sage Lv ' + r.sage + '</span>';
-        else if (state === 'lockedReq') right = '<span class="chip">Needs ' + esc(r.req.map(q => MD.data.research[q].name).join(', ')) + '</span>';
-        else if (state === 'lockedNeeds') right = '<span class="chip">Needs ' + esc(MD.sage.needsStatus(id).list.filter(x => !x.ok).map(x => x.text).join(', ')) + '</span>';
-        else {
-          const queueing = !(MD.sage.freeSlot() && r.req.every(q => R.done[q]));
-          right = '<button class="btn" data-action="research" data-id="' + id + '" data-can="research:' + id + '" data-tip="' + (queueing ? (MD.sage.queueMax() ? 'Adds it to the research queue.' : 'All research slots are busy. Research Scheduling unlocks a queue.') : 'Start research') + '"><span class="cost c-research">◉ ' + fmt(MD.sage.cost(id)) + '</span> · ' + MD.fmtTime(MD.sage.time(id) / MD.sage.researchSpeed()) + (queueing && MD.sage.queueMax() ? ' · queue' : '') + '</button>';
-        }
+        const right = PANELS.sage.action(id);
         return '<div class="item-row ' + (state === 'done' ? 'done' : state === 'active' || state === 'queued' ? 'active' : '') + '"><div class="body"><div class="nm">' + esc(r.name) + (r.repeatable ? ' <span class="lv">Lv ' + lvl + '</span>' : '') + '</div><div class="ds">' + esc(r.desc) + '</div></div>' + right + '</div>';
       };
       const groups = [['core', 'Core'], ['advanced', 'Advanced'], ['duplicate', 'Duplicate'], ['veldora', 'The Sealed Storm Dragon'], ['realm', 'Realm research'], ['dungeon', 'Dungeons'], ['raid', 'Raids'], ['tower', 'Infinite Tower'], ['repeat', 'Repeatable']];
@@ -1263,10 +1266,110 @@
         '<p class="dim" style="font-size:12px;margin-top:8px">Levels from analysing enemies and finishing research. Evolves in the Evolution tab.</p></div>' +
         '<div class="card"><div class="card-head"><h2>Current Research</h2></div>' + slots.join('') + queue + '</div>' +
         '</div>' +
-        '<div class="card"><div class="card-head"><h2>Research Projects</h2><span class="dim">' + cnt.done + '/' + allIds.length + ' complete</span></div>' + fchips + rs + '</div>' +
+        '<div class="card"><div class="card-head"><h2>Research Projects</h2><div class="row" style="gap:8px"><span class="dim">' + cnt.done + '/' + allIds.length + ' complete · ' + cnt.available + ' available</span>' +
+          '<div class="seg" role="group" aria-label="Research view">' + [['map', '🚇 Network'], ['list', '☰ List']].map(([v, t]) => '<button class="seg-btn' + (U.rmode === v ? ' on' : '') + '" data-action="resMode" data-v="' + v + '" aria-pressed="' + (U.rmode === v) + '">' + t + '</button>').join('') + '</div></div></div>' +
+          (U.rmode === 'map' ? PANELS.sage.metro() : fchips + rs) + '</div>' +
         '<details class="card bestiary" data-dk="bestiary"><summary><h2 style="display:inline">Bestiary</h2> <span class="dim">· ' + seen.length + ' enemies · analysis improves with every encounter, win or lose</span></summary>' +
         '<div style="overflow-x:auto;margin-top:8px">' + (best ? '<table class="tbl"><thead><tr><th>Enemy</th><th>Analysis</th><th class="r">%</th><th>Known</th><th class="r">Defeated</th><th class="r">Absorbed</th></tr></thead><tbody>' + best + '</tbody></table>' : '<p class="muted">No enemies analysed yet.</p>') + '</div></details></div>';
     },
+    /** The action for one project: start/queue button or a state chip. */
+    action(id) {
+      const r = MD.data.research[id], state = MD.sage.researchState(id), R = MD.state.sage.research;
+      if (state === 'done') return '<span class="chip weak">✓ Complete</span>';
+      if (state === 'active') return '<span class="chip">In progress</span>';
+      if (state === 'queued') return '<button class="btn sm ghost" data-action="cancelResearch" data-id="' + id + '" data-tip="Remove from queue (full refund)">Queued · remove</button>';
+      if (state === 'lockedSage') return '<span class="chip">Needs Sage Lv ' + r.sage + '</span>';
+      if (state === 'lockedReq') return '<span class="chip">Needs ' + esc(r.req.filter(q => !R.done[q]).map(q => MD.data.research[q].name).join(', ')) + '</span>';
+      if (state === 'lockedNeeds') return '<span class="chip">Needs ' + esc(MD.sage.needsStatus(id).list.filter(x => !x.ok).map(x => x.text).join(', ')) + '</span>';
+      const queueing = !(MD.sage.freeSlot() && r.req.every(q => R.done[q]));
+      return '<button class="btn" data-action="research" data-id="' + id + '" data-can="research:' + id + '" data-tip="' + (queueing ? (MD.sage.queueMax() ? 'Adds it to the research queue.' : 'All research slots are busy. Research Scheduling unlocks a queue.') : 'Start research') + '"><span class="cost c-research">◉ ' + fmt(MD.sage.cost(id)) + '</span> · ' + MD.fmtTime(MD.sage.time(id) / MD.sage.researchSpeed()) + (queueing && MD.sage.queueMax() ? ' · queue' : '') + '</button>';
+    },
+
+    /* ---------- Research network: a metro map. Each group is a line, each project a station; cross-line requirements are transfers. ---------- */
+    LINES: [['core', 'Core', '#4fd6e8'], ['advanced', 'Advanced', '#8f7bff'], ['duplicate', 'Duplicate', '#6ee7a8'], ['veldora', 'Storm Dragon', '#60a5fa'], ['realm', 'Realms', '#f59e0b'],
+      ['dungeon', 'Dungeons', '#a3e635'], ['raid', 'Raids', '#f87171'], ['tower', 'Infinite Tower', '#e879f9'], ['repeat', 'Repeatable', '#94a3b8']],
+    /** Static layout (computed once): x column per station so that every requirement sits to its left. */
+    layout() {
+      if (PANELS.sage._layout) return PANELS.sage._layout;
+      const RS = MD.data.research, ids = Object.keys(RS), depth = {};
+      const dep = id => depth[id] != null ? depth[id] : (depth[id] = RS[id].req.length ? 1 + Math.max(...RS[id].req.map(dep)) : 0);
+      ids.forEach(dep);
+      const order = ids.slice().sort((a, b) => depth[a] - depth[b] || (RS[a].sage || 0) - (RS[b].sage || 0) || RS[a].cost - RS[b].cost);
+      const lastX = {}, col = {}, lines = {};
+      for (const id of order) {
+        const g = RS[id].group || 'core';
+        col[id] = Math.max((lastX[g] == null ? -1 : lastX[g]) + 1, ...RS[id].req.map(q => col[q] + 1));
+        lastX[g] = col[id]; (lines[g] = lines[g] || []).push(id);
+      }
+      for (const g in lines) lines[g].sort((a, b) => col[a] - col[b]);
+      const cols = Math.max(...Object.values(col)) + 1;
+      return (PANELS.sage._layout = { col, lines, cols });
+    },
+    metro() {
+      const L = PANELS.sage.layout(), RS = MD.data.research, R = MD.state.sage.research;
+      const CW = 104, RH = 96, LEFT = 150, TOP = 74, rows = PANELS.sage.LINES.filter(([g]) => L.lines[g]);
+      const W = LEFT + L.cols * CW + 60, H = TOP + rows.length * RH;
+      const pos = {}; rows.forEach(([g], ri) => L.lines[g].forEach(id => { pos[id] = { x: LEFT + L.col[id] * CW, y: TOP + ri * RH, g }; }));
+      const color = {}; rows.forEach(([g, , c]) => { color[g] = c; });
+      const hiddenVeldora = !R.done.seal1 && !L.lines.veldora.some(id => ['available', 'active', 'queued'].indexOf(MD.sage.researchState(id)) >= 0);
+      let svg = '', heads = '';
+      // transfers (requirements on another line): orthogonal + 45° segments, behind the lines
+      for (const id in pos) for (const q of RS[id].req) {
+        const a = pos[q], b = pos[id]; if (!a || a.g === b.g) continue;
+        const dy = b.y - a.y, run = Math.min(Math.abs(dy), b.x - a.x - 16), mx = b.x - run;
+        const done = !!R.done[q];
+        svg += '<path class="mx-transfer' + (done ? ' done' : '') + '" d="M' + a.x + ' ' + a.y + ' L' + mx + ' ' + a.y + ' L' + b.x + ' ' + (a.y + Math.sign(dy) * run) + ' L' + b.x + ' ' + b.y + '" stroke="' + color[a.g] + '"/>';
+      }
+      // lines and stations
+      rows.forEach(([g, title, c], ri) => {
+        const ids = L.lines[g], y = TOP + ri * RH, x0 = pos[ids[0]].x, x1 = pos[ids[ids.length - 1]].x;
+        const doneN = ids.filter(id => R.done[id]).length;
+        heads += '<g class="mx-linehead"><rect x="12" y="' + (y - 13) + '" width="' + (LEFT - 36) + '" height="26" rx="13" fill="' + c + '"/><text x="' + (12 + (LEFT - 36) / 2) + '" y="' + (y + 4) + '" text-anchor="middle">' + esc(title) + '</text>' +
+          '<text class="mx-count" x="' + (12 + (LEFT - 36) / 2) + '" y="' + (y + 28) + '" text-anchor="middle">' + (g === 'repeat' ? 'endless' : doneN + '/' + ids.length) + '</text></g>';
+        svg += '<line class="mx-line" x1="' + (LEFT - 24) + '" y1="' + y + '" x2="' + x0 + '" y2="' + y + '" stroke="' + c + '" stroke-opacity=".35"/>';
+        // built part of the line (up to the last finished station) is solid, the rest is faded
+        let lastDone = -1; ids.forEach((id, i) => { if (R.done[id]) lastDone = i; });
+        svg += '<line class="mx-line" x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="' + c + '" stroke-opacity=".35"/>';
+        if (lastDone > 0) svg += '<line class="mx-line" x1="' + x0 + '" y1="' + y + '" x2="' + pos[ids[lastDone]].x + '" y2="' + y + '" stroke="' + c + '"/>';
+        ids.forEach((id, i) => {
+          const r = RS[id], p = pos[id], st = MD.sage.researchState(id), secret = g === 'veldora' && hiddenVeldora && st !== 'done';
+          const cls = st === 'done' ? 'done' : st === 'available' ? 'avail' : st === 'active' || st === 'queued' ? 'run' : 'locked';
+          const sel = U.rsel === id ? ' sel' : '', name = secret ? '???' : r.name, short = name.length > 24 ? name.slice(0, 23) + '…' : name;
+          const transfer = r.req.some(q => pos[q] && pos[q].g !== g) || Object.keys(pos).some(o => RS[o].req.indexOf(id) >= 0 && pos[o].g !== g);
+          svg += '<g class="mx-st ' + cls + sel + '" data-action="resSelect" data-id="' + id + '" tabindex="0" role="button" aria-label="' + esc(name + ' — ' + ({ done: 'complete', avail: 'available', run: 'in progress', locked: 'locked' })[cls]) + '" transform="translate(' + p.x + ' ' + p.y + ')">' +
+            '<title>' + esc(name) + '</title>' +
+            '<circle class="mx-hit" r="18"/>' +
+            (transfer ? '<rect class="mx-ring" x="-12" y="-12" width="24" height="24" rx="12" style="--c:' + c + '"/>' : '<circle class="mx-ring" r="10" style="--c:' + c + '"/>') +
+            (cls === 'done' ? '<path class="mx-tick" d="M-4 0 L-1 3 L4 -3"/>' : '') +
+            (r.repeatable ? '<text class="mx-lv" y="4" text-anchor="middle">' + MD.sage.rlevel(id) + '</text>' : '') +
+            '<text class="mx-label" transform="translate(4 -18) rotate(-28)">' + esc(short) + '</text></g>';
+        });
+      });
+      // detail panel for the selected station (default: first available, else first in progress)
+      const pick = U.rsel && RS[U.rsel] ? U.rsel : Object.keys(RS).find(id => MD.sage.researchState(id) === 'available') || Object.keys(RS).find(id => MD.sage.researchState(id) === 'active');
+      let det = '<p class="muted">Pick a station on the map.</p>';
+      if (pick) {
+        const r = RS[pick], st = MD.sage.researchState(pick), ln = PANELS.sage.LINES.find(l => l[0] === (r.group || 'core'));
+        const secret = (r.group === 'veldora') && hiddenVeldora && st !== 'done';
+        const reqs = r.req.map(q => '<li class="' + (R.done[q] ? 'ok' : '') + '">' + (R.done[q] ? '✓' : '✗') + ' ' + esc(RS[q].name) + '</li>').join('') +
+          (r.sage > 1 ? '<li class="' + (MD.state.sage.level >= r.sage ? 'ok' : '') + '">' + (MD.state.sage.level >= r.sage ? '✓' : '✗') + ' Great Sage level ' + r.sage + '</li>' : '') +
+          (r.needs ? MD.sage.needsStatus(pick).list.map(x => '<li class="' + (x.ok ? 'ok' : '') + '">' + (x.ok ? '✓' : '✗') + ' ' + esc(x.text) + '</li>').join('') : '');
+        const next = Object.keys(RS).filter(o => RS[o].req.indexOf(pick) >= 0);
+        det = '<div class="mx-det-line" style="--c:' + ln[2] + '"><span></span>' + esc(ln[1]) + ' line</div>' +
+          '<h3 style="margin:6px 0 4px">' + esc(secret ? '???' : r.name) + (r.repeatable ? ' <span class="lv">Lv ' + MD.sage.rlevel(pick) + '</span>' : '') + '</h3>' +
+          '<p class="muted" style="margin:0 0 10px">' + esc(secret ? 'Something vast is sealed in the cave where you were born. Explore and analyse to learn more.' : r.desc) + '</p>' +
+          (reqs ? '<div class="kicker">Requires</div><ul class="reqs" style="margin:4px 0 10px">' + reqs + '</ul>' : '') +
+          (next.length && !secret ? '<div class="kicker">Leads to</div><p class="dim" style="margin:4px 0 10px;font-size:12.5px">' + next.map(o => esc(RS[o].name)).join(' · ') + '</p>' : '') +
+          (secret ? '' : '<div>' + PANELS.sage.action(pick) + '</div>');
+      }
+      const legend = '<div class="mx-legend"><span><i class="lg done"></i>Complete</span><span><i class="lg avail"></i>Available</span><span><i class="lg run"></i>In progress / queued</span><span><i class="lg locked"></i>Locked</span><span><i class="lg transfer"></i>Transfer (needs another line)</span></div>';
+      // The line names stay pinned to the left while the map scrolls sideways
+      return '<div class="metro"><div class="metro-map" data-keep-scroll="metro"><div class="mx-inner" style="width:' + W + 'px;height:' + H + 'px">' +
+        '<div class="mx-heads" style="width:' + (LEFT - 18) + 'px;height:' + H + 'px"><svg width="' + (LEFT - 18) + '" height="' + H + '" class="mx">' + heads + '</svg></div>' +
+        '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" class="mx mx-main">' + svg + '</svg></div></div>' +
+        '<aside class="metro-det card">' + det + '</aside></div>' + legend;
+    },
+
     live(k) {
       const sg = MD.state.sage;
       setText(k.sgxpt, fmt(sg.xp) + ' / ' + fmt(MD.sage.xpToLevel(sg.level)));

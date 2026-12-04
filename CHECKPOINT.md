@@ -29,6 +29,26 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   (raw .json), **Delete**. The time it was found is stored as `md_save_corrupt_at`. Import now also accepts a raw save file.
 - Tests: mechanics 384 · browser 113 · sim 31.
 
+## Idea list (later — not scheduled)
+- **Technology research tree** for realm combinations: a second tree, separate from Great Sage's research, whose
+  nodes combine materials/knowledge from two or more realms to create new skills (passive or active), new item
+  recipes, and to discover new materials.
+- **Cloud save via a Google account** (Drive app-data folder). Needs a hosted (http/https) copy of the game and a
+  Google OAuth client ID; does not work from file://. Waiting for the owner's decision.
+
+## Research network (metro map) + Abilities subtabs
+- **Research → Network view** (default; "List" keeps the old filterable list). Each research group is a metro line
+  (Core, Advanced, Duplicate, Storm Dragon, Realms, Dungeons, Raids, Infinite Tower, Repeatable), each project a
+  station. Layout (`PANELS.sage.layout()`, computed once): stations sorted by requirement depth → Sage level → cost;
+  a station's column is right of its line's previous station and of all its requirements. Cross-line requirements are
+  **transfers** (dashed until done) and transfer stations are drawn as interchanges. Built part of a line is solid, the
+  rest faded. States: complete (filled ✓), available (white, glowing), in progress/queued (pulsing), locked (dark).
+  Click/Enter selects a station → details panel (requirements, "leads to", start/queue button). Line names stay pinned
+  while scrolling sideways; scroll position survives panel rebuilds (`data-keep-scroll`). The sealed Storm Dragon line
+  shows ??? until its first seal can be studied.
+- **Abilities tab subtabs:** Abilities · Synergies (found/total) · Fusions (done/total, dot when one is ready).
+  Synergies and Fusions use the two-column list.
+
 ## Owner preferences (standing)
 - **Desktop first.** Design and polish for desktop; the phone layout only has to stay usable (no horizontal overflow).
 - Lore follows the novels; passives have no slot cap; the duplicate economy fix stays reverted.
