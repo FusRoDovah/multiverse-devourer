@@ -69,7 +69,10 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
   | Re:Zero | Subjugation of the White Whale (memory-erasing fog, learn its pattern over attempts) | **Erasing Fog** (once per fight: the enemy forgets — resets its charge/enrage) | **White Whale's Horn** (accessory: analysis carried over between fights) |
   | JoJo | DIO's Mansion (Stand-user gauntlet → DIO) | **The World** — obtainable *only* here; rare, powerful, counterable, mastery-driven | **DIO's Knife Set** (thrown during stopped time) |
 - True Demon Lord evolution requires clearing the Orc Disaster raid (the "Harvest Festival" follows the war).
-- Open decision: raids with named allies (Tensura "naming" → companions) or solo. Ask before Phase 3.
+- Decision: **raids are solo in Phase 3** (one combat model to build and balance). **Named allies come in Phase 4** as a
+  lightweight support layer, not full combatants: naming a defeated leader (e.g. Dire Wolf Leader → "Ranga"-style wolf, goblins)
+  costs mana/EP and gives a passive aura + one assist skill with its own cooldown. Raids then gain optional ally slots;
+  solo clears stay possible. Raid fights are written so allies plug in later without changing the raid data shape.
 
 ## Tests
 - `npm run test:sim` — data integrity, Phase 2 mechanics (branches, respec refunds, one-time EP), save round-trip, offline, pacing.
