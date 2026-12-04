@@ -59,7 +59,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '04-abilities.png'), fullPage: true });
   ok(await page.evaluate(() => !document.querySelector('[data-action="abView"][data-v="stands"]') && !document.querySelector('[data-action="abView"][data-v="servants"]')), 'fresh game: no Stands/Servants subtabs yet');
   ok(await page.evaluate(() => { const t = document.querySelector('.tabs [data-tab="tower"]'); return t.classList.contains('locked') && /Destroyer/.test(t.dataset.tip); }), 'locked tabs are dimmed and say how to open them');
-  await page.click('[data-action="abView"][data-v="fusions"]'); await page.waitForTimeout(250);
+  await page.click('[data-action="abView"][data-v="fusions"]'); await page.waitForFunction(() => /Skill Fusion/.test(document.querySelector('.panel.active').textContent), null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => /Feral Instinct<\/b>: Absorb an enemy/.test(document.querySelector('.panel.active').innerHTML) && /Storm Saturation<\/b>: Absorb an enemy from a hidden zone in Jura Forest/.test(document.querySelector('.panel.active').innerHTML)), 'fusions say where each missing ingredient comes from');
   await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(150);
   const firstEq = await page.evaluate(() => MD.state.loadout.find(Boolean));
@@ -131,6 +131,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.$('[data-action="craft2"][data-id="magisteelBlade"]') === null, 'recipe slot filter hides weapons');
   await page.click('[data-action="invSlot"][data-v="all"]'); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '11a-crafting.png'), fullPage: true });
+  await page.evaluate(() => { MD.state.settings.handForge = false; }); // quick crafting here; hand forging is tested later
   await page.click('[data-action="craft2"][data-id="magisteelBlade"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.equipment.owned('magisteelBlade')), 'craft gear via UI');
   const craftTxt = await page.textContent('.modal');
@@ -177,7 +178,13 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.sage.level = Math.max(8, MD.state.sage.level); MD.state.resources.research = 1e6; MD.state.sage.analysis.caveSpring = 100; MD.stats.invalidate(); MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="sage"]'); await page.waitForTimeout(300);
   await page.evaluate(() => { for (const id of ['cogitation1', 'cogitation2', 'mitosis']) MD.state.sage.research.done[id] = true; MD.state.sage.research.slots = []; MD.state.sage.research.queue = []; MD.ui.markDirty('sage'); }); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => document.querySelectorAll('.ct-node').length === Object.keys(MD.data.research).length && !!document.querySelector('.ct-hub')), 'Research opens on the constellation: every project is a node around Great Sage');
+  ok(await page.evaluate(() => !document.querySelector('[data-action="resMode"]') && !document.querySelector('.ct-node') && !!document.querySelector('.panel.active .rgroup')), 'research: experimental views hidden by default, List shown');
+  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  await page.fill('#admin-code', 'great sage lab'); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.admin.labOn() && !MD.admin.on() && !!document.querySelector('[data-action="toggleSetting"][data-key="experimental"]')), 'the lab code unlocks the experimental-features toggle');
+  await page.evaluate(() => { MD.ui.rmode = 'tree'; MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="sage"]'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => document.querySelectorAll('.ct-node').length === Object.keys(MD.data.research).length && !!document.querySelector('.ct-hub')), 'Research (experimental): the constellation: every project is a node around Great Sage');
   await page.locator('.ct-node[data-id="bodyDouble"]').click(); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.ui.rsel === 'bodyDouble' && /Body Double/.test(document.querySelector('.metro-det').textContent)), 'clicking a constellation node shows its details');
   await page.screenshot({ path: path.join(out, '15b-constellation.png') });
@@ -600,6 +607,29 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.grailWar.active() && MD.ui.tab === 'combat' && !!document.querySelector('.grail-banner')), 'tournament: enter via UI, combat banner shows');
   await page.click('.grail-banner [data-action="gwForfeit"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !MD.grailWar.active()), 'tournament: forfeit via UI');
+  // ---- Grail Shard shop, Kaijin's Forge, Shion's Kitchen ----
+  await page.evaluate(() => { MD.state.items.grailShard = 50; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  const fr0 = await page.evaluate(() => MD.state.resources.fragments);
+  await page.click('[data-action="gshopBuy"][data-id="fragments"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(f => MD.state.resources.fragments === f + 6 && MD.state.items.grailShard === 49, fr0), 'shop: buy via UI');
+  await page.evaluate(() => { MD.ui.setTab('inventory'); MD.ui.inv.view = 'craft'; MD.state.equipment.recipes.magisteelBlade = true; MD.state.items.magicOre = 99; MD.state.resources.essence = 1e12; MD.forge.judge = () => 'perfect'; MD.state.settings.handForge = true; MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  await page.click('[data-action="craft2"][data-id="magisteelBlade"]'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !!document.querySelector('#modal-root .forge-bar')), "forge: crafting gear opens Kaijin's Forge");
+  for (let i = 0; i < 3; i++) { await page.click('#modal-root footer .btn.primary'); await page.waitForTimeout(150); }
+  await page.waitForTimeout(700);
+  ok(await page.evaluate(() => /flawless/.test(document.querySelector('#modal-root .mbody').textContent) && MD.state.flags.flawlessForge >= 1), 'forge: three perfect strikes, result shows the forging');
+  await page.screenshot({ path: path.join(out, '45-forge-result.png') });
+  await page.click('#modal-root footer .btn.primary'); await page.waitForTimeout(200);
+  await page.evaluate(() => { MD.state.tempest.allies.shion = { kills: 0 }; MD.state.items.wolfFang = 30; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 3; i++) { await page.selectOption('[data-change="kitchenSel"][data-i="' + i + '"]', 'wolfFang'); await page.waitForTimeout(150); }
+  await page.click('[data-action="cook"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.state.kitchen.cooked === 1 && MD.state.items.wolfFang === 21 && !!document.querySelector('#modal-root')), "kitchen: Shion cooks via UI");
+  await page.click('#modal-root footer .btn'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !!document.querySelector('.kitchen-meal:not(.empty)')), 'kitchen: the current meal is shown');
+  await page.screenshot({ path: path.join(out, '46-kitchen.png') });
 
   // ---- Phase 4b: reincarnation ----
   await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.player.level = 50; MD.state.resources.prestige = 100; MD.ui.markDirty('*'); });

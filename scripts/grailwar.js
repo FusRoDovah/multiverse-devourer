@@ -22,10 +22,10 @@
     nextRotation() { return (GW.period() + 1) * CFG().rotateHours * 3600 * 1000; },
     /** { headliner, seeds:[8 entries, 'you' first], path:[3 master ids you meet] } for a period. */
     bracket(period) {
-      const P = period == null ? GW.period() : period, M = MD.data.grailMasters, ids = Object.keys(M).sort(), r = rng(P * 7919 + 17);
+      const P = period == null ? GW.period() : period, M = MD.data.grailMasters, ids = Object.keys(M).sort(), rr = MD.state.grailWar.reroll, n = rr && rr.period === P ? rr.n : 0, r = rng(P * 7919 + 17 + n * 104729);
       // The headliner prefers an ace you do not own yet, so the rotation keeps offering new Servants
       const fresh = ids.filter(id => !MD.abilities.owned(M[id].ace)), pool = fresh.length ? fresh : ids;
-      const headliner = pool[P % pool.length];
+      const headliner = pool[(P + n * 3) % pool.length];
       const rest = ids.filter(id => id !== headliner);
       for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
       const six = rest.slice(0, 6);

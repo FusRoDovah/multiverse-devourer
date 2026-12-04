@@ -410,6 +410,25 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .tower-banner { border-color: rgba(255, 181, 71, .5); }
 .btn.wrap { display: block; white-space: normal; text-align: left; height: auto; min-height: 28px; line-height: 1.35; max-width: 100%; min-width: 0; flex: 1 1 100%; }
 .nowrap { white-space: nowrap; }
+/* Kaijin's Forge */
+.forge-bar { position: relative; height: 34px; border-radius: 8px; background: linear-gradient(90deg, #2a1a10, #3b2214 50%, #2a1a10); border: 1px solid rgba(255, 160, 80, .35); overflow: hidden; }
+.forge-bar .fz { position: absolute; top: 0; bottom: 0; }
+.forge-bar .fz.good { background: rgba(255, 190, 90, .22); }
+.forge-bar .fz.perfect { background: rgba(255, 220, 120, .55); box-shadow: 0 0 14px rgba(255, 210, 110, .7); }
+.forge-bar .fmark { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff; border-radius: 2px; box-shadow: 0 0 8px #fff; }
+.forge-bar.hit-perfect { animation: forgeHit .35s ease-out; box-shadow: 0 0 22px rgba(255, 220, 120, .9); }
+.forge-bar.hit-good { animation: forgeHit .35s ease-out; }
+.forge-bar.hit-miss { animation: forgeMiss .3s ease-out; }
+@keyframes forgeHit { 0% { transform: scale(1.03); filter: brightness(1.8); } 100% { transform: none; filter: none; } }
+@keyframes forgeMiss { 0%, 100% { transform: none; } 30% { transform: translateX(-5px); } 60% { transform: translateX(5px); } }
+.chip.bad { border-color: rgba(255, 107, 107, .5); color: #ff9b9b; }
+/* Shion's Kitchen */
+.kitchen-meal { padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(110, 231, 160, .4); background: rgba(110, 231, 160, .07); }
+.kitchen-meal.bad { border-color: rgba(255, 107, 107, .45); background: rgba(255, 107, 107, .08); }
+.kitchen-meal.empty { border-style: dashed; border-color: var(--line-2); background: none; }
+.kitchen-sel { display: grid; gap: 6px; margin-bottom: 8px; }
+.kitchen-sel select { width: 100%; text-align: left; }
+.gw-shop { margin-top: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); }
 .grail-banner { border-color: rgba(250, 204, 21, .55); }
 /* Holy Grail War Tournament */
 .grail-card { border-color: rgba(250, 204, 21, .35); }

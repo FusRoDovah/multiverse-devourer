@@ -49,7 +49,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, abView: 'abilities', rf: 'available', rmode: 'tree', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, abView: 'abilities', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -123,6 +123,8 @@
       B.on('tempest:changed', () => U.markDirty('tempest', 'combat', 'overview'));
       B.on('tower:changed', () => U.markDirty('tower', 'combat', 'overview'));
       B.on('grailwar:changed', () => U.markDirty('raids', 'combat', 'overview'));
+      B.on('kitchen:changed', () => U.markDirty('tempest', 'overview'));
+      B.on('kitchen:chef', () => U.toast('Shion awakened the Unique Skill <b>Chef</b>!', 'level'));
       B.on('grailwar:won', p => { U.markDirty('abilities'); U.modal({ title: '🏆 The Holy Grail is yours', html: '<p>You won the Holy Grail War Tournament against <b>' + esc(MD.data.grailMasters[p.master].name) + '</b>.</p>' + (p.gained.length ? '<p>New Servant' + (p.gained.length > 1 ? 's' : '') + ': <b>' + p.gained.map(esc).join('</b> and <b>') + '</b> — see Abilities › Servants.</p>' : '<p>You already had this Servant: +' + MD.data.grailWarConfig.repeatShards + ' Grail Shards instead.</p>') + '<p class="dim">Command Seals restored.</p>', buttons: [{ label: 'Splendid' }] }); });
       B.on('tower:record', p => { U.toast('Tower record: floor ' + p.floor, 'level'); });
       B.on('dungeon:changed', () => U.markDirty('dungeons', 'combat', 'overview'));
@@ -392,13 +394,40 @@
     },
 
     /** Result dialog for crafting/reforging gear: shows the quality rolled, with an "again" button. */
+    /** Kaijin's Forge: three timed strikes, then done({ bonus, cap, marks }). Closing the dialog cancels (nothing is spent). */
+    forge(equipId, title, done) {
+      const FG = MD.forge, z = FG.zone(), speed = FG.speed(equipId), centers = FG.centers(), marks = [];
+      const g = MD.data.equipment[equipId], t0 = performance.now();
+      const zones = c => '<i class="fz good" style="left:' + ((c - z.good) * 100).toFixed(2) + '%;width:' + (z.good * 200).toFixed(2) + '%"></i><i class="fz perfect" style="left:' + ((c - z.perfect) * 100).toFixed(2) + '%;width:' + (z.perfect * 200).toFixed(2) + '%"></i>';
+      U.modal({ title: '🔨 ' + title,
+        html: '<p class="muted" style="margin-top:0">Strike when the marker crosses the glowing spot — three strikes. <b class="c-good">Perfect</b> +' + MD.data.forgeConfig.perfect.toFixed(2) + ' quality, <b>good</b> +' + MD.data.forgeConfig.good.toFixed(2) + ', a miss ' + MD.data.forgeConfig.miss.toFixed(2) + '. Three perfect strikes raise the quality cap to 1.30.</p>' +
+          '<div class="forge-bar" data-f="bar">' + zones(centers[0]) + '<b class="fmark" data-f="mark"></b></div>' +
+          '<div class="row" style="gap:6px;margin-top:10px" data-f="marks"><span class="dim">Strike 1 of ' + centers.length + '</span></div>' +
+          '<p class="dim" style="font-size:12px;margin-bottom:0">' + esc(MD.data.gearGrades[g.rarity].name) + ': higher grades sweep faster. Wider spot: Kaijin\'s Forge level, Kaijin named, Kaijin posted at the Forge. Close this dialog to cancel — nothing is spent until the last strike.</p>',
+        buttons: [{ label: 'Strike! (Space)', cls: 'primary', onClick: m => {
+          const pos = FG.pos((performance.now() - t0) / 1000, speed), res = FG.judge(pos, centers[marks.length]);
+          marks.push(res);
+          const ml = m.querySelector('[data-f="marks"]');
+          ml.innerHTML = marks.map(x => '<span class="chip ' + (x === 'perfect' ? 'weak' : x === 'miss' ? 'bad' : '') + '">' + (x === 'perfect' ? '✦ Perfect' : x === 'good' ? '◆ Good' : '✗ Miss') + '</span>').join('') + (marks.length < centers.length ? '<span class="dim">Strike ' + (marks.length + 1) + ' of ' + centers.length + '</span>' : '');
+          const bar = m.querySelector('[data-f="bar"]'); bar.classList.remove('hit-perfect', 'hit-good', 'hit-miss'); void bar.offsetWidth; bar.classList.add('hit-' + res);
+          if (marks.length >= centers.length) { const out = FG.result(marks); setTimeout(() => { U.closeModal(); done(out); }, 380); return false; }
+          [...bar.querySelectorAll('.fz')].forEach(n => n.remove()); bar.insertAdjacentHTML('afterbegin', zones(centers[marks.length]));
+          return false;
+        } }, { label: 'Quick craft (no strikes)', onClick: () => { setTimeout(() => done(null), 0); } }],
+        onOpen: m => {
+          const mk = m.querySelector('[data-f="mark"]');
+          const step = () => { if (!mk.isConnected) return; mk.style.left = (FG.pos((performance.now() - t0) / 1000, speed) * 100).toFixed(2) + '%'; requestAnimationFrame(step); };
+          requestAnimationFrame(step);
+        } });
+    },
     gearResult(r, againLabel, canAgain, again) {
       const g = MD.data.equipment[r.id], EQ = MD.equipment, qb = q => '<span style="font-weight:700" class="' + (q >= 1.15 ? 'c-good' : q >= 1 ? '' : 'c-warn') + '">' + esc(EQ.qText(q)) + '</span>';
       const range = g.raidOnly ? '<p class="dim" style="font-size:12.5px">Raid gear rolls 1.00–1.20 (up to 1.25 with luck): from 1.00 Fine, from 1.15 Masterwork. It multiplies every stat of the item.</p>'
         : '<p class="dim" style="font-size:12.5px">Quality rolls 0.85–1.15 (up to 1.25 with luck and Precision Crafting): below 1.00 Crude, from 1.00 Fine, from 1.15 Masterwork. It multiplies every stat of the item.</p>';
+      const fl = r.forge ? '<p>Kaijin\'s Forge: ' + r.forge.marks.map(x => x === 'perfect' ? '<b class="c-good">✦ perfect</b>' : x === 'good' ? '◆ good' : '<span class="c-warn">✗ miss</span>').join(' · ') + ' → <b>' + (r.forge.bonus >= 0 ? '+' : '') + r.forge.bonus.toFixed(2) + ' quality</b>' + (r.forge.cap ? ' · <b class="c-good">flawless — cap raised to 1.30</b>' : '') + '</p>' : '';
       U.modal({ title: (r.isNew ? 'Crafted ' : 'Reforged ') + g.name,
-        html: r.isNew ? '<p>Quality: ' + qb(r.quality) + '</p>' + range
-          : '<p>New roll: ' + qb(r.quality) + '<br>Previous: ' + qb(r.old) + '</p><p>' + (r.improved ? '<b class="c-good">Better — your item now has the new quality.</b>' : 'Not better — your item keeps its previous quality.') + '</p>' + range,
+        html: r.isNew ? fl + '<p>Quality: ' + qb(r.quality) + '</p>' + range
+          : fl + '<p>New roll: ' + qb(r.quality) + '<br>Previous: ' + qb(r.old) + '</p><p>' + (r.improved ? '<b class="c-good">Better — your item now has the new quality.</b>' : 'Not better — your item keeps its previous quality.') + '</p>' + range,
         buttons: [{ label: againLabel, onClick: () => {
           if (!canAgain()) { U.toast('Not enough materials to do it again.', 'warn'); return false; }
           setTimeout(again, 0);
@@ -433,6 +462,8 @@
     travelRealm: id => !MD.raids.active() && MD.realms.unlocked(id),
     raid: id => MD.raids.canEnter(id),
     grailwar: () => MD.grailWar.canEnter(),
+    gshop: id => MD.grailShop.can(id),
+    cook: () => MD.kitchen.canCook(U.kitchen.sel),
     reroll: () => MD.guild.canReroll(),
     deploy: x => { const [r, z] = x.split('|'); return MD.expeditions.canDeploy(r, +z); },
     reforge: id => MD.equipment.canReforge(id),
@@ -545,13 +576,24 @@
       buttons: [{ label: 'Keep the item' }, { label: 'Absorb', cls: 'danger', onClick: () => { MD.equipment.absorb(d.id); } }]
     }),
     craft2: d => {
-      const r = MD.equipment.craft(d.id); if (!r) return;
+      const rec = MD.data.recipes[d.id];
+      if (rec && rec.out.equip && MD.forge.handMode() && !d.forged) {
+        if (!MD.equipment.canCraft(d.id)) return;
+        U.forge(rec.out.equip, 'Kaijin\'s Forge — ' + MD.data.equipment[rec.out.equip].name, f => ACTIONS.craft2(Object.assign({}, d, { forged: true, forge: f })));
+        return;
+      }
+      const r = MD.equipment.craft(d.id, d.forge || null); if (!r) return;
       if (r.kind === 'item') { U.toast('Crafted ' + r.n + '× <b>' + esc(MD.data.items[r.id].name) + '</b> (you have ' + MD.resources.itemCount(r.id) + ').', 'level'); return; }
-      U.gearResult(r, 'Craft again · ' + costText(MD.equipment.costOf(d.id)), () => MD.equipment.canCraft(d.id), () => ACTIONS.craft2(d));
+      U.gearResult(r, 'Craft again · ' + costText(MD.equipment.costOf(d.id)), () => MD.equipment.canCraft(d.id), () => ACTIONS.craft2({ id: d.id }));
     },
     reforgeGear: d => {
-      const r = MD.equipment.reforge(d.id); if (!r) { U.toast('Not enough raid materials.', 'warn'); return; }
-      U.gearResult(r, 'Reforge again · ' + costText(MD.equipment.reforgeCost(d.id)), () => MD.equipment.canReforge(d.id), () => ACTIONS.reforgeGear(d));
+      if (MD.forge.handMode() && !d.forged) {
+        if (!MD.equipment.canReforge(d.id)) { U.toast('Not enough raid materials.', 'warn'); return; }
+        U.forge(d.id, 'Reforge — ' + MD.data.equipment[d.id].name, f => ACTIONS.reforgeGear({ id: d.id, forged: true, forge: f }));
+        return;
+      }
+      const r = MD.equipment.reforge(d.id, d.forge || null); if (!r) { U.toast('Not enough raid materials.', 'warn'); return; }
+      U.gearResult(r, 'Reforge again · ' + costText(MD.equipment.reforgeCost(d.id)), () => MD.equipment.canReforge(d.id), () => ACTIONS.reforgeGear({ id: d.id }));
     },
     abCls: d => { U.abf.cls = d.v; U.markDirty('abilities'); },
     abKind: d => { U.abf.kind = d.v; U.markDirty('abilities'); },
@@ -571,6 +613,17 @@
     deployDup: d => { if (!MD.expeditions.deploy(d.realm, +d.zone)) U.toast('Cannot deploy there right now.', 'warn'); },
     recallDup: d => MD.expeditions.recall(+d.i),
     travelRealm: d => { MD.realms.travel(d.id); U.setTab('combat'); },
+    gshopBuy: d => { if (MD.grailShop.buy(d.id)) { U.toast(MD.data.grailShop[d.id].name + ' bought.', 'good'); U.markDirty('raids', 'combat'); } },
+    cook: () => {
+      const r = MD.kitchen.cook(U.kitchen.sel); if (!r) return;
+      U.markDirty('tempest', 'overview');
+      const eff = PANELS.tempest.effText(r.tastes, r.mult);
+      U.modal({ title: '🍳 ' + r.name, html: r.disaster
+        ? (r.devoured ? '<p>It glows. It moves. Gluttony swallows it whole before it can do anything to you — and keeps some of its power.</p><p>For ' + MD.data.kitchenConfig.mealMin + ' minutes: <b class="c-good">' + eff + '</b></p>'
+          : '<p>Shion beams at you. You eat it, because you love her. It does not love you back.</p><p>For ' + MD.data.kitchenConfig.debuffMin + ' minutes: <b class="c-warn">' + eff + '</b></p>')
+        : '<p>Against all odds, it is delicious.</p><p>For ' + MD.data.kitchenConfig.mealMin + ' minutes: <b class="c-good">' + eff + '</b></p>',
+        buttons: [{ label: r.disaster && !r.devoured ? 'Thank you, Shion…' : 'Thank you, Shion!', cls: 'primary' }] });
+    },
     gwEnter: () => { if (MD.grailWar.enter()) U.setTab('combat'); },
     gwForfeit: () => U.modal({ title: 'Forfeit the Holy Grail War?', html: '<p>You leave the bracket. Grail Shards from matches you already won stay yours.</p>', buttons: [{ label: 'Keep fighting' }, { label: 'Forfeit', cls: 'danger', onClick: () => { MD.grailWar.forfeit(); } }] }),
     enterRaid: d => {
@@ -612,7 +665,8 @@
     travel: d => { MD.combat.selectZone(+d.zone); U.setTab('combat'); },
     adminUnlock: () => {
       const inp = document.getElementById('admin-code');
-      if (MD.admin.unlock(inp ? inp.value : '')) { U.toast('Admin access granted. The Admin tab is now available.', 'level'); U.setTab('admin'); }
+      if (MD.admin.unlockLab(inp ? inp.value : '')) { U.toast('Experimental features unlocked — toggle them in Settings → Code.', 'level'); U.markDirty('settings', 'sage'); if (inp) inp.value = ''; }
+      else if (MD.admin.unlock(inp ? inp.value : '')) { U.toast('Admin access granted. The Admin tab is now available.', 'level'); U.setTab('admin'); }
       else { U.toast('Wrong code.', 'warn'); if (inp) inp.value = ''; }
     },
     adminRevoke: () => U.modal({ title: 'Remove admin access?', html: '<p>The Admin tab disappears and god mode and game speed are switched off. You can enter the code again later.</p>',
@@ -650,7 +704,7 @@
         U.markDirty('*');
       } catch (e) { U.toast(esc(e.message || String(e)), 'warn'); }
     },
-    toggleSetting: d => { MD.state.settings[d.key] = !MD.state.settings[d.key]; U.applySettings(); U.markDirty('settings'); },
+    toggleSetting: d => { MD.state.settings[d.key] = !MD.state.settings[d.key]; U.applySettings(); U.markDirty('settings', 'sage'); },
     exportSave: () => {
       const str = MD.saveManager.exportString();
       U.modal({
@@ -719,6 +773,7 @@
     })
   };
   const CHANGES = {
+    kitchenSel: (v, el) => { U.kitchen.sel[+el.dataset.i] = v || null; U.markDirty('tempest'); },
     zone: v => MD.combat.selectZone(+v),
     numberFormat: v => { MD.state.settings.numberFormat = v === 'sci' ? 'sci' : 'suffix'; U.markDirty('*'); },
     autosave: v => { MD.state.settings.autosaveSec = N.clamp(+v || 30, 10, 300); },
@@ -1419,8 +1474,8 @@
         '<div class="card"><div class="card-head"><h2>Current Research</h2></div>' + slots.join('') + queue + '</div>' +
         '</div>' +
         '<div class="card"><div class="card-head"><h2>Research Projects</h2><div class="row" style="gap:8px"><span class="dim">' + cnt.done + '/' + allIds.length + ' complete · ' + cnt.available + ' available</span>' +
-          '<div class="seg" role="group" aria-label="Research view">' + [['tree', '✦ Constellation'], ['map', '🚇 Network'], ['list', '☰ List']].map(([v, t]) => '<button class="seg-btn' + (U.rmode === v ? ' on' : '') + '" data-action="resMode" data-v="' + v + '" aria-pressed="' + (U.rmode === v) + '">' + t + '</button>').join('') + '</div></div></div>' +
-          (U.rmode === 'tree' ? PANELS.sage.tree() : U.rmode === 'map' ? PANELS.sage.metro() : fchips + rs) + '</div>' +
+          (MD.admin.labOn() ? '<div class="seg" role="group" aria-label="Research view">' + [['tree', '✦ Constellation'], ['map', '🚇 Network'], ['list', '☰ List']].map(([v, t]) => '<button class="seg-btn' + (U.rmode === v ? ' on' : '') + '" data-action="resMode" data-v="' + v + '" aria-pressed="' + (U.rmode === v) + '">' + t + '</button>').join('') + '</div>' : '') + '</div></div>' +
+          (!MD.admin.labOn() ? fchips + rs : U.rmode === 'tree' ? PANELS.sage.tree() : U.rmode === 'map' ? PANELS.sage.metro() : fchips + rs) + '</div>' +
         '<details class="card bestiary" data-dk="bestiary"><summary><h2 style="display:inline">Bestiary</h2> <span class="dim">· ' + seen.length + ' enemies · analysis improves with every encounter, win or lose</span></summary>' +
         '<div style="overflow-x:auto;margin-top:8px">' + (best ? '<table class="tbl"><thead><tr><th>Enemy</th><th>Analysis</th><th class="r">%</th><th>Known</th><th class="r">Defeated</th><th class="r">Absorbed</th></tr></thead><tbody>' + best + '</tbody></table>' : '<p class="muted">No enemies analysed yet.</p>') + '</div></details></div>';
     },
@@ -1779,6 +1834,12 @@
       if (left <= 0) { U.markDirty('raids'); return; }
       const t = MD.fmtTime(left / 1000); if (k.gwTimer.textContent !== t) k.gwTimer.textContent = t;
     },
+    grailShop() {
+      const GS = MD.grailShop, SH = MD.data.grailShop;
+      const btns = Object.keys(SH).map(id => { const it = SH[id], lv = id === 'blessing' ? ' ' + GS.blessing() + '/' + it.max : '';
+        return '<button class="btn sm" data-action="gshopBuy" data-id="' + id + '" data-can="gshop:' + id + '" data-tip="' + esc(it.text) + '">' + it.icon + ' ' + esc(it.name) + lv + ' · 🏆 ' + GS.cost(id) + '</button>'; }).join('');
+      return '<div class="gw-shop"><div class="kicker">Grail Shard shop · you have 🏆 ' + fmt(GS.shards()) + '</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">' + btns + '</div></div>';
+    },
     grailWar() {
       const GW = MD.grailWar, cfg = MD.data.grailWarConfig, M = MD.data.grailMasters, SC = MD.data.servantClasses, gs = MD.state.grailWar;
       if (!MD.realms.unlocked('fate')) return '';
@@ -1804,7 +1865,7 @@
       return head + '<div class="card grail-card"><div class="grid grid-2"><div>' +
         '<div class="kicker">Bracket · rotates in <span data-k="gwTimer">' + MD.fmtTime(left / 1000) + '</span></div><div class="gw-bracket">' + pairs.join('') + '</div>' +
         '<div class="gw-prize"><div class="kicker">Grand prize — ' + esc(M[b.headliner].name) + '\'s ace</div><b>' + SC[prize.servant].icon + ' ' + esc(prize.name) + '</b> <span class="chip">' + SC[prize.servant].name + '</span>' + (have ? ' <span class="chip weak">owned · +' + cfg.repeatShards + ' Grail Shards instead</span>' : ' <span class="chip">tournament-exclusive</span>') +
-        (gs.titles ? '' : '<div class="ds">First title also brings <b>⚖ ' + esc(MD.data.abilities[cfg.champion].name) + '</b> (Ruler).</div>') + '</div></div>' +
+        (gs.titles ? '' : '<div class="ds">First title also brings <b>⚖ ' + esc(MD.data.abilities[cfg.champion].name) + '</b> (Ruler).</div>') + '</div>' + PANELS.raids.grailShop() + '</div>' +
         '<div><div class="kicker">Your path</div><div class="list">' + matches + '</div>' +
         '<p class="dim" style="font-size:12.5px;margin:8px 0">HP carries over within a match; you are fully healed between matches. A defeat ends your run. Titles ' + gs.titles + ' · matches won ' + gs.matches + '.</p>' +
         '<div class="row" style="gap:8px">' + action + '</div></div></div></div>';
@@ -1868,6 +1929,37 @@
 
   /* ---------------- Tempest: town and named allies ---------------- */
   PANELS.tempest = {
+    effText(tastes, mult) {
+      const e = MD.kitchen.effects(tastes, mult), T = MD.data.tastes, parts = [];
+      for (const t in T) { const d = T[t]; if (!d.stat || e[d.stat] == null) continue; const v = e[d.stat];
+        parts.push((v >= 0 ? '+' : '−') + (d.fmt === 'pct' ? MD.fmtPct(Math.abs(v)) : Math.round(Math.abs(v) * 10) / 10) + ' ' + d.text); }
+      return parts.join(', ') || 'nothing at all';
+    },
+    kitchen() {
+      const KI = MD.kitchen, C = MD.data.kitchenConfig, T = MD.data.tastes, k = MD.state.kitchen;
+      const head = '<div class="section-title"><h2>🍳 Shion\'s Kitchen</h2><span class="dim">' + (KI.chef() ? 'Unique Skill Chef: every meal turns out as she intends' : 'she insists on cooking for you') + '</span></div>';
+      if (!KI.unlocked()) return head + '<div class="card dashed"><p class="dim" style="margin:0">Name <b>Shion</b> (she joins after the Orc Disaster) and she will cook for you. Whether that is a good thing is another matter.</p></div>';
+      const m = KI.active();
+      const meal = m ? '<div class="kitchen-meal' + (m.disaster && !m.devoured ? ' bad' : '') + '"><div class="kicker">Current meal · <span data-k="mealLeft"></span> left</div><b>' + esc(m.name) + '</b><div>' + PANELS.tempest.effText(m.tastes, m.mult) + '</div></div>'
+        : '<div class="kitchen-meal empty"><div class="kicker">Current meal</div><span class="dim">Nothing. Your stomach is suspiciously safe.</span></div>';
+      const avail = KI.ingredients().filter(id => MD.resources.itemCount(id) >= C.units);
+      const sel = U.kitchen.sel.map(v => v && avail.indexOf(v) >= 0 ? v : null); U.kitchen.sel = sel;
+      const opt = (i) => '<select class="btn" data-change="kitchenSel" data-i="' + i + '"><option value="">— ingredient ' + (i + 1) + ' —</option>' + avail.map(id => { const t = T[KI.tasteOf(id)];
+        return '<option value="' + id + '"' + (sel[i] === id ? ' selected' : '') + '>' + t.icon + ' ' + esc(MD.data.items[id].name) + ' (' + t.name + ', have ' + fmt(MD.resources.itemCount(id)) + ')</option>'; }).join('') + '</select>';
+      const full = sel.every(Boolean), d = full ? KI.dish(sel) : null, p = full ? KI.disasterChance(sel) : KI.disasterChance([]);
+      const preview = full ? '<div>Dish: <b>' + esc(KI.dishName(d.tastes, d.cursed)) + '</b> · ' + PANELS.tempest.effText(d.tastes, d.mult) + ' for ' + C.mealMin + ' min' + (d.mult >= 1.5 && !d.cursed ? ' <span class="chip weak">focused ×' + C.focusMult + '</span>' : '') + '</div>'
+        : '<div class="dim">Pick three ingredients (' + C.units + ' of each). Three of the same taste makes a focused dish (×' + C.focusMult + ').</div>';
+      const risk = KI.chef() ? '<span class="chip weak">Chef: no disasters</span>' : '<span class="chip ' + (p > 0.35 ? 'bad' : '') + '" data-tip="Goes down with every meal Shion cooks' + (MD.tempest.named('shuna') ? ' and Shuna helps' : '; Shuna would help') + '. Cursed ingredients make it riskier but stronger.">Disaster chance ' + Math.round(p * 100) + '%</span>' +
+        (KI.gluttony() ? ' <span class="chip weak" data-tip="A disaster still feeds you half the power instead of hurting you.">Gluttony devours disasters</span>' : ' <span class="chip" data-tip="Gluttony (Predator\'s evolution) would devour failed meals.">A failed meal is a debuff for ' + C.debuffMin + ' min</span>');
+      const legend = Object.keys(T).map(t => '<span class="chip" data-tip="' + esc(T[t].text) + '">' + T[t].icon + ' ' + T[t].name + (T[t].stat ? ' · ' + (T[t].fmt === 'pct' ? '+' + MD.fmtPct(T[t].per) : '+' + T[t].per) + ' ' + T[t].text : '') + '</span>').join(' ');
+      return head + '<div class="card kitchen"><div class="grid grid-2"><div>' + meal +
+        '<p class="dim" style="font-size:12.5px;margin:10px 0 0">Meals cooked ' + k.cooked + ' · disasters ' + k.disasters + ' · dishes in the cookbook ' + Object.keys(k.book).length + (KI.chef() ? '' : ' · Chef awakens after ' + C.chefAt + ' meals') + '</p>' +
+        '<div class="row" style="gap:4px;flex-wrap:wrap;margin-top:8px">' + legend + '</div></div>' +
+        '<div><div class="kitchen-sel">' + opt(0) + opt(1) + opt(2) + '</div>' + preview + '<div class="row" style="gap:6px;margin:8px 0;flex-wrap:wrap">' + risk + '</div>' +
+        '<button class="btn primary" data-action="cook" data-can="cook">Let Shion cook' + (m ? ' (replaces your meal)' : '') + '</button>' +
+        (avail.length < 1 ? '<p class="dim" style="font-size:12.5px">You need ' + C.units + ' of a cookable material — most realm materials qualify.</p>' : '') + '</div></div></div>';
+    },
+    live(k) { if (k.mealLeft) { const m = MD.kitchen.active(); const t = m ? MD.fmtTime((m.until - Date.now()) / 1000) : '—'; if (k.mealLeft.textContent !== t) k.mealLeft.textContent = t; } },
     assistText(a) {
       const as = a.assist, bits = [];
       if (as.mult) bits.push(as.mult + '× ATK ' + (as.element ? MD.data.elements[as.element].name.toLowerCase() : 'physical') + ' damage' + (as.pierce ? ', ignores ' + MD.fmtPct(as.pierce) + ' armour' : ''));
@@ -1910,6 +2002,7 @@
       const party = tp.party.map(id => MD.data.allies[id].icon + ' ' + esc(MD.data.allies[id].name)).join(', ') || '<span class="dim">nobody</span>';
       return '<div class="card"><div class="card-head"><h2>🏘 Jura Tempest Federation</h2><span class="kicker">population ' + fmt(TP.population()) + ' · ' + Object.keys(tp.allies).length + ' named</span></div>' +
         '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + '. Party members add their aura and use their assist skill on their own in every fight — raids, dungeons and the Tower included — and grow stronger with every kill. An ally can be in the party <i>or</i> posted to a building.</p></div>' +
+        PANELS.tempest.kitchen() +
         '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>' +
         '<div class="section-title"><h2>Named allies</h2><span class="dim">naming costs Essence — the magicules transform them</span></div><div class="grid grid-cards">' + allies + '</div>';
     }
@@ -2190,11 +2283,14 @@
         toggle(se.reduceMotion, 'toggleSetting', 'Reduce motion', 'data-key="reduceMotion"') +
         toggle(se.animatedBg !== false, 'toggleSetting', 'Animated background (' + ({ sage: 'Great Sage', raphael: 'Raphael', ciel: 'Ciel' })[MD.background ? MD.background.mode() : 'sage'] + ')', 'data-key="animatedBg"') +
         toggle(se.bgFlash !== false, 'toggleSetting', 'Background lights up on notifications', 'data-key="bgFlash"') +
+        toggle(se.handForge !== false, 'toggleSetting', 'Forge gear by hand (Kaijin\'s timing strikes)', 'data-key="handForge"') +
         '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs.</p>' +
         '</div></div>' +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +
         (MD.admin.on() ? '<p class="muted">Admin access is active. The 🛠 Admin tab gives full control over this save.</p><div class="row"><button class="btn" data-action="tab" data-tab="admin">Open Admin tab</button><button class="btn danger" data-action="adminRevoke">Remove admin access</button></div>'
-          : '<p class="muted">Enter a code.</p><div class="row"><input class="btn" style="text-align:left" id="admin-code" autocomplete="off" spellcheck="false" placeholder="Code"><button class="btn primary" data-action="adminUnlock">Redeem</button></div>') +
+          : '') +
+        (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views)', 'data-key="experimental"') : '') +
+        ('<p class="muted">Enter a code.</p><div class="row"><input class="btn" style="text-align:left" id="admin-code" autocomplete="off" spellcheck="false" placeholder="Code"><button class="btn primary" data-action="adminUnlock">Redeem</button></div>') +
         '</div></div>';
     }
   };

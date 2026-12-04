@@ -21,6 +21,7 @@ data/raids.js              raids: phases, keys, raid-exclusive rewards
 data/dungeons.js           dungeons, boons, dungeon events, dungeon rules
 data/tower.js              Infinite Tower configuration and floor rules
 data/tempest.js            Tempest buildings and named allies
+data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard shop
 data/fate.js               Servant classes (class skills, affinity) and Fate configuration
 data/achievements.js       achievement definitions (checks are pure functions of state)
 scripts/state.js           schema, createState(), sanitize/merge, migrations
@@ -40,6 +41,7 @@ scripts/dungeons.js        roguelike delves: run state, rooms, boons, satchel, e
 scripts/tower.js           Infinite Tower: deterministic floors, floor rules, climbs, checkpoints, records
 scripts/prestige.js        Reincarnation: Souls preview, reset, Soul Tree (MD.data.soulTree lives here)
 scripts/grailwar.js        Holy Grail War Tournament: rotating bracket, matches, prizes (Fate)
+scripts/minigames.js       Kaijin's Forge (timing strikes for crafting), Shion's Kitchen (meals), Grail Shard shop
 scripts/ciel.js            Raphael's guidance (auto room/boon/event choices) and Ciel's operations (dungeon delves, raid farming)
 scripts/fate.js            Servant slot: Noble Phantasm gauge, Command Seals, class affinity (Fate)
 scripts/tempest.js         Tempest: buildings, named allies (party auras + assist skills, posts), greenhouse potions
@@ -62,7 +64,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 All planned systems are present; Phase 5 is polish. Content batch: one secret zone per realm, two raids per realm, 3 more Tempest buildings, 5 duplicate slots (`MD.expeditions.slotSources()`), Research tab (panel id `sage`) with filter chips `U.rf` and collapsible `details.rgroup[data-dk]`.
 
-## 2. Game-state schema (save version 17)
+## 2. Game-state schema (save version 18)
 
 ```js
 {
@@ -102,6 +104,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   tower:{ best, climbs, climb: null|{ floor, start }, autoRetry }                                                                                      // v11
   dungeons:{ best:{ [id]: floor }, milestones:{ [id:floor]: true }, runs, run: null|{ id, floor, boons, satchel, choices, room, boonChoice, event } }  // v10
   grailWar:{ run: null|{ period, opponents:[3 master ids], round, wave }, titles, matches, best }   // tournament                   // v17
+  grailWar.blessing, grailWar.reroll:{ period, n } · kitchen:{ meal: null|{ name, tastes, mult, disaster, devoured, until }, cooked, disasters, book } · settings.handForge · flags.flawlessForge   // v18
   ciel:{ rooms, risk, dungeon:{ on, id, target }, raid:{ on, id }, log, stats }   // Raphael/Ciel automation                                // v16
   servant: abilityId|null · fate:{ seals, sealT, used }   // the Servant slot (Fate)                                                     // v15
   stand: abilityId|null      // the Stand slot (JoJo); only abilities with `stand: true`                                                       // v9
