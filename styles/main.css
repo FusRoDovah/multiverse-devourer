@@ -21,12 +21,23 @@
   --warn: #ffb547;
   --good: #6ee7a8;
 
+  /* skill classes (novels) */
   --r-common: #aeadc0;
-  --r-uncommon: #6ee7a8;
-  --r-rare: #5fb3ff;
-  --r-epic: #b98cff;
+  --r-intrinsic: #6ee7a8;
+  --r-extra: #5fb3ff;
+  --r-magic: #b98cff;
+  --r-resistance: #4fd6e8;
   --r-unique: #ffb547;
-  --r-legendary: #ff6b6b;
+  --r-protection: #f2dc8a;
+  --r-ultimate: #ff6b6b;
+  --r-manas: #ff9de2;
+  /* item grades (novels) */
+  --r-low: #7d7a99;
+  --r-normal: #aeadc0;
+  --r-special: #6ee7a8;
+  --r-rare: #5fb3ff;
+  --r-legend: #ff6b6b;
+  --r-god: #ffe27a;
 
   --font-display: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
   --font-body: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;

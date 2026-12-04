@@ -25,7 +25,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', inv: { view: 'gear', slot: 'all', craftable: false }, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -42,11 +42,14 @@
 
       const all = () => U.markDirty('*');
       const B = MD.bus;
-      B.on('state:loaded', () => { U.buildHeader(); all(); });
+      B.on('state:loaded', () => { U.buildHeader(); U.applySettings(); all(); });
+      B.on('admin:changed', () => { U.applySettings(); all(); });
       B.on('stats:changed', () => U.markDirty('overview', 'abilities', 'upgrades', 'sage'));
       B.on('ability:acquired', p => { all(); U.toast('New ability: <b>' + esc(MD.data.abilities[p.id].name) + '</b>', 'level'); U.flagTab('abilities'); });
       B.on('ability:level', () => U.markDirty('abilities', 'combat'));
       B.on('ability:mastery', () => U.markDirty('abilities'));
+      B.on('ability:evolved', p => { all(); U.toast('Evolved: <b>' + esc(MD.abilities.view(p.id).name) + '</b>', 'level'); });
+      B.on('ability:fused', () => all());
       B.on('loadout:changed', () => U.markDirty('abilities', 'combat'));
       B.on('upgrade:bought', () => U.markDirty('upgrades', 'inventory', 'overview'));
       B.on('items:changed', () => U.markDirty('inventory', 'upgrades'));
@@ -90,6 +93,7 @@
 
     setTab(name) {
       if (!PANELS[name]) return;
+      if (name === 'admin' && !MD.admin.on()) return; // only reachable with admin access
       U.tab = name;
       document.querySelectorAll('.tabs button').forEach(b => {
         const on = b.dataset.tab === name; b.classList.toggle('active', on); b.setAttribute('aria-selected', on);
@@ -106,11 +110,16 @@
       const name = U.tab, el = $('.panel[data-panel="' + name + '"]'), P = PANELS[name];
       if (!el || !P) return;
       // Never rebuild markup while a pointer is pressed: it would swallow the click.
-      if ((U.dirty[name] || U.dirty['*']) && !U.pointerDown) {
-        // Keep expanded <details> open across rebuilds (they are keyed by data-dk).
+      // Never rebuild while typing in this panel either: it would drop focus and the caret.
+      const ae = document.activeElement, typing = ae && el.contains(ae) && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ae.type !== 'checkbox'));
+      if ((U.dirty[name] || U.dirty['*']) && !U.pointerDown && !typing) {
+        // Keep expanded <details> open across rebuilds (they are keyed by data-dk), and keep values typed or picked in
+        // form fields that have an id (admin tools, codes) — unless the field is data-change bound to state.
         const openDk = new Set([...el.querySelectorAll('details[open][data-dk]')].map(d => d.dataset.dk));
+        const vals = {}; el.querySelectorAll('input[id], select[id], textarea[id]').forEach(n => { if (!n.dataset.change) vals[n.id] = n.value; });
         el.innerHTML = P.build();
         if (openDk.size) el.querySelectorAll('details[data-dk]').forEach(d => { if (openDk.has(d.dataset.dk)) d.open = true; });
+        for (const id in vals) { const n = el.querySelector('#' + CSS.escape(id)); if (n && (n.tagName !== 'SELECT' || [...n.options].some(o => o.value === vals[id]))) n.value = vals[id]; }
         U.panelKeys[name] = keys(el);
         U.dirty[name] = false;
         if (U.dirty['*']) { for (const k in PANELS) if (k !== name) U.dirty[k] = true; U.dirty['*'] = false; }
@@ -244,7 +253,7 @@
           (s.levels ? '<dt>Levels gained</dt><dd>+' + s.levels + '</dd>' : '') +
           (s.sageLevels ? '<dt>Great Sage levels</dt><dd>+' + s.sageLevels + '</dd>' : '') +
           '</dl>' +
-          (s.duplicates && (s.duplicates.kills || s.duplicates.lost) ? '<p style="margin-top:10px">Your duplicates won <b>' + fmt(s.duplicates.kills) + '</b> fights and earned <b>' + fmt(s.duplicates.essence) + '</b> Essence.' + (s.duplicates.lost ? ' <span class="c-bad">' + s.duplicates.lost + ' duplicate(s) were destroyed.</span>' : '') + '</p>' : '') +
+          (s.duplicates && (s.duplicates.kills || s.duplicates.lost) ? '<p style="margin-top:10px">Your duplicates won <b>' + fmt(s.duplicates.kills) + '</b> fights and earned <b>' + fmt(s.duplicates.essence) + '</b> Essence' + (itemList(s.duplicates.items) ? ' and materials: ' + itemList(s.duplicates.items) : '') + '.' + (s.duplicates.lost ? ' <span class="c-bad">' + s.duplicates.lost + ' duplicate(s) were destroyed.</span>' : '') + '</p>' : '') +
           (s.researchDone.length ? '<p style="margin-top:10px">Research completed: <b>' + s.researchDone.map(id => esc(MD.data.research[id].name)).join(', ') + '</b></p>' : '') +
           (kills ? '<p class="dim" style="margin-top:10px">Fought in ' + esc(s.zone) + ': ' + esc(kills) + '</p>' : '') +
           (s.noCombat ? '<p class="c-warn" style="margin-top:10px">Great Sage projected no winnable fights in ' + esc(s.zone) + ', so no combat happened. Choose an easier zone before leaving.</p>' : '') +
@@ -254,6 +263,9 @@
 
     applySettings() {
       document.body.classList.toggle('reduce-motion', !!MD.state.settings.reduceMotion);
+      const at = document.querySelector('.tabs [data-tab="admin"]');
+      if (at) at.hidden = !MD.admin.on();
+      if (!MD.admin.on() && U.tab === 'admin') U.setTab('settings');
     }
   };
 
@@ -278,6 +290,8 @@
     raid: id => MD.raids.canEnter(id),
     reroll: () => MD.guild.canReroll(),
     deploy: x => { const [r, z] = x.split('|'); return MD.expeditions.canDeploy(r, +z); },
+    skillEvo: id => MD.abilities.canEvolveSkill(id).ok,
+    fuse: id => MD.abilities.canFuse(id).ok,
     modeSwitch: id => !(MD.combat.rt.phase === 'fighting' && (MD.combat.rt.modeCd[id] || 0) > 0),
     cast: slot => { const id = MD.state.loadout[+slot]; return id && MD.combat.canCast(id); },
     focus: () => MD.combat.rt.phase === 'fighting' && MD.combat.rt.focusCd <= 0 && MD.state.player.mana >= MD.sage.FOCUS_COST && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100,
@@ -338,6 +352,17 @@
       });
     },
     buyNode: d => MD.evolution.buyNode(d.track),
+    evolveSkill: d => {
+      const ev = MD.data.skillEvolutions[d.id];
+      U.modal({ title: 'Evolve ' + MD.data.abilities[d.id].name + ' into ' + ev.name + '?', html: '<p>' + esc(ev.description) + '</p><p>Costs <b>' + ev.ep + ' EP</b>. The skill is replaced; its level and mastery start over and it can be upgraded again. Permanent.</p>',
+        buttons: [{ label: 'Not yet' }, { label: 'Evolve', cls: 'primary', onClick: () => { MD.abilities.evolveSkill(d.id); } }] });
+    },
+    fuseSkill: d => {
+      const f = MD.data.skillFusions[d.id], c = MD.abilities.canFuse(d.id);
+      if (!c.ok) { U.toast('Needs: ' + c.why.join(' · '), 'warn'); return; }
+      U.modal({ title: 'Fuse into ' + MD.data.abilities[d.id].name + '?', html: '<p>' + esc(MD.data.abilities[d.id].description) + '</p><p>' + f.inputs.map(i => '<b>' + esc(MD.abilities.view(i.id).name) + '</b>').join(' + ') + ' merge into the new skill: they disappear from your list but keep their effects. Costs <b>' + f.ep + ' EP</b>. Permanent.</p>',
+        buttons: [{ label: 'Not yet' }, { label: 'Fuse', cls: 'primary', onClick: () => { MD.abilities.fuse(d.id); } }] });
+    },
     setMode: d => { if (!MD.evolution.setMode(d.id, d.branch)) U.toast('Mode switch on cooldown.', 'warn'); },
     cycleMode: d => { if (!MD.evolution.cycleMode(d.id)) U.toast('Mode switch on cooldown.', 'warn'); },
     toggleAutoModes: () => { MD.state.automation.autoModes = !MD.state.automation.autoModes; U.markDirty('evolution', 'abilities'); },
@@ -357,6 +382,9 @@
       buttons: [{ label: 'Keep the item' }, { label: 'Absorb', cls: 'danger', onClick: () => { MD.equipment.absorb(d.id); } }]
     }),
     craft2: d => MD.equipment.craft(d.id),
+    invView: d => { U.inv.view = d.v; U.inv.slot = 'all'; U.markDirty('inventory'); },
+    invSlot: d => { U.inv.slot = d.v; U.markDirty('inventory'); },
+    invCraftable: () => { U.inv.craftable = !U.inv.craftable; U.markDirty('inventory'); },
     claimQuest: d => MD.guild.claim(+d.i),
     rerollQuest: d => MD.guild.reroll(+d.i),
     toggleAutoKeys: () => { MD.state.automation.autoKeys = MD.state.automation.autoKeys === false; U.markDirty('raids'); },
@@ -375,6 +403,46 @@
     toggleAutoSynth: () => MD.automation.toggleSynth(),
     craft: () => MD.resources.craftPotion(),
     travel: d => { MD.combat.selectZone(+d.zone); U.setTab('combat'); },
+    adminUnlock: () => {
+      const inp = document.getElementById('admin-code');
+      if (MD.admin.unlock(inp ? inp.value : '')) { U.toast('Admin access granted. The Admin tab is now available.', 'level'); U.setTab('admin'); }
+      else { U.toast('Wrong code.', 'warn'); if (inp) inp.value = ''; }
+    },
+    adminRevoke: () => U.modal({ title: 'Remove admin access?', html: '<p>The Admin tab disappears and god mode and game speed are switched off. You can enter the code again later.</p>',
+      buttons: [{ label: 'Keep it' }, { label: 'Remove access', cls: 'danger', onClick: () => { MD.admin.revoke(); U.toast('Admin access removed.'); } }] }),
+    admin: d => {
+      if (!MD.admin.on()) return;
+      const AD = MD.admin, val = id => { const n = document.getElementById(id); return n ? n.value : ''; };
+      try {
+        switch (d.op) {
+          case 'res': AD.addResource(val('ad-res'), val('ad-res-n')); break;
+          case 'item': AD.giveItem(val('ad-item'), val('ad-item-n')); break;
+          case 'allItems': AD.giveAllItems(val('ad-item-n')); break;
+          case 'ability': AD.giveAbility(val('ad-ab')); break;
+          case 'allAbilities': AD.giveAllAbilities(); break;
+          case 'maxMastery': AD.maxMastery(); break;
+          case 'maxLevels': AD.maxLevels(); break;
+          case 'evolveAll': AD.evolveAllSkills(); break;
+          case 'gear': AD.giveGear(val('ad-gear')); break;
+          case 'allGear': AD.giveAllGear(); break;
+          case 'analyse': AD.analyseAll(); break;
+          case 'research': AD.finishResearch(); break;
+          case 'realms': AD.unlockRealms(); break;
+          case 'clearRealm': AD.clearRealm(val('ad-realm')); break;
+          case 'clearRaid': AD.clearRaid(val('ad-raid')); break;
+          case 'key': AD.giveItem(MD.data.raids[val('ad-raid')].key, 1); break;
+          case 'species': AD.setSpecies(val('ad-species')); break;
+          case 'unique': AD.setUnique(val('ad-uq').split(':')[0], val('ad-uq').split(':')[1]); break;
+          case 'heal': AD.heal(); break;
+          case 'kill': AD.killEnemy(); break;
+          case 'god': AD.setGod(!MD.state.settings.adminGod); break;
+          case 'skip': AD.timeSkip(val('ad-skip')); break;
+          case 'loadJSON': { const t = document.getElementById('ad-json'); if (t) t.value = AD.stateJSON(); return; }
+          case 'applyJSON': AD.applyJSON(val('ad-json')); U.toast('State replaced.'); break;
+        }
+        U.markDirty('*');
+      } catch (e) { U.toast(esc(e.message || String(e)), 'warn'); }
+    },
     toggleSetting: d => { MD.state.settings[d.key] = !MD.state.settings[d.key]; U.applySettings(); U.markDirty('settings'); },
     exportSave: () => {
       const str = MD.saveManager.exportString();
@@ -414,6 +482,7 @@
     zone: v => MD.combat.selectZone(+v),
     numberFormat: v => { MD.state.settings.numberFormat = v === 'sci' ? 'sci' : 'suffix'; U.markDirty('*'); },
     autosave: v => { MD.state.settings.autosaveSec = N.clamp(+v || 30, 10, 300); },
+    adminSpeed: v => { MD.admin.setSpeed(v); U.markDirty('admin'); },
     playerName: v => { MD.state.player.name = String(v).trim().slice(0, 24) || 'Nameless Slime'; }
   };
 
@@ -441,7 +510,7 @@
     return '???';
   }
   function abilityEffects(id) {
-    const d = MD.data.abilities[id], out = [], owned = MD.abilities.owned(id), eff = MD.abilities.effective(id);
+    const d = MD.abilities.view(id), out = [], owned = MD.abilities.owned(id), eff = MD.abilities.effective(id);
     const pw = owned ? MD.stats.abilityPower(id) : 1, s = MD.stats.get();
     if (eff.active) {
       const a = eff.active, info = owned ? MD.abilities.activeInfo(id) : { cost: a.cost, cooldown: a.cooldown, mult: a.mult, power: 1, hits: 1 };
@@ -465,7 +534,23 @@
       if (p.regenPct) out.push('Regenerate ' + MD.fmtPct(p.regenPct * pw, 2) + ' max HP per second');
       if (p.essencePct) out.push('+' + MD.fmtPct(p.essencePct * pw, 1) + ' all Essence income');
       if (p.critMult) out.push('+' + p.critMult + '× critical damage');
-      if (p.manaPct) out.push(MD.fmtPct(p.manaPct) + ' max mana (trade-off)');
+      if (p.manaPct) out.push(p.manaPct < 0 ? MD.fmtPct(p.manaPct) + ' max mana (trade-off)' : '+' + MD.fmtPct(p.manaPct) + ' max mana');
+      if (p.hpPct) out.push('+' + MD.fmtPct(p.hpPct * pw, 1) + ' max HP');
+      if (p.atkPct) out.push('+' + MD.fmtPct(p.atkPct * pw, 1) + ' ATK');
+      if (p.materialPct) out.push('+' + MD.fmtPct(p.materialPct * pw, 1) + ' materials from absorbing');
+      if (p.devourBonus) out.push('Devour triggers ' + MD.fmtPct(p.devourBonus) + ' HP earlier');
+      if (p.absorbMana) out.push('Absorbing restores ' + p.absorbMana + ' mana');
+      if (p.curseTime) out.push('+' + MD.fmtPct(p.curseTime * pw) + ' time against curses and deadlines (more curse marks needed)');
+      if (p.playerEvasion) out.push('+' + MD.fmtPct(p.playerEvasion * pw, 1) + ' chance to dodge attacks');
+      if (p.spiritSight) out.push('See every telegraph, even unseen attacks');
+      if (p.mindProtection) out.push('Mind protection: immune to fear and charm');
+      if (p.statusTakenPct) out.push('Harmful statuses ' + MD.fmtPct(p.statusTakenPct) + ' shorter');
+      if (p.undying) out.push('Survive one lethal blow per fight at 1 HP');
+      if (p.luck) out.push('+' + (p.luck * pw).toFixed(1) + ' luck');
+      if (p.xpPct) out.push('+' + MD.fmtPct(p.xpPct * pw, 1) + ' XP');
+      if (p.enemyAtkReduce) out.push('Enemies deal ' + MD.fmtPct(p.enemyAtkReduce * pw, 1) + ' less damage');
+      if (p.chargeReduce) out.push('Charged attacks deal ' + MD.fmtPct(p.chargeReduce * pw, 1) + ' less');
+      if (p.explosionMult) out.push('+' + MD.fmtPct(p.explosionMult * pw) + ' Explosion damage');
       if (p.absorbHealPct) out.push('Absorbing heals ' + MD.fmtPct(p.absorbHealPct) + ' of max HP');
       if (p.analysisPct) out.push('+' + MD.fmtPct(p.analysisPct) + ' analysis speed');
       if (p.resist) for (const el in p.resist) out.push(MD.fmtPct(Math.min(0.8, p.resist[el] * pw)) + ' ' + MD.data.elements[el].name + ' resistance');
@@ -663,6 +748,10 @@
       const readyNodes = Object.keys(MD.data.archetypes).filter(k => Ev.nodeStatus(k, Ev.nodes(k)).state === 'ready');
       if (readyNodes.length) out.push('Archetype nodes ready: ' + readyNodes.map(k => MD.data.archetypes[k].name).join(', ') + '.');
       const readyBranches = Object.keys(MD.data.branches).filter(id => MD.data.branches[id].some(b => Ev.branchStatus(id, b).ok));
+      const evoReady = Object.keys(MD.data.skillEvolutions).filter(id => MD.abilities.canEvolveSkill(id).ok);
+      if (evoReady.length) out.push('Skill evolution ready: ' + evoReady.map(id => MD.data.abilities[id].name + ' → ' + MD.data.skillEvolutions[id].name).join(', ') + ' (Abilities tab).');
+      const fuseReady = Object.keys(MD.data.skillFusions).filter(id => MD.abilities.canFuse(id).ok);
+      if (fuseReady.length) out.push('Skill Fusion ready: ' + fuseReady.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities tab).');
       if (readyBranches.length) out.push('Ability evolution available: ' + readyBranches.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities tab).');
       for (const r of MD.realms.list()) if (MD.realms.unlocked(r.id) && r.id !== st.realm.current && !(st.realm.progress[r.id] && Object.keys(st.realm.progress[r.id].zoneKills).length)) out.push('A new realm awaits: travel to ' + r.name + ' (Realms tab).');
       for (const id in MD.data.raids) if (MD.raids.unlocked(id) && !st.raids.cleared[id]) out.push('Raid available: ' + MD.data.raids[id].name + (MD.resources.itemCount(MD.data.raids[id].key) ? ' — you have a key.' : ' — craft its key in Gear & Crafting.'));
@@ -714,8 +803,9 @@
   /* ---------------- Abilities ---------------- */
   PANELS.abilities = {
     card(id) {
-      const st = MD.state, d = MD.data.abilities[id], a = st.abilities[id];
+      const st = MD.state, d = MD.abilities.view(id), a = st.abilities[id], cls = MD.abilities.skillClass(id);
       const mp = MD.abilities.masteryProgress(id);
+      const merged = Object.keys(st.abilities).filter(x => st.abilities[x].mergedInto === id);
       const eq = st.loadout.indexOf(id) >= 0, auto = MD.sage.has('autocast');
       let foot = '';
       if (d.upgrade) {
@@ -726,9 +816,11 @@
         foot += eq ? '<button class="btn sm on" data-action="unequip" data-id="' + id + '">Equipped · remove</button>' : '<button class="btn sm" data-action="equip" data-id="' + id + '">Equip</button>';
         if (auto && eq) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
       }
-      return '<div class="card ability ' + d.rarity + '">' +
-        '<div class="title"><h3>' + esc(MD.abilities.displayName(id)) + '</h3><span class="rarity ' + d.rarity + '">' + MD.data.rarities[d.rarity].name + '</span></div>' +
+      return '<div class="card ability ' + cls + '">' +
+        '<div class="title"><h3>' + esc(MD.abilities.displayName(id)) + '</h3><span class="rarity ' + cls + '">' + MD.data.skillClasses[cls].name + '</span></div>' +
         (MD.evolution.branch(id) ? '<div class="dim" style="font-size:12px;margin-top:-4px">Evolved from ' + esc(d.name) + '</div>' : '') +
+        (MD.abilities.stage(id) ? '<div class="dim" style="font-size:12px;margin-top:-4px">Evolved from ' + esc(MD.data.abilities[id].name) + '</div>' : '') +
+        (merged.length ? '<div class="merged">Contains ' + merged.map(x => '<b>' + esc(MD.abilities.view(x).name) + '</b>').join(', ') + ' <span class="dim">(their effects still apply)</span></div>' : '') +
         '<div class="tags"><span class="chip">' + esc(d.category) + '</span>' + (d.element ? '<span class="chip">' + elName(d.element) + '</span>' : '') + (d.active ? '<span class="chip">Active</span>' : d.passive ? '<span class="chip">Passive</span>' : '') +
         (d.upgrade ? '<span class="chip">Lv ' + a.level + '/' + d.upgrade.maxLevel + '</span>' : '') + '</div>' +
         '<p class="desc">' + esc(d.description) + '</p>' +
@@ -741,8 +833,30 @@
         (id === 'predator' || id === 'greatSage' ? '<p><b>Evolution chain:</b> ' + MD.data.uniques[id].map((t, i) => i === MD.evolution.tier(id) ? '<b class="c-accent">' + esc(t.name) + '</b>' : esc(t.name)).join(' → ') + ' <span class="dim">(Evolution tab)</span></p>' : '') +
         '<p class="dim">Used ' + fmt(a.uses) + ' times.' + (d.source.enemy ? ' Decoded from ' + esc(MD.data.enemies[d.source.enemy].name) + '.' : '') + '</p>' +
         '</details>' +
-        PANELS.abilities.branchHTML(id) +
+        PANELS.abilities.branchHTML(id) + PANELS.abilities.skillEvoHTML(id) +
         (foot ? '<div class="foot">' + foot + '</div>' : '') + '</div>';
+    },
+    skillEvoHTML(id) {
+      const ev = MD.abilities.evolutionFor(id); if (!ev) return '';
+      const c = MD.abilities.canEvolveSkill(id);
+      return '<div class="branch"><div class="kicker">Skill evolution · replaces this skill</div><div class="branch-opt"><div><b>' + esc(ev.name) + '</b> <span class="chip">' + MD.data.skillClasses[ev.rarity].name + '</span><div class="ds">' + esc(ev.description) + ' Level and mastery start over, and it can be levelled up again.</div>' +
+        (c.ok ? '' : '<div class="dim" style="font-size:12px">Needs: ' + esc(c.why.join(' · ')) + '</div>') + '</div>' +
+        '<button class="btn sm" data-action="evolveSkill" data-id="' + id + '" data-can="skillEvo:' + id + '">Evolve · ' + ev.ep + ' EP</button></div></div>';
+    },
+    fusionSection() {
+      const A = MD.abilities, ok = A.canSynthesise();
+      const rows = Object.keys(MD.data.skillFusions).map(fid => {
+        const f = MD.data.skillFusions[fid], d = MD.data.abilities[fid], done = A.owned(fid), c = A.canFuse(fid);
+        const inputs = f.inputs.map(inp => {
+          const have = done || A.fusionInputOk(inp), nm = inp.evolved ? MD.data.skillEvolutions[inp.id].name : MD.data.abilities[inp.id].name;
+          const known = A.owned(inp.id) || done;
+          return '<span class="chip' + (have ? ' weak' : '') + '">' + (have ? '✓ ' : '') + esc(known ? nm : '???') + (inp.evolved ? '' : ' · M10') + '</span>';
+        }).join(' + ');
+        return '<div class="item-row' + (done ? ' active' : '') + '"><div class="body"><div class="nm">' + (done || f.inputs.some(i => A.owned(i.id)) ? esc(d.name) : '???') + ' <span class="chip">' + MD.data.skillClasses[d.rarity].name + '</span></div><div class="ds">' + inputs + '</div>' +
+          (done || f.inputs.some(i => A.owned(i.id)) ? '<div class="ds">' + esc(d.description) + '</div>' : '') + '</div>' +
+          (done ? '<span class="chip weak">Fused</span>' : '<button class="btn sm" data-action="fuseSkill" data-id="' + fid + '" data-can="fuse:' + fid + '"' + (c.ok ? '' : ' data-tip="Needs: ' + esc(c.why.join(' · ')) + '"') + '>Fuse · ' + f.ep + ' EP</button>') + '</div>';
+      }).join('');
+      return '<div class="section-title"><h2>Skill Fusion</h2><span class="dim">' + (ok ? 'Synthesis (' + (MD.evolution.raphael() ? 'Raphael' : 'Degenerate') + '): fuse evolved skills into new ones — the ingredients merge into the result and keep working' : 'Needs the Unique Skill Degenerate (defeat Ifrit)') + '</span></div><div class="card"><div class="list">' + rows + '</div></div>';
     },
     synergyLines(id) {
       const lines = [];
@@ -791,17 +905,17 @@
         const g = en.absorb.grants.find(x => x.ability === id);
         hint = 'Absorb ' + en.name + ': ' + (st.predator.absorbed[en.id] || 0) + '/' + MD.predator.required(g) + '.';
       } else if (en && (st.stats.killsBy[en.id] || 0) > 0) hint = 'Source encountered. Reach 75% analysis of it to identify this ability.';
-      return '<div class="card ability locked"><div class="title"><h3>' + (known ? esc(d.name) : '???') + '</h3><span class="rarity ' + (known ? d.rarity : '') + '">' + (known ? MD.data.rarities[d.rarity].name : 'Unknown') + '</span></div><p class="desc">' + esc(hint) + '</p></div>';
+      return '<div class="card ability locked"><div class="title"><h3>' + (known ? esc(d.name) : '???') + '</h3><span class="rarity ' + (known ? d.rarity : '') + '">' + (known ? MD.data.skillClasses[d.rarity].name : 'Unknown') + '</span></div><p class="desc">' + esc(hint) + '</p></div>';
     },
     build() {
-      const st = MD.state, order = id => -MD.data.rarities[MD.data.abilities[id].rarity].order;
-      const owned = Object.keys(st.abilities).sort((a, b) => order(a) - order(b));
-      const locked = Object.keys(MD.data.abilities).filter(id => !st.abilities[id]);
+      const st = MD.state, order = id => -MD.data.skillClasses[MD.abilities.skillClass(id)].order;
+      const owned = Object.keys(st.abilities).filter(id => !st.abilities[id].mergedInto).sort((a, b) => order(a) - order(b));
+      const locked = Object.keys(MD.data.abilities).filter(id => !st.abilities[id] && MD.data.abilities[id].source.type !== 'fusion');
       const lo = st.loadout.map((id, i) => id ? '<div class="item-row"><div class="body"><div class="nm">' + (i + 1) + '. ' + esc(MD.abilities.displayName(id)) + '</div><div class="ds">' + fmt(MD.abilities.activeInfo(id).cost, 1) + ' MP · ' + MD.abilities.activeInfo(id).cooldown.toFixed(1) + 's cooldown</div></div><button class="btn sm ghost" data-action="unequip" data-id="' + id + '">Remove</button></div>'
         : '<div class="item-row" style="border-style:dashed"><div class="body"><div class="nm dim">' + (i + 1) + '. Empty</div><div class="ds">Equip an active ability below</div></div></div>').join('');
       return '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply</span></div><div class="loadout-row">' + lo + '</div>' +
         '<div class="section-title"><h2>Acquired</h2><span class="dim">' + owned.length + ' abilities</span></div><div class="grid grid-cards">' + owned.map(PANELS.abilities.card).join('') + '</div>' +
-        PANELS.abilities.synergySection() +
+        PANELS.abilities.synergySection() + PANELS.abilities.fusionSection() +
         (locked.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + locked.length + ' remaining in this realm</span></div><div class="grid grid-cards">' + locked.map(PANELS.abilities.lockedCard).join('') + '</div>' : '');
     },
     synergySection() {
@@ -941,6 +1055,7 @@
   }
 
   /* ---------------- Gear & Crafting ---------------- */
+  const SLOT_ICON = { weapon: '⚔', armor: '🛡', accessory: '💍', accessory2: '💍', artifact: '✺' };
   PANELS.inventory = {
     gearCard(id) {
       const EQ = MD.equipment, d = EQ.def(id), o = EQ.eq().owned[id], slot = EQ.equippedIn(id), f = EQ.power(id);
@@ -949,7 +1064,7 @@
       if (up) btns += '<button class="btn sm" data-action="upgradeGear" data-id="' + id + '" data-can="gearUp:' + id + '">Upgrade · ' + costText(up.fragments ? up : { essence: up.essence }) + '</button>';
       if (d.hidden && !o.analysed) btns += '<button class="btn sm" data-action="analyseGear" data-id="' + id + '" data-can="gearAnalyse:' + id + '" data-tip="Great Sage reveals and activates its hidden effect.">Analyse · ◉ ' + fmt(EQ.analyseCost(id)) + '</button>';
       if (d.absorbTrait) btns += '<button class="btn sm danger" data-action="absorbGear" data-id="' + id + '" data-tip="' + esc(d.absorbTrait.text) + ' — destroys the item.">Absorb</button>';
-      return '<div class="card ability gear ' + d.rarity + '"><div class="title"><h3>' + esc(d.name) + '</h3><span class="rarity ' + d.rarity + '">' + MD.data.rarities[d.rarity].name + '</span></div>' +
+      return '<div class="card ability gear ' + d.rarity + '"><div class="title"><h3>' + esc(d.name) + '</h3><span class="rarity ' + d.rarity + '">' + MD.data.gearGrades[d.rarity].name + '</span></div>' +
         '<div class="tags"><span class="chip">' + MD.data.equipSlots[d.slot] + '</span><span class="chip">' + esc(MD.data.realms[d.realm].name) + '</span><span class="chip">Lv ' + o.level + '/' + EQ.MAX_LEVEL + '</span><span class="chip">' + EQ.qText(o.quality) + '</span>' + (d.raidOnly ? '<span class="chip weak">Raid-exclusive</span>' : '') + '</div>' +
         '<p class="desc">' + esc(d.desc) + '</p><ul class="fx">' + modText(d.mods, f).map(x => '<li>' + esc(x) + '</li>').join('') +
         (d.hidden ? '<li class="' + (o.analysed ? 'c-good' : 'dim') + '">' + (o.analysed ? esc(d.hidden.text) : 'Hidden effect: ??? (analyse to reveal)') + '</li>' : '') +
@@ -957,37 +1072,59 @@
         '<div class="foot">' + btns + '</div></div>';
     },
     build() {
-      const st = MD.state, EQ = MD.equipment, eqs = st.equipment;
-      const slots = Object.keys(MD.data.equipSlots).map(sl => {
+      const st = MD.state, EQ = MD.equipment, eqs = st.equipment, view = U.inv.view;
+      const tabs = '<div class="subtabs">' + [['gear', '⚔ Gear'], ['craft', '⚒ Crafting'], ['mats', '◈ Materials']].map(t => '<button class="subtab' + (view === t[0] ? ' on' : '') + '" data-action="invView" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+      // Compact equipped strip (always visible)
+      const strip = '<div class="equip-strip">' + Object.keys(MD.data.equipSlots).map(sl => {
         const id = eqs.equipped[sl], d = id && EQ.def(id);
-        return '<div class="item-row' + (d ? '' : ' done') + '"><div class="ic">' + (sl === 'weapon' ? '⚔' : sl === 'armor' ? '🛡' : sl === 'artifact' ? '✺' : '◇') + '</div><div class="body"><div class="nm">' + MD.data.equipSlots[sl] + '</div><div class="ds">' + (d ? '<b class="rarity-text ' + d.rarity + '">' + esc(d.name) + '</b> · ' + esc(modText(d.mods, EQ.power(id)).join(', ')) : 'Empty') + '</div></div></div>';
-      }).join('');
+        return '<div class="eq-slot' + (d ? ' ' + d.rarity : ' empty') + '"' + (d ? ' data-tip="' + esc(modText(d.mods, EQ.power(id)).join(' · ')) + '"' : '') + '><span class="si">' + SLOT_ICON[sl] + '</span><span class="sl">' + MD.data.equipSlots[sl] + '</span><b class="' + (d ? 'rarity-text ' + d.rarity : 'dim') + '">' + (d ? esc(d.name) : 'Empty') + '</b>' +
+          (d ? '<button class="x" data-action="unequipGear" data-id="' + id + '" title="Unequip">×</button>' : '') + '</div>';
+      }).join('') + '</div>';
       const sets = Object.keys(MD.data.realms).map(r => ({ r, n: EQ.setCount(r) })).filter(x => x.n >= 2).map(x => MD.data.realms[x.r].name + ' set (' + Math.min(3, x.n) + '): ' + modText(MD.data.equipSets[Math.min(3, x.n)]).join(', ')).join(' · ');
       const traits = Object.keys(eqs.traits).map(id => esc(EQ.def(id).absorbTrait.text.replace(/^Absorb it: /, '')));
-      const owned = Object.keys(eqs.owned);
-      const known = Object.keys(MD.data.recipes).filter(id => EQ.recipeKnown(id)), unknown = Object.keys(MD.data.recipes).length - known.length;
-      const recipes = known.map(id => {
-        const r = MD.data.recipes[id], outName = r.out.equip ? EQ.def(r.out.equip).name : MD.data.items[r.out.item].name;
-        const ownedNote = r.out.equip && EQ.owned(r.out.equip) ? ' <span class="dim">(owned — crafting again reforges quality)</span>' : r.out.item ? ' <span class="dim">(have ' + MD.resources.itemCount(r.out.item) + ')</span>' : '';
-        const desc = r.out.equip ? modText(EQ.def(r.out.equip).mods).join(', ') : MD.data.items[r.out.item].desc;
-        return '<div class="item-row"><div class="ic">' + (r.out.item ? MD.data.items[r.out.item].icon : '⚒') + '</div><div class="body"><div class="nm">' + esc(outName) + ownedNote + '</div><div class="ds">' + esc(desc) + '</div><div class="ds">' + costText(r.cost) + '</div></div><button class="btn" data-action="craft2" data-id="' + id + '" data-can="craft2:' + id + '">Craft</button></div>';
-      }).join('');
-      const mats = Object.keys(MD.data.items).filter(id => id !== 'fullPotion' && MD.resources.itemCount(id) > 0).map(id => {
-        const it = MD.data.items[id];
-        return '<div class="item-row"><div class="ic">' + it.icon + '</div><div class="body"><div class="nm">' + esc(it.name) + '</div><div class="ds">' + esc(it.desc) + '</div></div><div class="lv mono">×' + fmt(MD.resources.itemCount(id)) + '</div></div>';
-      }).join('') || '<p class="muted">No materials yet. Predator collects them by absorbing.</p>';
-      const potion = MD.sage.has('potion');
-      return '<div class="grid grid-2"><div><div class="section-title"><h2>Equipped</h2><span class="dim">' + (sets ? esc(sets) : 'wear 2–3 pieces from one realm for a set bonus') + '</span></div><div class="list">' + slots + '</div>' +
-        (traits.length ? '<p class="c-accent" style="font-size:13px;margin-top:8px">Absorbed traits: ' + traits.join(' · ') + '</p>' : '') + '</div>' +
-        '<div><div class="section-title"><h2>Crafting</h2><span class="dim">' + known.length + ' recipes known' + (unknown ? ' · ' + unknown + ' still to discover (analyse enemies, beat bosses, explore realms)' : '') + '</span></div><div class="list">' + (recipes || '<p class="muted">No recipes yet. Great Sage works them out from full analyses.</p>') + '</div></div></div>' +
-        '<div class="section-title"><h2>Gear</h2><span class="dim">' + owned.length + ' / ' + Object.keys(MD.data.equipment).length + ' collected · ✦ ' + fmt(st.resources.fragments) + ' Realm Fragments</span></div>' +
-        (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.inventory.gearCard).join('') + '</div>' : '<p class="muted">No gear yet. Craft it, steal it, find it — or earn it in raids.</p>') +
-        '<div class="grid grid-2" style="margin-top:14px"><div><div class="section-title"><h2>Materials</h2></div><div class="list">' + mats + '</div></div>' +
-        '<div><div class="section-title"><h2>Synthesis</h2></div><div class="card"><h3>🧪 Full Potion</h3><p class="muted" style="margin-top:6px">' + MD.resources.POTION_HERBS + ' Hipokute Herbs → 1 Full Potion (heals 60% below 30% HP). Carry up to ' + MD.resources.POTION_MAX + '. You have ' + MD.resources.itemCount('fullPotion') + '.</p>' +
-        (potion ? '<button class="btn primary" data-action="craft" data-can="craft">Synthesise</button>' : '<p class="c-warn">Requires research: Full Potion Synthesis.</p>') +
-        (MD.automation.canAutoSynth() ? '<div style="margin-top:10px">' + toggle(MD.state.automation.autoSynth, 'toggleAutoSynth', 'Great Sage synthesises automatically') + '</div>' : '') + '</div></div></div>';
+      const head = '<div class="section-title"><h2>Equipped</h2><span class="dim">' + (sets ? esc(sets) : 'wear 2–3 pieces from one realm for a set bonus') + '</span></div>' + strip +
+        (traits.length ? '<p class="c-accent" style="font-size:13px;margin:6px 0 0">Absorbed traits: ' + traits.join(' · ') + '</p>' : '');
+      let body = '';
+      if (view === 'gear') {
+        const f = U.inv.slot, owned = Object.keys(eqs.owned).filter(id => f === 'all' || slotGroup(EQ.def(id).slot) === f);
+        owned.sort((a, b) => (EQ.equippedIn(b) ? 1 : 0) - (EQ.equippedIn(a) ? 1 : 0));
+        body = '<div class="section-title"><h2>Collection</h2><span class="dim">' + Object.keys(eqs.owned).length + ' / ' + Object.keys(MD.data.equipment).length + ' collected · ✦ ' + fmt(st.resources.fragments) + ' Realm Fragments</span></div>' + filterRow('invSlot', f, false) +
+          (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.inventory.gearCard).join('') + '</div>' : '<p class="muted">' + (Object.keys(eqs.owned).length ? 'Nothing in this slot yet.' : 'No gear yet. Craft it, steal it, find it — or earn it in raids.') + '</p>');
+      } else if (view === 'craft') {
+        const f = U.inv.slot, only = U.inv.craftable;
+        const all = Object.keys(MD.data.recipes).filter(id => EQ.recipeKnown(id)), unknown = Object.keys(MD.data.recipes).length - all.length;
+        const known = all.filter(id => { const r = MD.data.recipes[id]; const g = r.out.equip ? slotGroup(EQ.def(r.out.equip).slot) : 'item'; return (f === 'all' || g === f) && (!only || EQ.canCraft(id)); });
+        known.sort((a, b) => (EQ.canCraft(b) ? 1 : 0) - (EQ.canCraft(a) ? 1 : 0));
+        const recipes = known.map(id => {
+          const r = MD.data.recipes[id], d = r.out.equip && EQ.def(r.out.equip), outName = d ? d.name : MD.data.items[r.out.item].name;
+          const ownedNote = d && EQ.owned(r.out.equip) ? ' <span class="chip">owned · reforges quality</span>' : r.out.item ? ' <span class="dim">(have ' + MD.resources.itemCount(r.out.item) + ')</span>' : '';
+          const desc = d ? modText(d.mods).join(', ') : MD.data.items[r.out.item].desc;
+          const ic = d ? '<div class="ic slot-ic" title="' + MD.data.equipSlots[d.slot] + '">' + SLOT_ICON[d.slot] + '</div>' : '<div class="ic slot-ic" title="Item">' + MD.data.items[r.out.item].icon + '</div>';
+          return '<div class="item-row">' + ic + '<div class="body"><div class="nm">' + (d ? '<span class="rarity-text ' + d.rarity + '">' + esc(outName) + '</span> <span class="chip">' + MD.data.equipSlots[d.slot] + ' · ' + MD.data.gearGrades[d.rarity].name + '</span>' : esc(outName) + ' <span class="chip">Item</span>') + ownedNote + '</div><div class="ds">' + esc(desc) + '</div><div class="ds">' + costText(r.cost) + '</div></div><button class="btn" data-action="craft2" data-id="' + id + '" data-can="craft2:' + id + '">Craft</button></div>';
+        }).join('');
+        body = '<div class="section-title"><h2>Recipes</h2><span class="dim">' + all.length + ' known' + (unknown ? ' · ' + unknown + ' still to discover (analyse enemies, beat bosses, explore realms)' : '') + '</span></div>' + filterRow('invSlot', f, true) +
+          '<div style="margin:-2px 0 10px">' + toggle(only, 'invCraftable', 'Only show what I can craft now') + '</div>' +
+          '<div class="list">' + (recipes || '<p class="muted">' + (all.length ? 'No recipes match the filter.' : 'No recipes yet. Great Sage works them out from full analyses.') + '</p>') + '</div>';
+      } else {
+        const mats = Object.keys(MD.data.items).filter(id => id !== 'fullPotion' && MD.resources.itemCount(id) > 0).map(id => {
+          const it = MD.data.items[id];
+          return '<div class="item-row"><div class="ic">' + it.icon + '</div><div class="body"><div class="nm">' + esc(it.name) + '</div><div class="ds">' + esc(it.desc) + '</div></div><div class="lv mono">×' + fmt(MD.resources.itemCount(id)) + '</div></div>';
+        }).join('') || '<p class="muted">No materials yet. Predator collects them by absorbing.</p>';
+        const potion = MD.sage.has('potion');
+        body = '<div class="grid grid-2" style="margin-top:14px"><div><div class="section-title"><h2>Materials</h2></div><div class="list">' + mats + '</div></div>' +
+          '<div><div class="section-title"><h2>Synthesis</h2></div><div class="card"><h3>🧪 Full Potion</h3><p class="muted" style="margin-top:6px">' + MD.resources.POTION_HERBS + ' Hipokute Herbs → 1 Full Potion (heals 60% below 30% HP). Carry up to ' + MD.resources.POTION_MAX + '. You have ' + MD.resources.itemCount('fullPotion') + '.</p>' +
+          (potion ? '<button class="btn primary" data-action="craft" data-can="craft">Synthesise</button>' : '<p class="c-warn">Requires research: Full Potion Synthesis.</p>') +
+          (MD.automation.canAutoSynth() ? '<div style="margin-top:10px">' + toggle(MD.state.automation.autoSynth, 'toggleAutoSynth', 'Great Sage synthesises automatically') + '</div>' : '') + '</div></div></div>';
+      }
+      return tabs + head + body;
     }
   };
+  function slotGroup(slot) { return slot === 'accessory2' ? 'accessory' : slot; }
+  function filterRow(action, cur, withItems) {
+    const opts = [['all', 'All']].concat(['weapon', 'armor', 'accessory', 'artifact'].map(s => [s, SLOT_ICON[s] + ' ' + MD.data.equipSlots[s]]));
+    if (withItems) opts.push(['item', '🗝 Items']);
+    return '<div class="filter-row">' + opts.map(o => '<button class="chip-btn' + (cur === o[0] ? ' on' : '') + '" data-action="' + action + '" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
+  }
 
   /* ---------------- Realms ---------------- */
   PANELS.realms = {
@@ -1011,7 +1148,7 @@
             '<div class="dim" style="font-size:12px">' + pool + '</div>' +
             (z.boss ? '<div style="font-size:12.5px">Boss: ' + esc(MD.data.enemies[z.boss].name) + ' ' + (MD.combat.bossDone(i) ? '<span class="c-good">defeated</span>' : '<span class="c-warn">undefeated</span>') + '</div>' : '') +
             '<div class="row">' + (cur ? '<span class="chip weak">You are here</span>' : '<button class="btn sm" data-action="travel" data-zone="' + i + '">Travel</button>') + '</div>'
-            : '<p class="dim" style="margin:0">Locked. Clear the previous zone.</p>') + '</div>';
+            : '<p class="dim" style="margin:0">' + (i <= MD.combat.maxZone() && !MD.combat.gateOpen(z) ? 'Locked. ' + esc(z.gateText || 'Story requirement not met.') : 'Locked. Clear the previous zone.') + '</p>') + '</div>';
       }).join('');
       return '<div class="section-title"><h2>The Multiverse</h2><span class="dim">Jura Forest → KonoSuba → Overlord → Re:Zero → JoJo</span></div><div class="grid grid-cards">' + realmCards + '</div>' +
         '<div class="section-title"><h2>' + esc(realm.name) + ' — Zones</h2><span class="dim">' + esc(realm.tagline) + '</span></div><div class="grid grid-cards">' + zones + '</div>';
@@ -1056,6 +1193,10 @@
   };
 
   /* ---------------- Duplicates / Expeditions ---------------- */
+  function itemList(m, rate) {
+    const ks = Object.keys(m || {}).filter(k => m[k] >= (rate ? 0.05 : 1) && MD.data.items[k]);
+    return ks.length ? ks.map(k => '<span class="chip" title="' + esc(MD.data.items[k].name) + '">' + MD.data.items[k].icon + ' ' + esc(MD.data.items[k].name) + ' ' + (rate ? '≈' + fmt(m[k], 1) + '/h' : '×' + fmt(m[k])) + '</span>').join(' ') : '';
+  }
   PANELS.duplicates = {
     build() {
       const X = MD.expeditions, st = MD.state;
@@ -1064,13 +1205,16 @@
       const active = slots.map((x, i) => {
         const xi = X.idx(x), z = MD.data.realms[x.realm].zones[xi], o = X.odds(x.realm, xi);
         return '<div class="item-row active"><div class="ic">⧉</div><div class="body"><div class="nm">' + esc(z.name) + ' <span class="dim">· ' + esc(MD.data.realms[x.realm].name) + '</span></div><div class="ds">≈ ' + fmt(o.rates.essence * 3600) + ' Essence/h · ' + fmt(o.rates.encountersPerSec * 3600 * (1 - o.lossShare)) + ' fights/h · earned ' + fmt(x.earned.essence) + ' so far · ' + x.earned.kills + ' kills' +
-          (o.lossShare > 0 ? ' · <span class="c-bad">at risk (' + MD.fmtPct(o.lossShare) + ' of fights unwinnable)</span>' : '') + '</div></div><button class="btn sm ghost" data-action="recallDup" data-i="' + i + '">Recall</button></div>';
+          (o.lossShare > 0 ? ' · <span class="c-bad">at risk (' + MD.fmtPct(o.lossShare) + ' of fights unwinnable)</span>' : '') + '</div>' +
+          '<div class="ds dup-mats"><span class="dim">Materials farmed:</span> ' + (itemList(x.earned.items) || '<span class="dim">none yet</span>') + '</div>' +
+          '<div class="ds dup-mats"><span class="dim">Expected:</span> ' + (itemList(X.materialRates(x.realm, xi), true) || '<span class="dim">' + (st.predator.autoAbsorb ? 'nothing absorbable here' : 'turn on auto-absorb to collect materials') + '</span>') + '</div>' +
+          '</div><button class="btn sm ghost" data-action="recallDup" data-i="' + i + '">Recall</button></div>';
       }).join('') || '<p class="muted">No duplicates deployed.</p>';
       const targets = MD.realms.list().filter(r => r.implemented && MD.realms.unlocked(r.id)).map(r => {
         const rows = r.zones.map((z, i) => {
           if (!MD.combat.zoneClearedIn(r.id, i)) return '';
           const o = X.odds(r.id, i), c = X.deployCost(r.id, i), busy = slots.some(x => x.realm === r.id && x.zone === z.id);
-          return '<div class="item-row' + (o.lossShare > 0 ? '' : '') + '"><div class="body"><div class="nm">' + esc(z.name) + ' <span class="chip">×' + z.mult + '</span></div><div class="ds">≈ ' + fmt(o.rates.essence * 3600) + ' Essence/h · ' + z.pool.map(p => MD.data.enemies[p.enemy].icon).join(' ') +
+          return '<div class="item-row' + (o.lossShare > 0 ? '' : '') + '"><div class="body"><div class="nm">' + esc(z.name) + ' <span class="chip">×' + z.mult + '</span></div><div class="ds">≈ ' + fmt(o.rates.essence * 3600) + ' Essence/h · ' + z.pool.map(p => MD.data.enemies[p.enemy].icon).join(' ') + (function () { const l = itemList(X.materialRates(r.id, i), true); return l ? '<br>' + l : ''; })() +
             (o.lossShare > 0 ? ' · <span class="c-bad">⚠ Great Sage: ' + MD.fmtPct(o.lossShare) + ' of fights here would destroy a duplicate</span>' : ' · <span class="c-good">safe</span>') + '</div></div>' +
             (busy ? '<span class="chip weak">Deployed</span>' : '<button class="btn sm" data-action="deployDup" data-realm="' + r.id + '" data-zone="' + i + '" data-can="deploy:' + r.id + '|' + i + '">Deploy · ◆ ' + fmt(c.essence) + ' · ' + c.mana + ' MP</button>') + '</div>';
         }).join('');
@@ -1147,6 +1291,43 @@
   PANELS.prestige = future('Prestige', 4, ['A reset that expands the game: new ability slots, evolution branches, automation and realm modifiers', 'Full preview of what is lost and gained, with confirmation']);
 
   /* ---------------- Settings ---------------- */
+  PANELS.admin = {
+    build() {
+      if (!MD.admin.on()) return '<div class="card"><p class="muted">Admin access required.</p></div>';
+      const st = MD.state, D = MD.data;
+      const opt = (pairs, cur) => pairs.map(p => '<option value="' + esc(p[0]) + '"' + (String(cur) === String(p[0]) ? ' selected' : '') + '>' + esc(p[1]) + '</option>').join('');
+      const sel = (id, pairs, cur) => '<select class="btn" id="' + id + '">' + opt(pairs, cur) + '</select>';
+      const num = (id, v) => '<input class="btn" type="number" id="' + id + '" value="' + v + '" style="width:120px;text-align:left">';
+      const btn = (op, label, cls) => '<button class="btn sm' + (cls ? ' ' + cls : '') + '" data-action="admin" data-op="' + op + '">' + label + '</button>';
+      const card = (title, body) => '<div class="card"><div class="card-head"><h2>' + title + '</h2></div><div class="stack">' + body + '</div></div>';
+      const res = [['essence', 'Essence (add)'], ['research', 'Research Data (add)'], ['evoPoints', 'Evolution Points (add)'], ['fragments', 'Realm Fragments (add)'], ['level', 'Player level (set)'], ['predatorLevel', 'Predator level (set)'], ['sageLevel', 'Great Sage level (set)']];
+      const items = Object.keys(D.items).map(k => [k, D.items[k].name]);
+      const abs = Object.keys(D.abilities).filter(k => D.abilities[k].source.type !== 'fusion' && !MD.abilities.owned(k)).map(k => [k, D.abilities[k].name + ' (' + D.skillClasses[D.abilities[k].rarity].name + ')']);
+      const gear = Object.keys(D.equipment).map(k => [k, D.equipment[k].name + (MD.equipment.owned(k) ? ' ✓' : '')]);
+      const realms = Object.keys(D.realms).filter(k => D.realms[k].implemented).map(k => [k, D.realms[k].name]);
+      const raids = Object.keys(D.raids).map(k => [k, D.raids[k].name + (st.raids.cleared[k] ? ' ✓' : '')]);
+      const species = D.species.map((x, i) => [i, x.name]);
+      const uq = [];
+      for (const sk in D.uniques) D.uniques[sk].forEach((t, i) => uq.push([sk + ':' + i, t.name]));
+      return '<div class="card telegraph" style="animation:none;margin-bottom:12px">🛠 Admin mode. Changes apply immediately and are saved. This save is marked as admin-touched.</div>' +
+        '<div class="grid grid-2">' +
+        card('Resources & levels', '<div class="row">' + sel('ad-res', res) + num('ad-res-n', 1000000) + btn('res', 'Apply', 'primary') + '</div>') +
+        card('Items', '<div class="row">' + sel('ad-item', items) + num('ad-item-n', 10) + btn('item', 'Give', 'primary') + btn('allItems', 'Give every item') + '</div>') +
+        card('Abilities', '<div class="row">' + (abs.length ? sel('ad-ab', abs) + btn('ability', 'Grant', 'primary') : '<span class="dim">Every ability owned.</span>') + btn('allAbilities', 'Grant all') + '</div><div class="row">' + btn('maxMastery', 'Mastery 10 for all') + btn('maxLevels', 'Max level for all') + btn('evolveAll', 'Evolve all passives') + '</div>') +
+        card('Gear', '<div class="row">' + sel('ad-gear', gear) + btn('gear', 'Give', 'primary') + btn('allGear', 'Give all gear') + '</div>') +
+        card('Great Sage', '<div class="row">' + btn('analyse', 'Analyse every enemy') + btn('research', 'Complete all research') + '</div>') +
+        card('Realms & raids', '<div class="row">' + btn('realms', 'Unlock every realm') + '</div><div class="row">' + sel('ad-realm', realms, st.realm.current) + btn('clearRealm', 'Clear all zones & bosses') + '</div><div class="row">' + sel('ad-raid', raids) + btn('key', 'Give key') + btn('clearRaid', 'Mark cleared (+ rewards)') + '</div>') +
+        card('Evolution', '<div class="row">' + sel('ad-species', species, st.evolution.species) + btn('species', 'Set species', 'primary') + '</div><div class="row">' + sel('ad-uq', uq, 'greatSage:' + st.evolution.uniques.greatSage) + btn('unique', 'Set unique tier', 'primary') + '</div><p class="dim" style="font-size:12px;margin:0">Bypasses every requirement and EP cost.</p>') +
+        card('Combat & time', '<div class="row">' + btn('heal', 'Full heal') + btn('kill', 'Kill current enemy') + btn('god', MD.admin.god() ? 'God mode: ON' : 'God mode: off', MD.admin.god() ? 'on' : '') + '</div>' +
+          '<label class="row between"><span>Game speed</span><select class="btn" data-change="adminSpeed">' + opt([[1, '×1'], [2, '×2'], [5, '×5'], [10, '×10']], MD.admin.speed()) + '</select></label>' +
+          '<div class="row">' + num('ad-skip', 60) + '<span class="dim">minutes</span>' + btn('skip', 'Skip time (offline model)', 'primary') + '</div>') +
+        '</div>' +
+        '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Raw state</h2><span class="dim">full control: edit any value, then apply (validated and sanitised first)</span></div>' +
+        '<textarea id="ad-json" class="mono" spellcheck="false" style="width:100%;min-height:260px;font-size:12px" placeholder="Load the current state, edit, apply."></textarea>' +
+        '<div class="row" style="margin-top:8px">' + btn('loadJSON', 'Load current state') + btn('applyJSON', 'Apply JSON', 'danger') + '</div></div>';
+    }
+  };
+
   PANELS.settings = {
     build() {
       const st = MD.state, se = st.settings;
@@ -1164,7 +1345,11 @@
         toggle(se.showOffline, 'toggleSetting', 'Show “while you were away” summary', 'data-key="showOffline"') +
         toggle(se.reduceMotion, 'toggleSetting', 'Reduce motion', 'data-key="reduceMotion"') +
         '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–3 cast loadout slots, F Focus Analysis, Esc closes dialogs.</p>' +
-        '</div></div></div>';
+        '</div></div>' +
+        '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +
+        (MD.admin.on() ? '<p class="muted">Admin access is active. The 🛠 Admin tab gives full control over this save.</p><div class="row"><button class="btn" data-action="tab" data-tab="admin">Open Admin tab</button><button class="btn danger" data-action="adminRevoke">Remove admin access</button></div>'
+          : '<p class="muted">Enter a code.</p><div class="row"><input class="btn" style="text-align:left" id="admin-code" autocomplete="off" spellcheck="false" placeholder="Code"><button class="btn primary" data-action="adminUnlock">Redeem</button></div>') +
+        '</div></div>';
     }
   };
 })(window.MD);

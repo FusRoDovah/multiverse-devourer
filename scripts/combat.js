@@ -46,8 +46,10 @@
     zoneOpen(i, realmId) {
       const r = realmId || MD.state.realm.current, z = MD.data.realms[r].zones[i];
       if (!z) return false;
-      return z.secret ? C.secretOpen(z) : i <= C.maxZone(r);
+      return z.secret ? C.secretOpen(z) : i <= C.maxZone(r) && C.gateOpen(z);
     },
+    /** Main zones can carry `gate: [req]` (story requirements) on top of the unlock chain. */
+    gateOpen(z) { return !z.gate || MD.evolution.checkAll(z.gate).ok; },
     zoneCleared(i) { return C.zoneClearedIn(MD.state.realm.current, i == null ? C.zi() : i); },
     bossAvailable(i) {
       if (i == null) i = C.zi();
@@ -606,6 +608,7 @@
 
       // Resolution — enemy death checked first
       if (en.hp <= 0 && tr.undying && !en.undyingUsed && en.killingElement !== 'steal') { en.undyingUsed = true; en.hp = 1; clog(en.name + ' refuses to die! (Undying)', 'danger'); }
+      if (p.hp <= 0 && MD.admin.god()) p.hp = s.maxHp; // admin god mode
       if (p.hp <= 0 && en.hp > 0 && s.undying && !f.undyingUsed) { f.undyingUsed = true; p.hp = 1; clog('Undying: you endure the killing blow at 1 HP!', 'good'); }
       if (en.hp <= 0 && tr.possession && (en.possessions || 0) < tr.possession.times) {
         if (MD.sage.analysis(en.id) >= 100) { if (!en.trueBody) { en.trueBody = true; clog('Great Sage: "That is the true body." There is nowhere left to possess.', 'sage'); } }
@@ -646,6 +649,7 @@
           MD.log('Boss defeated: ' + d.name + '!', 'level');
           C.unlockNext(zi);
         }
+        if (d.grantOnDefeat && !MD.abilities.owned(d.grantOnDefeat)) MD.abilities.acquire(d.grantOnDefeat, 'left behind by ' + d.name);
       } else {
         const before = C.kills(zi), after = C.addKills(zi, 1);
         if (before < z.killsToClear && after >= z.killsToClear) {
@@ -667,7 +671,7 @@
       // Auto-advance
       // Only advances toward the frontier (next zone not yet cleared), so farming an older zone is left alone.
       const nxt = C.nextMain(zi);
-      if (C.automation() && st.combat.autoAdvance && rt.advanceHold <= 0 && !z.secret && C.zoneCleared(zi) && nxt >= 0 && nxt <= C.maxZone() && !C.zoneCleared(nxt)) {
+      if (C.automation() && st.combat.autoAdvance && rt.advanceHold <= 0 && !z.secret && C.zoneCleared(zi) && nxt >= 0 && C.zoneOpen(nxt) && !C.zoneCleared(nxt)) {
         C.selectZone(nxt);
         MD.log('Combat Routine: advancing to ' + C.zone().name + '.', 'sage');
         return;

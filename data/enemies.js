@@ -122,16 +122,105 @@
       hidden: 'Its regeneration cannot keep up with sustained water damage.'
     },
     flameSpirit: {
-      id: 'flameSpirit', name: 'Flame Spirit', kind: 'spirit', icon: '🔥', boss: true,
-      desc: 'Boss. A greater fire spirit. Physical blows pass through it; poison means nothing to it.',
+      id: 'flameSpirit', name: 'Ifrit', kind: 'spirit', icon: '🔥', boss: true,
+      desc: 'Boss. Ifrit, the greater fire spirit, broken loose. Physical blows pass through it; poison means nothing to it.',
       hp: 900, atk: 17, def: 5, interval: 1.6, element: 'fire', xp: 250, essence: 600,
       affinity: { physical: 0.4, poison: 0, fire: 0, water: 2.0 },
       traits: { aura: { element: 'fire', dps: 0.2 }, charge: { name: 'Flame Burst', every: 4, windup: 2.5, mult: 3.5 }, reform: { element: 'water', times: 2, hpPct: 0.2 } },
       analysisRate: 18,
       absorb: { mana: 15, conditions: [{ type: 'analysis', value: 75 }, { type: 'predatorLevel', value: 3 }, { type: 'killingBlow', element: 'water' }], grants: [{ ability: 'blackFlame', req: 1 }], items: { spiritCore: [1, 1] } },
-      hidden: 'Only water can stop it reforming. A spirit core remains when it is finished properly.'
+      grantOnDefeat: 'degenerate',
+      hidden: 'Only water can stop it reforming. A spirit core remains when it is finished properly. Defeating it frees what Shizu left behind: Degenerate.'
     },
 
+
+    /* ======================= Jura: after the Orc war, towards Falmuth ======================= */
+    starvingOrc: {
+      id: 'starvingOrc', name: 'Orc Remnant', kind: 'beast', icon: '🐗',
+      desc: 'A survivor of the Orc Lord\'s horde, still starving. It drinks the life of whatever it bites.',
+      hp: 130, atk: 11, def: 5, interval: 1.6, element: 'physical', xp: 60, essence: 70,
+      affinity: { fire: 1.2 }, traits: { drain: { pct: 0.3 } }, analysisRate: 8,
+      absorb: { mana: 12, conditions: [{ type: 'analysis', value: 25 }], grants: [], items: { orcTusk: [0, 1] } },
+      hidden: 'Its hunger is the Orc Lord\'s, thinned out. Burst it before it heals.'
+    },
+    orcKnight: {
+      id: 'orcKnight', name: 'High Orc Straggler', kind: 'beast', icon: '🛡',
+      desc: 'An armoured high orc who never stopped marching. Tower shield, telegraphed bash.',
+      hp: 170, atk: 11, def: 7, interval: 1.9, element: 'physical', xp: 90, essence: 110,
+      affinity: { fire: 1.2, poison: 1.3 }, traits: { charge: { name: 'Shield Bash', every: 4, windup: 2.0, mult: 3.0 } }, analysisRate: 8,
+      absorb: { mana: 14, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { orcTusk: [1, 1], magicOre: [1, 2] } },
+      hidden: 'Pierce or poison the shield; interrupt the bash.'
+    },
+    megalodon: {
+      id: 'megalodon', name: 'Megalodon', kind: 'beast', icon: '🦈',
+      desc: 'A flying shark shed from Charybdis\' scales. Fast, evasive and always first to bite.',
+      hp: 120, atk: 10, def: 5, interval: 1.4, element: 'physical', xp: 100, essence: 120,
+      affinity: { lightning: 1.4, water: 0.6 }, traits: { evasion: 0.2, firstStrike: true }, analysisRate: 8,
+      absorb: { mana: 14, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { charybdisScale: [0, 1] } },
+      hidden: 'Lightning grounds it. Accuracy helps against its weaving.'
+    },
+    charybdis: {
+      id: 'charybdis', name: 'Charybdis', kind: 'beast', icon: '🐋', boss: true,
+      desc: 'Boss. A calamity-class sky leviathan. Its scales scatter magic and it regenerates almost endlessly.',
+      hp: 420, atk: 7, def: 5, interval: 1.8, element: 'physical', xp: 900, essence: 2500,
+      affinity: { lightning: 1.5, water: 0.5 },
+      traits: { regen: 0.001, magicImmunity: { maxTier: 4 }, charge: { name: 'Tempest Scales', every: 4, windup: 2.5, mult: 3.0 } },
+      analysisRate: 16,
+      absorb: { mana: 30, conditions: [{ type: 'analysis', value: 75 }], grants: [], items: { charybdisScale: [2, 3] } },
+      hidden: 'Magic Interference nullifies tier ≤4 spells. Out-damage the regeneration with skills and lightning.'
+    },
+    falmuthKnight: {
+      id: 'falmuthKnight', name: 'Falmuth Knight', kind: 'sapient', icon: '🏇',
+      desc: 'A knight of the Kingdom of Falmuth, sent to "purge the monster nation". Heavy armour, heavier lance.',
+      hp: 120, atk: 10, def: 7, interval: 1.8, element: 'physical', xp: 120, essence: 150,
+      affinity: { lightning: 1.2 }, traits: { charge: { name: 'Lance Charge', every: 4, windup: 2.0, mult: 3.0 } }, analysisRate: 8,
+      absorb: { mana: 16, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { falmuthInsignia: [1, 1] } },
+      hidden: 'Their armour is built against beasts, not against piercing or lightning.'
+    },
+    crusader: {
+      id: 'crusader', name: 'Church Crusader', kind: 'sapient', icon: '✝',
+      desc: 'A Western Holy Church crusader inside the Holy Field. Holy light burns monsters standing near them.',
+      hp: 110, atk: 10, def: 6, interval: 1.6, element: 'holy', xp: 120, essence: 150,
+      affinity: { holy: 0.4, fire: 1.2 }, traits: { aura: { element: 'holy', dps: 0.1 } }, analysisRate: 8,
+      absorb: { mana: 16, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { falmuthInsignia: [0, 1] } },
+      hidden: 'Holy resistance blunts the aura. Kill them fast.'
+    },
+    shogo: {
+      id: 'shogo', name: 'Shogo Taguchi', kind: 'sapient', icon: '😤', boss: true,
+      desc: 'Boss. An Otherworlder hired by Falmuth. His Unique Skill Berserker makes him stronger the more he is hurt.',
+      hp: 460, atk: 7, def: 7, interval: 1.4, element: 'physical', xp: 1500, essence: 4000,
+      affinity: {}, traits: { firstStrike: true, regen: 0.002, enrage: { below: 0.5, atkMult: 1.5, speedMult: 1.25 } },
+      analysisRate: 16,
+      absorb: { mana: 30, conditions: [{ type: 'analysis', value: 75 }], grants: [], items: { falmuthInsignia: [2, 3] } },
+      hidden: 'Berserker triggers below half health. Save your burst for that moment.'
+    },
+    kyoya: {
+      id: 'kyoya', name: 'Kyoya Tachibana', kind: 'sapient', icon: '🗡', raid: true, boss: true,
+      desc: 'Raid. An Otherworlder swordsman whose Heaven\'s Eye reads every movement.',
+      hp: 420, atk: 9, def: 6, interval: 1.3, element: 'physical', xp: 800, essence: 2000,
+      affinity: {}, traits: { evasion: 0.25, firstStrike: true, charge: { name: 'Heaven\'s Eye Strike', every: 3, windup: 1.6, mult: 3.2 } }, analysisRate: 20, absorb: null,
+      hidden: 'Evasive and fast. Accuracy, stuns and interrupts.'
+    },
+    kirara: {
+      id: 'kirara', name: 'Kirara Mizutani', kind: 'sapient', icon: '💋', raid: true, boss: true,
+      desc: 'Raid. An Otherworlder whose voice charms the weak-willed into freezing in place.',
+      hp: 360, atk: 8, def: 5, interval: 1.4, element: 'arcane', xp: 800, essence: 2000,
+      affinity: {}, traits: { fearAura: { every: 5, dur: 1.5 } }, analysisRate: 20, absorb: null,
+      hidden: 'Her charm is mind control: mind protection ignores it.'
+    },
+    falmuthSoldier: {
+      id: 'falmuthSoldier', name: 'Falmuth Soldier', kind: 'sapient', icon: '⚔', raid: true,
+      desc: 'One of twenty thousand. Every one that falls is a soul for the Harvest Festival.',
+      hp: 70, atk: 8, def: 5, interval: 1.4, element: 'physical', xp: 40, essence: 50,
+      affinity: {}, traits: {}, analysisRate: 10, absorb: null, hidden: 'Numbers are their only strength.'
+    },
+    folgen: {
+      id: 'folgen', name: 'Folgen, Knight Commander', kind: 'sapient', icon: '👑', raid: true, boss: true,
+      desc: 'Raid. Commander of the Falmuth army, blessed by the Church. His holy lance charges in plain sight.',
+      hp: 680, atk: 9, def: 8, interval: 1.8, element: 'holy', xp: 3000, essence: 8000,
+      affinity: { holy: 0.5 }, traits: { charge: { name: 'Holy Lance', every: 3, windup: 2.5, mult: 3.5 }, enrage: { below: 0.3, atkMult: 1.4, speedMult: 1.2 } }, analysisRate: 20, absorb: null,
+      hidden: 'Interrupt the lance. He hits harder when cornered.'
+    },
     /* ======================= KonoSuba ======================= */
     giantToad: {
       id: 'giantToad', name: 'Giant Toad', kind: 'beast', icon: '🐸',

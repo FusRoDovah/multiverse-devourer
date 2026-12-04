@@ -120,12 +120,25 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // ---- Phase 3a: gear, crafting, realms, raids ----
   await page.evaluate(() => { MD.state.sage.analysis.magicOre = 100; MD.resources.addItem('magicOre', 40); MD.state.resources.essence += 1e7; MD.equipment.discoverRecipes(); MD.ui.markDirty('inventory'); });
   await page.click('.tabs [data-tab="inventory"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="invView"][data-v="craft"]'); await page.waitForTimeout(300);
+  ok(await page.$('.item-row .slot-ic[title="Weapon"]') !== null, 'recipes show their slot icon');
+  await page.click('[data-action="invSlot"][data-v="armor"]'); await page.waitForTimeout(300);
+  ok(await page.$('[data-action="craft2"][data-id="magisteelBlade"]') === null, 'recipe slot filter hides weapons');
+  await page.click('[data-action="invSlot"][data-v="all"]'); await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(out, '11a-crafting.png'), fullPage: true });
   await page.click('[data-action="craft2"][data-id="magisteelBlade"]');
   ok(await page.evaluate(() => MD.equipment.owned('magisteelBlade')), 'craft gear via UI');
-  await page.waitForTimeout(300);
+  await page.click('[data-action="invView"][data-v="gear"]'); await page.waitForTimeout(300);
   await page.click('[data-action="equipGear"][data-id="magisteelBlade"]');
   ok(await page.evaluate(() => MD.state.equipment.equipped.weapon) === 'magisteelBlade', 'equip gear via UI');
+  await page.waitForTimeout(300);
+  ok((await page.textContent('.equip-strip')).includes('Magisteel Blade'), 'equipped strip shows the item');
   await page.screenshot({ path: path.join(out, '11-gear.png'), fullPage: true });
+  await page.click('.equip-strip [data-action="unequipGear"][data-id="magisteelBlade"]');
+  ok(!(await page.evaluate(() => MD.state.equipment.equipped.weapon)), 'unequip from the strip');
+  await page.evaluate(() => MD.equipment.equip('magisteelBlade'));
+  await page.click('[data-action="invView"][data-v="mats"]'); await page.waitForTimeout(300);
+  ok(await page.$('[data-action="craft"]') !== null || (await page.textContent('.panel.active')).includes('Synthesis'), 'materials sub-tab');
   await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.frontier = 'burningRuins'; p.bossesDefeated.burningRuins = true; MD.resources.addItem('spiritCore', 1); MD.resources.addItem('warBanner', 1); MD.realms.checkUnlocks(); MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="realms"]'); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '12-realms.png'), fullPage: true });
@@ -272,6 +285,32 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 
   // Reset requires the confirmation word
   await page.waitForTimeout(300);
+  // ---- Tensura overhaul: skill evolution, fusion, admin ----
+  await page.evaluate(() => { ['senseHeat', 'feralInstinct', 'degenerate'].forEach(a => MD.abilities.acquire(a)); MD.state.abilities.senseHeat.mastery = 1200; MD.state.abilities.feralInstinct.mastery = 1200; MD.state.resources.evoPoints += 20; MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="evolveSkill"][data-id="senseHeat"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.abilities.displayName('senseHeat')) === 'Magic Sense', 'evolve a passive via UI');
+  await page.click('[data-action="fuseSkill"][data-id="universalDetection"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.abilities.owned('universalDetection') && MD.abilities.merged('senseHeat') === 'universalDetection'), 'fuse skills via UI');
+  ok((await page.textContent('.panel.active')).includes('Contains'), 'fused skill lists what it contains');
+  await page.screenshot({ path: path.join(out, '21-fusion.png'), fullPage: true });
+  ok(await page.evaluate(() => document.querySelector('.tabs [data-tab="admin"]').hidden), 'admin tab hidden without access');
+  await page.evaluate(() => MD.ui.setTab('admin')); ok(await page.evaluate(() => MD.ui.tab) !== 'admin', 'admin tab not reachable without access');
+  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  await page.fill('#admin-code', 'wrong'); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(200);
+  ok(!(await page.evaluate(() => MD.admin.on())), 'wrong admin code refused via UI');
+  await page.fill('#admin-code', 'RIMURU-TEMPEST'); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.admin.on() && MD.ui.tab === 'admin' && !document.querySelector('.tabs [data-tab="admin"]').hidden), 'admin code opens the Admin tab');
+  await page.selectOption('#ad-item', 'magicOre'); await page.fill('#ad-item-n', '77');
+  const ore0 = await page.evaluate(() => MD.resources.itemCount('magicOre'));
+  await page.click('[data-action="admin"][data-op="item"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.resources.itemCount('magicOre')) === ore0 + 77, 'admin: give items via UI');
+  await page.click('[data-action="admin"][data-op="god"]'); ok(await page.evaluate(() => MD.admin.god()), 'admin: god mode via UI');
+  await page.screenshot({ path: path.join(out, '22-admin.png'), fullPage: true });
+  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="adminRevoke"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !MD.admin.on() && document.querySelector('.tabs [data-tab="admin"]').hidden && !MD.admin.god()), 'remove admin access via UI');
+
   await page.click('[data-action="resetGame"]');
   await page.click('.modal footer .btn.danger');
   ok(await page.$('.modal') !== null && (await page.textContent('#reset-err')).includes('DEVOUR'), 'reset refuses without confirmation word');

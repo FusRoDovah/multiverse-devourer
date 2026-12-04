@@ -19,6 +19,19 @@
       exclusive: { abilities: ['starved'], equipment: ['orcCleaver'] },
       repeat: { items: { orcTusk: [1, 2] }, fragments: 3 }
     },
+    falmuth: {
+      id: 'falmuth', realm: 'jura', name: 'The Battle of Falmuth', icon: '☀',
+      desc: 'Falmuth marched on Tempest and killed your people. Answer the Otherworlders, then the twenty thousand. Their souls will be the Harvest Festival.',
+      unlock: [{ type: 'boss', enemy: 'shogo' }], key: 'warDeclaration', mult: 86,
+      phases: [
+        { name: 'Heaven\'s Eye', enemy: 'kyoya', waves: 1, briefing: 'Kyoya dodges 25% of attacks and strikes first. Accuracy, stuns and interrupts.' },
+        { name: 'The Charmer', enemy: 'kirara', waves: 1, briefing: 'Kirara\'s voice freezes you every few seconds. Mind protection ignores it.' },
+        { name: 'The Twenty Thousand', enemy: 'falmuthSoldier', waves: 10, briefing: 'Ten waves of soldiers. Fast kills keep your health; every soul counts.' },
+        { name: 'The Knight Commander', enemy: 'folgen', waves: 1, briefing: 'Folgen\'s Holy Lance charges in plain sight — interrupt it. Enrages below 30%.' }
+      ],
+      exclusive: { abilities: ['megiddo'], equipment: [] },
+      repeat: { items: { falmuthInsignia: [2, 4], charybdisScale: [1, 2] }, fragments: 6 }
+    },
     destroyer: {
       id: 'destroyer', realm: 'konosuba', name: 'Mobile Fortress Destroyer', icon: '🕷',
       desc: 'A walking fortress the size of a town is heading for Axel. Break its barrier, cripple it, and deal with its melting core.',

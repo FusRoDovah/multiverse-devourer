@@ -4,7 +4,7 @@
 (function (MD) {
   'use strict';
   let acc = 0;
-  const RARITY_MULT = { common: 1, uncommon: 1, rare: 1.5, epic: 2, unique: 2.5, legendary: 3 };
+  const RARITY_MULT = { low: 0.8, normal: 1, special: 1, rare: 1.5, unique: 2, legend: 3, god: 3.5 };
   const MAX_LEVEL = 10;
 
   const EQ = MD.equipment = {

@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 7;
+  const SAVE_VERSION = 8;
 
   function createState() {
     const now = Date.now();
@@ -92,7 +92,7 @@
     const slots = ev.species >= 2 ? 4 : 3;
     while (st.loadout.length < slots) st.loadout.push(null);
     st.loadout.length = slots;
-    st.loadout = st.loadout.map(id => (id && st.abilities[id] && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
+    st.loadout = st.loadout.map(id => (id && st.abilities[id] && !st.abilities[id].mergedInto && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
     if (!Array.isArray(st.log)) st.log = [];
     st.log = st.log.filter(e => e && typeof e.text === 'string').slice(-60);
 
@@ -101,6 +101,11 @@
     st.abilities.greatSage = st.abilities.greatSage || { level: 1, mastery: 0, uses: 0, acquired: Date.now() };
     for (const id in st.abilities) fillDefaults(st.abilities[id], { level: 1, mastery: 0, uses: 0, acquired: Date.now(), kills: 0, procs: 0, manual: 0 });
     for (const id in st.upgrades) if (!MD.data.upgrades[id]) delete st.upgrades[id];
+    for (const id in st.abilities) {
+      const a = st.abilities[id];
+      a.stage = MD.data.skillEvolutions[id] ? MD.num.clamp(Math.floor(a.stage || 0), 0, 1) : 0;
+      if (a.mergedInto && !(st.abilities[a.mergedInto] || MD.data.uniques[a.mergedInto])) delete a.mergedInto;
+    }
 
     const realm = MD.data.realms[st.realm.current];
     if (!realm || !realm.implemented || !st.realm.unlocked[st.realm.current]) st.realm.current = 'jura';
@@ -127,6 +132,14 @@
       const fz = r.zones.find(z => z.id === p.frontier);
       if (!fz || fz.secret) p.frontier = r.zones[0].id;
       if (ids.indexOf(p.lastZone) < 0) p.lastZone = p.frontier;
+      // Zones added after the frontier was set: advance it past main zones that are already cleared
+      for (;;) {
+        const fi = ids.indexOf(p.frontier), fz2 = r.zones[fi];
+        const cleared = (p.zoneKills[fz2.id] || 0) >= fz2.killsToClear && (!fz2.boss || !!p.bossesDefeated[fz2.id]);
+        let nx = -1; for (let j = fi + 1; j < r.zones.length; j++) if (!r.zones[j].secret) { nx = j; break; }
+        if (!cleared || nx < 0) break;
+        p.frontier = r.zones[nx].id;
+      }
     }
     if (!st.realm.progress[st.realm.current]) { const z0 = MD.data.realms[st.realm.current].zones[0].id; st.realm.progress[st.realm.current] = { frontier: z0, zoneKills: {}, bossesDefeated: {}, lastZone: z0 }; }
     {
@@ -168,6 +181,22 @@
     4(st) {},
     // v6 → v7 (Phase 3c): Insight stacks per enemy — filled by defaults.
     6(st) {},
+    // v7 → v8 (Tensura overhaul): passives no longer branch — an owned passive branch becomes the evolved skill;
+    // Ifrit's defeat grants Degenerate; Gluttony/Raphael absorb Starved/Degenerate if both are present.
+    7(st) {
+      const ev = st.evolution || {}, ab = st.abilities || {};
+      for (const id of ['senseHeat', 'bodyArmor', 'regeneration']) {
+        if (ab[id] && ev.branchOwned && (ev.branchOwned[id] || []).length) ab[id].stage = 1;
+        if (ev.branchOwned) delete ev.branchOwned[id];
+        if (ev.branches) delete ev.branches[id];
+        if (ev.branchSpent) delete ev.branchSpent[id];
+      }
+      const j = st.realm && st.realm.progress && st.realm.progress.jura;
+      if (j && j.bossesDefeated && j.bossesDefeated.burningRuins && !ab.degenerate) ab.degenerate = { level: 1, mastery: 0, uses: 0, acquired: Date.now(), kills: 0, procs: 0, manual: 0 };
+      const u = ev.uniques || {};
+      if (u.predator >= 1 && ab.starved) ab.starved.mergedInto = 'predator';
+      if (u.greatSage >= 1 && ab.degenerate) ab.degenerate.mergedInto = 'greatSage';
+    },
     // v5 → v6: zone progress keyed by zone ID instead of position, so zones can be inserted/reordered.
     5(st) {
       // Zone order as it was when saves stored positions (frozen: later zone additions must not shift old saves)

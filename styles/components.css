@@ -77,8 +77,21 @@
 .chip.status.bad { border-color: rgba(255, 82, 102, .5); }
 .chip.status.good { border-color: rgba(110, 231, 168, .5); }
 .rarity { font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
-.rarity.common { color: var(--r-common); } .rarity.uncommon { color: var(--r-uncommon); } .rarity.rare { color: var(--r-rare); }
-.rarity.epic { color: var(--r-epic); } .rarity.unique { color: var(--r-unique); } .rarity.legendary { color: var(--r-legendary); }
+.rarity.common { color: var(--r-common); }
+.rarity.intrinsic { color: var(--r-intrinsic); }
+.rarity.extra { color: var(--r-extra); }
+.rarity.magic { color: var(--r-magic); }
+.rarity.resistance { color: var(--r-resistance); }
+.rarity.unique { color: var(--r-unique); }
+.rarity.protection { color: var(--r-protection); }
+.rarity.ultimate { color: var(--r-ultimate); }
+.rarity.manas { color: var(--r-manas); }
+.rarity.low { color: var(--r-low); }
+.rarity.normal { color: var(--r-normal); }
+.rarity.special { color: var(--r-special); }
+.rarity.rare { color: var(--r-rare); }
+.rarity.legend { color: var(--r-legend); }
+.rarity.god { color: var(--r-god); }
 
 /* ---------- Combat ---------- */
 .zone-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
@@ -154,10 +167,25 @@
 
 /* ---------- Ability cards ---------- */
 .ability { position: relative; display: flex; flex-direction: column; gap: 8px; border-top-width: 3px; }
-.ability.common { border-top-color: var(--r-common); } .ability.uncommon { border-top-color: var(--r-uncommon); }
-.ability.rare { border-top-color: var(--r-rare); } .ability.epic { border-top-color: var(--r-epic); }
-.ability.unique { border-top-color: var(--r-unique); background: linear-gradient(180deg, rgba(255, 181, 71, .07), var(--panel)); }
-.ability.legendary { border-top-color: var(--r-legendary); }
+.ability.common { border-top-color: var(--r-common); }
+.ability.intrinsic { border-top-color: var(--r-intrinsic); }
+.ability.extra { border-top-color: var(--r-extra); }
+.ability.magic { border-top-color: var(--r-magic); }
+.ability.resistance { border-top-color: var(--r-resistance); }
+.ability.unique { border-top-color: var(--r-unique); }
+.ability.protection { border-top-color: var(--r-protection); }
+.ability.ultimate { border-top-color: var(--r-ultimate); }
+.ability.manas { border-top-color: var(--r-manas); }
+.ability.low { border-top-color: var(--r-low); }
+.ability.normal { border-top-color: var(--r-normal); }
+.ability.special { border-top-color: var(--r-special); }
+.ability.rare { border-top-color: var(--r-rare); }
+.ability.legend { border-top-color: var(--r-legend); }
+.ability.god { border-top-color: var(--r-god); }
+.ability.unique { background: linear-gradient(180deg, rgba(255, 181, 71, .07), var(--panel)); }
+.ability.ultimate { background: linear-gradient(180deg, rgba(255, 107, 107, .08), var(--panel)); }
+.ability.manas { background: linear-gradient(180deg, rgba(255, 157, 226, .08), var(--panel)); }
+.ability.god { background: linear-gradient(180deg, rgba(255, 226, 122, .07), var(--panel)); }
 .ability.locked { opacity: .55; border-top-color: var(--line-2); }
 .ability .title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .ability .title h3 { font-size: 15px; }
@@ -262,6 +290,46 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .raid-card .phases li.done { color: var(--good); }
 .raid-card .excl { padding: 8px 10px; border: 1px dashed rgba(255, 107, 107, .5); border-radius: var(--radius-sm); background: rgba(255, 107, 107, .05); }
 .raid-card.locked { opacity: .7; }
-.rarity-text.common { color: var(--r-common); } .rarity-text.uncommon { color: var(--r-uncommon); } .rarity-text.rare { color: var(--r-rare); }
-.rarity-text.epic { color: var(--r-epic); } .rarity-text.legendary { color: var(--r-legendary); }
+.rarity-text.common { color: var(--r-common); }
+.rarity-text.intrinsic { color: var(--r-intrinsic); }
+.rarity-text.extra { color: var(--r-extra); }
+.rarity-text.magic { color: var(--r-magic); }
+.rarity-text.resistance { color: var(--r-resistance); }
+.rarity-text.unique { color: var(--r-unique); }
+.rarity-text.protection { color: var(--r-protection); }
+.rarity-text.ultimate { color: var(--r-ultimate); }
+.rarity-text.manas { color: var(--r-manas); }
+.rarity-text.low { color: var(--r-low); }
+.rarity-text.normal { color: var(--r-normal); }
+.rarity-text.special { color: var(--r-special); }
+.rarity-text.rare { color: var(--r-rare); }
+.rarity-text.legend { color: var(--r-legend); }
+.rarity-text.god { color: var(--r-god); }
 .gear .foot .btn { white-space: nowrap; }
+
+/* ---- Gear & Crafting: sub-tabs, equipped strip, filters ---- */
+.subtabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.subtab { background: var(--panel-2); border: 1px solid var(--line-2); color: var(--muted); border-radius: 999px; padding: 6px 14px; min-height: 34px; cursor: pointer; font-size: 13px; }
+.subtab.on { background: var(--accent); border-color: var(--accent); color: #062026; font-weight: 600; }
+.equip-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.eq-slot { position: relative; background: var(--bg-2); border: 1px solid var(--line-2); border-top: 3px solid var(--line-2); border-radius: var(--radius-sm); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.eq-slot.empty { border-style: dashed; opacity: .7; }
+.eq-slot b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eq-slot .si { font-size: 16px; }
+.eq-slot .sl { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; }
+.eq-slot .x { position: absolute; top: 4px; right: 6px; background: none; border: 0; color: var(--dim); font-size: 16px; cursor: pointer; min-width: 24px; min-height: 24px; }
+.eq-slot .x:hover { color: var(--danger); }
+.eq-slot.low { border-top-color: var(--r-low); }
+.eq-slot.normal { border-top-color: var(--r-normal); }
+.eq-slot.special { border-top-color: var(--r-special); }
+.eq-slot.rare { border-top-color: var(--r-rare); }
+.eq-slot.unique { border-top-color: var(--r-unique); }
+.eq-slot.legend { border-top-color: var(--r-legend); }
+.eq-slot.god { border-top-color: var(--r-god); }
+.filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.chip-btn { background: var(--panel-3); border: 1px solid var(--line-2); color: var(--muted); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; min-height: 30px; }
+.chip-btn.on { border-color: var(--accent); color: var(--accent); }
+.slot-ic { font-size: 18px; }
+.dup-mats { margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.merged { font-size: 12px; margin-top: -2px; color: var(--muted); }
+@media (max-width: 760px) { .equip-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

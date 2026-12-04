@@ -17,6 +17,7 @@
       MD.realms.tick(dt);
       MD.equipment.tick(dt);
       MD.expeditions.tick(dt);
+      if (MD.admin.god()) { const s = MD.stats.get(); MD.state.player.hp = s.maxHp; MD.state.player.mana = s.maxMana; }
       MD.state.meta.playtime += dt;
     },
     tick() {
@@ -28,7 +29,7 @@
         acc = 0;
         if (sum && sum.seconds >= 60) MD.bus.emit('offline:summary', sum);
       } else {
-        acc += dt;
+        acc += dt * (MD.admin ? MD.admin.speed() : 1);
         let n = 0;
         while (acc >= STEP && n < MAX_STEPS) { L.simulate(STEP); acc -= STEP; n++; }
         if (n >= MAX_STEPS) acc = 0;

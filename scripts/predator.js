@@ -4,8 +4,8 @@
 
   const P = MD.predator = {
     xpToLevel(l) { return Math.floor(30 * Math.pow(1.7, l - 1)); },
-    /** Material bonus from Predator's level: +3% per level, capped at +60% (Phase 3c economy fix). */
-    levelMaterialBonus() { return Math.min(0.6, 0.03 * (MD.state.predator.level - 1)); },
+    /** Material bonus from Predator's level: +10% per level. */
+    levelMaterialBonus() { return 0.1 * (MD.state.predator.level - 1); },
 
     /** Absorptions needed to decode a granted ability, reduced by Predator level. */
     required(grant) {
@@ -58,7 +58,7 @@
       const gained = [];
       for (const id in e.absorb.items) {
         const [lo, hi] = e.absorb.items[id];
-        let n = lo + Math.floor(Math.random() * (hi - lo + 1));
+        let n = (lo + Math.floor(Math.random() * (hi - lo + 1))) * count; // Insatiable / Analytical Devourer: double absorption = double materials
         const bonus = (s.materialPct + P.levelMaterialBonus()) * n;
         n += Math.floor(bonus) + (Math.random() < bonus % 1 ? 1 : 0);
         if (n > 0) { MD.resources.addItem(id, n); gained.push(n + '× ' + MD.data.items[id].name); }
@@ -87,17 +87,19 @@
     /** Absorption performed by a duplicate: no mana, no per-kill log; still yields materials and decode progress. */
     absorbQuiet(enemyId, zoneMult, n) {
       const st = MD.state, e = MD.data.enemies[enemyId], s = MD.stats.get();
-      if (!e || !e.absorb || n <= 0) return;
+      const out = {};
+      if (!e || !e.absorb || n <= 0) return out;
       st.predator.absorbed[enemyId] = (st.predator.absorbed[enemyId] || 0) + n;
       st.stats.absorbs += n;
       for (const id in e.absorb.items) {
         const [lo, hi] = e.absorb.items[id];
-        const avg = (lo + hi) / 2 * (1 + s.materialPct) * n; // duplicates do not get Predator's level bonus
+        const avg = (lo + hi) / 2 * (1 + s.materialPct + P.levelMaterialBonus()) * n;
         const got = Math.floor(avg) + (Math.random() < avg % 1 ? 1 : 0);
-        if (got > 0) MD.resources.addItem(id, got);
+        if (got > 0) { MD.resources.addItem(id, got); out[id] = got; }
       }
       P.addXp((4 + e.xp) * (zoneMult || 1) * n * 0.5);
       for (const g of e.absorb.grants) if (!MD.abilities.owned(g.ability) && st.predator.absorbed[enemyId] >= P.required(g)) MD.abilities.acquire(g.ability, 'a duplicate absorbed ' + e.name);
+      return out;
     },
     addXp(amount) {
       const pr = MD.state.predator; pr.xp += amount;

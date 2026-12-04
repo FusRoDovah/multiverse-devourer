@@ -105,6 +105,11 @@
       const n = E.nextUnique(skill);
       MD.resources.spend('evoPoints', n.cost);
       E.ev().uniques[skill]++;
+      if (n.consumes && MD.state.abilities[n.consumes]) {
+        MD.state.abilities[n.consumes].mergedInto = skill; // kept (effects still apply) but merged into the unique skill
+        MD.abilities.unequip(n.consumes);
+        MD.log(MD.data.abilities[n.consumes].name + ' was merged into ' + n.name + '.', 'absorb');
+      }
       MD.stats.invalidate();
       MD.log((skill === 'greatSage' ? 'Great Sage' : 'Predator') + ' evolved into ' + n.name + '!', 'level');
       if (skill === 'predator') MD.predator.recheckAll();

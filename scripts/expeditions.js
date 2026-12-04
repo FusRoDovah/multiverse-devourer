@@ -1,13 +1,11 @@
 /* expeditions.js — Duplicate (Body Double): send copies of yourself to farm cleared zones in the background.
-   state.expeditions.slots = [{ realm, zone: zoneId, since, carry:{ [enemyId]: fractional kills }, earned:{ essence, kills } }]
+   state.expeditions.slots = [{ realm, zone: zoneId, since, carry:{ [enemyId]: fractional kills }, earned:{ essence, kills, items:{ [itemId]: n } } }]
    (public functions take zone indices; slots store zone IDs so zones can be reordered)
    Duplicates fight at a share of your power (see power()), use Great Sage's odds model, run offline too,
    absorb on your behalf (counts toward decoding) and can be destroyed if sent somewhere too dangerous. */
 (function (MD) {
   'use strict';
   let acc = 0;
-  const MIN_FIGHT_SEC = 12;   // travel, looting and the fight itself: duplicates are thorough, not fast
-  const ABSORB_SHARE = 0.1;   // share of a duplicate's kills it manages to absorb
 
   const X = MD.expeditions = {
     unlocked() { return MD.abilities.owned('duplicate'); },
@@ -28,14 +26,21 @@
     /** Odds for a duplicate in this zone: { rates, lossShare } where lossShare = fraction of encounters it would lose. */
     odds(realm, zone) {
       const z = MD.data.realms[realm].zones[zone], pw = X.power();
-      const raw = MD.combat.zoneRates(zone, realm, pw);
-      // Cap the pace: at most one encounter per MIN_FIGHT_SEC
-      const f = raw.encountersPerSec > 0 ? Math.min(1, 1 / (MIN_FIGHT_SEC * raw.encountersPerSec)) : 1;
-      const rates = { encountersPerSec: raw.encountersPerSec * f, essence: raw.essence * f, xp: raw.xp * f, killRates: {} };
-      for (const id in raw.killRates) rates.killRates[id] = raw.killRates[id] * f;
+      const rates = MD.combat.zoneRates(zone, realm, pw);
       let tw = 0, lw = 0;
       for (const e of z.pool) { tw += e.w; if (!MD.combat.estimate(MD.data.enemies[e.enemy], z.mult, pw, { abilities: false }).win) lw += e.w; }
       return { rates, lossShare: tw ? lw / tw : 0 };
+    },
+    /** Expected materials per hour from a duplicate here: { [itemId]: n } (needs auto-absorb and absorbable enemies). */
+    materialRates(realm, zone) {
+      const out = {}, o = X.odds(realm, zone), s = MD.stats.get();
+      if (!MD.state.predator.autoAbsorb) return out;
+      const f = (1 + s.materialPct + MD.predator.levelMaterialBonus()) * (1 - o.lossShare);
+      for (const id in o.rates.killRates) {
+        const e = MD.data.enemies[id]; if (!e.absorb || !MD.predator.eligibility(id, null).ok) continue;
+        for (const it in e.absorb.items) { const [lo, hi] = e.absorb.items[it]; out[it] = (out[it] || 0) + o.rates.killRates[id] * 3600 * 0.5 * (lo + hi) / 2 * f; }
+      }
+      return out;
     },
     canDeploy(realm, zone) {
       if (X.slots().length >= X.slotCount()) return false;
@@ -48,7 +53,7 @@
       if (!X.canDeploy(realm, zone)) return false;
       const c = X.deployCost(realm, zone);
       MD.resources.spend('essence', c.essence); MD.resources.spendMana(c.mana);
-      X.slots().push({ realm, zone: MD.data.realms[realm].zones[zone].id, since: Date.now(), carry: {}, earned: { essence: 0, kills: 0 } });
+      X.slots().push({ realm, zone: MD.data.realms[realm].zones[zone].id, since: Date.now(), carry: {}, earned: { essence: 0, kills: 0, items: {} } });
       MD.log('A duplicate splits off and heads for ' + MD.data.realms[realm].zones[zone].name + ' (' + MD.data.realms[realm].name + ').', 'absorb');
       MD.bus.emit('expeditions:changed');
       return true;
@@ -63,7 +68,7 @@
 
     /** Advance every expedition by dt seconds (live: called once per second; offline: with the whole gap). */
     simulate(dt) {
-      const st = MD.state, out = { essence: 0, kills: 0, lost: 0 };
+      const st = MD.state, out = { essence: 0, kills: 0, lost: 0, items: {} };
       if (!X.unlocked() || !X.slots().length) return out;
       for (let i = X.slots().length - 1; i >= 0; i--) {
         const x = X.slots()[i], xi = X.idx(x), z = MD.data.realms[x.realm].zones[xi];
@@ -76,7 +81,7 @@
           MD.bus.emit('expeditions:changed');
           continue;
         }
-        const ess = r.essence * dt;
+        const ess = r.essence * dt * 0.5; // half goes to sustaining the duplicate's body
         MD.resources.add('essence', ess); x.earned.essence += ess; out.essence += ess;
         MD.resources.addXp(r.xp * dt * 0.25);
         for (const id in r.killRates) {
@@ -85,7 +90,11 @@
           x.carry[id] -= n; x.earned.kills += n; out.kills += n;
           st.stats.killsBy[id] = (st.stats.killsBy[id] || 0) + n; st.stats.kills += n;
           MD.sage.analyze(id, MD.data.enemies[id].analysisRate * Math.min(n, 5) * 0.25);
-          if (st.predator.autoAbsorb && MD.predator.eligibility(id, null).ok) { x.absorbCarry = (x.absorbCarry || 0) + n * ABSORB_SHARE; const a = Math.floor(x.absorbCarry); if (a > 0) { x.absorbCarry -= a; MD.predator.absorbQuiet(id, z.mult, a); } }
+          if (st.predator.autoAbsorb && MD.predator.eligibility(id, null).ok) {
+            const got = MD.predator.absorbQuiet(id, z.mult, Math.ceil(n * 0.5));
+            const it = x.earned.items || (x.earned.items = {});
+            for (const k in got) { it[k] = (it[k] || 0) + got[k]; out.items[k] = (out.items[k] || 0) + got[k]; }
+          }
         }
         MD.abilities.gainMastery('duplicate', dt / 120);
       }

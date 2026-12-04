@@ -20,15 +20,15 @@
       desc: 'Naming the wolf pack floods you with magicules. A body that can take shape at will.',
       unlocks: ['+25% HP and ATK, +20% max mana', 'Archetype nodes 4 and 5 can be bought'] },
     { id: 'demonLordSeed', name: 'Demon Lord Seed', cost: 10,
-      req: [{ type: 'level', value: 24 }, { type: 'owns', ability: 'blackFlame' }, { type: 'uniqueTier', skill: 'predator', tier: 1 }],
+      req: [{ type: 'raid', raid: 'orcDisaster' }, { type: 'level', value: 24 }, { type: 'owns', ability: 'blackFlame' }, { type: 'uniqueTier', skill: 'predator', tier: 1 }],
       bonus: { hpPct: 0.4, atkPct: 0.4, manaPct: 0.3 },
-      desc: 'The seed of a Demon Lord takes root. One step from awakening.',
+      desc: 'You devoured the Orc Disaster and his hunger with him. The seed of a Demon Lord takes root.',
       unlocks: ['+40% HP and ATK, +30% max mana', 'A 4th loadout slot'] },
     { id: 'trueDemonLord', name: 'True Demon Lord', cost: 25,
-      req: [{ type: 'raid', raid: 'orcDisaster' }, { type: 'level', value: 40 }, { type: 'absorbs', value: 4000 }],
+      req: [{ type: 'raid', raid: 'falmuth' }, { type: 'level', value: 40 }, { type: 'absorbs', value: 4000 }],
       bonus: { hpPct: 1, atkPct: 1, manaPct: 0.5 },
-      desc: 'After the war comes the Harvest Festival. The souls of the Orc Disaster awaken you as a true Demon Lord.',
-      unlocks: ['+100% HP and ATK, +50% max mana', 'Gluttony may evolve further once Beelzebuth arrives (Phase 3b)'] },
+      desc: 'Twenty thousand souls from the Battle of Falmuth. The Harvest Festival begins, and you awaken as a true Demon Lord.',
+      unlocks: ['+100% HP and ATK, +50% max mana', 'Great Sage can merge with Degenerate and become Raphael', 'Beelzebuth (Phase 4)'] },
     { id: 'spiritLifeform', name: 'Spiritual Lifeform', cost: 50,
       req: [{ type: 'locked', text: 'Requires prestige systems (Phase 4)' }],
       bonus: {}, desc: 'Transcend the material body entirely.', unlocks: ['Planned'] }
@@ -36,27 +36,27 @@
 
   MD.data.uniques = {
     greatSage: [
-      { name: 'Great Sage', title: 'Unique Skill', cost: 0, req: [], effects: ['Analysis, research and combat advice'] },
-      { name: 'Raphael', title: 'Ultimate Skill · Lord of Wisdom', cost: 6,
-        req: [{ type: 'sageLevel', value: 6 }, { type: 'analysedFull', value: 10 }, { type: 'research', id: 'prediction' }],
-        effects: ['Analysis ×2 and research speed ×1.5', 'Two research projects at once', 'Automatically uses Focus Analysis when mana is above 60%',
+      { name: 'Great Sage', title: 'Unique Skill', cls: 'unique', cost: 0, req: [], effects: ['Analysis, research and combat advice'] },
+      { name: 'Raphael', title: 'Ultimate Skill · Lord of Wisdom', cls: 'ultimate', cost: 6, consumes: 'degenerate',
+        req: [{ type: 'species', value: 3 }, { type: 'owns', ability: 'degenerate' }, { type: 'sageLevel', value: 6 }, { type: 'analysedFull', value: 10 }, { type: 'research', id: 'prediction' }],
+        effects: ['Born at the Harvest Festival: Great Sage merges with Degenerate (Degenerate\'s effects are kept, and so is Skill Fusion)', 'Analysis ×2 and research speed ×1.5', 'Two research projects at once', 'Automatically uses Focus Analysis when mana is above 60%',
           'Fully analysed enemies take +20% damage (was +10%)', 'Discovers synergies without mastery requirements', '+10% attack speed (Thought Acceleration)',
           'Owns both evolution branches of every evolved ability, and switches modes for you per enemy'] },
-      { name: 'Ciel', title: 'Manas · Wisdom given form', cost: 20,
-        req: [{ type: 'uniqueTier', skill: 'greatSage', tier: 1 }, { type: 'locked', text: 'Requires the Re:Zero realm (Phase 3) and prestige (Phase 4)' }],
+      { name: 'Ciel', title: 'Manas · Wisdom given form', cls: 'manas', cost: 20,
+        req: [{ type: 'uniqueTier', skill: 'greatSage', tier: 1 }, { type: 'locked', text: 'Requires prestige (Phase 4)' }],
         effects: ['Planned: fuses evolution branches (even contradictory ones) and merges abilities'] }
     ],
     predator: [
-      { name: 'Predator', title: 'Unique Skill', cost: 0, req: [], effects: ['Absorb defeated targets for materials and abilities'] },
-      { name: 'Gluttony', title: 'Unique Skill', cost: 6,
-        req: [{ type: 'predatorLevel', value: 10 }, { type: 'absorbs', value: 300 }, { type: 'owns', ability: 'coercion' }],
-        effects: ['Absorption costs 40% less mana and yields +50% materials', 'Absorptions needed to decode abilities −1',
+      { name: 'Predator', title: 'Unique Skill', cls: 'unique', cost: 0, req: [], effects: ['Absorb defeated targets for materials and abilities'] },
+      { name: 'Gluttony', title: 'Unique Skill', cls: 'unique', cost: 6, consumes: 'starved',
+        req: [{ type: 'owns', ability: 'starved' }, { type: 'predatorLevel', value: 10 }, { type: 'absorbs', value: 300 }],
+        effects: ['Predator devours Starved, the Orc Lord\'s hunger (Starved\'s effects are kept)', 'Absorption costs 40% less mana and yields +50% materials', 'Absorptions needed to decode abilities −1',
           'Devour: enemies below 10% HP (bosses 5%) that you could absorb are devoured instantly',
           'Not for enemies that must be finished with a specific element'] },
-      { name: 'Beelzebuth', title: 'Ultimate Skill · Lord of Gluttony', cost: 15,
-        req: [{ type: 'uniqueTier', skill: 'predator', tier: 1 }, { type: 'locked', text: 'Requires the Overlord realm (Phase 3)' }],
+      { name: 'Beelzebuth', title: 'Ultimate Skill · Lord of Gluttony', cls: 'ultimate', cost: 15,
+        req: [{ type: 'uniqueTier', skill: 'predator', tier: 1 }, { type: 'species', value: 3 }, { type: 'locked', text: 'Its powers arrive in Phase 4' }],
         effects: ['Planned: devour abilities and souls mid-fight'] },
-      { name: 'Azathoth', title: 'Ultimate Skill · Void God', cost: 40,
+      { name: 'Azathoth', title: 'Ultimate Skill · Void God', cls: 'ultimate', cost: 40,
         req: [{ type: 'uniqueTier', skill: 'predator', tier: 2 }, { type: 'uniqueTier', skill: 'greatSage', tier: 2 }, { type: 'locked', text: 'Requires Beelzebuth, Ciel and prestige (Phase 4)' }],
         effects: ['Planned: the void that swallows everything'] }
     ]
@@ -72,7 +72,7 @@
         { name: 'Nourishment', cost: 2, mods: { absorbHealPct: 0.1, absorbMana: 3 }, text: 'Absorbing heals 10% HP and restores 3 mana' },
         { name: 'Feast', cost: 2, mods: { feast: 1 }, text: 'Absorbing grants Feast: +15% ATK for 12s, stacks 3×' },
         { name: 'Instinctive Decoding', cost: 3, mods: { decodeReduce: 1 }, text: 'Absorptions needed to decode −1' },
-        { name: 'Insatiable', cost: 4, mods: { devourChance: 0.15, manaPct: -0.1 }, text: '15% chance an absorption counts double · trade-off: −10% max mana' }
+        { name: 'Insatiable', cost: 4, mods: { devourChance: 0.15, manaPct: -0.1 }, text: '15% chance an absorption counts double (decoding and materials) · trade-off: −10% max mana' }
       ]
     },
     chronarch: {
@@ -155,12 +155,6 @@
       { id: 'storm', name: 'Thread Storm', ep: 2, req: { mastery: 5, kills: 20 }, style: 'multi-hit',
         desc: 'Three weaker cuts that each roll for critical hits. Earned by finishing enemies with Steel Thread.', mods: { hits: 3, mult: 0.45, pierce: 0.4 } }
     ],
-    bodyArmor: [
-      { id: 'fortress', name: 'Fortress Scales', ep: 2, req: { mastery: 5 }, style: 'defence',
-        desc: 'Twice the armour, much slower.', mods: { passive: 2, passiveSet: { speedPct: -0.12 } } },
-      { id: 'carapace', name: 'Flexible Carapace', ep: 2, req: { mastery: 5 }, style: 'balanced',
-        desc: 'Lighter armour with no speed penalty and some elemental resistance.', mods: { passive: 0.6, passiveSet: { speedPct: 0 }, passiveAdd: { resist: { fire: 0.1, poison: 0.1 } } } }
-    ],
     shadowMotion: [
       { id: 'step', name: 'Shadow Step', ep: 2, req: { mastery: 4, procs: 15 }, style: 'counter',
         desc: 'After a dodge, your next basic attack deals 2.5× damage. Earned by dodging attacks.', mods: {} },
@@ -197,23 +191,48 @@
       { id: 'manaDrain', name: 'Mana Drain', ep: 3, req: { mastery: 4 }, style: 'fuel',
         desc: 'Restores mana equal to 60% of damage dealt (capped at 25% of max mana), heals less.', mods: {} }
     ],
-    regeneration: [
-      { id: 'ultraspeed', name: 'Ultraspeed Regeneration', ep: 2, req: { mastery: 5 }, style: 'sustain',
-        desc: 'Regenerates 2.5× faster at the cost of mana.', mods: { passive: 2.5, passiveAdd: { manaPct: -0.1 } } },
-      { id: 'mending', name: 'Mending Absorption', ep: 2, req: { mastery: 5 }, style: 'synergy',
-        desc: 'Slower regeneration; absorbing heals you instead.', mods: { passive: 0.5, passiveAdd: { absorbHealPct: 0.12 } } }
-    ],
-    senseHeat: [
-      { id: 'magicSense', name: 'Magic Sense', ep: 2, req: { mastery: 5 }, style: 'information',
-        desc: 'Perceive magicules directly: double accuracy and critical chance from Sense Heat; Great Sage analysis +25%.', mods: { passive: 2, passiveAdd: { analysisPct: 0.25 } } },
-      { id: 'predatorEye', name: 'Predator\'s Eye', ep: 2, req: { mastery: 5 }, style: 'offense',
-        desc: 'Lock onto weak points: critical hits deal more damage.', mods: { passiveAdd: { critMult: 0.5 } } }
-    ]
+  };
+
+  /* Passive skill evolution (Tensura style): once a passive is fully mastered (mastery 10), it evolves into ONE combined
+     skill that replaces it — same id (so synergies and saves keep working), new name, class and numbers, level and
+     mastery reset, upgradeable again. Fields override the base definition while state.abilities[id].stage === 1. */
+  MD.data.skillEvolutions = {
+    senseHeat: { name: 'Magic Sense', rarity: 'extra', ep: 3,
+      description: 'Sense Heat becomes Magic Sense: you perceive magicules themselves. Weak points, movement and the flow of magic are all laid bare.',
+      passive: { accuracy: 0.3, crit: 0.1, critMult: 0.5, analysisPct: 0.25 }, scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 8000, growth: 1.6, maxLevel: 10 } },
+    bodyArmor: { name: 'Multilayer Barrier', rarity: 'extra', ep: 3,
+      description: 'Body Armor becomes Multilayer Barrier: layered scales and a magicule film. Much tougher, barely slower, and it shrugs off fire and poison.',
+      passive: { def: 6, defPct: 0.45, speedPct: -0.03, resist: { fire: 0.1, poison: 0.1 } }, scaling: { perLevel: 0.12, perMastery: 0.04 }, upgrade: { base: 12000, growth: 1.6, maxLevel: 10 } },
+    regeneration: { name: 'Ultraspeed Regeneration', rarity: 'extra', ep: 3,
+      description: 'Self-Regeneration becomes Ultraspeed Regeneration: wounds close in moments, and every absorption knits you back together.',
+      passive: { regenPct: 0.015, absorbHealPct: 0.1 }, scaling: { perLevel: 0.15, perMastery: 0.05 }, upgrade: { base: 8000, growth: 1.6, maxLevel: 10 } },
+    bloodDrain: { name: 'Vampirism', rarity: 'extra', ep: 2,
+      description: 'Blood Drain becomes Vampirism: every blow feeds you, and absorbing a victim restores mana.',
+      passive: { lifesteal: 0.12, absorbMana: 3 }, scaling: { perLevel: 0.15, perMastery: 0.05 }, upgrade: { base: 8000, growth: 1.6, maxLevel: 10 } },
+    heatResist: { name: 'Thermal Fluctuation Nullification', rarity: 'resistance', ep: 3,
+      description: 'Thermal Resistance becomes Thermal Fluctuation Nullification: heat and cold all but stop mattering.',
+      passive: { resist: { fire: 0.7, water: 0.1 } }, scaling: { perLevel: 0.04, perMastery: 0.01 }, upgrade: { base: 20000, growth: 1.7, maxLevel: 5 } },
+    curseWard: { name: 'Curse Nullification', rarity: 'resistance', ep: 3,
+      description: 'Curse Resistance becomes Curse Nullification: curses and deadlines take far longer to bite, and curse marks need many more stacks.',
+      passive: { curseTime: 1.2 }, scaling: { perLevel: 0.05, perMastery: 0.02 }, upgrade: { base: 200000, growth: 1.6, maxLevel: 5 } },
+    magicResistance: { name: 'Magic Nullification', rarity: 'resistance', ep: 3,
+      description: 'Magic Resistance becomes Magic Nullification: hostile spells unravel on contact.',
+      passive: { resist: { fire: 0.25, arcane: 0.3, holy: 0.25, lightning: 0.25 } }, scaling: { perLevel: 0.05, perMastery: 0.02 }, upgrade: { base: 500000, growth: 1.6, maxLevel: 5 } }
+  };
+
+  /* Skill Fusion (needs Degenerate, or Raphael which inherits it): fully evolved / fully mastered passives fuse into a
+     new skill. The ingredients are merged into it — hidden from the list but still applying — and the fused skill adds
+     its own effects on top. `evolved: true` = the ingredient must be evolved (stage 1); otherwise mastery 10. */
+  MD.data.skillFusions = {
+    infiniteRegen: { ep: 5, inputs: [{ id: 'regeneration', evolved: true }, { id: 'undying' }] },
+    universalDetection: { ep: 5, inputs: [{ id: 'senseHeat', evolved: true }, { id: 'feralInstinct' }] },
+    naturalNull: { ep: 5, inputs: [{ id: 'heatResist', evolved: true }, { id: 'stormSaturation' }] },
+    spiritualResist: { ep: 6, inputs: [{ id: 'curseWard', evolved: true }, { id: 'magicResistance', evolved: true }] }
   };
 
   /* Passive abilities whose two branches do not contradict each other: owning both applies both at once.
      Every other ability with two owned branches gets switchable modes instead. */
-  MD.data.stackableBranches = ['senseHeat'];
+  MD.data.stackableBranches = []; // passives no longer branch: they evolve into one combined skill (MD.data.skillEvolutions)
 
   /* Raphael's automatic mode choice per enemy: (enemyDef, playerStats) → branch id. Simple, readable heuristics. */
   const armoured = (e, s) => e.def * 2 >= s.atk * 0.25 || e.def >= 8;
@@ -227,8 +246,6 @@
     shadowMotion: e => charges(e) || e.boss ? 'step' : 'veil',
     coercion: e => charges(e) ? 'dominate' : 'aura',
     blackFlame: e => (e.boss || e.traits.regen) ? 'smoulder' : 'hellfire',
-    bodyArmor: e => (e.element === 'fire' || (e.interval > 0 && e.interval < 1.4)) ? 'carapace' : 'fortress',
-    regeneration: e => (e.traits.aura || e.traits.onHit) ? 'ultraspeed' : 'mending',
     steal: e => (e.traits.stealItem || e.traits.thief) ? 'pilfer' : (e.boss || charges(e) ? 'disarm' : 'pilfer'),
     explosion: e => (e.boss || e.traits.barrier) ? 'concentrated' : 'rapidChant',
     drainTouch: e => e.boss ? 'manaDrain' : 'lifeDrain'

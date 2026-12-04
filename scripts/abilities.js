@@ -25,6 +25,61 @@
     def(id) { return MD.data.abilities[id]; },
     list() { return Object.keys(MD.state.abilities); },
 
+    /* ---- Tensura skill evolution & fusion ---- */
+    stage(id) { const a = MD.state.abilities[id]; return a && a.stage ? a.stage : 0; },
+    merged(id) { const a = MD.state.abilities[id]; return a ? a.mergedInto || null : null; },
+    /** Definition as it currently is: base def, overridden by its evolved form when evolved. */
+    view(id) {
+      const d = MD.data.abilities[id]; if (!d) return null;
+      const ev = MD.data.skillEvolutions[id];
+      return ev && MD.state && A.stage(id) >= 1 ? Object.assign({}, d, ev) : d;
+    },
+    /** Skill class key (MD.data.skillClasses); unique skills follow their tier. */
+    skillClass(id) {
+      if (id === 'predator' || id === 'greatSage') return MD.data.uniques[id][MD.evolution.tier(id)].cls || 'unique';
+      return A.view(id).rarity;
+    },
+    evolutionFor(id) { return A.stage(id) === 0 ? MD.data.skillEvolutions[id] || null : null; },
+    canEvolveSkill(id) {
+      const ev = A.evolutionFor(id), why = [];
+      if (!ev || !A.owned(id) || A.merged(id)) return { ok: false, why: ['Not evolvable'] };
+      if (A.masteryLevel(id) < A.MASTERY_MAX) why.push('Mastery ' + A.MASTERY_MAX + ' (now ' + A.masteryLevel(id) + ')');
+      if (MD.evolution.ep() < ev.ep) why.push(ev.ep + ' EP');
+      return { ok: !why.length, why };
+    },
+    evolveSkill(id) {
+      if (!A.canEvolveSkill(id).ok) return false;
+      const ev = MD.data.skillEvolutions[id], a = MD.state.abilities[id], old = A.def(id).name;
+      MD.resources.spend('evoPoints', ev.ep);
+      a.stage = 1; a.level = 1; a.mastery = 0;
+      MD.stats.invalidate();
+      MD.log(old + ' evolved into ' + ev.name + '!', 'level');
+      MD.bus.emit('ability:evolved', { id });
+      return true;
+    },
+    canSynthesise() { return A.owned('degenerate') || MD.evolution.raphael(); },
+    fusionInputOk(inp) {
+      if (!A.owned(inp.id) || A.merged(inp.id)) return false;
+      return inp.evolved ? A.stage(inp.id) >= 1 : A.masteryLevel(inp.id) >= A.MASTERY_MAX;
+    },
+    canFuse(fid) {
+      const f = MD.data.skillFusions[fid], why = [];
+      if (!f || A.owned(fid)) return { ok: false, why: ['Already fused'] };
+      if (!A.canSynthesise()) why.push('Degenerate (Synthesis)');
+      for (const inp of f.inputs) if (!A.fusionInputOk(inp)) why.push(inp.evolved ? (MD.data.skillEvolutions[inp.id].name + ' (evolved ' + A.def(inp.id).name + ')') : A.def(inp.id).name + ' at mastery ' + A.MASTERY_MAX);
+      if (MD.evolution.ep() < f.ep) why.push(f.ep + ' EP');
+      return { ok: !why.length, why };
+    },
+    fuse(fid) {
+      if (!A.canFuse(fid).ok) return false;
+      const f = MD.data.skillFusions[fid];
+      MD.resources.spend('evoPoints', f.ep);
+      for (const inp of f.inputs) { MD.state.abilities[inp.id].mergedInto = fid; A.unequip(inp.id); }
+      A.acquire(fid, 'Synthesis: ' + f.inputs.map(i => A.view(i.id).name).join(' + '));
+      MD.bus.emit('ability:fused', { id: fid });
+      return true;
+    },
+
     acquire(id, via) {
       const d = MD.data.abilities[id];
       if (!d || A.owned(id)) return false;
@@ -59,19 +114,19 @@
       const after = A.masteryLevel(id);
       if (after > before) {
         MD.stats.invalidate();
-        MD.log(A.def(id).name + ' reached mastery ' + after + '.', 'level');
+        MD.log(A.view(id).name + ' reached mastery ' + after + '.', 'level');
         MD.bus.emit('ability:mastery', { id, level: after });
       }
     },
 
     /* ---- Levels (bought with essence) ---- */
     levelCost(id) {
-      const d = A.def(id), a = MD.state.abilities[id];
+      const d = A.view(id), a = MD.state.abilities[id];
       if (!d.upgrade || !a) return Infinity;
       return Math.ceil(d.upgrade.base * Math.pow(d.upgrade.growth, a.level - 1));
     },
     canLevel(id) {
-      const d = A.def(id), a = MD.state.abilities[id];
+      const d = A.view(id), a = MD.state.abilities[id];
       return !!(d && d.upgrade && a && a.level < d.upgrade.maxLevel && MD.resources.canAfford('essence', A.levelCost(id)));
     },
     levelUp(id) {
@@ -109,7 +164,7 @@
     /** Display name, including the chosen evolution branch or unique-skill tier. */
     displayName(id) {
       if (id === 'predator' || id === 'greatSage') return MD.evolution.uniqueName(id);
-      const d = A.def(id);
+      const d = A.view(id);
       if (MD.evolution.stacks(id)) return d.name + ' (Unified)';
       const b = MD.evolution.branch(id);
       return b ? b.name : d.name;
@@ -117,7 +172,7 @@
 
     /** Definition with the chosen branch's modifiers applied: { active, passive }. Single source for combat, stats and UI. */
     effective(id) {
-      const d = A.def(id); if (!d) return null;
+      const d = A.view(id); if (!d) return null;
       const list = MD.state && MD.state.abilities[id] ? MD.evolution.activeBranches(id) : [];
       const b = list[0] || null, m = combineMods(list);
       let active = null, passive = null;
