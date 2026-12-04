@@ -27,4 +27,5 @@ npm run setup
 Then:
 - `npm test` — everything
 - `npm run test:sim` — headless checks + a 2-hour pacing simulation (no Playwright needed)
+- `npm run test:mechanics` — direct checks of every evolution/synergy/capstone effect
 - `npm run test:browser` — real-browser test; screenshots land in `tests/shots/`
