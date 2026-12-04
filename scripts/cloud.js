@@ -6,7 +6,7 @@
 (function (MD) {
   'use strict';
   /** OAuth 2.0 Web client ID from Google Cloud Console (Authorized JavaScript origin: https://fusrodovah.github.io). */
-  const CLIENT_ID = '';
+  const CLIENT_ID = '440902975911-lj86d4u2gcostlf4i7oqrr4rqei822ga.apps.googleusercontent.com';
   const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
   const FILE = 'multiverse-devourer-save.json';
   const API = 'https://www.googleapis.com/drive/v3', UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
