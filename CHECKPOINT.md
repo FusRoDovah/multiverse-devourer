@@ -181,6 +181,13 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 
 ## Next: 4b Prestige (Ciel, Beelzebuth, Azathoth, Spiritual Lifeform reachable), then 4c Tempest town + named allies, then Phase 5
 
+### 4b plan
+- Prestige (Ciel, Beelzebuth, Azathoth, Spiritual Lifeform reachable).
+- **Boss EP (requested):** today only the Dire Wolf Leader (4) and Ifrit (5) give EP. Every zone boss gets a one-time EP
+  reward scaled to its place in the progression, retroactive for saves that already beat them (claims are idempotent):
+  Headless Knight 6 · Charybdis 6 · Grim Reaper Thanatos 8 · Shogo Taguchi 8 · Archbishop of Sloth 10 · D'Arby 12.
+  Raid bosses keep their 5 EP first-clear claim; dungeon and Tower EP stay as milestones.
+
 ## (older notes below kept for reference)
 
 ### Added to Phase 3b by request
