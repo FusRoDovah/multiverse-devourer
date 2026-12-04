@@ -15,10 +15,12 @@
     slotsFor(def) { return def.slot === 'accessory' ? ['accessory', 'accessory2'] : [def.slot]; },
     equippedIn(id) { const e = EQ.eq().equipped; for (const s in e) if (e[s] === id) return s; return null; },
 
-    /** Add an item to the collection. source: 'craft' | 'drop' | 'steal' | 'raid' */
+    lastResult: null,
+    /** Add an item to the collection. source: 'craft' | 'drop' | 'steal' | 'raid'. Sets EQ.lastResult. */
     gain(id, source) {
       const d = EQ.def(id); if (!d) return false;
       const own = EQ.eq().owned[id], q = EQ.rollQuality(source);
+      EQ.lastResult = { id, quality: q, isNew: !own, old: own ? own.quality : null, kept: own ? Math.max(own.quality, q) : q, improved: !own || q > own.quality };
       if (own) {
         if (source === 'craft') {
           if (q > own.quality) { own.quality = q; MD.log('Reforged ' + d.name + ': quality ' + EQ.qText(q) + '.', 'loot'); }
@@ -29,7 +31,7 @@
         }
       } else {
         EQ.eq().owned[id] = { level: 1, quality: q, analysed: false };
-        MD.log('Obtained ' + d.name + (source === 'raid' ? ' (raid-exclusive)' : '') + '!', 'level');
+        MD.log('Obtained ' + d.name + (source === 'raid' ? ' (raid-exclusive)' : '') + ' — quality ' + EQ.qText(q) + '!', 'level');
         MD.bus.emit('equipment:gained', { id });
       }
       MD.bus.emit('equipment:changed');
@@ -153,10 +155,11 @@
       const r = MD.data.recipes[id], c = r.cost;
       for (const k in c) { if (k === 'essence' || k === 'fragments' || k === 'research') MD.resources.spend(k, c[k]); else MD.resources.spendItem(k, c[k]); }
       MD.bus.emit('equipment:crafted', { id });
-      if (r.out.equip) EQ.gain(r.out.equip, 'craft');
-      else { MD.resources.addItem(r.out.item, r.out.n || 1); MD.log('Crafted ' + MD.data.items[r.out.item].name + '.', 'loot'); }
+      let result;
+      if (r.out.equip) { EQ.gain(r.out.equip, 'craft'); result = Object.assign({ kind: 'equip' }, EQ.lastResult); }
+      else { MD.resources.addItem(r.out.item, r.out.n || 1); MD.log('Crafted ' + MD.data.items[r.out.item].name + '.', 'loot'); result = { kind: 'item', id: r.out.item, n: r.out.n || 1 }; }
       MD.bus.emit('equipment:changed');
-      return true;
+      return result;
     },
 
     /** Drops on defeat. Luck raises the chance. */

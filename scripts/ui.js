@@ -25,7 +25,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', inv: { view: 'gear', slot: 'all', craftable: false }, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -381,7 +381,18 @@
       html: '<p>' + esc(MD.data.equipment[d.id].absorbTrait.text) + '.</p><p><b>The item is destroyed.</b> You keep the trait forever instead of wearing it.</p>',
       buttons: [{ label: 'Keep the item' }, { label: 'Absorb', cls: 'danger', onClick: () => { MD.equipment.absorb(d.id); } }]
     }),
-    craft2: d => MD.equipment.craft(d.id),
+    craft2: d => {
+      const r = MD.equipment.craft(d.id); if (!r) return;
+      if (r.kind === 'item') { U.toast('Crafted ' + r.n + '× <b>' + esc(MD.data.items[r.id].name) + '</b> (you have ' + MD.resources.itemCount(r.id) + ').', 'level'); return; }
+      const g = MD.data.equipment[r.id], EQ = MD.equipment, qb = q => '<span style="font-weight:700" class="' + (q >= 1.15 ? 'c-good' : q >= 1 ? '' : 'c-warn') + '">' + esc(EQ.qText(q)) + '</span>';
+      const range = '<p class="dim" style="font-size:12.5px">Quality rolls 0.85–1.15 (up to 1.25 with luck and Precision Crafting): below 1.00 Crude, from 1.00 Fine, from 1.15 Masterwork. It multiplies every stat of the item.</p>';
+      U.modal({ title: (r.isNew ? 'Crafted ' : 'Reforged ') + g.name,
+        html: r.isNew ? '<p>Quality: ' + qb(r.quality) + '</p>' + range
+          : '<p>New roll: ' + qb(r.quality) + '<br>Previous: ' + qb(r.old) + '</p><p>' + (r.improved ? '<b class="c-good">Better — your item now has the new quality.</b>' : 'Not better — your item keeps its previous quality.') + '</p>' + range,
+        buttons: [{ label: 'OK', cls: 'primary' }] });
+    },
+    abCls: d => { U.abf.cls = d.v; U.markDirty('abilities'); },
+    abKind: d => { U.abf.kind = d.v; U.markDirty('abilities'); },
     invView: d => { U.inv.view = d.v; U.inv.slot = 'all'; U.markDirty('inventory'); },
     invSlot: d => { U.inv.slot = d.v; U.markDirty('inventory'); },
     invCraftable: () => { U.inv.craftable = !U.inv.craftable; U.markDirty('inventory'); },
@@ -909,12 +920,19 @@
     },
     build() {
       const st = MD.state, order = id => -MD.data.skillClasses[MD.abilities.skillClass(id)].order;
-      const owned = Object.keys(st.abilities).filter(id => !st.abilities[id].mergedInto).sort((a, b) => order(a) - order(b));
+      const all = Object.keys(st.abilities).filter(id => !st.abilities[id].mergedInto).sort((a, b) => order(a) - order(b));
+      const F = U.abf, kindOf = id => { const d = MD.abilities.view(id); return d.active ? 'active' : d.passive ? 'passive' : 'other'; };
+      const owned = all.filter(id => (F.cls === 'all' || MD.abilities.skillClass(id) === F.cls) && (F.kind === 'all' || kindOf(id) === F.kind));
+      const clsKeys = Object.keys(MD.data.skillClasses).filter(k => all.some(id => MD.abilities.skillClass(id) === k));
+      const chip = (act, v, cur, label, n) => '<button class="chip-btn' + (cur === v ? ' on' : '') + '" data-action="' + act + '" data-v="' + v + '">' + label + (n != null ? ' <span class="dim">' + n + '</span>' : '') + '</button>';
+      const filters = '<div class="filter-row">' + chip('abCls', 'all', F.cls, 'All classes', all.length) + clsKeys.map(k => chip('abCls', k, F.cls, '<span class="rarity-text ' + k + '">' + MD.data.skillClasses[k].name + '</span>', all.filter(id => MD.abilities.skillClass(id) === k).length)).join('') + '</div>' +
+        '<div class="filter-row">' + [['all', 'Active & passive'], ['active', 'Active'], ['passive', 'Passive']].map(o => chip('abKind', o[0], F.kind, o[1], o[0] === 'all' ? null : all.filter(id => kindOf(id) === o[0]).length)).join('') + '</div>';
       const locked = Object.keys(MD.data.abilities).filter(id => !st.abilities[id] && MD.data.abilities[id].source.type !== 'fusion');
       const lo = st.loadout.map((id, i) => id ? '<div class="item-row"><div class="body"><div class="nm">' + (i + 1) + '. ' + esc(MD.abilities.displayName(id)) + '</div><div class="ds">' + fmt(MD.abilities.activeInfo(id).cost, 1) + ' MP · ' + MD.abilities.activeInfo(id).cooldown.toFixed(1) + 's cooldown</div></div><button class="btn sm ghost" data-action="unequip" data-id="' + id + '">Remove</button></div>'
         : '<div class="item-row" style="border-style:dashed"><div class="body"><div class="nm dim">' + (i + 1) + '. Empty</div><div class="ds">Equip an active ability below</div></div></div>').join('');
       return '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply</span></div><div class="loadout-row">' + lo + '</div>' +
-        '<div class="section-title"><h2>Acquired</h2><span class="dim">' + owned.length + ' abilities</span></div><div class="grid grid-cards">' + owned.map(PANELS.abilities.card).join('') + '</div>' +
+        '<div class="section-title"><h2>Acquired</h2><span class="dim">' + (owned.length === all.length ? all.length + ' abilities' : owned.length + ' of ' + all.length + ' shown') + '</span></div>' + filters +
+        (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No abilities match this filter.</p>') +
         PANELS.abilities.synergySection() + PANELS.abilities.fusionSection() +
         (locked.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + locked.length + ' remaining in this realm</span></div><div class="grid grid-cards">' + locked.map(PANELS.abilities.lockedCard).join('') + '</div>' : '');
     },

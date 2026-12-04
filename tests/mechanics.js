@@ -296,4 +296,11 @@ MD.admin.clearRealm('jura');ok(C.zoneClearedIn('jura',C.zoneIndexOf('jura','falm
 const js=MD.admin.stateJSON();const o=JSON.parse(js);o.resources.essence=12345;MD.admin.applyJSON(JSON.stringify(o));ok(MD.state.resources.essence===12345&&MD.admin.on(),'admin: raw state edit applies');
 MD.admin.revoke();ok(!MD.admin.on()&&!MD.admin.god()&&MD.admin.speed()===1,'admin: access removed');
 }
+// ---- crafting result, Steal class ----
+{
+fresh();ok(MD.data.abilities.steal.rarity==='magic','Steal is classed as Magic');
+MD.state.equipment.recipes.magisteelBlade=true;MD.resources.addItem('magicOre',100);MD.state.resources.essence=1e9;
+const r1=MD.equipment.craft('magisteelBlade');ok(r1&&r1.isNew&&r1.quality===MD.state.equipment.owned.magisteelBlade.quality,'craft reports the new item\'s quality');
+const r2=MD.equipment.craft('magisteelBlade');ok(!r2.isNew&&r2.old===r1.quality&&MD.state.equipment.owned.magisteelBlade.quality===Math.max(r1.quality,r2.quality)&&r2.improved===(r2.quality>r1.quality),'reforge reports new vs previous quality and what was kept');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

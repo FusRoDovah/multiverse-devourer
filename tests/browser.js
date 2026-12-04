@@ -126,8 +126,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.$('[data-action="craft2"][data-id="magisteelBlade"]') === null, 'recipe slot filter hides weapons');
   await page.click('[data-action="invSlot"][data-v="all"]'); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '11a-crafting.png'), fullPage: true });
-  await page.click('[data-action="craft2"][data-id="magisteelBlade"]');
+  await page.click('[data-action="craft2"][data-id="magisteelBlade"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.equipment.owned('magisteelBlade')), 'craft gear via UI');
+  const craftTxt = await page.textContent('.modal');
+  ok(/Crafted Magisteel Blade/.test(craftTxt) && /Quality: (Crude|Fine|Masterwork) \(\d\.\d\d\)/.test(craftTxt), 'crafting shows the quality rolled');
+  await page.screenshot({ path: path.join(out, '11b-craft-result.png') });
+  await page.click('.modal footer .btn.primary'); await page.waitForTimeout(200);
   await page.click('[data-action="invView"][data-v="gear"]'); await page.waitForTimeout(300);
   await page.click('[data-action="equipGear"][data-id="magisteelBlade"]');
   ok(await page.evaluate(() => MD.state.equipment.equipped.weapon) === 'magisteelBlade', 'equip gear via UI');
@@ -293,6 +297,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="fuseSkill"][data-id="universalDetection"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.abilities.owned('universalDetection') && MD.abilities.merged('senseHeat') === 'universalDetection'), 'fuse skills via UI');
   ok((await page.textContent('.panel.active')).includes('Contains'), 'fused skill lists what it contains');
+  await page.click('[data-action="abCls"][data-v="unique"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active .card.ability:not(.locked)')].every(c => c.classList.contains('unique'))) && await page.$('.panel.active .card.ability.extra') === null, 'filter abilities by class');
+  await page.click('[data-action="abCls"][data-v="all"]'); await page.click('[data-action="abKind"][data-v="passive"]'); await page.waitForTimeout(300);
+  ok(!(await page.textContent('.panel.active')).includes('Equipped · remove'), 'filter abilities to passives');
+  await page.screenshot({ path: path.join(out, '21b-ability-filter.png'), fullPage: true });
+  await page.click('[data-action="abKind"][data-v="all"]');
   await page.screenshot({ path: path.join(out, '21-fusion.png'), fullPage: true });
   ok(await page.evaluate(() => document.querySelector('.tabs [data-tab="admin"]').hidden), 'admin tab hidden without access');
   await page.evaluate(() => MD.ui.setTab('admin')); ok(await page.evaluate(() => MD.ui.tab) !== 'admin', 'admin tab not reachable without access');
