@@ -2173,6 +2173,7 @@
       const sel = (name, cur, opts) => '<select data-change="' + name + '" class="btn">' + opts.map(o => '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
       return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>Save</h2></div>' +
         '<p class="muted">Autosaves to this browser every ' + se.autosaveSec + 's, when you switch tabs and when you close the page. The previous save is kept as a backup.</p>' +
+        '<p class="dim" style="font-size:12.5px;margin-top:0">Each address has its own save: the downloaded <code>index.html</code> and the website do not share one. To move your game, <b>Export</b> here and <b>Import</b> there.</p>' +
         '<div class="row"><button class="btn primary" data-action="saveNow">Save now</button><button class="btn" data-action="exportSave">Export</button><button class="btn" data-action="importSave">Import</button></div>' +
         '<dl class="kv" style="margin-top:12px"><dt>Last saved</dt><dd>' + new Date(st.meta.lastSave).toLocaleString() + '</dd><dt>Started</dt><dd>' + new Date(st.meta.created).toLocaleDateString() + '</dd><dt>Save version</dt><dd>' + MD.SAVE_VERSION + '</dd>' +
         '<dt>Offline cap</dt><dd>' + MD.fmtTime(MD.offline.cap()) + ' at ' + MD.fmtPct(MD.offline.efficiency()) + ' combat</dd></dl>' +
