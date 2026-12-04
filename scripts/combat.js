@@ -69,6 +69,18 @@
       }
       C.spawn();
     },
+    zoneClearedIn(realmId, i) {
+      const r = MD.data.realms[realmId], p = MD.state.realm.progress[realmId];
+      if (!r || !p || !r.zones[i]) return false;
+      const z = r.zones[i];
+      return (p.zoneKills[i] || 0) >= z.killsToClear && (!z.boss || !!p.bossesDefeated[i]);
+    },
+    /** Gluttony may only devour targets with no element/killing-blow requirements that Predator could absorb. */
+    devourable(en) {
+      const d = en.def;
+      if (!d.absorb || d.traits.reform || d.absorb.conditions.some(c => c.type === 'killingBlow' || c.type === 'never')) return false;
+      return MD.predator.eligibility(d.id, null).ok;
+    },
     /** True while the current zone's boss still has abilities Predator has not decoded. */
     bossAbsorbPending() {
       const b = C.zone().boss, e = b && MD.data.enemies[b];
@@ -91,55 +103,107 @@
 
     /* ---------- Damage ---------- */
     hitEnemy(mult, element, opts) {
-      const en = rt.fight.enemy, s = MD.stats.get(); opts = opts || {};
+      const en = rt.fight.enemy, s = MD.stats.get(), Ev = MD.evolution; opts = opts || {};
       if (opts.canMiss) {
         const ev = Math.max(0, (en.def.traits.evasion || 0) - s.accuracy);
         if (ev > 0 && N.chance(ev)) { clog(en.name + ' evaded your attack.', 'miss'); return 0; }
       }
-      const raw = s.atk * mult; if (raw <= 0) return 0;
-      const armor = en.armor * (has(en.statuses, 'armorBreak') ? 0.5 : 1) * (1 - (opts.pierce || 0));
+      if (opts.basic) {
+        mult *= s.basicMult;
+        const amb = rt.playerStatuses.find(x => x.id === 'ambush');
+        if (amb) { mult *= 2.5; rt.playerStatuses.splice(rt.playerStatuses.indexOf(amb), 1); opts.name = 'Ambush! You strike'; }
+      }
+      const feast = rt.playerStatuses.find(x => x.id === 'feast');
+      const raw = s.atk * mult * (feast ? 1 + 0.15 * feast.power : 1); if (raw <= 0) return 0;
+      const armor = en.armor * (has(en.statuses, 'armorBreak') ? 0.5 : 1) * (1 - Math.min(1, opts.pierce || 0));
       let dmg = raw * raw / (raw + armor);
-      const aff = en.def.affinity[element]; dmg *= (aff == null ? 1 : aff);
-      const crit = N.chance(s.crit); if (crit) dmg *= s.critMult;
+      let aff = en.def.affinity[element]; aff = aff == null ? 1 : aff;
+      if (aff > 1) aff += s.weaknessBonus;
+      dmg *= aff;
+      let critChance = s.crit;
+      if (Ev.synergy('echoHunter') && has(en.statuses, 'stun')) critChance += 0.25;
+      const crit = N.chance(Math.min(0.95, critChance)); if (crit) dmg *= s.critMult;
       dmg *= N.rand(0.9, 1.1);
-      if (MD.sage.analysis(en.id) >= 100) dmg *= 1.1;
-      C.dealEnemy(dmg, element);
+      if (MD.sage.analysis(en.id) >= 100) dmg *= 1 + s.analysedBonus;
+      C.dealEnemy(dmg, element, opts.source || 'basic');
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       const label = opts.name ? opts.name : 'You hit';
       clog(label + ' ' + en.name + ' for ' + MD.fmt(dmg, 1) + (crit ? ' (critical!)' : '') + (aff === 0 ? ' — immune' : aff > 1 ? ' — weak!' : aff < 1 ? ' — resisted' : '') + '.', crit ? 'crit' : 'hit');
+      // Steam Burst synergy: water soaks, fire detonates
+      if (Ev.synergy('steamBurst') && dmg > 0) {
+        if (element === 'water') addStatus(en.statuses, 'soaked', 4, 0, 0);
+        else if (element === 'fire' && has(en.statuses, 'soaked')) {
+          en.statuses.splice(en.statuses.findIndex(x => x.id === 'soaked'), 1);
+          const burst = s.atk * 1.5 * (aff || 1);
+          C.dealEnemy(burst, 'fire', opts.source || 'basic');
+          addStatus(en.statuses, 'armorBreak', 5, 0, 0);
+          clog('💥 Steam Burst! ' + MD.fmt(burst, 1) + ' extra damage and armour broken.', 'crit');
+        }
+      }
       return dmg;
     },
-    dealEnemy(dmg, element) {
+    dealEnemy(dmg, element, source) {
       const en = rt.fight.enemy;
       en.hp -= Math.max(0, dmg);
-      if (dmg > 0) en.killingElement = element;
+      if (dmg > 0) { en.killingElement = element; if (source) en.lastSource = source; }
     },
     healPlayer(v) {
       const p = MD.state.player, max = MD.stats.get().maxHp;
       p.hp = Math.min(max, p.hp + Math.max(0, v));
     },
+    /** Devourer node: stacking ATK buff after absorbing. */
+    addFeast() {
+      const ex = rt.playerStatuses.find(x => x.id === 'feast');
+      if (ex) { ex.power = Math.min(3, ex.power + 1); ex.t = 12; ex.max = 12; }
+      else rt.playerStatuses.push({ id: 'feast', t: 12, max: 12, power: 1, srcAtk: 0 });
+    },
+    onDodge(label, mult) {
+      const en = rt.fight.enemy, st = MD.state;
+      st.stats.tempo++;
+      clog('You slipped past ' + (label || en.name + '\'s attack') + '!', 'good');
+      if (MD.abilities.owned('shadowMotion')) {
+        MD.abilities.gainMastery('shadowMotion', mult > 1 ? 3 : 1);
+        st.abilities.shadowMotion.procs++;
+      }
+      if (MD.evolution.synergy('shadowFang')) { addStatus(en.statuses, 'weaken', 3, 0, 0); clog('Shadow Fang weakens ' + en.name + '.', 'good'); }
+      const b = MD.evolution.branch('shadowMotion');
+      if (b && b.id === 'step') addStatus(rt.playerStatuses, 'ambush', 5, 0, 0);
+    },
     enemyAttack(mult, label) {
-      const en = rt.fight.enemy, s = MD.stats.get(), p = MD.state.player;
+      const f = rt.fight, en = f.enemy, s = MD.stats.get(), p = MD.state.player;
       const evade = rt.playerStatuses.find(x => x.id === 'evade');
       if (evade) {
         rt.playerStatuses.splice(rt.playerStatuses.indexOf(evade), 1);
-        clog('You slipped past ' + (label || en.name + '\'s attack') + '!', 'good');
-        if (MD.abilities.owned('shadowMotion')) MD.abilities.gainMastery('shadowMotion', mult > 1 ? 3 : 1);
+        C.onDodge(label, mult);
+        return 0;
+      }
+      if (label && s.foresight && !f.foresightUsed) {
+        f.foresightUsed = true;
+        clog('Foresight: you saw ' + label + ' coming.', 'good');
+        C.onDodge(label, mult);
         return 0;
       }
       let raw = en.atk * mult;
       if (has(en.statuses, 'weaken')) raw *= 0.7;
       else if (en.enraged) raw *= en.def.traits.enrage.atkMult;
-      const res = s.resist[en.def.element] || 0;
+      const el = en.def.element;
+      const res = Math.min(0.9, (s.resist[el] || 0) + ((f.adapt && f.adapt[el]) || 0));
       const dmg = raw * raw / (raw + s.def) * (1 - res) * N.rand(0.9, 1.1);
       p.hp -= dmg;
+      C.adapt(el);
       clog((label ? en.name + ' unleashes ' + label : en.name + ' hits you') + ' for ' + MD.fmt(dmg, 1) + '.', label ? 'danger' : 'hurt');
       const oh = en.def.traits.onHit;
       if (oh && N.chance(oh.chance)) {
-        addStatus(rt.playerStatuses, oh.status, oh.dur, oh.power, en.atk);
+        addStatus(rt.playerStatuses, oh.status, oh.dur * (1 - s.statusTakenPct), oh.power, en.atk);
         clog('You are afflicted with ' + MD.data.statuses[oh.status].name + '.', 'hurt');
       }
       return dmg;
+    },
+    /** Adaptive Chimera capstone: build resistance to elements that hit you this fight. */
+    adapt(el) {
+      if (!el || el === 'physical' || !MD.stats.get().adaptation || !rt.fight) return;
+      const f = rt.fight; f.adapt = f.adapt || {};
+      f.adapt[el] = Math.min(0.3, (f.adapt[el] || 0) + 0.05);
     },
 
     /* ---------- Abilities ---------- */
@@ -149,33 +213,48 @@
       if (rt.phase !== 'fighting' || !rt.fight) return false;
       if ((rt.cooldowns[id] || 0) > 0) return false;
       if (has(rt.playerStatuses, 'stun')) return false;
-      return MD.state.player.mana + 1e-9 >= d.active.cost;
+      return MD.state.player.mana + 1e-9 >= MD.abilities.activeInfo(id).cost;
     },
     cast(id, manual) {
       if (!C.canCast(id) || MD.state.loadout.indexOf(id) < 0) return false;
-      const d = MD.data.abilities[id], act = d.active, info = MD.abilities.activeInfo(id), en = rt.fight.enemy, s = MD.stats.get();
-      MD.resources.spendMana(act.cost);
+      const info = MD.abilities.activeInfo(id), own = MD.state.abilities[id];
+      MD.resources.spendMana(info.cost);
       rt.cooldowns[id] = info.cooldown;
-      MD.state.abilities[id].uses++;
+      own.uses++;
+      if (manual) own.manual++;
       MD.abilities.gainMastery(id, manual ? 2 : 1); // active play: manual casts train mastery twice as fast
-
-      if (act.kind === 'damage' && act.mult > 0) C.hitEnemy(info.mult, act.element, { pierce: act.pierce, name: d.name + ' hits' });
-      else clog('You use ' + d.name + '.', 'skill');
+      C.applyAbility(id, info, false);
+      MD.bus.emit('combat:cast', { id });
+      return true;
+    },
+    /** Resolve an ability's effects. echo = free repeat from Spell Echo (cannot echo again). */
+    applyAbility(id, info, echo) {
+      const act = info.active, en = rt.fight.enemy, s = MD.stats.get(), st = MD.state, name = MD.abilities.displayName(id);
+      if (act.kind === 'damage' && act.mult > 0) {
+        st.stats.spellCasts++;
+        for (let h = 0; h < info.hits && en.hp > 0; h++) C.hitEnemy(info.mult, act.element, { pierce: act.pierce, name: (echo ? 'Echo: ' : '') + name + ' hits', source: id });
+      } else clog((echo ? 'Echo: ' : 'You use ') + name + '.', 'skill');
       const durScale = 1 + 0.5 * (info.power - 1);
       for (const sx of act.statuses || []) {
-        if (sx.id === 'stun' && en.charging) {
-          clog(d.name + ' interrupted ' + en.charging.name + '!', 'good');
-          en.charging = null; en.timer = 0;
-          MD.abilities.gainMastery(id, 3);
+        let dur = sx.dur * durScale;
+        if (sx.id === 'stun') {
+          dur *= 1 + s.stunDurPct;
+          if (id === 'ultrasonic' && MD.evolution.synergy('echoHunter')) dur += 0.5;
+          if (en.charging) {
+            clog(name + ' interrupted ' + en.charging.name + '!', 'good');
+            en.charging = null; en.timer = 0;
+            MD.abilities.gainMastery(id, 3);
+            st.abilities[id].procs++;
+          }
         }
+        if (sx.id === 'stun' || sx.id === 'slow') st.stats.tempo++;
         const affEl = sx.id === 'poison' ? 'poison' : sx.id === 'burn' ? 'fire' : null;
         if (affEl && en.def.affinity[affEl] === 0) { clog(en.name + ' is immune to ' + MD.data.statuses[sx.id].name + '.', 'miss'); continue; }
-        addStatus(en.statuses, sx.id, sx.dur * durScale, (sx.power || 0) * info.power, s.atk);
+        addStatus(en.statuses, sx.id, dur, (sx.power || 0) * info.power, s.atk);
         if (sx.id === 'weaken' && en.enraged) clog(en.name + '\'s frenzy is suppressed.', 'good');
       }
       for (const sx of act.selfStatuses || []) addStatus(rt.playerStatuses, sx.id, sx.dur * durScale, 0, 0);
-      MD.bus.emit('combat:cast', { id });
-      return true;
+      if (!echo && act.kind === 'damage' && s.spellEcho && en.hp > 0 && N.chance(s.spellEcho)) C.applyAbility(id, info, true);
     },
     focus() {
       if (rt.phase !== 'fighting' || rt.focusCd > 0) return false;
@@ -183,13 +262,13 @@
       rt.focusCd = MD.sage.FOCUS_CD;
       const g = MD.sage.analyze(rt.fight.enemy.id, MD.sage.FOCUS_AMOUNT);
       MD.state.abilities.greatSage.uses++;
-      clog('Great Sage focuses on ' + rt.fight.enemy.name + ' (+' + g.toFixed(1) + '% analysis).', 'sage');
+      clog(MD.evolution.uniqueName('greatSage') + ' focuses on ' + rt.fight.enemy.name + ' (+' + g.toFixed(1) + '% analysis).', 'sage');
       return true;
     },
 
     /** Great Sage's auto-cast decision for one ability. */
     shouldAutoCast(id) {
-      const st = MD.state, d = MD.data.abilities[id], act = d.active, en = rt.fight.enemy;
+      const st = MD.state, info = MD.abilities.activeInfo(id), act = Object.assign({}, info.active, { cost: info.cost }), en = rt.fight.enemy;
       if (en.def.atk === 0 && en.def.interval === 0) return false; // never waste mana on objects
       const tags = act.tags || [], predict = MD.sage.has('prediction');
       // keep mana for absorbing this target
@@ -254,14 +333,19 @@
       }
       // Player regen + aura
       C.healPlayer((s.regen + s.regenPct * s.maxHp) * dt);
-      if (tr.aura) p.hp -= en.atk * tr.aura.dps * dt * (1 - (s.resist[tr.aura.element] || 0));
+      if (tr.aura) {
+        const ae = tr.aura.element, ad = (f.adapt && f.adapt[ae]) || 0;
+        p.hp -= en.atk * tr.aura.dps * dt * (1 - Math.min(0.9, (s.resist[ae] || 0) + ad));
+        f.auraT = (f.auraT || 0) + dt; if (f.auraT >= 1) { f.auraT = 0; C.adapt(ae); }
+      }
 
       // Enemy statuses
       for (let i = en.statuses.length - 1; i >= 0; i--) {
         const x = en.statuses[i];
         if (x.id === 'poison' || x.id === 'burn') {
           const el = x.id === 'burn' ? 'fire' : 'poison', aff = en.def.affinity[el];
-          C.dealEnemy(x.power * x.srcAtk * dt * (aff == null ? 1 : aff), el);
+          const web = el === 'poison' && MD.evolution.synergy('toxicWeb') && has(en.statuses, 'slow') ? 1.5 : 1;
+          C.dealEnemy(x.power * x.srcAtk * dt * (aff == null ? 1 : aff) * web, el);
         }
         x.t -= dt; if (x.t <= 0) en.statuses.splice(i, 1);
       }
@@ -272,6 +356,9 @@
         C.healPlayer(s.maxHp * 0.6); rt.potionCd = POTION_CD;
         clog('You drink a Full Potion.', 'good');
       }
+
+      // Raphael: automatic Focus Analysis
+      if (MD.evolution.raphael() && rt.focusCd <= 0 && MD.sage.analysis(en.id) < 100 && p.mana > s.maxMana * 0.6) C.focus();
 
       // Auto-cast
       if (MD.sage.has('autocast')) {
@@ -299,7 +386,8 @@
           if (en.timer >= en.def.interval) {
             en.timer -= en.def.interval; en.attacks++;
             if (tr.charge && en.attacks % tr.charge.every === 0) {
-              en.charging = { name: tr.charge.name, t: tr.charge.windup, total: tr.charge.windup, mult: tr.charge.mult };
+              const wind = tr.charge.windup * (1 + s.windupPct);
+              en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult };
               clog('⚠ ' + en.name + ' is charging ' + tr.charge.name + '!', 'danger');
               MD.bus.emit('combat:telegraph', { name: tr.charge.name });
             } else C.enemyAttack(1);
@@ -310,6 +398,12 @@
       if (tr.enrage && !en.enraged && en.hp > 0 && en.hp / en.maxHp < tr.enrage.below) {
         en.enraged = true;
         clog(en.name + ' is enraged!' + (has(en.statuses, 'weaken') ? ' (suppressed while weakened)' : ''), 'danger');
+      }
+
+      // Gluttony: devour an enemy you could absorb once it is nearly dead
+      if (MD.evolution.gluttony() && en.hp > 0 && en.hp / en.maxHp < (en.boss ? 0.05 : 0.1) && C.devourable(en)) {
+        clog('Gluttony devours ' + en.name + ' whole!', 'absorb');
+        en.killingElement = 'devour'; en.lastSource = 'predator'; en.hp = 0;
       }
 
       // Resolution — enemy death checked first
@@ -329,6 +423,7 @@
       const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct));
       MD.resources.addXp(d.xp * mult);
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1;
+      if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
       for (const id in st.abilities) if (MD.data.abilities[id].passive) MD.abilities.gainMastery(id, 1);
       clog('Defeated ' + d.name + '. +' + MD.fmt(ess, 1) + ' Essence.', 'victory');
@@ -336,6 +431,7 @@
       if (d.boss) {
         if (!prog.bossesDefeated[zi]) {
           prog.bossesDefeated[zi] = true;
+          MD.stats.invalidate();
           MD.log('Boss defeated: ' + d.name + '!', 'level');
           C.unlockNext(zi);
         }
@@ -371,6 +467,7 @@
       const prog = C.progress(), zones = C.realm().zones;
       if (zi + 1 < zones.length && prog.maxZone < zi + 1) {
         prog.maxZone = zi + 1;
+        MD.stats.invalidate();
         MD.log('New zone unlocked: ' + zones[zi + 1].name + '.', 'level');
         MD.bus.emit('zone:unlocked', { zone: zi + 1 });
       } else if (zi + 1 >= zones.length) {

@@ -31,6 +31,21 @@ for (const r of Object.values(MD.data.realms)) for (const z of r.zones) {
 }
 for (const u of Object.values(MD.data.upgrades)) if (u.cost.item) ok(!!MD.data.items[u.cost.item], 'upgrade item ' + u.cost.item);
 for (const r of Object.values(MD.data.research)) for (const q of r.req) ok(!!MD.data.research[q], 'research req ' + q);
+for (const id in MD.data.branches) { ok(!!MD.data.abilities[id], 'branch ability ' + id); for (const b of MD.data.branches[id]) for (const st of (b.mods.addStatuses || [])) ok(!!MD.data.statuses[st.id], 'branch status ' + st.id); }
+for (const id in MD.data.synergies) for (const a of MD.data.synergies[id].pair) ok(!!MD.data.abilities[a], 'synergy ' + id + ' ability ' + a);
+for (const k in MD.data.uniques) ok(MD.data.uniques[k].length >= 3, 'unique chain ' + k + ': ' + MD.data.uniques[k].map(t => t.name).join(' → '));
+// branch effects resolve
+MD.newGame(); MD.abilities.acquire('steelThread'); MD.state.evolution.branches.steelThread = 'storm';
+ok(MD.abilities.activeInfo('steelThread').hits === 3 && MD.abilities.displayName('steelThread') === 'Thread Storm', 'branch: Thread Storm hits 3×');
+MD.abilities.acquire('bodyArmor'); MD.state.evolution.branches.bodyArmor = 'carapace'; MD.stats.invalidate();
+ok(MD.stats.get().speedPct === 0 && MD.stats.get().resist.fire > 0, 'branch: Flexible Carapace removes slow, adds resist');
+// node respec refunds
+MD.state.resources.evoPoints = 10; MD.state.stats.absorbs = 100; MD.state.resources.essence = 1e6;
+ok(MD.evolution.buyNode('devourer') && MD.evolution.buyNode('devourer') && MD.state.resources.evoPoints === 7, 'nodes cost EP');
+ok(MD.evolution.respec('devourer') && MD.state.resources.evoPoints === 10 && MD.evolution.nodes('devourer') === 0, 'respec refunds EP');
+// EP claims are one-time
+MD.state.player.level = 10; MD.evolution.claimAll(); const ep1 = MD.state.resources.evoPoints; MD.evolution.claimAll();
+ok(ep1 === 12 && MD.state.resources.evoPoints === ep1, 'EP milestones claimed once');
 
 // Costs deducted
 MD.state.resources.essence = 100;
@@ -100,6 +115,14 @@ function bot() {
     if (odds.win && odds.margin > 1.1) MD.combat.challengeBoss();
   }
   for (const id of Object.keys(MD.data.research)) if (MD.sage.canStart(id)) MD.sage.start(id);
+  // Phase 2: use evolution systems
+  const Ev = MD.evolution;
+  if (process.env.NOEVO) return;
+  if (Ev.canEvolveSpecies()) { Ev.evolveSpecies(); mark('sp:' + Ev.ev().species, 'EVOLVED: ' + Ev.species().name); }
+  for (const sk of ['predator', 'greatSage']) if (Ev.canEvolveUnique(sk)) { Ev.evolveUnique(sk); mark('u:' + sk + Ev.tier(sk), 'UNIQUE: ' + Ev.uniqueName(sk)); }
+  for (const id in MD.data.branches) for (const b of MD.data.branches[id]) if (Ev.branchStatus(id, b).ok) { Ev.chooseBranch(id, b.id); mark('b:' + id, 'branch ' + b.name); }
+  for (const tr of (global.SIM_TRACKS || ['devourer', 'architect', 'arcane', 'chronarch', 'chimera'])) while (Ev.nodeStatus(tr, Ev.nodes(tr)).state === 'ready' && Ev.nodes(tr) < 5) { Ev.buyNode(tr); mark('n:' + tr + Ev.nodes(tr), 'node ' + tr + ' ' + Ev.nodes(tr)); }
+  for (const id in MD.data.upgrades) if (!MD.data.upgrades[id].cost.item && !S.automation.autoBuy[id]) S.automation.autoBuy[id] = true;
   while (MD.resources.canCraftPotion()) MD.resources.craftPotion();
   // spend: cheapest essence upgrade or ability level
   for (let i = 0; i < 20; i++) {
@@ -128,6 +151,7 @@ const S = st();
 console.log('  --- after ' + minutes + ' min ---');
 console.log('  level', S.player.level, '| predator', S.predator.level, '| sage', S.sage.level, '| zone', MD.combat.zone().name, '(max ' + MD.combat.progress().maxZone + ')');
 console.log('  kills', S.stats.kills, 'deaths', S.stats.deaths, 'absorbs', S.stats.absorbs, '| essence', MD.fmt(S.resources.essence), '/s', MD.fmt(MD.stats.get().essenceRate, 1));
+console.log('  EP left', S.resources.evoPoints, '| species', MD.evolution.species().name, '| uniques', MD.evolution.uniqueName('predator') + '/' + MD.evolution.uniqueName('greatSage'), '| title', MD.evolution.title(), '| nodes', JSON.stringify(S.evolution.nodes), '| branches', JSON.stringify(S.evolution.branches), '| synergies', Object.keys(S.evolution.synergies).join(','));
 console.log('  abilities', Object.keys(S.abilities).length, '| research', Object.keys(S.sage.research.done).join(','));
 console.log('  stats', JSON.stringify(Object.fromEntries(Object.entries(MD.stats.get()).filter(([k, v]) => typeof v === 'number').map(([k, v]) => [k, +v.toFixed(2)]))));
 console.log('  upgrades', JSON.stringify(S.upgrades), 'manualCasts', manualCasts);

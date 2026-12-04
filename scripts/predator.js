@@ -8,7 +8,7 @@
     /** Absorptions needed to decode a granted ability, reduced by Predator level. */
     required(grant) {
       const lvl = MD.state.predator.level;
-      return Math.max(1, Math.ceil(grant.req * Math.max(0.4, 1 - 0.08 * (lvl - 1))));
+      return Math.max(1, Math.ceil(grant.req * Math.max(0.4, 1 - 0.08 * (lvl - 1))) - MD.stats.get().decodeReduce);
     },
     manaCost(enemyId) {
       const e = MD.data.enemies[enemyId]; if (!e || !e.absorb) return 0;
@@ -43,7 +43,11 @@
 
     absorb(enemyId, zoneMult) {
       const st = MD.state, e = MD.data.enemies[enemyId], s = MD.stats.get();
-      st.predator.absorbed[enemyId] = (st.predator.absorbed[enemyId] || 0) + 1;
+      // Extra absorption counts: Analytical Devourer synergy and the Devourer capstone
+      let count = 1;
+      if (MD.evolution.synergy('analyticalDevourer') && MD.sage.analysis(enemyId) >= 100) count++;
+      if (s.devourChance && Math.random() < s.devourChance) count++;
+      st.predator.absorbed[enemyId] = (st.predator.absorbed[enemyId] || 0) + count;
       st.stats.absorbs++;
       MD.abilities.gainMastery('predator', 1);
       st.abilities.predator.uses++;
@@ -61,12 +65,16 @@
       const xp = (4 + e.xp) * (zoneMult || 1) * (st.sage.research.done.digestion ? 1.5 : 1);
       P.addXp(xp);
 
-      MD.log('Predator absorbed ' + e.name + (gained.length ? ': ' + gained.join(', ') : '') + '.', 'absorb');
+      MD.log(MD.evolution.uniqueName('predator') + ' absorbed ' + e.name + (count > 1 ? ' (×' + count + ')' : '') + (gained.length ? ': ' + gained.join(', ') : '') + '.', 'absorb');
+      // On-absorb effects (Devourer nodes, Predatory Instinct, Mending Absorption)
+      if (s.absorbHealPct) MD.combat.healPlayer(s.maxHp * s.absorbHealPct);
+      if (s.absorbMana) MD.resources.addMana(s.absorbMana);
+      if (s.feast) MD.combat.addFeast();
 
       // Ability decoding
-      const count = st.predator.absorbed[enemyId], acquired = [];
+      const total = st.predator.absorbed[enemyId], acquired = [];
       for (const g of e.absorb.grants) {
-        if (!MD.abilities.owned(g.ability) && count >= P.required(g)) {
+        if (!MD.abilities.owned(g.ability) && total >= P.required(g)) {
           if (MD.abilities.acquire(g.ability, 'absorbed ' + e.name)) acquired.push(g.ability);
         }
       }

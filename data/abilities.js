@@ -29,7 +29,10 @@
     slow: { name: 'Slow', icon: '🕸', desc: 'Acts 60% slower.' },
     weaken: { name: 'Weaken', icon: '▼', desc: 'Deals 30% less damage and cannot enrage.' },
     armorBreak: { name: 'Armor Break', icon: '⛨', desc: 'Defence halved.' },
-    evade: { name: 'Evade', icon: '↯', desc: 'Dodges the next incoming attack, including charged attacks.' }
+    evade: { name: 'Evade', icon: '↯', desc: 'Dodges the next incoming attack, including charged attacks.' },
+    soaked: { name: 'Soaked', icon: '💦', desc: 'Drenched by water. A fire attack turns it into a Steam Burst (needs the Steam Burst synergy).' },
+    feast: { name: 'Feast', icon: '🍖', desc: '+15% ATK per stack (max 3) after absorbing. Devourer archetype.' },
+    ambush: { name: 'Ambush', icon: '🗡', desc: 'Your next basic attack deals 2.5× damage.' }
   };
 
   MD.data.abilities = {
@@ -40,7 +43,7 @@
       active: null, passive: null, slottable: false,
       notes: ['Absorption costs mana. Toggle auto-absorb in Combat.', 'Levels up through absorption: lower mana cost, fewer absorptions needed, more materials.'],
       counters: [], synergies: ['greatSage'], restrictions: ['Target must be defeated', 'Some targets need analysis, Predator level or special conditions', 'Sapient beings cannot be absorbed'],
-      evolutionBranches: ['Gluttony', 'Beelzebuth', 'Azathoth'], upgrade: null
+      evolutionBranches: [], upgrade: null
     },
     greatSage: {
       id: 'greatSage', name: 'Great Sage', rarity: 'unique', category: 'information', element: null,
@@ -49,7 +52,7 @@
       active: null, passive: null, slottable: false,
       notes: ['Focus Analysis (Combat tab) spends mana for a burst of analysis.', 'Levels up from analysis and research: faster analysis, faster research, more Research Data.'],
       counters: [], synergies: ['predator'], restrictions: [],
-      evolutionBranches: ['Raphael', 'Ciel'], upgrade: null
+      evolutionBranches: [], upgrade: null
     },
 
     waterBlade: {
@@ -61,7 +64,7 @@
       scaling: { perLevel: 0.12, perMastery: 0.05 },
       upgrade: { base: 40, growth: 1.55, maxLevel: 10 },
       counters: ['Fire creatures (weak to water)', 'Flame Spirit (must be finished with water)'], synergies: ['blackFlame'], restrictions: [],
-      evolutionBranches: ['Water Current Control (Phase 2)']
+      evolutionBranches: []
     },
     ultrasonic: {
       id: 'ultrasonic', name: 'Ultrasonic Waves', rarity: 'uncommon', category: 'utility', element: 'sonic',
@@ -93,7 +96,7 @@
       scaling: { perLevel: 0.12, perMastery: 0.05 },
       upgrade: { base: 70, growth: 1.55, maxLevel: 10 },
       counters: ['High-defence enemies (Armorsaurus)'], synergies: [], restrictions: ['Useless against poison-immune enemies'],
-      evolutionBranches: ['Corrosive Breath (Phase 2)']
+      evolutionBranches: []
     },
     senseHeat: {
       id: 'senseHeat', name: 'Sense Heat', rarity: 'uncommon', category: 'information', element: null,
@@ -103,7 +106,7 @@
       scaling: { perLevel: 0.1, perMastery: 0.04 },
       upgrade: { base: 80, growth: 1.6, maxLevel: 10 },
       counters: ['Evasive enemies (Giant Bat)'], synergies: [], restrictions: [],
-      evolutionBranches: ['Magic Sense (Phase 2)']
+      evolutionBranches: []
     },
     stickyThread: {
       id: 'stickyThread', name: 'Sticky Thread', rarity: 'common', category: 'utility', element: null,
@@ -145,7 +148,7 @@
       scaling: { perLevel: 0.15, perMastery: 0.05 },
       upgrade: { base: 80, growth: 1.6, maxLevel: 10 },
       counters: ['Damage-over-time'], synergies: [], restrictions: [],
-      evolutionBranches: ['Ultraspeed Regeneration (Phase 2)']
+      evolutionBranches: []
     },
     oreSynthesis: {
       id: 'oreSynthesis', name: 'Magic Ore Synthesis', rarity: 'rare', category: 'resource', element: null,
@@ -187,7 +190,7 @@
       scaling: { perLevel: 0.05, perMastery: 0.02 },
       upgrade: { base: 200, growth: 1.7, maxLevel: 5 },
       counters: ['Fire auras', 'Flame Spirit'], synergies: [], restrictions: ['Fire resistance caps at 80%'],
-      evolutionBranches: ['Thermal Fluctuation Nullification (Phase 2)']
+      evolutionBranches: []
     },
     blackFlame: {
       id: 'blackFlame', name: 'Black Flame', rarity: 'epic', category: 'magical', element: 'fire',
@@ -198,7 +201,7 @@
       scaling: { perLevel: 0.12, perMastery: 0.05 },
       upgrade: { base: 400, growth: 1.7, maxLevel: 10 },
       counters: ['Beasts and insects (weak to fire)'], synergies: ['waterBlade'], restrictions: ['Useless against fire-immune foes', 'High mana cost'],
-      evolutionBranches: ['Hellflare (Phase 2)']
+      evolutionBranches: []
     }
   };
 })(window.MD);

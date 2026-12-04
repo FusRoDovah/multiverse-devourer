@@ -5,7 +5,7 @@
 
   const S = MD.sage = {
     TIERS: [0, 25, 50, 75, 100],
-    TIER_TEXT: ['Unknown', 'Basic stats (approximate)', 'Exact stats, weaknesses & resistances', 'Mechanics & absorption requirements', 'Complete: hidden insight, +10% damage'],
+    TIER_TEXT: ['Unknown', 'Basic stats (approximate)', 'Exact stats, weaknesses & resistances', 'Mechanics & absorption requirements', 'Complete: hidden insight, bonus damage'],
     FOCUS_COST: 5, FOCUS_CD: 8, FOCUS_AMOUNT: 15,
 
     xpToLevel(l) { return Math.floor(40 * Math.pow(1.9, l - 1)); },
@@ -13,7 +13,7 @@
 
     analysis(enemyId) { return MD.state.sage.analysis[enemyId] || 0; },
     tier(enemyId) { const a = S.analysis(enemyId); let t = 0; while (t < 4 && a >= S.TIERS[t + 1]) t++; return t; },
-    analysisMult() { const s = MD.stats.get(); return (1 + 0.2 * (MD.state.sage.level - 1)) * (1 + s.analysisPct); },
+    analysisMult() { const s = MD.stats.get(); return (1 + 0.2 * (MD.state.sage.level - 1)) * (1 + s.analysisPct) * (MD.evolution.raphael() ? 2 : 1); },
 
     /** Add analysis to an enemy. base is in percentage points before multipliers. */
     analyze(enemyId, base) {
@@ -45,50 +45,88 @@
     },
 
     /* ---------- Research ---------- */
-    researchSpeed() { return 1 + 0.1 * (MD.state.sage.level - 1); },
+    researchSpeed() { return (1 + 0.1 * (MD.state.sage.level - 1)) * (MD.evolution.raphael() ? 1.5 : 1); },
+    slotCount() { return MD.evolution.raphael() ? 2 : 1; },
+    queueMax() { return S.has('researchQueue') ? 3 : 0; },
     researchState(id) {
-      const r = MD.data.research[id], sg = MD.state.sage;
-      if (sg.research.done[id]) return 'done';
-      if (sg.research.active && sg.research.active.id === id) return 'active';
+      const r = MD.data.research[id], R = MD.state.sage.research, sg = MD.state.sage;
+      if (R.done[id]) return 'done';
+      if (R.slots.some(x => x.id === id)) return 'active';
+      if (R.queue.indexOf(id) >= 0) return 'queued';
       if (sg.level < r.sage) return 'lockedSage';
-      if (r.req.some(q => !sg.research.done[q])) return 'lockedReq';
+      if (r.req.some(q => !R.done[q] && !R.slots.some(x => x.id === q) && R.queue.indexOf(q) < 0)) return 'lockedReq';
       return 'available';
     },
+    freeSlot() { return MD.state.sage.research.slots.length < S.slotCount(); },
+    /** Can start now (free slot, prerequisites done) or queue (queue space; prerequisites may still be running). */
     canStart(id) {
-      return S.researchState(id) === 'available' && !MD.state.sage.research.active && MD.resources.canAfford('research', MD.data.research[id].cost);
+      const r = MD.data.research[id], R = MD.state.sage.research;
+      if (S.researchState(id) !== 'available' || !MD.resources.canAfford('research', r.cost)) return false;
+      const reqDone = r.req.every(q => R.done[q]);
+      if (S.freeSlot() && reqDone) return true;
+      return R.queue.length < S.queueMax();
     },
     start(id) {
       if (!S.canStart(id)) return false;
-      MD.resources.spend('research', MD.data.research[id].cost);
-      MD.state.sage.research.active = { id, progress: 0 };
-      MD.log('Great Sage began researching ' + MD.data.research[id].name + '.', 'sage');
+      const r = MD.data.research[id], R = MD.state.sage.research;
+      MD.resources.spend('research', r.cost);
+      if (S.freeSlot() && r.req.every(q => R.done[q])) {
+        R.slots.push({ id, progress: 0 });
+        MD.log('Great Sage began researching ' + r.name + '.', 'sage');
+      } else {
+        R.queue.push(id);
+        MD.log(r.name + ' queued.', 'sage');
+      }
       MD.bus.emit('research:changed');
       return true;
     },
-    cancel() {
-      const act = MD.state.sage.research.active; if (!act) return false;
-      const r = MD.data.research[act.id];
-      MD.resources.add('research', r.cost * 0.5);
-      MD.state.sage.research.active = null;
-      MD.log('Research cancelled. 50% of the Research Data was recovered.', 'warn');
+    /** Cancel an active project (50% refund) or a queued one (full refund). */
+    cancel(id) {
+      const R = MD.state.sage.research, r = MD.data.research[id];
+      const qi = R.queue.indexOf(id);
+      if (qi >= 0) { R.queue.splice(qi, 1); MD.resources.add('research', r.cost); MD.log(r.name + ' removed from the queue (refunded).', 'warn'); }
+      else {
+        const si = R.slots.findIndex(x => x.id === id); if (si < 0) return false;
+        R.slots.splice(si, 1); MD.resources.add('research', r.cost * 0.5);
+        MD.log('Research cancelled. 50% of the Research Data was recovered.', 'warn');
+        // queued projects that depended on it go back to the pool, refunded
+        for (const q of R.queue.slice()) if (MD.data.research[q].req.indexOf(id) >= 0) S.cancel(q);
+        S.fillSlots();
+      }
       MD.bus.emit('research:changed');
       return true;
+    },
+    /** Move queued projects into free slots when their prerequisites are done. */
+    fillSlots() {
+      const R = MD.state.sage.research;
+      for (let i = 0; i < R.queue.length && S.freeSlot(); i++) {
+        const id = R.queue[i];
+        if (MD.data.research[id].req.every(q => R.done[q])) {
+          R.queue.splice(i, 1); i--;
+          R.slots.push({ id, progress: 0 });
+          MD.log('Great Sage began queued research: ' + MD.data.research[id].name + '.', 'sage');
+          MD.bus.emit('research:changed');
+        }
+      }
     },
     /** Advance research by dt seconds. Returns ids completed. */
     tickResearch(dt) {
-      const sg = MD.state.sage, act = sg.research.active; if (!act) return [];
-      const r = MD.data.research[act.id];
-      act.progress += dt * S.researchSpeed();
-      if (act.progress >= r.time) {
-        sg.research.done[act.id] = true; sg.research.active = null;
-        S.addXp(r.cost);
-        MD.stats.invalidate();
-        MD.log('Research complete: ' + r.name + '.', 'sage');
-        MD.bus.emit('research:done', { id: r.id });
-        MD.bus.emit('research:changed');
-        return [r.id];
+      const sg = MD.state.sage, R = sg.research, done = [];
+      if (!R.slots.length) { if (R.queue.length) S.fillSlots(); return done; }
+      for (const act of R.slots.slice()) {
+        const r = MD.data.research[act.id];
+        act.progress += dt * S.researchSpeed();
+        if (act.progress >= r.time) {
+          R.done[act.id] = true; R.slots.splice(R.slots.indexOf(act), 1);
+          S.addXp(r.cost);
+          MD.stats.invalidate();
+          MD.log('Research complete: ' + r.name + '.', 'sage');
+          MD.bus.emit('research:done', { id: r.id });
+          done.push(r.id);
+        }
       }
-      return [];
+      if (done.length) { S.fillSlots(); MD.bus.emit('research:changed'); }
+      return done;
     },
 
     /* ---------- Combat advice ---------- */

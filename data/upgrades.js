@@ -58,6 +58,12 @@
     prediction: { id: 'prediction', name: 'Combat Prediction', sage: 4, cost: 110, time: 240, req: ['autocast'],
       desc: 'Automation. Auto-cast holds interrupt and dodge skills for telegraphed attacks, and saves finishers for enemies that must be finished with a specific element.' },
     isolation: { id: 'isolation', name: 'Isolation Processing', sage: 4, cost: 140, time: 300, req: [],
-      desc: 'Offline progress cap 8h → 12h and offline combat efficiency 50% → 75%.' }
+      desc: 'Offline progress cap 8h → 12h and offline combat efficiency 50% → 75%.' },
+    autoSynth: { id: 'autoSynth', name: 'Automated Synthesis', sage: 3, cost: 50, time: 120, req: ['potion'],
+      desc: 'Automation. Great Sage synthesises Full Potions whenever you have the herbs and room (toggle in Inventory).' },
+    researchQueue: { id: 'researchQueue', name: 'Research Scheduling', sage: 4, cost: 90, time: 200, req: [],
+      desc: 'Automation. Queue up to 3 research projects; they start as soon as a slot frees up.' },
+    autoBuy: { id: 'autoBuy', name: 'Parallel Processing: Auto-Upgrade', sage: 5, cost: 160, time: 300, req: ['autocast'],
+      desc: 'Automation. Great Sage buys the Essence upgrades you mark, cheapest first (toggle per upgrade).' }
   };
 })(window.MD);

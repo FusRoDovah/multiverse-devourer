@@ -72,6 +72,42 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     ok(await page.evaluate(id => MD.state.abilities[id].level, firstEq) === l0 + 1, 'ability level up works');
   }
 
+  // ---- Phase 2: evolution ----
+  await page.evaluate(() => { MD.state.resources.evoPoints += 40; MD.bus.emit('evolution:ep', { amount: 40 }); });
+  await page.click('.tabs [data-tab="evolution"]');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(out, '09-evolution.png'), fullPage: true });
+  const devReady = await page.evaluate(() => MD.evolution.nodeStatus('devourer', 0).state);
+  if (devReady === 'ready') {
+    await page.click('[data-action="buyNode"][data-track="devourer"]');
+    ok(await page.evaluate(() => MD.evolution.nodes('devourer')) === 1, 'archetype node bought via UI');
+    await page.waitForTimeout(250);
+    const ess0 = await page.evaluate(() => { MD.state.resources.essence += 1e6; return MD.state.resources.evoPoints; });
+    await page.waitForTimeout(250);
+    await page.click('[data-action="respecTrack"][data-track="devourer"]');
+    await page.click('.modal footer .btn.danger');
+    ok(await page.evaluate(() => MD.evolution.nodes('devourer')) === 0 && await page.evaluate(() => MD.state.resources.evoPoints) === ess0 + 1, 'respec refunds EP');
+  } else console.log('  skip  node purchase (' + devReady + ')');
+  // species: satisfy requirements, evolve through the modal
+  await page.evaluate(() => { MD.state.player.level = Math.max(15, MD.state.player.level); MD.state.realm.progress.jura.bossesDefeated[3] = true; MD.state.realm.progress.jura.maxZone = Math.max(MD.state.realm.progress.jura.maxZone, 3); MD.ui.markDirty('evolution'); });
+  await page.waitForTimeout(300);
+  await page.click('[data-action="evolveSpecies"]');
+  await page.click('.modal footer .btn.primary');
+  ok(await page.evaluate(() => MD.evolution.species().id) === 'demonSlime', 'species evolution to Demon Slime');
+  // branch: give mastery, choose Water Blade branch on the Abilities tab
+  const hasWB = await page.evaluate(() => { if (!MD.abilities.owned('waterBlade')) MD.abilities.acquire('waterBlade'); MD.state.abilities.waterBlade.mastery = 200; MD.stats.invalidate(); return true; });
+  await page.click('.tabs [data-tab="abilities"]');
+  await page.waitForTimeout(300);
+  await page.click('[data-action="chooseBranch"][data-id="waterBlade"][data-branch="current"]');
+  await page.click('.modal footer .btn.primary');
+  ok(await page.evaluate(() => MD.state.evolution.branches.waterBlade) === 'current' && await page.evaluate(() => MD.abilities.displayName('waterBlade')) === 'Water Current Control', 'ability branch chosen via UI');
+  ok(await page.evaluate(() => MD.abilities.activeInfo('waterBlade').cooldown < 5), 'branch modifies ability numbers');
+  await page.screenshot({ path: path.join(out, '10-abilities-branch.png'), fullPage: true });
+  // details stay open across rebuilds
+  await page.click('details[data-dk="ab-predator"] summary');
+  await page.evaluate(() => MD.ui.markDirty('abilities')); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => document.querySelector('details[data-dk="ab-predator"]').open), 'ability details stay open across rebuilds');
+
   // Great Sage tab and research
   await page.click('.tabs [data-tab="sage"]');
   await page.waitForTimeout(300);
@@ -135,6 +171,18 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.fill('#import-text', exported);
   await page.click('.modal footer .btn.primary');
   ok(await page.evaluate(() => MD.state.resources.essence) > 7, 'import restores exported state');
+
+  // v1 save migrates: single active research → slots, retroactive EP
+  const migrated = await page.evaluate(() => {
+    const v1 = JSON.parse(JSON.stringify(MD.state));
+    v1.version = 1; v1.sage.research = { active: { id: 'thought', progress: 5 }, done: { potion: true, autocast: true } };
+    delete v1.evolution; delete v1.automation; v1.resources.evoPoints = 0;
+    v1.player.level = 12; v1.realm.progress.jura = { maxZone: 2, zoneKills: { 0: 20, 1: 60 }, bossesDefeated: {} };
+    MD.saveManager.importString(MD.saveManager._encode(JSON.stringify({ v: 1, data: v1 })));
+    MD.evolution.claimAll();
+    return { slots: MD.state.sage.research.slots.map(x => x.id), ep: MD.state.resources.evoPoints, ver: MD.state.version };
+  });
+  ok(migrated.ver === 2 && migrated.slots[0] === 'thought' && migrated.ep >= 4, 'v1 save migrates (slots ' + migrated.slots + ', ' + migrated.ep + ' EP granted)');
 
   // Reset requires the confirmation word
   await page.waitForTimeout(300);
