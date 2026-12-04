@@ -756,6 +756,12 @@ const g=id=>MD.state.abilities[id].mastery-m0[id];
 ok(MD.data.abilities.towerOfGray.passive&&g('towerOfGray')===0&&g('hassan')===0,'kills do not train Stands or Servants that are not summoned');
 ok(g('emperor')>0&&g('cuChulainn')>0,'the summoned Stand and Servant still train their passive');
 ok(MD.abilities.passiveActive('emperor')&&!MD.abilities.passiveActive('towerOfGray')&&!MD.abilities.passiveActive('hassan'),'passiveActive: Stands and Servants only in their slot');}
+{fresh();['lifeLick','lightningPunch','perfectFlight'].forEach(id=>MD.abilities.acquire(id));MD.state.hero='lightningPunch';
+const m0={};for(const id in MD.state.abilities)m0[id]=MD.state.abilities[id].mastery;
+MD.combat.reset(true);MD.combat.spawn('giantBat',1);MD.combat.rt.fight.enemy.hp=0;MD.combat.victory();
+const g=id=>MD.state.abilities[id].mastery-m0[id];
+ok(g('lightningPunch')>0&&g('lifeLick')===0&&g('perfectFlight')===0,'kills train only the hero power in the Hero slot');
+ok(MD.abilities.passiveActive('lifeLick')&&MD.abilities.passiveActive('perfectFlight'),'unslotted hero passives still apply');}
 // ---------- Batch: Kaijin's Forge, Shion's Kitchen, Grail Shard shop ----------
 {const FG=MD.forge,FC=MD.data.forgeConfig;fresh();
 const z0=FG.zone().perfect;MD.state.tempest.buildings.smithy=5;MD.state.tempest.allies.kaijin={kills:0};MD.state.tempest.posts.smithy='kaijin';

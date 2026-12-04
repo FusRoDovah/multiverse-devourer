@@ -1514,7 +1514,7 @@
       const st = MD.state, HX = MD.heroX;
       const cur = HX.slotted() ? '<b>⭐ ' + esc(MD.abilities.displayName(st.hero)) + '</b> is in the Hero slot. <button class="btn sm ghost" data-action="unequipHero">Remove</button>' : 'The Hero slot is empty — put a hero power in it below (key H casts it).';
       const own = ids.filter(id => MD.abilities.owned(id)), lock = ids.filter(id => !MD.abilities.owned(id));
-      return '<div class="section-title"><h2>Hero Slot</h2><span class="dim">one hero power at a time · every hero passive always applies</span></div><p class="muted" style="margin:0 0 10px">' + cur + '</p>' +
+      return '<div class="section-title"><h2>Hero Slot</h2><span class="dim">one hero power at a time · every hero passive always applies · only the hero in the slot trains mastery</span></div><p class="muted" style="margin:0 0 10px">' + cur + '</p>' +
         PANELS.abilities.trustHTML() +
         (own.length ? '<div class="grid grid-cards" style="margin-top:12px">' + own.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No hero powers yet. Heroes spar in the Hero Tower; the strongest wait in the raids.</p>') +
         (lock.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + lock.length + ' remaining</span></div><div class="grid grid-cards">' + lock.map(id => PANELS.abilities.lockedSpecial(id, MD.data.abilities[id].source.type === 'raid' && MD.realms.unlocked('herox'))).join('') + '</div>' : '');

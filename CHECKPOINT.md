@@ -87,6 +87,9 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 - `state.ascension = { servantId: stage }`; sanitize keeps only owned Servants and clamps to 0..4. Reincarnation keeps it
   (Servants are abilities, which persist).
 - Achievements: Ascension, Masterwork, secret "The Grail's Finest" (a tournament-only Servant at Masterwork).
+- **Fix: hero powers' mastery was shared.** Every owned hero power's passive applies (by design), so every kill trained all of
+  them. Now only the hero power in the Hero slot trains from kills (`MD.abilities.passiveTrains(id)` in combat.js);
+  unslotted hero passives still apply. Stands and Servants were already fixed (only in their slot).
 - To Be Hero X: "Searchlight" renamed to lore-accurate **Spotlight** (display text only; ids `searchlightAgent` /
   `searchlightVisor` kept for save compatibility).
 
@@ -213,7 +216,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
-- **v1.24.0** (2026-12-04) — Masterwork Servants (Servant ascension); Searchlight → Spotlight.
+- **v1.24.0** (2026-12-04) — Masterwork Servants (Servant ascension); Searchlight → Spotlight; hero mastery no longer shared.
 - **v1.23.0** (2026-12-04) — the Walpurgis Banquet: Demon Lord council, favour and patronage, Clayman's trial.
 - **v1.22.0** (2026-12-04) — Cabbage Season (KonoSuba event) and Tempest Trade Caravans.
 - **v1.21.2** (2026-12-04) — Google Drive cloud save moved behind Experimental features (sign-in not working yet).

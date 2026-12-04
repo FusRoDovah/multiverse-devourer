@@ -4,7 +4,7 @@
 (function (MD) {
   'use strict';
   const HERO = (o) => Object.assign({ rarity: 'hero', category: 'hero', hero: true, slottable: false, synergies: [], evolutionBranches: [],
-    restrictions: ['Hero Power: equip it in the Hero slot (one at a time); its passive always applies'], scaling: { perLevel: 0.1, perMastery: 0.04 },
+    restrictions: ['Hero Power: equip it in the Hero slot (one at a time); its passive always applies, but only the hero in the slot trains mastery from kills'], scaling: { perLevel: 0.1, perMastery: 0.04 },
     upgrade: { base: 2e6, growth: 1.6, maxLevel: 10 } }, o);
   const SPAR = { mana: 0, conditions: [{ type: 'never', text: 'A hero. Great Sage studies their power instead.' }], grants: [], items: {} };
 

@@ -686,7 +686,7 @@
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1;
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
-      for (const id in st.abilities) if (MD.abilities.passiveActive(id)) MD.abilities.gainMastery(id, 1); // only passives that are working
+      for (const id in st.abilities) if (MD.abilities.passiveTrains(id)) MD.abilities.gainMastery(id, 1); // only passives that are working (heroes: only the one in the slot)
       clog('Defeated ' + d.name + '. +' + MD.fmt(ess, 1) + ' Essence.', 'victory');
 
       if (rt.raid) {

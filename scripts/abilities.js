@@ -113,6 +113,11 @@
       if (d.servant && st.servant !== id) return false;
       return true;
     },
+    /** Does this passive train mastery from kills? Hero powers' passives always apply, but only the hero in the slot trains. */
+    passiveTrains(id) {
+      if (!A.passiveActive(id)) return false;
+      const d = A.def(id); return !(d.hero && MD.state.hero !== id);
+    },
     masteryLevel(id) {
       const a = MD.state.abilities[id]; if (!a) return 0;
       let l = 0; while (l < MASTERY.length && a.mastery >= MASTERY[l]) l++;
