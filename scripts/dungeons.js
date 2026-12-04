@@ -21,6 +21,7 @@
 
     /** Enemies and bosses this dungeon draws from (the realm's own). */
     pool(id) {
+      if (DG.def(id).pool) return DG.def(id).pool.slice(); // a dungeon with its own residents (Hero Tower)
       const r = MD.data.realms[DG.def(id).realm], seen = {}, out = [];
       for (const z of r.zones) for (const p of z.pool) if (!seen[p.enemy]) { seen[p.enemy] = 1; out.push(p.enemy); }
       return out;

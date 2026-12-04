@@ -33,7 +33,7 @@
       if (poolCache) return poolCache;
       const seen = {}; poolCache = [];
       for (const rid of MD.data.realmOrder) {
-        const r = MD.data.realms[rid]; if (!r || !r.implemented) continue;
+        const r = MD.data.realms[rid]; if (!r || !r.implemented || r.secret) continue; // secret realms stay out of the Tower (no spoilers, stable floors)
         for (const z of r.zones) if (!z.secret) for (const p of z.pool) if (!seen[p.enemy]) { seen[p.enemy] = 1; poolCache.push(p.enemy); }
       }
       return poolCache;
@@ -41,8 +41,8 @@
     bosses() {
       if (bossCache) return bossCache;
       bossCache = [];
-      for (const rid of MD.data.realmOrder) { const r = MD.data.realms[rid]; if (r && r.implemented) for (const z of r.zones) if (z.boss && bossCache.indexOf(z.boss) < 0) bossCache.push(z.boss); }
-      for (const id in MD.data.raids) { const ph = MD.data.raids[id].phases; const last = ph[ph.length - 1].enemy; if (bossCache.indexOf(last) < 0) bossCache.push(last); }
+      for (const rid of MD.data.realmOrder) { const r = MD.data.realms[rid]; if (r && r.implemented && !r.secret) for (const z of r.zones) if (z.boss && bossCache.indexOf(z.boss) < 0) bossCache.push(z.boss); }
+      for (const id in MD.data.raids) { if (MD.data.realms[MD.data.raids[id].realm].secret) continue; const ph = MD.data.raids[id].phases; const last = ph[ph.length - 1].enemy; if (bossCache.indexOf(last) < 0) bossCache.push(last); }
       return bossCache;
     },
     isBoss(f) { return f % CFG().BOSS_EVERY === 0; },

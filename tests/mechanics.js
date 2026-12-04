@@ -873,7 +873,34 @@ DN.challenge('nena',()=>0);ok(DN.play('stand',seq([0.5,0.5,0.5]))!==null,'Terenc
 const chips=MD.state.items.soulChip;MD.state.items.soulChip=50;ok(DN.buy('dice')&&MD.equipment.owned('loadedDice')&&!DN.canBuy('dice')&&MD.state.items.soulChip===50-MD.data.denShop.dice.cost,'counter: Soul Chips buy the Loaded Dice (once)');
 const pr=MD.state.items.tarotCard||0;DN.buy('tarot');ok(MD.state.items.tarotCard===pr+3,'counter: Tarot Cards for chips');
 MD.abilities.acquire('empress');const tm=MD.state.abilities.empress.mastery;MD.tarot.apply(MD.tarot.card('empress'),1,[]);ok(MD.state.abilities.empress.mastery>tm,'tarot: The Empress card trains the Empress Stand once you own it');
-DN.deal(0);DN.challenge('nena');const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.den.hand&&sv.den.match&&sv.den.dolls.midler&&MD.SAVE_VERSION===20,'den: hand, match and freed souls survive save/load (save v20)');
+DN.deal(0);DN.challenge('nena');const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.den.hand&&sv.den.match&&sv.den.dolls.midler&&MD.SAVE_VERSION>=20,'den: hand, match and freed souls survive save/load (save v20+)');
 const bad=JSON.parse(JSON.stringify(MD.state));bad.den.hand.mine=99;bad.den.match.doll='x';bad.den.dolls.nobody=true;const sb=MD.stateSchema.sanitize(bad);ok(!sb.den.hand&&!sb.den.match&&!sb.den.dolls.nobody,'den: damaged entries are dropped');
 MD.state.evolution.species=3;MD.prestige.reincarnate();ok(!MD.state.den.hand&&!MD.state.den.match&&MD.state.den.dolls.midler&&!MD.state.items.soulChip,'reincarnation: folds the hand, keeps freed souls, Soul Chips are materials');}
+// ---------- Batch: To Be Hero X (secret realm, Trust, Hero slot) ----------
+{const HX=MD.heroX,TC=MD.data.trustConfig,C=MD.combat;fresh();const st=MD.state;
+ok(MD.data.realms.herox.secret&&!MD.realms.unlocked('herox')&&MD.tower.pool().every(e=>!['fearSplit','maskedMan','hypnoFan','searchlightAgent','pova'].includes(e))&&MD.tower.bosses().indexOf('carnival')<0,'secret realm: hidden, and kept out of the Infinite Tower');
+MD.abilities.acquire('atum');st.raids.cleared.grailCorruption=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('herox'),'secret realm opens after beating Terence and clearing the Corrupted Grail');
+ok(MD.realms.travel('herox')&&MD.data.dungeons.heroTower&&MD.dungeons.pool('heroTower').indexOf('ahuSpar')>=0&&MD.dungeons.pool('heroTower').indexOf('fearSplit')<0,'Hero Tower has its own residents (heroes to spar with)');
+st.trust.value=0;MD.stats.invalidate();const d0=MD.stats.get().dmgPct;st.trust.value=TC.max;MD.stats.invalidate();const d1=MD.stats.get().dmgPct;ok(Math.abs(d1-d0-(TC.realmDmg[1]-TC.realmDmg[0]))<1e-9,'Trust: −30% to +50% damage in the realm');
+MD.realms.travel('jura');MD.stats.invalidate();ok(Math.abs(MD.stats.get().dmgPct-(d0-TC.realmDmg[0]))<1e-9,'Trust: no realm bonus or malus outside the realm');
+MD.realms.travel('herox');st.trust.value=0;
+MD.bus.emit('combat:victory',{id:'hypnoFan',boss:false});MD.bus.emit('combat:victory',{id:'fearSplit',boss:false});MD.bus.emit('combat:victory',{id:'carnival',boss:true});
+ok(st.trust.value===TC.perKill+TC.perFearKill+TC.perBoss,'Trust: +1 per win, +2 against Fear, +30 for a boss');
+MD.bus.emit('combat:defeat',{id:'pova'});ok(st.trust.value===0&&st.trust.best===TC.perKill+TC.perFearKill+TC.perBoss,'Trust: a defeat costs 40 (never below 0), best is remembered');
+MD.bus.emit('combat:victory',{id:'pova',boss:false,tower:true});ok(st.trust.value===0,'Trust: Tower fights do not count');
+st.trust.value=500;
+MD.abilities.acquire('lightningPunch');ok(st.hero==='lightningPunch'&&HX.slotted()==='lightningPunch','Hero slot: the first hero power goes into the slot');
+const atk0=MD.stats.get().atkPct;MD.abilities.acquire('perfectFlight');MD.stats.invalidate();ok(st.hero==='lightningPunch'&&MD.abilities.passiveActive('perfectFlight')&&MD.stats.get().speedPct>0,'Hero powers: passives apply without being slotted');
+st.trust.value=0;MD.stats.invalidate();const m0=MD.abilities.activeInfo('lightningPunch').mult;st.trust.value=TC.max;MD.stats.invalidate();const m1=MD.abilities.activeInfo('lightningPunch').mult;
+ok(Math.abs(m1/m0-TC.heroPower[1]/TC.heroPower[0])<1e-6,'Hero slot: the active scales ×0.6 → ×1.5 with Trust');
+C.reset(true);C.spawn('fearSplit',460);C.rt.phase='fighting';st.player.mana=1e9;C.rt.cooldowns={};ok(C.cast('lightningPunch',true),'Hero slot: the power is cast from the slot');
+const en=C.rt.fight.enemy;C.rt.playerStatuses=[];const R0=Math.random;Math.random=()=>0;for(let i=0;i<12;i++)HX.onHit(en,10);Math.random=R0;
+const er=C.rt.playerStatuses.find(x=>x.id==='erosion');ok(er&&er.power===TC.erosionMax&&Math.abs(HX.erosionMult()-(1-TC.erosionPer*TC.erosionMax))<1e-9,'Fear Erosion: stacks up to 8, −5% damage each');
+C.rt.playerStatuses=[];MD.abilities.acquire('fearEater');st.equipment.owned.alienHull={level:1,quality:1,analysed:false};MD.equipment.equip('alienHull');MD.stats.invalidate();Math.random=()=>0.5;for(let i=0;i<12;i++)HX.onHit(en,10);Math.random=R0;
+ok(MD.stats.get().fearResist>=0.85&&!C.rt.playerStatuses.find(x=>x.id==='erosion'),'Fear resistance (Fear Eater, Alien Hull) stops the erosion');
+ok(MD.abilities.view('fearEater')&&MD.data.enemies.fearSplit.absorb.grants[0].ability==='fearEater','Predator can absorb Fear Eater from Fear Splits');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.trust.value===st.trust.value&&sv.hero==='lightningPunch'&&MD.SAVE_VERSION===21,'Trust and the Hero slot survive save/load (save v21)');
+const bad=JSON.parse(JSON.stringify(st));bad.trust.value=99999;bad.hero='waterBlade';const sb=MD.stateSchema.sanitize(bad);ok(sb.trust.value===TC.max&&sb.hero===null,'damaged Trust and Hero slot are repaired');
+st.evolution.species=3;MD.realms.travel('jura');const best=st.trust.best;MD.prestige.reincarnate();ok(st.trust.value===0&&st.trust.best===best&&st.hero==='lightningPunch'&&MD.abilities.owned('perfectFlight'),'reincarnation: Trust resets (best kept), hero powers and the Hero slot stay');
+ok(!MD.realms.unlocked('herox'),'reincarnation: the secret realm has to be found again');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

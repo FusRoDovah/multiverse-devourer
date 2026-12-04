@@ -76,9 +76,39 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
 - **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
   2) ✅ Stand batch: Awakening Trials + Tarot Readings · 3) ✅ D'Arby's Gambling Hall + Terence's Game Room ·
-  4) **To Be Hero X** secret realm (two raids, a secret zone, a dungeon; research the lore first) · 5) Cabbage Season +
+  4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) Cabbage Season +
   Trade Caravans · 6) Walpurgis Banquet · 7) Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## Secret realm: To Be Hero X (save v21, v1.21.0)
+- Lore researched (Dec 2026): heroes draw power from public **Trust** (wristband Trust Value, ranked; biennial Hero Ranking
+  Tournament; number one = "X"); **Fear Particles** corrode people; agencies (Mighty Glory, DOS, TREEMAN, FOMO); Searchlight,
+  the Men in Black, the Ruins Incident at an alien wreck, Glimmer Lab, the Hero Tower (higher rank = higher floor).
+  Season-one ranks: X, Queen, Dragon Boy, Ghostblade, Little Johnny, Loli, Lucky Cyan, Ahu, E-Soul, Nice. The ending of X's
+  story is kept vague on purpose (sources stopped at the finale).
+- Code: `data/herox.js`, `scripts/herox.js` (`MD.heroX`). First **secret realm**: `realm.secret` + `secretHint` → shown as
+  ✧ ??? in Realms until unlocked; its upgrades, enemies and raid rewards stay hidden in source hints; kept out of the
+  Infinite Tower (pool and guardians) so floors stay stable. Unlock: own **Atum** (beat Terence) + clear the Corrupted Grail.
+- **Trust** (`state.trust = { value, best, gained }`, 0–1000): +1 per win in the realm, +2 against Fear enemies, +30 per boss,
+  +60 per raid; −40 per defeat (not in the Tower / tournament, never offline). In the realm: −30% → +50% damage and
+  −15% → +25% HP. **Reincarnation resets Trust to 0** (best kept).
+- **Fear Erosion** (enemy trait `fear: { chance }`): stacking player status, −5% damage dealt per stack (max 8), refreshed
+  20 s; new stat `fearResist` lowers the chance (Fear Eater passive from absorbing Fear Splits, Searchlight Visor, Alien
+  Hull, Fear Inoculation upgrade, Ahu's Life Lick).
+- **Hero slot** (`state.hero`, key **H**, Abilities › ⭐ Heroes subtab with the Trust wristband): one hero power's active,
+  ×0.6 → ×1.5 with Trust anywhere; **every owned hero power's passive always applies**. Powers: Life Lick (Ahu), Lightning
+  Punch (E-Soul), Home Run (Loli), Big Johnny (Little Johnny), Commoner's Flail (Lin Ling) — copied by sparring in the
+  **Hero Tower** dungeon (own resident pool, `dungeon.pool`); Shadowless Blade (Ghostblade), Unload (Dragon Boy), Law of All
+  Things (Queen) — copied in the Tournament raid; Perfect Flight (Nice, Ruins raid exclusive), Fingertip Dimension (X,
+  Tournament exclusive), Absolute Luck (Lucky Cyan, Hero Tower F40 secret).
+- Zones: District 6 (460), Port Area (500), Industrial Ghost Town (540), The Alien Ruins (590, boss DJ Shindig/Carnival,
+  16 EP); secret **Glimmer Lab** (560, fully analyse a Fear Split). Raids: **The Ruins Incident** (620: Men in Black ×4 →
+  Nice, Fear-fuelled → Fear Colossus, 110 s; Perfect Flight + Alien Hull Plate) and **The Hero Ranking Tournament** (700:
+  Ghostblade → Dragon Boy → Queen → X, 120 s; Fingertip Dimension + Seat of X). Dungeon relic: Hero Tower Pass.
+- Materials Fear Particle, Trust Token, Alien Alloy; keys Ruins Coordinates, Tournament Pass; crafted Hero Wristband,
+  Searchlight Visor; upgrades Public Image, Fear Inoculation. Balance: odds model vs end of Fate (zones 1.0 → 1.45×
+  Einzbern Forest at the Trust you would have; raids ≈1.2–1.6× the Corrupted Grail).
+- Achievements: To Be Hero X (secret), If They Believe, You Can Fly (title), The Ruins Incident, Seat of X (title), Hero Collector.
 
 ## The Gamblers' Den (save v20, v1.20.0)
 - New tab **🎲 Gamblers' Den** (locked with a hint until Daniel J. D'Arby is defeated in Cairo). Code: `data/den.js`,
@@ -122,6 +152,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.21.0** (2026-12-04) — secret realm To Be Hero X: Trust, Fear Erosion, Hero slot (11 hero powers), Hero Tower, two raids, Glimmer Lab.
 - **v1.20.0** (2026-12-04) — the Gamblers' Den: poker with D'Arby, Terence's game room (8 Stands), Soul Chip counter.
 - **v1.19.0** (2026-12-04) — Stand Arrow Awakening Trials, Avdol's tarot readings, 14 new Stands; version moved to the bottom-right corner.
 - **v1.18.1** (2026-12-04) — version indicator in the header and Settings.

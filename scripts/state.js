@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 20;
+  const SAVE_VERSION = 21;
 
   function createState() {
     const now = Date.now();
@@ -28,6 +28,8 @@
       kitchen: { meal: null, cooked: 0, disasters: 0, book: {} },  // v18: Shion's Kitchen
       arrow: { attempts: 0, awakened: 0, rejections: 0, streak: 0, rejectedUntil: 0 },  // v19: Stand Arrow
       tarot: { readings: 0, progress: {}, fated: {}, last: [] },  // v19: Avdol's tarot readings
+      trust: { value: 0, best: 0, gained: 0 },  // v21: To Be Hero X
+      hero: null,  // v21: the Hero slot
       den: { patience: 20, patienceAt: 0, hands: 0, won: 0, lost: 0, streak: 0, best: 0, caught: 0, hand: null, dolls: {}, matches: 0, match: null },  // v20: Gamblers' Den
       ciel: { rooms: true, risk: 'balanced', dungeon: { on: false, id: null, target: 0 }, raid: { on: false, id: null }, log: [], stats: { runs: 0, raids: 0 } }, // v16         // v15: Command Seals
       autoCast: {},
@@ -134,6 +136,8 @@
     if (st.servant && !(st.abilities[st.servant] && MD.data.abilities[st.servant] && MD.data.abilities[st.servant].servant)) st.servant = null;
     { const c = st.ciel; if (!MD.data.dungeons[c.dungeon.id]) c.dungeon.id = null; if (!MD.data.raids[c.raid.id]) c.raid.id = null; if (!MD.ciel.RISK[c.risk]) c.risk = 'balanced';
       c.dungeon.target = Math.max(0, Math.floor(c.dungeon.target) || 0); if (!Array.isArray(c.log)) c.log = []; c.log = c.log.slice(0, 30); }
+    { const t = st.trust, mx = MD.data.trustConfig.max; t.value = MD.num.clamp(+t.value || 0, 0, mx); t.best = MD.num.clamp(Math.max(+t.best || 0, t.value), 0, mx); t.gained = Math.max(0, +t.gained || 0);
+      if (st.hero && !(st.abilities[st.hero] && MD.data.abilities[st.hero] && MD.data.abilities[st.hero].hero)) st.hero = null; }
     { const d = st.den, cfg = MD.data.denConfig;
       d.patience = MD.num.clamp(Math.floor(+d.patience || 0), 0, cfg.handsPerHour); d.patienceAt = Math.max(0, +d.patienceAt || 0);
       for (const k of ['hands', 'won', 'lost', 'streak', 'best', 'caught', 'matches']) d[k] = Math.max(0, Math.floor(+d[k] || 0));
@@ -248,6 +252,8 @@
     18() {},
     // v19 → v20: the Gamblers' Den — filled by defaults.
     19() {},
+    // v20 → v21: To Be Hero X (Trust, Hero slot) — filled by defaults.
+    20() {},
     // v15 → v16: Ciel's operations (state.ciel) — filled by defaults.
     15() {},
     // v14 → v15 (Fate): the Servant slot and Command Seals — filled by defaults.
