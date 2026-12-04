@@ -37,8 +37,8 @@ for (const k in MD.data.uniques) ok(MD.data.uniques[k].length >= 3, 'unique chai
 // branch effects resolve
 MD.newGame(); MD.abilities.acquire('steelThread'); MD.state.evolution.branches.steelThread = 'storm';
 ok(MD.abilities.activeInfo('steelThread').hits === 3 && MD.abilities.displayName('steelThread') === 'Thread Storm', 'branch: Thread Storm hits 3×');
-MD.abilities.acquire('bodyArmor'); MD.state.evolution.branches.bodyArmor = 'carapace'; MD.stats.invalidate();
-ok(MD.stats.get().speedPct === 0 && MD.stats.get().resist.fire > 0, 'branch: Flexible Carapace removes slow, adds resist');
+MD.abilities.acquire('bodyArmor'); MD.state.abilities.bodyArmor.stage = 1; MD.stats.invalidate();
+ok(MD.stats.get().speedPct > -0.05 && MD.stats.get().resist.fire > 0, 'skill evolution: Multilayer Barrier is lighter and adds resist');
 // node respec refunds
 MD.state.resources.evoPoints = 10; MD.state.stats.absorbs = 100; MD.state.resources.essence = 1e6;
 ok(MD.evolution.buyNode('devourer') && MD.evolution.buyNode('devourer') && MD.state.resources.evoPoints === 7, 'nodes cost EP');
@@ -128,10 +128,12 @@ function bot() {
   if (Ev.canEvolveSpecies()) { Ev.evolveSpecies(); mark('sp:' + Ev.ev().species, 'EVOLVED: ' + Ev.species().name); }
   for (const sk of ['predator', 'greatSage']) if (Ev.canEvolveUnique(sk)) { Ev.evolveUnique(sk); mark('u:' + sk + Ev.tier(sk), 'UNIQUE: ' + Ev.uniqueName(sk)); }
   for (const id in MD.data.branches) for (const b of MD.data.branches[id]) if (Ev.branchStatus(id, b).ok) { Ev.chooseBranch(id, b.id); mark('b:' + id, 'branch ' + b.name); }
+  for (const id in MD.data.skillEvolutions) if (MD.abilities.canEvolveSkill(id).ok) { MD.abilities.evolveSkill(id); mark('se:' + id, 'SKILL EVOLVED: ' + MD.data.skillEvolutions[id].name); }
+  for (const id in MD.data.skillFusions) if (MD.abilities.canFuse(id).ok) { MD.abilities.fuse(id); mark('fu:' + id, 'FUSED: ' + MD.data.abilities[id].name); }
   for (const tr of (global.SIM_TRACKS || ['devourer', 'architect', 'arcane', 'chronarch', 'chimera'])) while (Ev.nodeStatus(tr, Ev.nodes(tr)).state === 'ready' && Ev.nodes(tr) < 5) { Ev.buyNode(tr); mark('n:' + tr + Ev.nodes(tr), 'node ' + tr + ' ' + Ev.nodes(tr)); }
   for (const id in MD.data.upgrades) if (!MD.data.upgrades[id].cost.item && !S.automation.autoBuy[id]) S.automation.autoBuy[id] = true;
   // Phase 3: crafting, gear, realms, raids
-  const EQ = MD.equipment, RO = { common: 0, uncommon: 1, rare: 2, epic: 3, unique: 4, legendary: 5 };
+  const EQ = MD.equipment, RO = { low: 0, normal: 1, special: 2, rare: 3, unique: 4, legend: 5, god: 6 };
   for (const id in MD.data.recipes) {
     const o = MD.data.recipes[id].out;
     if ((o.equip && !EQ.owned(o.equip)) || (o.item && MD.resources.itemCount(o.item) < 1)) if (EQ.canCraft(id)) { EQ.craft(id); mark('craft:' + id, 'crafted ' + id); }

@@ -1,5 +1,5 @@
 /* data/realms.js — realm and zone definitions (pure data).
-   zone: { id, name, desc, mult, pool:[{enemy, w}], killsToClear, boss|null, secret?:[req], secretHint? }
+   zone: { id, name, desc, mult, pool:[{enemy, w}], killsToClear, boss|null, secret?:[req], secretHint?, gate?:[req], gateText? }
    Progress is saved by zone id, so zones may be inserted or reordered. Secret zones sit outside the unlock chain and
    open when their requirements are met.
    Realms with `implemented:false` are shown in the Realms tab as upcoming and cannot be entered. */
@@ -25,7 +25,14 @@
         { id: 'wolfTerritory', name: 'Wolf Territory', desc: 'The dire wolf pack hunts here. Their leader waits.', mult: 18,
           pool: [{ enemy: 'direWolf', w: 4 }, { enemy: 'goblin', w: 2 }, { enemy: 'magicOre', w: 1.5 }], killsToClear: 70, boss: 'direWolfLeader' },
         { id: 'burningRuins', name: 'Burning Ruins', desc: 'Scorched stone where a fire spirit has run wild.', mult: 36,
-          pool: [{ enemy: 'salamander', w: 4 }, { enemy: 'direWolf', w: 1 }, { enemy: 'magicOre', w: 2 }], killsToClear: 150, boss: 'flameSpirit' }
+          pool: [{ enemy: 'salamander', w: 4 }, { enemy: 'direWolf', w: 1 }, { enemy: 'magicOre', w: 2 }], killsToClear: 150, boss: 'flameSpirit' },
+        { id: 'lizardmanMarsh', name: 'Lizardman Marshlands', desc: 'The battlefield of the Orc Disaster. Starving stragglers still roam the reeds.', mult: 48,
+          gate: [{ type: 'raid', raid: 'orcDisaster' }], gateText: 'Opens after the Orc Disaster raid.',
+          pool: [{ enemy: 'starvingOrc', w: 4 }, { enemy: 'orcKnight', w: 2 }, { enemy: 'salamander', w: 1 }], killsToClear: 120, boss: null },
+        { id: 'seaOfTrees', name: 'Sea of Trees', desc: 'Megalodons circle above the forest canopy. Something enormous is waking.', mult: 62,
+          pool: [{ enemy: 'megalodon', w: 4 }, { enemy: 'orcKnight', w: 1 }], killsToClear: 140, boss: 'charybdis' },
+        { id: 'falmuthBorder', name: 'Falmuth Border', desc: 'Falmuth\'s army and the Church\'s Holy Field close in on Tempest. The Battle of Falmuth is near.', mult: 80,
+          pool: [{ enemy: 'falmuthKnight', w: 4 }, { enemy: 'crusader', w: 3 }], killsToClear: 160, boss: 'shogo' }
       ]
     },
     konosuba: {

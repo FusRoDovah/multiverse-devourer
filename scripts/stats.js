@@ -10,7 +10,7 @@
 
   /** Power multiplier for an owned ability: 1 + level & mastery scaling. */
   function abilityPower(id) {
-    const def = MD.data.abilities[id], own = MD.state.abilities[id];
+    const def = MD.abilities.view(id), own = MD.state.abilities[id];
     if (!def || !own || !def.scaling) return 1;
     return 1 + def.scaling.perLevel * (own.level - 1) + def.scaling.perMastery * MD.abilities.masteryLevel(id);
   }
@@ -120,6 +120,10 @@
       if (p.undying) s.undying = 1;
       if (p.enemyAtkReduce) s.enemyAtkReduce += p.enemyAtkReduce * pw;
       if (p.playerEvasion) s.playerEvasion += p.playerEvasion * pw;
+      if (p.spiritSight) s.spiritSight = Math.max(s.spiritSight, 1);
+      if (p.mindProtection) s.mindProtection = Math.max(s.mindProtection, 1);
+      if (p.statusTakenPct) s.statusTakenPct += p.statusTakenPct;
+      if (p.absorbMana) s.absorbMana += p.absorbMana;
     }
 
     // Research

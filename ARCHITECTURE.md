@@ -32,6 +32,7 @@ scripts/equipment.js       gear: equip, upgrade, Great Sage analysis, Predator a
 scripts/raids.js           raid flow: entry/keys, phases & waves, rewards, failure, interrupted-raid refund
 scripts/expeditions.js     Duplicate: duplicates farming cleared zones at a share of your power (live + offline)
 scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties and guild rank bonuses
+scripts/admin.js           admin mode (code in Settings): Admin tab tools, god mode, game speed, raw state editor
 scripts/saveManager.js     localStorage, backup slot, export/import, corruption recovery
 scripts/offline.js         offline/away progress simulation + summary
 scripts/gameLoop.js        the one interval; fixed-step simulation, throttled render, autosave
@@ -47,7 +48,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/tower.js`, `scripts/allies.js`.
 
-## 2. Game-state schema (save version 7)
+## 2. Game-state schema (save version 8)
 
 ```js
 {
@@ -77,6 +78,8 @@ Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/towe
   realm.progress[realmId].lastZone                                                                                                                 // v4
   sage.research.levels:{ [repeatableId]: n } · expeditions:{ slots:[{ realm, zone, since, carry, earned }] } ·
   guild:{ quests:[…], rank, completed, rerollAt } · flags:{ veldoraFreed, … }                                                                      // v5
+  abilities[id].stage (0|1: evolved passive) · abilities[id].mergedInto (fusion result or 'predator'/'greatSage') ·
+  settings.admin / adminGod / adminSpeed · flags.adminUsed · expeditions.slots[].earned.items                                                     // v8
   insight:{ [enemyId]: n }   // Re:Zero 'learning': +1 per defeat by that enemy, capped by stats.insightCap                                     // v7
   log:       [ { t, type, text } ]                                   // last 60 entries
 }
@@ -163,6 +166,18 @@ Research projects can carry `needs` (generic requirements), a UI `group`, and `r
 (levels live in `sage.research.levels`). Abilities can carry a magic `tier`; enemies with `magicImmunity.maxTier`
 nullify tiered abilities at or below it (`tierBonus` raises your effective tier). Other Phase 3b traits: undying,
 fearAura, drain, `charge.instantDeath`.
+
+**Tensura overhaul (v8).** Skills carry a class from the novels (`MD.data.skillClasses`: Common, Intrinsic, Extra, Magic,
+Resistance, Unique, Divine Protection, Ultimate, Manas) in their `rarity` field; gear uses item grades (`MD.data.gearGrades`:
+Low … God). Unique-skill tiers carry their own `cls` (Raphael and Beelzebuth are Ultimate). A tier with `consumes` merges
+that ability into the unique skill (Gluttony ← Starved, Raphael ← Degenerate): the ability stays owned with
+`mergedInto`, keeps applying, and is hidden from lists. Passives no longer branch: at mastery 10 they evolve
+(`MD.data.skillEvolutions`) into one combined skill with the **same id** — `MD.abilities.view(id)` returns the definition
+overridden by the evolved form, and every reader (stats, levels, UI) goes through it. **Skill Fusion**
+(`MD.data.skillFusions`, needs Degenerate or Raphael) merges evolved/mastered passives into a new ability; ingredients get
+`mergedInto` and keep working. Main zones can have a story `gate: [req]` (checked by `MD.combat.gateOpen`); sanitize
+advances an old save's frontier past already-cleared zones so appended zones appear. Enemies can `grantOnDefeat` an ability
+(Ifrit → Degenerate).
 
 Phase 3c (Re:Zero) adds the realm modifier `learning` (also active in Re:Zero raids): telegraphs are hidden below 50%
 analysis, defeats give triple analysis, and each defeat by an enemy grants **Insight** against it (`MD.combat.insight()`:

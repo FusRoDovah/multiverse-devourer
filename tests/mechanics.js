@@ -37,9 +37,11 @@ fresh();MD.state.realm.progress.jura.zoneKills={sealedCave:99,caveDepths:99};MD.
 // Gluttony devour
 fresh();E.ev().uniques.predator=1;MD.state.sage.analysis.direWolf=100;MD.state.predator.level=5;MD.stats.invalidate();en=fight('direWolf');en.hp=en.maxHp*0.05;C.fightStep(0.1,MD.stats.get(),MD.state.player);
 ok(MD.state.stats.kills===1&&(MD.state.predator.absorbed.direWolf||0)>=1,'Gluttony devours <10% HP and absorbs');
-en=fight('flameSpirit');en.hp=en.maxHp*0.03;C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(rt.fight&&rt.fight.enemy.id==='flameSpirit','Gluttony does not devour Flame Spirit (needs water)');
+en=fight('flameSpirit');en.hp=en.maxHp*0.03;C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(rt.fight&&rt.fight.enemy.id==='flameSpirit','Gluttony does not devour Ifrit (needs water)');
 // Raphael
 fresh();MD.state.sage.level=6;MD.state.sage.research.done.prediction=true;for(const id of Object.keys(MD.data.enemies).slice(0,10))MD.state.sage.analysis[id]=100;MD.state.resources.evoPoints=6;
+ok(!E.canEvolveUnique('greatSage'),'Raphael needs True Demon Lord and Degenerate');
+E.ev().species=3;MD.abilities.acquire('degenerate');
 ok(E.evolveUnique('greatSage')&&MD.sage.slotCount()===2&&MD.abilities.displayName('greatSage')==='Raphael','Raphael: evolves, 2 research slots');
 MD.state.resources.research=1e4;ok(MD.sage.start('potion')&&MD.sage.start('analysisOpt')&&MD.state.sage.research.slots.length===2,'Raphael: two projects run at once');
 en=fight('direWolf');MD.state.player.mana=MD.stats.get().maxMana;rt.focusCd=0;MD.state.sage.analysis.direWolf=0;C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(rt.focusCd>0,'Raphael: auto Focus Analysis');
@@ -50,7 +52,7 @@ MD.sage.tickResearch(1e4);ok(MD.state.sage.research.slots[0]&&MD.state.sage.rese
 // auto-buy
 fresh();MD.state.sage.research.done.autoBuy=true;MD.state.automation.autoBuy={condensation:true};MD.state.resources.essence=1000;MD.automation.run();ok(MD.state.upgrades.condensation>5&&!MD.state.upgrades.viscousStrike,'auto-buy only marked upgrades');
 // 4th slot
-fresh();E.ev().species=1;MD.state.resources.evoPoints=10;MD.state.player.level=24;MD.abilities.acquire('blackFlame');E.ev().uniques.predator=1;ok(E.evolveSpecies()&&MD.state.loadout.length===4,'Demon Lord Seed gives 4th slot');
+fresh();E.ev().species=1;MD.state.resources.evoPoints=10;MD.state.player.level=24;MD.abilities.acquire('blackFlame');E.ev().uniques.predator=1;ok(!E.canEvolveSpecies(),'Demon Lord Seed needs the Orc Disaster');MD.state.raids.cleared.orcDisaster=1;ok(E.evolveSpecies()&&MD.state.loadout.length===4,'Demon Lord Seed gives 4th slot');
 const re=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(re.loadout.length===4,'4th slot survives save/load');
 // ---- Phase 2.1: modes ----
 fresh();MD.abilities.acquire('waterBlade');MD.state.loadout=['waterBlade',null,null];MD.state.abilities.waterBlade.mastery=90;MD.state.abilities.waterBlade.kills=30;MD.state.resources.evoPoints=10;
@@ -61,15 +63,17 @@ const cdCurrent=MD.abilities.activeInfo('waterBlade').cooldown;fight('direWolf')
 ok(!E.setMode('waterBlade','current'),'modes: switch cooldown in combat');
 C.step(3.1);rt.phase='resting';ok(E.setMode('waterBlade','current'),'modes: free outside combat');
 // stackable passive
-fresh();MD.abilities.acquire('senseHeat');MD.state.abilities.senseHeat.mastery=1200;MD.state.resources.evoPoints=10;MD.stats.invalidate();const acc0=MD.stats.get().accuracy,cm0=MD.stats.get().critMult;
-E.chooseBranch('senseHeat','magicSense');E.chooseBranch('senseHeat','predatorEye');MD.stats.invalidate();
-ok(E.stacks('senseHeat')&&!E.hasModes('senseHeat')&&MD.stats.get().accuracy>acc0*1.9&&MD.stats.get().critMult===cm0+0.5,'stacking passive: Magic Sense + Predator\'s Eye both apply');
+fresh();MD.abilities.acquire('senseHeat');MD.state.abilities.senseHeat.mastery=900;MD.state.resources.evoPoints=10;MD.stats.invalidate();const acc0=MD.stats.get().accuracy,cm0=MD.stats.get().critMult;
+ok(!MD.abilities.canEvolveSkill('senseHeat').ok,'passive evolution needs full mastery');MD.state.abilities.senseHeat.mastery=1200;MD.state.abilities.senseHeat.level=5;
+ok(MD.abilities.evolveSkill('senseHeat')&&MD.abilities.displayName('senseHeat')==='Magic Sense'&&MD.state.abilities.senseHeat.level===1&&MD.state.abilities.senseHeat.mastery===0&&MD.state.resources.evoPoints===7,'Sense Heat evolves into Magic Sense (level and mastery reset, 3 EP)');
+MD.stats.invalidate();ok(MD.stats.get().accuracy>acc0*1.3&&MD.stats.get().critMult===cm0+0.5&&MD.abilities.skillClass('senseHeat')==='extra','Magic Sense combines both former branches and is an Extra Skill');
+MD.state.resources.essence=1e9;ok(MD.abilities.levelCost('senseHeat')===8000&&MD.abilities.levelUp('senseHeat'),'evolved skill can be levelled again');
 // contradictory passive -> modes
-fresh();MD.abilities.acquire('bodyArmor');MD.state.abilities.bodyArmor.mastery=1200;MD.state.resources.evoPoints=10;E.chooseBranch('bodyArmor','fortress');E.chooseBranch('bodyArmor','carapace');
-ok(E.hasModes('bodyArmor')&&!E.stacks('bodyArmor'),'contradictory passive (Body Armor) becomes modes');
+fresh();MD.abilities.acquire('bodyArmor');ok(!MD.data.branches.bodyArmor&&MD.data.skillEvolutions.bodyArmor.name==='Multilayer Barrier','Body Armor no longer branches; it evolves into one skill');
 // Raphael grants both + auto mode
 fresh();MD.abilities.acquire('waterBlade');MD.state.abilities.waterBlade.mastery=90;MD.state.resources.evoPoints=20;E.chooseBranch('waterBlade','current');
-MD.state.sage.level=6;MD.state.sage.research.done.prediction=true;for(const id of Object.keys(MD.data.enemies).slice(0,10))MD.state.sage.analysis[id]=100;E.evolveUnique('greatSage');
+MD.state.sage.level=6;MD.state.sage.research.done.prediction=true;for(const id of Object.keys(MD.data.enemies).slice(0,10))MD.state.sage.analysis[id]=100;E.ev().species=3;MD.abilities.acquire('degenerate');E.evolveUnique('greatSage');
+ok(MD.abilities.merged('degenerate')==='greatSage'&&MD.abilities.canSynthesise(),'Raphael merges Degenerate and keeps Synthesis');
 ok(E.hasModes('waterBlade'),'Raphael grants the second form for free');
 fight('armorsaurus');ok(MD.state.evolution.branches.waterBlade==='lance','Raphael picks Pressure Lance vs Armorsaurus');
 fight('giantBat');ok(MD.state.evolution.branches.waterBlade==='current','Raphael picks Current Control vs Giant Bat');
@@ -198,11 +202,11 @@ ok(m6.realm.progress.jura.zoneKills.sealedCave===15&&m6.realm.progress.jura.zone
 // ---- Phase 3c: economy + Re:Zero + White Whale ----
 {
 // economy
-fresh();MD.state.predator.level=40;ok(Math.abs(MD.predator.levelMaterialBonus()-0.6)<1e-9,'Predator level material bonus capped at +60%');
-MD.state.predator.level=11;ok(Math.abs(MD.predator.levelMaterialBonus()-0.3)<1e-9,'Predator level material bonus +3% per level');
+fresh();MD.state.predator.level=11;ok(Math.abs(MD.predator.levelMaterialBonus()-1)<1e-9,'Predator level material bonus +10% per level (uncapped)');
 fresh();MD.abilities.acquire('duplicate');MD.state.realm.progress.jura.zoneKills={sealedCave:99};MD.state.resources.essence=1e9;MD.state.player.mana=1e9;MD.state.predator.level=21;MD.expeditions.deploy('jura',0);
 const herbs0=MD.resources.itemCount('hipokute');const res=MD.expeditions.simulate(3600);const herbs=MD.resources.itemCount('hipokute')-herbs0;
-ok(res.kills<=320&&herbs>=5&&herbs<=120,'duplicate yields a modest haul (' + res.kills + ' fights, ' + herbs + ' herbs in 1h)');
+ok(herbs>100&&MD.state.expeditions.slots[0].earned.items.hipokute===herbs&&res.items.hipokute===herbs,'duplicate materials are tracked (' + res.kills + ' fights, ' + herbs + ' herbs in 1h)');
+const mr=MD.expeditions.materialRates('jura',0);ok(mr.hipokute>herbs*0.5&&mr.hipokute<herbs*2,'expected materials/h matches the haul (≈' + Math.round(mr.hipokute) + ')');
 function rezero(){fresh();MD.state.realm.unlocked.rezero=true;MD.realms.ensureProgress('rezero');MD.realms.travel('rezero');}
 // hidden telegraphs
 rezero();en=fight('guiltylowe');en.charging={name:'Pounce',t:2,total:2,mult:3};ok(!C.chargeVisible(en),'Encounter Learning hides telegraphs below 50% analysis');
@@ -239,5 +243,57 @@ rezero();MD.state.realm.progress.rezero.bossesDefeated.cultCave=true;MD.resource
 rt.raid.phase=2;C.startRaidPhase();rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(MD.abilities.owned('erasingFog')&&MD.equipment.owned('whaleHorn'),'White Whale grants Erasing Fog + White Whale\'s Horn');
 // raid failure in Re:Zero grants insight
 rezero();MD.state.realm.progress.rezero.bossesDefeated.cultCave=true;MD.resources.addItem('expeditionWrit',1);MD.raids.enter('whiteWhale');rt.raid.phase=1;C.startRaidPhase();MD.state.player.hp=0;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(MD.state.insight.whiteWhale===1,'failing the White Whale grants Insight against it');
+}
+// ---- Tensura overhaul ----
+{
+fresh();ok(MD.data.enemies.flameSpirit.name==='Ifrit','Flame Spirit renamed Ifrit');
+MD.state.realm.progress.jura.zoneKills.burningRuins=150;MD.state.realm.zone='burningRuins';MD.state.realm.progress.jura.frontier='burningRuins';
+en=fight('flameSpirit');en.def=Object.assign({},en.def);en.hp=0;en.reforms=99;en.killingElement='water';C.fightStep(0.01,MD.stats.get(),MD.state.player);
+ok(MD.abilities.owned('degenerate')&&MD.abilities.skillClass('degenerate')==='unique','defeating Ifrit grants the Unique Skill Degenerate');
+// classes
+ok(MD.abilities.skillClass('greatSage')==='unique'&&MD.data.skillClasses[MD.data.abilities.heatResist.rarity].name==='Resistance'&&MD.data.abilities.stormBlessing.rarity==='protection','skill classes follow the novels');
+E.ev().uniques.greatSage=1;ok(MD.abilities.skillClass('greatSage')==='ultimate','Raphael is an Ultimate Skill');E.ev().uniques.greatSage=0;
+ok(Object.values(MD.data.equipment).every(d=>MD.data.gearGrades[d.rarity]),'every item has a novel grade');
+ok(!Object.values(MD.data.abilities).some(d=>!MD.data.skillClasses[d.rarity]),'every ability has a skill class');
+// Gluttony needs Starved and merges it
+fresh();MD.state.predator.level=10;MD.state.stats.absorbs=300;MD.state.resources.evoPoints=12;ok(!E.canEvolveUnique('predator'),'Gluttony needs Starved');
+MD.abilities.acquire('starved');MD.stats.invalidate();const matS=MD.stats.get().materialPct;ok(E.evolveUnique('predator')&&MD.abilities.merged('starved')==='predator','Gluttony consumes Starved');
+MD.stats.invalidate();ok(MD.stats.get().materialPct>=matS,'Starved\'s effects remain inside Gluttony');
+// species gates
+ok(MD.data.species[3].req.some(r=>r.type==='raid'&&r.raid==='falmuth'),'True Demon Lord needs the Battle of Falmuth');
+// zone gate + frontier repair
+fresh();const p=MD.state.realm.progress.jura;for(const z of MD.data.realms.jura.zones.slice(0,6)){p.zoneKills[z.id]=999;if(z.boss)p.bossesDefeated[z.id]=true;}p.frontier='burningRuins';
+const fixed=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(fixed.realm.progress.jura.frontier==='lizardmanMarsh','old saves: frontier advances into newly added zones');
+MD.state=fixed;const lm=C.zoneIndexOf('jura','lizardmanMarsh');ok(!C.zoneOpen(lm),'Lizardman Marshlands gated behind the Orc Disaster');MD.state.raids.cleared.orcDisaster=1;ok(C.zoneOpen(lm),'…and opens after it');
+// v7 -> v8 migration
+const old=JSON.parse(JSON.stringify(MD.state));old.version=7;old.abilities.senseHeat={level:4,mastery:300};old.abilities.starved={level:1,mastery:0};old.evolution.uniques.predator=1;old.evolution.branchOwned={senseHeat:['magicSense'],waterBlade:['current']};old.evolution.branches={senseHeat:'magicSense',waterBlade:'current'};old.evolution.branchSpent={senseHeat:2,waterBlade:2};old.abilities.waterBlade={level:1,mastery:0};delete old.abilities.degenerate;
+const mig=MD.stateSchema.sanitize(old);ok(mig.abilities.senseHeat.stage===1&&!mig.evolution.branchOwned.senseHeat&&mig.evolution.branchOwned.waterBlade,'v8 migration: passive branch → evolved skill, active branches kept');
+ok(mig.abilities.degenerate&&mig.abilities.starved.mergedInto==='predator','v8 migration: Degenerate for Ifrit slayers, Starved merged into Gluttony');
+// fusion
+fresh();['senseHeat','feralInstinct'].forEach(a=>MD.abilities.acquire(a));MD.state.abilities.senseHeat.stage=1;MD.state.abilities.feralInstinct.mastery=1200;MD.state.resources.evoPoints=10;
+ok(!MD.abilities.canFuse('universalDetection').ok,'fusion needs Degenerate');MD.abilities.acquire('degenerate');
+MD.state.abilities.feralInstinct.mastery=10;ok(!MD.abilities.canFuse('universalDetection').ok,'fusion needs fully mastered ingredients');MD.state.abilities.feralInstinct.mastery=1200;
+MD.stats.invalidate();const ev0=MD.stats.get().playerEvasion;
+ok(MD.abilities.fuse('universalDetection')&&MD.abilities.merged('senseHeat')==='universalDetection'&&MD.abilities.merged('feralInstinct')==='universalDetection'&&MD.state.resources.evoPoints===5,'Universal Detection fuses Magic Sense + Feral Instinct');
+MD.stats.invalidate();ok(MD.stats.get().spiritSight>=1&&MD.stats.get().playerEvasion===ev0,'fused skill adds its effects; merged ingredients keep theirs');
+const fz=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(fz.abilities.feralInstinct.mergedInto==='universalDetection','fusion survives save/load');
+// Insatiable doubles materials
+fresh();E.ev().nodes.devourer=5;MD.stats.invalidate();MD.stats.get().devourChance=1;MD.state.predator.level=1;const h0=MD.resources.itemCount('salamanderScale');let tot=0;
+for(let k=0;k<200;k++){const b=MD.resources.itemCount('salamanderScale');MD.predator.absorb('salamander',1);tot+=MD.resources.itemCount('salamanderScale')-b;}
+ok(tot>=160,'Insatiable: double absorptions also double materials ('+tot+' scales from 200, avg 1 each when doubled)');
+// Falmuth raid
+fresh();ok(MD.data.raids.falmuth.exclusive.abilities[0]==='megiddo'&&MD.data.abilities.megiddo.raidOnly==='falmuth','Battle of Falmuth: Megiddo is raid-exclusive');
+MD.state.realm.progress.jura.bossesDefeated.falmuthBorder=true;MD.resources.addItem('warDeclaration',1);ok(MD.raids.enter('falmuth')&&rt.fight.enemy.id==='kyoya','Battle of Falmuth raid enters');
+rt.raid.phase=3;C.startRaidPhase();rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(MD.abilities.owned('megiddo')&&MD.state.raids.cleared.falmuth===1,'clearing it grants Megiddo and the Harvest Festival');
+// admin
+fresh();ok(!MD.admin.unlock('nope')&&!MD.admin.on(),'admin: wrong code refused');
+let threw=false;try{MD.admin.giveAllGear();}catch(e){threw=true;}ok(threw,'admin tools refuse without access');
+ok(MD.admin.unlock(' rimuru tempest ')&&MD.admin.on()&&MD.state.flags.adminUsed,'admin: code unlocks (case/spacing tolerant)');
+MD.admin.giveAllGear();ok(Object.keys(MD.state.equipment.owned).length===Object.keys(MD.data.equipment).length,'admin: give all gear');
+MD.admin.setGod(true);en=fight('direWolfLeader');MD.state.player.hp=1;C.enemyAttack(50);C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(MD.state.player.hp>0&&MD.state.stats.deaths===0,'admin: god mode prevents death');
+MD.admin.setSpeed(5);ok(MD.admin.speed()===5,'admin: game speed');
+MD.admin.clearRealm('jura');ok(C.zoneClearedIn('jura',C.zoneIndexOf('jura','falmuthBorder')),'admin: clear a realm');
+const js=MD.admin.stateJSON();const o=JSON.parse(js);o.resources.essence=12345;MD.admin.applyJSON(JSON.stringify(o));ok(MD.state.resources.essence===12345&&MD.admin.on(),'admin: raw state edit applies');
+MD.admin.revoke();ok(!MD.admin.on()&&!MD.admin.god()&&MD.admin.speed()===1,'admin: access removed');
 }
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

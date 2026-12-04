@@ -3,14 +3,19 @@
 (function (MD) {
   'use strict';
 
-  MD.data.rarities = {
-    common: { name: 'Common', order: 0 },
-    uncommon: { name: 'Uncommon', order: 1 },
-    rare: { name: 'Rare', order: 2 },
-    epic: { name: 'Epic', order: 3 },
-    unique: { name: 'Unique', order: 4 },
-    legendary: { name: 'Legendary', order: 5 }
+  /* Skill classes, as in the novels. `order` sorts the Abilities tab (higher first). */
+  MD.data.skillClasses = {
+    common: { name: 'Common Skill', order: 0 },
+    intrinsic: { name: 'Intrinsic Skill', order: 1 },
+    extra: { name: 'Extra Skill', order: 2 },
+    magic: { name: 'Magic', order: 2 },
+    resistance: { name: 'Resistance', order: 3 },
+    unique: { name: 'Unique Skill', order: 5 },
+    protection: { name: 'Divine Protection', order: 6 },
+    ultimate: { name: 'Ultimate Skill', order: 7 },
+    manas: { name: 'Manas', order: 8 }
   };
+  MD.data.rarities = MD.data.skillClasses; // legacy alias
 
   MD.data.elements = {
     physical: { name: 'Physical', icon: '⚔' },
@@ -67,18 +72,18 @@
 
     waterBlade: {
       tier: 1,
-      id: 'waterBlade', name: 'Water Blade', rarity: 'common', category: 'offensive', element: 'water',
+      id: 'waterBlade', name: 'Water Blade', rarity: 'extra', category: 'offensive', element: 'water',
       description: 'Fires a pressurised blade of water. Your first elemental attack.',
       source: { type: 'absorb', enemy: 'caveSpring' },
       active: { kind: 'damage', cost: 6, cooldown: 5, mult: 2.0, element: 'water', statuses: [], tags: ['finisher'] },
       passive: null, slottable: true,
       scaling: { perLevel: 0.12, perMastery: 0.05 },
       upgrade: { base: 40, growth: 1.55, maxLevel: 10 },
-      counters: ['Fire creatures (weak to water)', 'Flame Spirit (must be finished with water)'], synergies: ['blackFlame'], restrictions: [],
+      counters: ['Fire creatures (weak to water)', 'Ifrit (must be finished with water)'], synergies: ['blackFlame'], restrictions: [],
       evolutionBranches: []
     },
     ultrasonic: {
-      id: 'ultrasonic', name: 'Ultrasonic Waves', rarity: 'uncommon', category: 'utility', element: 'sonic',
+      id: 'ultrasonic', name: 'Ultrasonic Waves', rarity: 'intrinsic', category: 'utility', element: 'sonic',
       description: 'A piercing sonic burst. Weak damage, but it stuns — and a stun cancels a charging attack.',
       source: { type: 'absorb', enemy: 'giantBat' },
       active: { kind: 'damage', cost: 8, cooldown: 14, mult: 0.5, element: 'sonic', statuses: [{ id: 'stun', dur: 1.5 }], tags: ['interrupt'] },
@@ -89,7 +94,7 @@
       evolutionBranches: []
     },
     bloodDrain: {
-      id: 'bloodDrain', name: 'Blood Drain', rarity: 'uncommon', category: 'passive', element: null,
+      id: 'bloodDrain', name: 'Blood Drain', rarity: 'intrinsic', category: 'passive', element: null,
       description: 'Heal for part of the damage your basic attacks deal.',
       source: { type: 'absorb', enemy: 'giantBat' },
       active: null, passive: { lifesteal: 0.06 }, slottable: false,
@@ -99,7 +104,7 @@
       evolutionBranches: []
     },
     poisonBreath: {
-      id: 'poisonBreath', name: 'Poisonous Breath', rarity: 'uncommon', category: 'offensive', element: 'poison',
+      id: 'poisonBreath', name: 'Poisonous Breath', rarity: 'intrinsic', category: 'offensive', element: 'poison',
       description: 'Exhale a toxic cloud. Poison damage ignores defence, making it the answer to armoured foes.',
       source: { type: 'absorb', enemy: 'blackSerpent' },
       active: { kind: 'damage', cost: 7, cooldown: 10, mult: 0.4, element: 'poison', statuses: [{ id: 'poison', dur: 6, power: 0.35 }], tags: ['dot'] },
@@ -110,7 +115,7 @@
       evolutionBranches: []
     },
     senseHeat: {
-      id: 'senseHeat', name: 'Sense Heat', rarity: 'uncommon', category: 'information', element: null,
+      id: 'senseHeat', name: 'Sense Heat', rarity: 'intrinsic', category: 'information', element: null,
       description: 'Perceive body heat. Improves accuracy against evasive foes and finds weak points.',
       source: { type: 'absorb', enemy: 'blackSerpent' },
       active: null, passive: { accuracy: 0.15, crit: 0.05 }, slottable: false,
@@ -120,7 +125,7 @@
       evolutionBranches: []
     },
     stickyThread: {
-      id: 'stickyThread', name: 'Sticky Thread', rarity: 'common', category: 'utility', element: null,
+      id: 'stickyThread', name: 'Sticky Thread', rarity: 'intrinsic', category: 'utility', element: null,
       description: 'Entangle the enemy, slowing its attacks and charge build-up.',
       source: { type: 'absorb', enemy: 'blackSpider' },
       active: { kind: 'status', cost: 5, cooldown: 12, mult: 0, element: null, statuses: [{ id: 'slow', dur: 5 }], tags: ['control'] },
@@ -131,7 +136,7 @@
       evolutionBranches: []
     },
     steelThread: {
-      id: 'steelThread', name: 'Steel Thread', rarity: 'rare', category: 'offensive', element: 'physical',
+      id: 'steelThread', name: 'Steel Thread', rarity: 'intrinsic', category: 'offensive', element: 'physical',
       description: 'A razor-thin thread that slices through armour, ignoring 60% of defence.',
       source: { type: 'absorb', enemy: 'blackSpider' },
       active: { kind: 'damage', cost: 6, cooldown: 7, mult: 1.6, element: 'physical', pierce: 0.6, statuses: [], tags: [] },
@@ -142,7 +147,7 @@
       evolutionBranches: []
     },
     bodyArmor: {
-      id: 'bodyArmor', name: 'Body Armor', rarity: 'rare', category: 'defensive', element: null,
+      id: 'bodyArmor', name: 'Body Armor', rarity: 'intrinsic', category: 'defensive', element: null,
       description: 'Grow armoured scales. Much tougher, slightly slower.',
       source: { type: 'absorb', enemy: 'armorsaurus' },
       active: null, passive: { def: 3, defPct: 0.25, speedPct: -0.05 }, slottable: false,
@@ -152,7 +157,7 @@
       evolutionBranches: []
     },
     regeneration: {
-      id: 'regeneration', name: 'Self-Regeneration', rarity: 'uncommon', category: 'defensive', element: null,
+      id: 'regeneration', name: 'Self-Regeneration', rarity: 'extra', category: 'defensive', element: null,
       description: 'Decoded from the restorative Hipokute herb. Recover a little health every second.',
       source: { type: 'absorb', enemy: 'hipokute' },
       active: null, passive: { regenPct: 0.006 }, slottable: false,
@@ -162,7 +167,7 @@
       evolutionBranches: []
     },
     oreSynthesis: {
-      id: 'oreSynthesis', name: 'Magic Ore Synthesis', rarity: 'rare', category: 'resource', element: null,
+      id: 'oreSynthesis', name: 'Magic Ore Synthesis', rarity: 'common', category: 'resource', element: null,
       description: 'Your body learns to refine magicules like magic ore. Increases all Essence income.',
       source: { type: 'absorb', enemy: 'magicOre' },
       active: null, passive: { essencePct: 0.15 }, slottable: false,
@@ -172,7 +177,7 @@
       evolutionBranches: []
     },
     shadowMotion: {
-      id: 'shadowMotion', name: 'Shadow Motion', rarity: 'rare', category: 'mobility', element: null,
+      id: 'shadowMotion', name: 'Shadow Motion', rarity: 'intrinsic', category: 'mobility', element: null,
       description: 'Slip into shadow and dodge the next attack within 3 seconds — charged attacks included.',
       source: { type: 'absorb', enemy: 'direWolf' },
       active: { kind: 'defend', cost: 6, cooldown: 10, mult: 0, element: null, selfStatuses: [{ id: 'evade', dur: 3 }], statuses: [], tags: ['dodge'] },
@@ -183,7 +188,7 @@
       evolutionBranches: []
     },
     coercion: {
-      id: 'coercion', name: 'Coercion', rarity: 'epic', category: 'utility', element: null,
+      id: 'coercion', name: 'Coercion', rarity: 'intrinsic', category: 'utility', element: null,
       description: 'The pack leader\'s overwhelming aura. Weakens the enemy and suppresses enrage.',
       source: { type: 'absorb', enemy: 'direWolfLeader' },
       active: { kind: 'status', cost: 10, cooldown: 18, mult: 0, element: null, statuses: [{ id: 'weaken', dur: 8 }], tags: ['control'] },
@@ -194,19 +199,19 @@
       evolutionBranches: []
     },
     heatResist: {
-      id: 'heatResist', name: 'Thermal Resistance', rarity: 'rare', category: 'defensive', element: null,
+      id: 'heatResist', name: 'Thermal Resistance', rarity: 'resistance', category: 'defensive', element: null,
       description: 'Adapted from salamander hide. Halves fire damage, including burning auras.',
       source: { type: 'absorb', enemy: 'salamander' },
       active: null, passive: { resist: { fire: 0.5 } }, slottable: false,
       scaling: { perLevel: 0.05, perMastery: 0.02 },
       upgrade: { base: 200, growth: 1.7, maxLevel: 5 },
-      counters: ['Fire auras', 'Flame Spirit'], synergies: [], restrictions: ['Fire resistance caps at 80%'],
+      counters: ['Fire auras', 'Ifrit'], synergies: [], restrictions: ['Fire resistance caps at 80%'],
       evolutionBranches: []
     },
     blackFlame: {
       tier: 4,
-      id: 'blackFlame', name: 'Black Flame', rarity: 'epic', category: 'magical', element: 'fire',
-      description: 'The Flame Spirit\'s dark fire. Massive damage and a lingering burn, at a steep mana cost.',
+      id: 'blackFlame', name: 'Black Flame', rarity: 'extra', category: 'magical', element: 'fire',
+      description: 'Ifrit\'s dark fire. Massive damage and a lingering burn, at a steep mana cost.',
       source: { type: 'absorb', enemy: 'flameSpirit' },
       active: { kind: 'damage', cost: 14, cooldown: 9, mult: 2.8, element: 'fire', statuses: [{ id: 'burn', dur: 4, power: 0.3 }], tags: [] },
       passive: null, slottable: true,
@@ -217,7 +222,7 @@
     },
     /* ---------------- KonoSuba ---------------- */
     steal: {
-      id: 'steal', name: 'Steal', rarity: 'rare', category: 'utility', element: 'physical',
+      id: 'steal', name: 'Steal', rarity: 'common', category: 'utility', element: 'physical',
       description: 'Snatch something from the enemy. Weak as an attack, superb as a tool: Essence, weapons (Disarmed), rare equipment, even an enemy\'s core. Success scales with luck.',
       source: { type: 'copy', enemy: 'pickpocket' },
       active: { kind: 'damage', cost: 4, cooldown: 8, mult: 0.3, element: 'physical', statuses: [], tags: ['steal'] },
@@ -229,7 +234,7 @@
     },
     explosion: {
       tier: 9,
-      id: 'explosion', name: 'Explosion', rarity: 'epic', category: 'magical', element: 'arcane',
+      id: 'explosion', name: 'Explosion', rarity: 'magic', category: 'magical', element: 'arcane',
       description: 'The strongest attack magic there is. Needs at least 50 mana and spends all of it, then leaves you Exhausted. A Manatite Crystal can pay the cost instead.',
       source: { type: 'copy', enemy: 'crimsonMage' },
       active: { kind: 'damage', cost: 50, cooldown: 30, mult: 9, element: 'arcane', statuses: [], selfStatuses: [{ id: 'exhausted', dur: 6 }], tags: ['explosion', 'burst'] },
@@ -241,7 +246,7 @@
     },
     drainTouch: {
       tier: 3,
-      id: 'drainTouch', name: 'Drain Touch', rarity: 'rare', category: 'magical', element: 'physical',
+      id: 'drainTouch', name: 'Drain Touch', rarity: 'extra', category: 'magical', element: 'physical',
       description: 'A lich\'s touch that steals life and mana. Free to cast.',
       source: { type: 'absorb', enemy: 'lesserLich' },
       active: { kind: 'damage', cost: 0, cooldown: 7, mult: 0.9, element: 'physical', statuses: [], tags: ['drain'] },
@@ -252,7 +257,7 @@
       evolutionBranches: []
     },
     elasticBody: {
-      id: 'elasticBody', name: 'Elastic Body', rarity: 'uncommon', category: 'defensive', element: null,
+      id: 'elasticBody', name: 'Elastic Body', rarity: 'intrinsic', category: 'defensive', element: null,
       description: 'A toad\'s rubbery hide. Charged attacks bounce off for less damage.',
       source: { type: 'absorb', enemy: 'giantToad' },
       active: null, passive: { chargeReduce: 0.25 }, slottable: false,
@@ -262,7 +267,7 @@
       evolutionBranches: []
     },
     freshHarvest: {
-      id: 'freshHarvest', name: 'Fresh Harvest', rarity: 'uncommon', category: 'resource', element: null,
+      id: 'freshHarvest', name: 'Fresh Harvest', rarity: 'common', category: 'resource', element: null,
       description: 'Absorbing experience-rich cabbages taught your body to learn faster. More XP and luck.',
       source: { type: 'absorb', enemy: 'flyingCabbage' },
       active: null, passive: { xpPct: 0.15, luck: 5 }, slottable: false,
@@ -272,7 +277,7 @@
       evolutionBranches: []
     },
     curseWard: {
-      id: 'curseWard', name: 'Curse Ward', rarity: 'rare', category: 'defensive', element: null,
+      id: 'curseWard', name: 'Curse Resistance', rarity: 'resistance', category: 'defensive', element: null,
       description: 'Undead resilience. Curses and other deadlines take 50% longer to kill you.',
       source: { type: 'absorb', enemy: 'undeadKnight' },
       active: null, passive: { curseTime: 0.5 }, slottable: false,
@@ -283,7 +288,7 @@
     },
     deathSentence: {
       tier: 5,
-      id: 'deathSentence', name: 'Death Sentence', rarity: 'epic', category: 'magical', element: 'arcane',
+      id: 'deathSentence', name: 'Death Sentence', rarity: 'magic', category: 'magical', element: 'arcane',
       description: 'The headless knight\'s curse, turned around. After 12 seconds the target takes 25% of its max HP (8% for bosses).',
       source: { type: 'absorb', enemy: 'headlessKnight' },
       active: { kind: 'status', cost: 20, cooldown: 25, mult: 0, element: null, statuses: [{ id: 'doom', dur: 12, power: 0.25 }], tags: ['curse'] },
@@ -296,7 +301,7 @@
 
     /* ---------------- Raid-exclusive (obtainable only by clearing raids) ---------------- */
     starved: {
-      id: 'starved', name: 'Starved', rarity: 'legendary', category: 'absorption', element: null, raidOnly: 'orcDisaster',
+      id: 'starved', name: 'Starved', rarity: 'unique', category: 'absorption', element: null, raidOnly: 'orcDisaster',
       description: 'The Orc Lord\'s hunger, devoured by your own. Absorbing heals you and yields far more; with Gluttony, Devour triggers on healthier enemies.',
       source: { type: 'raid', raid: 'orcDisaster' },
       active: null, passive: { absorbHealPct: 0.1, materialPct: 0.25, devourBonus: 0.05 }, slottable: false,
@@ -306,7 +311,7 @@
       evolutionBranches: []
     },
     explosionOverload: {
-      id: 'explosionOverload', name: 'Explosion: Overload', rarity: 'legendary', category: 'magical', element: null, raidOnly: 'destroyer',
+      id: 'explosionOverload', name: 'Explosion: Overload', rarity: 'magic', category: 'magical', element: null, raidOnly: 'destroyer',
       description: 'Learned from the Destroyer\'s overheating core. Explosion deals 50% more and no longer exhausts you — but it always burns every last drop of mana.',
       source: { type: 'raid', raid: 'destroyer' },
       active: null, passive: { explosionMult: 0.5 }, slottable: false,
@@ -318,7 +323,7 @@
 
     /* ---------------- Phase 3b: Duplicate & Veldora ---------------- */
     duplicate: {
-      id: 'duplicate', name: 'Duplicate', rarity: 'unique', category: 'utility', element: null,
+      id: 'duplicate', name: 'Duplicate', rarity: 'extra', category: 'utility', element: null,
       description: 'Split off body doubles and send them on Expeditions to farm zones you have cleared — even while you are away.',
       source: { type: 'research' },
       active: null, passive: null, slottable: false,
@@ -327,7 +332,7 @@
       upgrade: null, counters: [], synergies: [], restrictions: ['Cannot fight bosses or raids'], evolutionBranches: []
     },
     stormBlessing: {
-      id: 'stormBlessing', name: 'Storm Dragon\'s Blessing', rarity: 'legendary', category: 'passive', element: null,
+      id: 'stormBlessing', name: 'Storm Dragon\'s Blessing', rarity: 'protection', category: 'passive', element: null,
       description: 'A fragment of Veldora\'s aura bleeds through the seal and settles in you.',
       source: { type: 'quest', quest: 'veldora' },
       active: null, passive: { atkPct: 0.15, hpPct: 0.15, resist: { lightning: 0.3 } }, slottable: false,
@@ -336,7 +341,7 @@
       counters: [], synergies: ['blackLightning'], restrictions: [], evolutionBranches: []
     },
     blackLightning: {
-      id: 'blackLightning', name: 'Black Lightning', rarity: 'legendary', category: 'magical', element: 'lightning', tier: 8,
+      id: 'blackLightning', name: 'Black Lightning', rarity: 'extra', category: 'magical', element: 'lightning', tier: 8,
       description: 'The Storm Dragon\'s black lightning. Devastating, stuns, and almost nothing is immune to it.',
       source: { type: 'quest', quest: 'veldora' },
       active: { kind: 'damage', cost: 30, cooldown: 12, mult: 4.5, element: 'lightning', statuses: [{ id: 'stun', dur: 1.0 }], tags: ['interrupt', 'burst'] },
@@ -348,7 +353,7 @@
 
     /* ---------------- Overlord ---------------- */
     fireball: {
-      id: 'fireball', name: 'Fireball', rarity: 'rare', category: 'magical', element: 'fire', tier: 3,
+      id: 'fireball', name: 'Fireball', rarity: 'magic', category: 'magical', element: 'fire', tier: 3,
       description: 'A 3rd-tier spell, the elder lich\'s favourite. Reliable fire damage and a burn.',
       source: { type: 'absorb', enemy: 'elderLich' },
       active: { kind: 'damage', cost: 12, cooldown: 6, mult: 2.4, element: 'fire', statuses: [{ id: 'burn', dur: 3, power: 0.2 }], tags: [] },
@@ -356,7 +361,7 @@
       counters: ['Undead (fire weakness)'], synergies: [], restrictions: ['Tier 3: blocked by tier-3+ magic immunity'], evolutionBranches: []
     },
     holySmite: {
-      id: 'holySmite', name: 'Holy Smite', rarity: 'rare', category: 'magical', element: 'holy', tier: 4,
+      id: 'holySmite', name: 'Holy Smite', rarity: 'magic', category: 'magical', element: 'holy', tier: 4,
       description: 'Light called down by an angel. Undead burn under it.',
       source: { type: 'absorb', enemy: 'archangelFlame' },
       active: { kind: 'damage', cost: 14, cooldown: 8, mult: 2.6, element: 'holy', statuses: [], tags: [] },
@@ -364,28 +369,28 @@
       counters: ['Undead (×1.75)'], synergies: [], restrictions: ['Tier 4'], evolutionBranches: []
     },
     undying: {
-      id: 'undying', name: 'Undying', rarity: 'epic', category: 'defensive', element: null,
+      id: 'undying', name: 'Undying', rarity: 'intrinsic', category: 'defensive', element: null,
       description: 'The death knight\'s stubbornness. Once per fight, a lethal blow leaves you at 1 HP instead.',
       source: { type: 'absorb', enemy: 'deathKnight' },
       active: null, passive: { undying: 1 }, slottable: false, scaling: null, upgrade: null,
       counters: ['Instant death without Death Ward', 'Burst damage'], synergies: [], restrictions: ['Once per fight'], evolutionBranches: []
     },
     despairAura: {
-      id: 'despairAura', name: 'Despair Aura', rarity: 'epic', category: 'utility', element: null,
+      id: 'despairAura', name: 'Despair Aura', rarity: 'extra', category: 'utility', element: null,
       description: 'An aura of dread taken from a soul eater. Enemies hit 12% softer.',
       source: { type: 'absorb', enemy: 'soulEater' },
       active: null, passive: { enemyAtkReduce: 0.12 }, slottable: false, scaling: { perLevel: 0.05, perMastery: 0.02 }, upgrade: { base: 25000, growth: 1.6, maxLevel: 5 },
       counters: [], synergies: [], restrictions: ['Caps at 30%'], evolutionBranches: []
     },
     magicResistance: {
-      id: 'magicResistance', name: 'Magic Resistance', rarity: 'epic', category: 'defensive', element: null,
+      id: 'magicResistance', name: 'Magic Resistance', rarity: 'resistance', category: 'defensive', element: null,
       description: 'Bone that shrugs off spells, absorbed from a skeletal dragon.',
       source: { type: 'absorb', enemy: 'skeletalDragon' },
       active: null, passive: { resist: { fire: 0.15, arcane: 0.15, holy: 0.15, lightning: 0.15 } }, slottable: false, scaling: { perLevel: 0.05, perMastery: 0.02 }, upgrade: { base: 25000, growth: 1.6, maxLevel: 5 },
       counters: ['Spellcasters'], synergies: [], restrictions: [], evolutionBranches: []
     },
     death: {
-      id: 'death', name: 'Death', rarity: 'legendary', category: 'magical', element: 'arcane', tier: 9,
+      id: 'death', name: 'Death', rarity: 'magic', category: 'magical', element: 'arcane', tier: 9,
       description: 'A 9th-tier instant-death spell. Ordinary foes below 40% HP may simply die (60%); bosses lose 10% of their max HP.',
       source: { type: 'absorb', enemy: 'thanatos' },
       active: { kind: 'status', cost: 40, cooldown: 30, mult: 0, element: 'arcane', statuses: [], tags: ['death'] },
@@ -393,7 +398,7 @@
       counters: ['Huge-HP enemies'], synergies: [], restrictions: ['Undead and death-resistant foes are immune to the kill (they still take the boss damage)'], evolutionBranches: []
     },
     graspHeart: {
-      id: 'graspHeart', name: 'Grasp Heart', rarity: 'legendary', category: 'magical', element: 'arcane', tier: 9, raidOnly: 'greatTomb',
+      id: 'graspHeart', name: 'Grasp Heart', rarity: 'magic', category: 'magical', element: 'arcane', tier: 9, raidOnly: 'greatTomb',
       description: 'Raid-exclusive. Crush the target\'s heart. Ordinary foes below 50% HP die (80%); bosses lose 15% max HP and are stunned.',
       source: { type: 'raid', raid: 'greatTomb' },
       active: { kind: 'status', cost: 35, cooldown: 25, mult: 0, element: 'arcane', statuses: [], tags: ['death', 'grasp'] },
@@ -401,7 +406,7 @@
       counters: ['Bosses'], synergies: [], restrictions: ['Raid-exclusive'], evolutionBranches: []
     },
     stormSaturation: {
-      id: 'stormSaturation', name: 'Storm Saturation', rarity: 'epic', category: 'resource', element: null,
+      id: 'stormSaturation', name: 'Storm Saturation', rarity: 'intrinsic', category: 'resource', element: null,
       description: 'Absorbed storm-touched slimes left you brimming with magicules. More mana, faster regeneration.',
       source: { type: 'absorb', enemy: 'stormSlime' },
       active: null, passive: { manaPct: 0.2, essencePct: 0.05 }, slottable: false,
@@ -411,7 +416,7 @@
 
     /* ---------------- Re:Zero ---------------- */
     shamak: {
-      id: 'shamak', name: 'Shamak', rarity: 'rare', category: 'utility', element: null, tier: 2,
+      id: 'shamak', name: 'Shamak', rarity: 'magic', category: 'utility', element: null, tier: 2,
       description: 'Yin magic that swallows the target in darkness. For 5 seconds, half of its attacks miss.',
       source: { type: 'copy', enemy: 'cultFinger' },
       active: { kind: 'status', cost: 15, cooldown: 14, mult: 0, element: null, statuses: [{ id: 'blind', dur: 5 }], tags: ['control'] },
@@ -419,7 +424,7 @@
       counters: ['Hard-hitting attackers', 'Charged attacks (they can miss too)'], synergies: [], restrictions: ['Tier 2 magic'], evolutionBranches: []
     },
     unseenHand: {
-      id: 'unseenHand', name: 'Unseen Hand', rarity: 'legendary', category: 'offensive', element: 'physical',
+      id: 'unseenHand', name: 'Unseen Hand', rarity: 'unique', category: 'offensive', element: 'physical',
       description: 'The Archbishop of Sloth\'s invisible hands, replicated by analysis. Cannot be evaded, crushes through half of the defence and grabs (interrupts) charging enemies.',
       source: { type: 'copy', enemy: 'archbishopSloth' },
       active: { kind: 'damage', cost: 25, cooldown: 9, mult: 3.0, element: 'physical', pierce: 0.5, statuses: [{ id: 'stun', dur: 0.8 }], tags: ['interrupt'] },
@@ -427,19 +432,68 @@
       counters: ['Evasive and armoured enemies', 'Magic immunity (it is not magic)'], synergies: [], restrictions: [], evolutionBranches: []
     },
     feralInstinct: {
-      id: 'feralInstinct', name: 'Feral Instinct', rarity: 'epic', category: 'mobility', element: null,
+      id: 'feralInstinct', name: 'Feral Instinct', rarity: 'extra', category: 'mobility', element: null,
       description: 'A wolgarm\'s reflexes. You dodge some attacks outright and move faster.',
       source: { type: 'absorb', enemy: 'mabeastWolgarm' },
       active: null, passive: { playerEvasion: 0.08, speedPct: 0.05 }, slottable: false, scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 100000, growth: 1.6, maxLevel: 10 },
       counters: [], synergies: [], restrictions: ['Unseen attacks cannot be dodged', 'Evasion caps at 40%'], evolutionBranches: []
     },
     erasingFog: {
-      id: 'erasingFog', name: 'Erasing Fog', rarity: 'legendary', category: 'temporal', element: null, raidOnly: 'whiteWhale',
+      id: 'erasingFog', name: 'Erasing Fog', rarity: 'intrinsic', category: 'temporal', element: null, raidOnly: 'whiteWhale',
       description: 'Raid-exclusive. The White Whale\'s fog, turned on your enemy: it forgets what it was doing — charges cancelled, frenzy and buffs erased, stunned for 2 seconds.',
       source: { type: 'raid', raid: 'whiteWhale' },
       active: { kind: 'status', cost: 30, cooldown: 45, mult: 0, element: null, statuses: [{ id: 'stun', dur: 2 }], tags: ['interrupt', 'erase'] },
       passive: null, slottable: true, scaling: { perLevel: 0.05, perMastery: 0.03 }, upgrade: { base: 400000, growth: 1.7, maxLevel: 10 },
       counters: ['Everything that builds up: charges, enrage, devouring, gorging'], synergies: [], restrictions: ['Raid-exclusive', 'Long cooldown'], evolutionBranches: []
+    },
+    /* ---- Tensura overhaul: Shizu's legacy, the Harvest Festival, and fused skills ---- */
+    degenerate: {
+      id: 'degenerate', name: 'Degenerate', rarity: 'unique', category: 'utility', element: null,
+      description: 'Shizu\'s Unique Skill, left behind when Ifrit falls: Synthesis and Separation. Lets you fuse fully evolved skills into new ones. Great Sage will one day merge with it to become Raphael.',
+      source: { type: 'boss', enemy: 'flameSpirit' },
+      active: null, passive: { analysisPct: 0.1, resist: { fire: 0.1 } }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 3000, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: ['greatSage'], restrictions: ['Consumed when Great Sage evolves into Raphael (Raphael keeps Synthesis)'], evolutionBranches: []
+    },
+    megiddo: {
+      id: 'megiddo', name: 'Megiddo', rarity: 'magic', category: 'magical', element: 'holy', tier: 9, raidOnly: 'falmuth',
+      description: 'Raid-exclusive. The magic you invented over Falmuth: water lenses gather sunlight into countless lances of light. Enormous, piercing damage.',
+      source: { type: 'raid', raid: 'falmuth' },
+      active: { kind: 'damage', cost: 60, cooldown: 30, mult: 9, element: 'holy', pierce: 0.6, statuses: [], tags: [] },
+      passive: null, slottable: true, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 150000, growth: 1.7, maxLevel: 10 },
+      counters: ['Armoured bosses (60% armour pierce)', 'Undead (holy)'], synergies: ['waterBlade'], restrictions: ['Raid-exclusive', 'Tier 9: only blocked by tier-9+ immunity'], evolutionBranches: []
+    },
+    infiniteRegen: {
+      id: 'infiniteRegen', name: 'Infinite Regeneration', rarity: 'extra', category: 'defensive', element: null,
+      description: 'Ultraspeed Regeneration and Undying fused: as long as a single cell remains, you come back.',
+      source: { type: 'fusion' },
+      active: null, passive: { regenPct: 0.012, hpPct: 0.15 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 300000, growth: 1.6, maxLevel: 10 },
+      counters: ['Attrition fights', 'Damage-over-time'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    universalDetection: {
+      id: 'universalDetection', name: 'Universal Detection', rarity: 'extra', category: 'information', element: null,
+      description: 'Magic Sense and Feral Instinct fused: you perceive everything around you, including attacks no one else can see.',
+      source: { type: 'fusion' },
+      active: null, passive: { accuracy: 0.1, crit: 0.05, analysisPct: 0.25, spiritSight: 1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 300000, growth: 1.6, maxLevel: 10 },
+      counters: ['Unseen attacks (reveals every telegraph)', 'Evasive enemies'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    naturalNull: {
+      id: 'naturalNull', name: 'Natural Effect Nullification', rarity: 'resistance', category: 'defensive', element: null,
+      description: 'Thermal Fluctuation Nullification and the storm in your cells fused: heat, cold, lightning and water barely touch you.',
+      source: { type: 'fusion' },
+      active: null, passive: { resist: { fire: 0.15, lightning: 0.3, water: 0.25 } }, slottable: false,
+      scaling: { perLevel: 0.05, perMastery: 0.02 }, upgrade: { base: 300000, growth: 1.6, maxLevel: 5 },
+      counters: ['Elemental auras and breath attacks'], synergies: [], restrictions: ['Resistances cap at 80%'], evolutionBranches: []
+    },
+    spiritualResist: {
+      id: 'spiritualResist', name: 'Spiritual Attack Resistance', rarity: 'resistance', category: 'defensive', element: null,
+      description: 'Curse Nullification and Magic Nullification fused: attacks on the soul slide off — curses, fear and holy or arcane power.',
+      source: { type: 'fusion' },
+      active: null, passive: { resist: { holy: 0.2, arcane: 0.2 }, curseTime: 0.5, statusTakenPct: 0.15, mindProtection: 1 }, slottable: false,
+      scaling: { perLevel: 0.05, perMastery: 0.02 }, upgrade: { base: 300000, growth: 1.6, maxLevel: 5 },
+      counters: ['Fear auras', 'Curses', 'Holy and arcane magic'], synergies: [], restrictions: ['Resistances cap at 80%'], evolutionBranches: []
     }
   };
 })(window.MD);

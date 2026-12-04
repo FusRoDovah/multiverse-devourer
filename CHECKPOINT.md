@@ -1,9 +1,9 @@
-# Development Checkpoint — end of Phase 3c
+# Development Checkpoint — Tensura overhaul (after Phase 3c)
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · **3c Re:Zero, White Whale, economy fix ✅** · 3d JoJo · 4 Endgame (+ Tempest town, allies) · 5 Polish (+ titles & achievements)
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · **Tensura overhaul ✅** · 3d JoJo (+ Stand slot) · 3e Dungeons (roguelike delves) · 4 Endgame (+ Tempest town, allies) · 5 Polish (+ titles & achievements)
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -17,6 +17,41 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+
+## Tensura overhaul + quality-of-life (save v8)
+- **Lore-accurate progression:** Ifrit (renamed from Flame Spirit) leaves Shizu's Unique Skill **Degenerate** when defeated.
+  Gluttony needs **Starved** (Orc Disaster raid) and merges it. Demon Lord Seed needs the Orc Disaster. **True Demon Lord**
+  needs the **Battle of Falmuth** raid (the Harvest Festival). **Raphael** needs True Demon Lord + Degenerate and merges it.
+  Beelzebuth needs True Demon Lord (its powers arrive in Phase 4). Merged skills keep their effects.
+- **New Jura zones after Ifrit:** Lizardman Marshlands (×48, opens after the Orc Disaster), Sea of Trees (×62, boss Charybdis),
+  Falmuth Border (×80, boss Shogo Taguchi). **Raid: The Battle of Falmuth** (×86, key Declaration of War): Kyoya → Kirara →
+  10 waves of soldiers → Folgen. Raid-exclusive: **Megiddo** (tier-9 holy magic). New gear: Charybdis Scale Armour, Crusader's Crest.
+- **Skill classes from the novels:** Common / Intrinsic / Extra / Magic / Resistance / Unique / Divine Protection / Ultimate / Manas.
+  Raphael and Beelzebuth are Ultimate, Gluttony stays Unique, Storm Dragon's Blessing is a Divine Protection, resistances
+  say "Resistance". Gear uses item grades Low → Normal → Special → Rare → Unique → Legend → God.
+- **Passive skill evolution:** a fully mastered passive evolves into one combined skill that replaces it (level and mastery
+  reset, upgradeable again): Sense Heat → Magic Sense, Body Armor → Multilayer Barrier, Self-Regeneration → Ultraspeed
+  Regeneration, Blood Drain → Vampirism, Thermal Resistance → Thermal Fluctuation Nullification, Curse Resistance → Curse
+  Nullification, Magic Resistance → Magic Nullification. Old passive branches convert to the evolved skill.
+- **Skill Fusion** (Degenerate/Raphael): Infinite Regeneration (Ultraspeed Regeneration + Undying), Universal Detection
+  (Magic Sense + Feral Instinct; sees unseen attacks), Natural Effect Nullification (Thermal Fluctuation Nullification +
+  Storm Saturation), Spiritual Attack Resistance (Curse Nullification + Magic Nullification).
+- **No passive slot cap** — all passives always apply (owner's decision).
+- **Economy fix reverted** (owner's decision): Predator +10% materials per level, duplicates absorb half their kills at full pace.
+  **Insatiable** (and Analytical Devourer) now double materials too, not just decoding.
+- **Duplicates** show materials farmed per duplicate, expected materials/hour per zone, and in the offline summary.
+- **Gear & Crafting** split into Gear / Crafting / Materials sub-tabs; compact equipped strip; slot icons and slot filters on
+  recipes; "only craftable" toggle.
+- **Admin mode:** Settings → Code → `RIMURU-TEMPEST` reveals the 🛠 Admin tab (resources, items, abilities, gear, research,
+  realms, raids, species/unique tiers, heal/kill, god mode, ×1–×10 speed, time skip, raw state JSON editor) and a button to
+  remove access. The tab is hidden and unreachable without access; `flags.adminUsed` marks the save.
+- **Balance:** new zones tuned with the odds model to sit between their neighbours (Marsh ≈ late KonoSuba, Sea of Trees ≈
+  Carne Village, Falmuth Border ≈ between Carne Village and Katze Plains); the Falmuth raid sits between Destroyer and the Great
+  Tomb. The bot always heads to the newest realm, so this path needs real-play feedback.
+
+## Planned next
+- **3d JoJo:** a dedicated **Stand slot** (separate from ability slots), several collectable Stands; DIO's Mansion raid with The World raid-exclusive.
+- **3e Dungeons:** roguelike delves per realm — choose rooms (fight, elite, treasure, rest, event), run-only buffs, deeper = better loot, run buffs lost on death.
 
 ## Phase 3c — Re:Zero, White Whale raid, material economy fix (save v7)
 - **Re:Zero** (unlocks after Thanatos): Capital Slums → Earlham Forest → Cult Approach → Witch Cult Cave (boss: Archbishop of Sloth).
@@ -78,12 +113,11 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 
 ## Known issues / limitations
 - Ciel, Beelzebuth, Azathoth, True Demon Lord, Spiritual Lifeform are visible but locked behind Phase 3/4 content.
-- Passive abilities still all apply at once (no passive slot cap).
+- Passive abilities all apply at once — intended, no passive slot cap.
 - Offline combat estimate ignores branch/synergy special effects (uses base damage model).
 - Tower and Prestige tabs are honest "not implemented" pages; other realms listed but not enterable.
 
-## Next: Phase 3d (JoJo + DIO's Mansion raid, The World raid-exclusive), then Phase 4
-Open question: rename the Burning Ruins boss "Flame Spirit" to Ifrit (asked, not yet answered).
+## Next: Phase 3d (JoJo + Stand slot + DIO's Mansion), 3e Dungeons, then Phase 4
 
 ## (older notes below kept for reference)
 

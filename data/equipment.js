@@ -7,6 +7,11 @@
    accuracy, speedPct, absorbHealPct, cooldownPct) plus special flags handled in combat (overheat). */
 (function (MD) {
   'use strict';
+  /* Item grades, as in the novels (Low → God). */
+  MD.data.gearGrades = {
+    low: { name: 'Low Grade', order: 0 }, normal: { name: 'Normal Grade', order: 1 }, special: { name: 'Special Grade', order: 2 },
+    rare: { name: 'Rare Grade', order: 3 }, unique: { name: 'Unique Grade', order: 4 }, legend: { name: 'Legend Grade', order: 5 }, god: { name: 'God Grade', order: 6 }
+  };
   MD.data.equipSlots = { weapon: 'Weapon', armor: 'Armour', accessory: 'Accessory', accessory2: 'Accessory', artifact: 'Artifact' };
 
   MD.data.equipment = {
@@ -16,36 +21,36 @@
       hidden: { text: 'Resonates with Black Flame and Water Blade', mods: { abilityDmgPct: 0.08 } } },
     fangBlade: { id: 'fangBlade', name: 'Dire Wolf Fang Blade', slot: 'weapon', rarity: 'rare', realm: 'jura', source: 'craft',
       desc: 'A serrated blade of wolf fangs.', mods: { atkPct: 0.08, crit: 0.08 } },
-    silkCloak: { id: 'silkCloak', name: 'Spider Silk Cloak', slot: 'armor', rarity: 'uncommon', realm: 'jura', source: 'craft',
+    silkCloak: { id: 'silkCloak', name: 'Spider Silk Cloak', slot: 'armor', rarity: 'special', realm: 'jura', source: 'craft',
       desc: 'Light, tough, and sheds poison and webs.', mods: { hpPct: 0.12, statusTakenPct: 0.15 } },
     salamanderMail: { id: 'salamanderMail', name: 'Salamander Scale Mail', slot: 'armor', rarity: 'rare', realm: 'jura', source: 'craft',
       desc: 'Heat-proof scales stitched over hide.', mods: { defPct: 0.15, resist: { fire: 0.25 } } },
-    hipokuteCharm: { id: 'hipokuteCharm', name: 'Hipokute Charm', slot: 'accessory', rarity: 'uncommon', realm: 'jura', source: 'craft',
+    hipokuteCharm: { id: 'hipokuteCharm', name: 'Hipokute Charm', slot: 'accessory', rarity: 'special', realm: 'jura', source: 'craft',
       desc: 'Dried herbs in a woven pouch.', mods: { regenPct: 0.004 } },
-    spiritPendant: { id: 'spiritPendant', name: 'Spirit Core Pendant', slot: 'artifact', rarity: 'epic', realm: 'jura', source: 'craft',
-      desc: 'The Flame Spirit\'s core, bound in silver.', mods: { manaPct: 0.25, resist: { fire: 0.15 } },
+    spiritPendant: { id: 'spiritPendant', name: 'Spirit Core Pendant', slot: 'artifact', rarity: 'unique', realm: 'jura', source: 'craft',
+      desc: 'Ifrit\'s core, bound in silver.', mods: { manaPct: 0.25, resist: { fire: 0.15 } },
       hidden: { text: 'The spirit remembers: fire abilities +15% damage', mods: { abilityDmgPct: 0.05 } },
       absorbTrait: { text: 'Absorb it: permanently +15% max mana', mods: { manaPct: 0.15 } } },
-    orcCleaver: { id: 'orcCleaver', name: 'Orc Lord\'s Cleaver', slot: 'weapon', rarity: 'legendary', realm: 'jura', source: 'raid', raidOnly: 'orcDisaster',
+    orcCleaver: { id: 'orcCleaver', name: 'Orc Lord\'s Cleaver', slot: 'weapon', rarity: 'legend', realm: 'jura', source: 'raid', raidOnly: 'orcDisaster',
       desc: 'Raid-exclusive. A butcher\'s blade the size of a door. Heavy hits feed you.', mods: { atkPct: 0.3, basicPct: 0.15, lifesteal: 0.05 } },
 
-    stormCharm: { id: 'stormCharm', name: 'Storm Crystal Charm', slot: 'accessory', rarity: 'epic', realm: 'jura', source: 'craft',
+    stormCharm: { id: 'stormCharm', name: 'Storm Crystal Charm', slot: 'accessory', rarity: 'unique', realm: 'jura', source: 'craft',
       desc: 'Crackles faintly. Found only in a secret place.', mods: { crit: 0.05, speedPct: 0.05, resist: { lightning: 0.3 } } },
 
     /* ---- KonoSuba ---- */
-    toadLeather: { id: 'toadLeather', name: 'Toad Leather Armour', slot: 'armor', rarity: 'uncommon', realm: 'konosuba', source: 'craft',
+    toadLeather: { id: 'toadLeather', name: 'Toad Leather Armour', slot: 'armor', rarity: 'special', realm: 'konosuba', source: 'craft',
       desc: 'Smells awful. Bounces blows.', mods: { hpPct: 0.15, chargeReduce: 0.1 } },
-    chunchunmaru: { id: 'chunchunmaru', name: 'Chunchunmaru', slot: 'weapon', rarity: 'epic', realm: 'konosuba', source: 'craft',
+    chunchunmaru: { id: 'chunchunmaru', name: 'Chunchunmaru', slot: 'weapon', rarity: 'unique', realm: 'konosuba', source: 'craft',
       desc: 'A katana with a ridiculous name. Luck makes it sing.', mods: { atkPct: 0.2, luck: 10 },
       hidden: { text: 'Every point of luck also adds a little critical damage', mods: { critMult: 0.25 } } },
     thiefGloves: { id: 'thiefGloves', name: 'Thief\'s Gloves', slot: 'accessory', rarity: 'rare', realm: 'konosuba', source: 'drop',
       desc: 'Dropped by pickpockets. Nimble fingers.', mods: { luck: 8, stealPct: 0.15 } },
-    knightArmor: { id: 'knightArmor', name: 'Headless Knight\'s Armour', slot: 'armor', rarity: 'epic', realm: 'konosuba', source: 'steal',
+    knightArmor: { id: 'knightArmor', name: 'Headless Knight\'s Armour', slot: 'armor', rarity: 'unique', realm: 'konosuba', source: 'steal',
       desc: 'Stolen off a Demon King general. Curses slide off it.', mods: { defPct: 0.3, curseTime: 0.5 },
       absorbTrait: { text: 'Absorb it: permanently +30% curse/deadline time', mods: { curseTime: 0.3 } } },
-    adventurerCard: { id: 'adventurerCard', name: 'Adventurer\'s Card', slot: 'accessory', rarity: 'uncommon', realm: 'konosuba', source: 'craft',
+    adventurerCard: { id: 'adventurerCard', name: 'Adventurer\'s Card', slot: 'accessory', rarity: 'special', realm: 'konosuba', source: 'craft',
       desc: 'Registered at the Axel guild. Tracks your feats.', mods: { xpPct: 0.15, luck: 3 } },
-    coronatite: { id: 'coronatite', name: 'Coronatite', slot: 'artifact', rarity: 'legendary', realm: 'konosuba', source: 'raid', raidOnly: 'destroyer',
+    coronatite: { id: 'coronatite', name: 'Coronatite', slot: 'artifact', rarity: 'legend', realm: 'konosuba', source: 'raid', raidOnly: 'destroyer',
       desc: 'Raid-exclusive. The Destroyer\'s endless power core. Doubles mana regeneration — but if you sit on full mana it overheats and burns you.',
       mods: { manaRegenPct: 1.0, abilityDmgPct: 0.1, overheat: 1 } }
 ,
@@ -53,29 +58,34 @@
     /* ---- Overlord ---- */
     ringSustenance: { id: 'ringSustenance', name: 'Ring of Sustenance', slot: 'accessory', rarity: 'rare', realm: 'overlord', source: 'craft',
       desc: 'No need to eat, drink or sleep. Statuses slide off.', mods: { regenPct: 0.004, statusTakenPct: 0.2 } },
-    mindAmulet: { id: 'mindAmulet', name: 'Amulet of Mental Fortitude', slot: 'accessory', rarity: 'epic', realm: 'overlord', source: 'craft',
+    mindAmulet: { id: 'mindAmulet', name: 'Amulet of Mental Fortitude', slot: 'accessory', rarity: 'unique', realm: 'overlord', source: 'craft',
       desc: 'Protects the mind from fear and charm.', mods: { mindProtection: 1, curseTime: 0.1 } },
-    deathKnightPlate: { id: 'deathKnightPlate', name: 'Death Knight Plate', slot: 'armor', rarity: 'epic', realm: 'overlord', source: 'craft',
+    deathKnightPlate: { id: 'deathKnightPlate', name: 'Death Knight Plate', slot: 'armor', rarity: 'unique', realm: 'overlord', source: 'craft',
       desc: 'Black plate that refuses to fall.', mods: { defPct: 0.35, hpPct: 0.1 } },
-    dragonboneBlade: { id: 'dragonboneBlade', name: 'Dragonbone Blade', slot: 'weapon', rarity: 'epic', realm: 'overlord', source: 'craft',
+    dragonboneBlade: { id: 'dragonboneBlade', name: 'Dragonbone Blade', slot: 'weapon', rarity: 'unique', realm: 'overlord', source: 'craft',
       desc: 'Carved from magic-proof bone; your spells pass through immunities more easily.', mods: { atkPct: 0.25, tierBonus: 1 },
       hidden: { text: 'The bone remembers the dragon: +0.3× critical damage', mods: { critMult: 0.3 } } },
-    guildStaff: { id: 'guildStaff', name: 'Guild Weapon of the Great Tomb', slot: 'weapon', rarity: 'legendary', realm: 'overlord', source: 'raid', raidOnly: 'greatTomb',
+    guildStaff: { id: 'guildStaff', name: 'Guild Weapon of the Great Tomb', slot: 'weapon', rarity: 'god', realm: 'overlord', source: 'raid', raidOnly: 'greatTomb',
       desc: 'Raid-exclusive. A staff of seven jewelled serpents. Enormous magical power, hungry for mana.',
       mods: { atkPct: 0.3, abilityDmgPct: 0.25, tierBonus: 2, manaCostPct: -0.15 } }
 ,
 
     /* ---- Re:Zero ---- */
-    assassinKukri: { id: 'assassinKukri', name: 'Bowel Hunter\'s Kukri', slot: 'weapon', rarity: 'epic', realm: 'rezero', source: 'drop',
+    assassinKukri: { id: 'assassinKukri', name: 'Bowel Hunter\'s Kukri', slot: 'weapon', rarity: 'unique', realm: 'rezero', source: 'drop',
       desc: 'A curved blade that finds the soft parts.', mods: { atkPct: 0.25, crit: 0.1, critMult: 0.2 } },
     mabeastCharm: { id: 'mabeastCharm', name: 'Mabeast Horn Charm', slot: 'accessory', rarity: 'rare', realm: 'rezero', source: 'craft',
       desc: 'Horns arranged to turn curses back.', mods: { curseTime: 0.4, playerEvasion: 0.05 } },
-    guiltyloweCloak: { id: 'guiltyloweCloak', name: 'Guiltylowe Mantle', slot: 'armor', rarity: 'epic', realm: 'rezero', source: 'craft',
+    guiltyloweCloak: { id: 'guiltyloweCloak', name: 'Guiltylowe Mantle', slot: 'armor', rarity: 'unique', realm: 'rezero', source: 'craft',
       desc: 'A mane mantle nearly nothing cuts through.', mods: { hpPct: 0.25, defPct: 0.2 } },
-    witchGospel: { id: 'witchGospel', name: 'Gospel of the Witch', slot: 'artifact', rarity: 'epic', realm: 'rezero', source: 'craft',
+    charybdisMail: { id: 'charybdisMail', name: 'Charybdis Scale Armour', slot: 'armor', rarity: 'unique', realm: 'jura', source: 'craft',
+      desc: 'Kaijin\'s work from the leviathan\'s scales. Spells scatter off it.', mods: { defPct: 0.35, resist: { arcane: 0.15, lightning: 0.15 } },
+      hidden: { text: 'Leviathan hide: +10% max HP', mods: { hpPct: 0.1 } } },
+    crusaderCrest: { id: 'crusaderCrest', name: 'Crusader\'s Crest', slot: 'accessory', rarity: 'rare', realm: 'jura', source: 'craft',
+      desc: 'A Church crest, turned inside out by a monster. It now wards off holy light.', mods: { resist: { holy: 0.25 }, atkPct: 0.08 } },
+    witchGospel: { id: 'witchGospel', name: 'Gospel of the Witch', slot: 'artifact', rarity: 'unique', realm: 'rezero', source: 'craft',
       desc: 'Its pages show what will happen. Great Sage reads them avidly.', mods: { analysisPct: 0.5, spiritSight: 1 },
       hidden: { text: 'The Gospel remembers your failures: Insight caps +2', mods: { insightCap: 2 } } },
-    whaleHorn: { id: 'whaleHorn', name: 'White Whale\'s Horn', slot: 'accessory', rarity: 'legendary', realm: 'rezero', source: 'raid', raidOnly: 'whiteWhale',
+    whaleHorn: { id: 'whaleHorn', name: 'White Whale\'s Horn', slot: 'accessory', rarity: 'legend', realm: 'rezero', source: 'raid', raidOnly: 'whiteWhale',
       desc: 'Raid-exclusive. The fog cannot erase what it touches. Everything you face counts as 2 Insight stacks more familiar.', mods: { insightBonus: 2, analysisPct: 0.5 } }
   };
 
@@ -103,6 +113,9 @@
     tombInvitation: { out: { item: 'tombInvitation' }, cost: { boneDust: 12, soulShard: 3, dragonBone: 2, essence: 400000 }, discover: [{ type: 'boss', enemy: 'thanatos' }] },
         mabeastCharm: { out: { equip: 'mabeastCharm' }, cost: { mabeastHorn: 10, essence: 3e6 }, discover: [{ type: 'analysis', enemy: 'mabeastWolgarm', value: 100 }] },
     guiltyloweCloak: { out: { equip: 'guiltyloweCloak' }, cost: { guiltyloweMane: 6, mabeastHorn: 6, essence: 5e6 }, discover: [{ type: 'analysis', enemy: 'guiltylowe', value: 100 }] },
+    charybdisMail: { out: { equip: 'charybdisMail' }, cost: { charybdisScale: 10, magicOre: 20, essence: 1.5e6 }, discover: [{ type: 'boss', enemy: 'charybdis' }] },
+    crusaderCrest: { out: { equip: 'crusaderCrest' }, cost: { falmuthInsignia: 8, essence: 1.5e6 }, discover: [{ type: 'analysis', enemy: 'crusader', value: 100 }] },
+    warDeclaration: { out: { item: 'warDeclaration' }, cost: { falmuthInsignia: 10, charybdisScale: 3, essence: 2.5e6 }, discover: [{ type: 'boss', enemy: 'shogo' }] },
     witchGospel: { out: { equip: 'witchGospel' }, cost: { gospelPage: 12, essence: 6e6 }, discover: [{ type: 'analysis', enemy: 'cultFinger', value: 100 }] },
     expeditionWrit: { out: { item: 'expeditionWrit' }, cost: { mabeastHorn: 10, guiltyloweMane: 4, gospelPage: 4, essence: 4e6 }, discover: [{ type: 'boss', enemy: 'archbishopSloth' }] },
     emergencyNotice: { out: { item: 'emergencyNotice' }, cost: { toadHide: 6, cursedSteel: 3, manatite: 1, essence: 60000 }, discover: [{ type: 'boss', enemy: 'headlessKnight' }] }
