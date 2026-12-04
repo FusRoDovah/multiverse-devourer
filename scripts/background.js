@@ -15,6 +15,9 @@
   };
   let cv = null, ctx = null, w = 0, h = 0, dpr = 1, mode = 'sage', raf = 0, last = 0, t = 0;
   let glyphs = [], nodes = [], motes = [];
+  // Notification glow colours by toast kind (anything else uses the current theme's line colour)
+  const FLASH = { good: '110, 231, 168', warn: '251, 191, 36', level: '255, 214, 120', sage: '79, 214, 232' };
+  let glow = null, lastFlash = -1e9, flashes = 0;
 
   const BG = MD.background = {
     init() {
@@ -43,6 +46,23 @@
       BG.start();
     },
     mode() { return mode; },
+    /** A short glow behind the app when a notification appears, tinted by its kind. Throttled; off with Reduce motion,
+        without the animated background, or with settings.bgFlash = false. */
+    flash(kind) {
+      const se = MD.state && MD.state.settings; if (!cv || !se || se.animatedBg === false || se.reduceMotion || se.bgFlash === false) return false;
+      const now = performance.now(); if (now - lastFlash < 450) return false; lastFlash = now;
+      const rgb = FLASH[kind] || THEMES[mode].line;
+      if (!glow) { glow = document.createElement('div'); glow.id = 'bg-flash'; glow.setAttribute('aria-hidden', 'true'); document.body.insertBefore(glow, cv.nextSibling); }
+      glow.style.background = 'radial-gradient(ellipse 70% 60% at 82% 88%, rgba(' + rgb + ', .45), rgba(' + rgb + ', .14) 45%, transparent 75%),' +
+        'radial-gradient(ellipse 120% 90% at 50% 50%, rgba(' + rgb + ', .10), transparent 70%)';
+      if (glow.animate) {
+        glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 0 }], { duration: 1100, easing: 'ease-out' });
+        cv.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9) saturate(1.3)', offset: 0.2 }, { filter: 'brightness(1)' }], { duration: 1100, easing: 'ease-out' });
+      }
+      flashes++;
+      return true;
+    },
+    flashCount() { return flashes; },
     resize() {
       if (!cv) return;
       dpr = Math.min(1.5, window.devicePixelRatio || 1);

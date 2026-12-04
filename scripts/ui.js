@@ -261,6 +261,7 @@
       const box = $('#toasts'); if (!box) return;
       const t = document.createElement('div'); t.className = 'toast ' + (type || ''); t.innerHTML = html;
       box.appendChild(t);
+      if (MD.background) MD.background.flash(type);
       while (box.children.length > (window.innerWidth < 760 ? 2 : 4)) box.firstChild.remove();
       setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 3800);
     },
@@ -1783,6 +1784,7 @@
         toggle(se.showOffline, 'toggleSetting', 'Show “while you were away” summary', 'data-key="showOffline"') +
         toggle(se.reduceMotion, 'toggleSetting', 'Reduce motion', 'data-key="reduceMotion"') +
         toggle(se.animatedBg !== false, 'toggleSetting', 'Animated background (' + ({ sage: 'Great Sage', raphael: 'Raphael', ciel: 'Ciel' })[MD.background ? MD.background.mode() : 'sage'] + ')', 'data-key="animatedBg"') +
+        toggle(se.bgFlash !== false, 'toggleSetting', 'Background lights up on notifications', 'data-key="bgFlash"') +
         '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs.</p>' +
         '</div></div>' +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +

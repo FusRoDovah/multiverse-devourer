@@ -29,6 +29,16 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   (raw .json), **Delete**. The time it was found is stored as `md_save_corrupt_at`. Import now also accepts a raw save file.
 - Tests: mechanics 384 · browser 113 · sim 31.
 
+## Owner preferences (standing)
+- **Desktop first.** Design and polish for desktop; the phone layout only has to stay usable (no horizontal overflow).
+- Lore follows the novels; passives have no slot cap; the duplicate economy fix stays reverted.
+
+## Background glow on notifications
+- `MD.background.flash(kind)`: every toast briefly lights the background (radial glow from the notification corner + a
+  brightness pulse of the canvas, ~1.1 s), tinted by kind (good green, warn amber, level gold, otherwise the Sage/Raphael/
+  Ciel theme colour). Throttled to one per 450 ms. Off with Reduce motion, without the animated background, or via
+  Settings → "Background lights up on notifications" (`settings.bgFlash`).
+
 ## Fate realm, Servant slot, realm upgrades, bulk buy (save v15)
 - **Fate/stay night** (after D'Arby + DIO's Mansion): Fuyuki Night Streets (330) → Miyama Riverside (360) → Ryuudou Temple
   (390) → Einzbern Forest (430, boss **Berserker/Heracles**: God Hand revives him 3× unless fully analysed; 14 EP).
