@@ -413,9 +413,9 @@
         }
         if (!MD.equipment.owned(eq) || N.chance(0.5)) { clog('STEAL! You took ' + MD.data.equipment[eq].name + '!', 'crit'); MD.equipment.gain(eq, 'steal'); return true; }
       }
-      if (en.stolen > 0) { MD.resources.add('essence', en.stolen); clog('You steal back ' + MD.fmt(en.stolen) + ' Essence.', 'good'); en.stolen = 0; }
+      if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You steal back ' + MD.fmt(en.stolen) + ' Essence.', 'good'); en.stolen = 0; }
       const amount = d.essence * rt.fight.zoneMult * 0.5 * (b && b.id === 'pilfer' ? 2 : 1) * (MD.sage.has('stealTheory') ? 1.5 : 1);
-      MD.resources.add('essence', amount);
+      MD.resources.add('essence', amount, 'combat');
       clog('Steal: +' + MD.fmt(amount) + ' Essence' + (b && b.id === 'disarm' ? ' — and its weapon (Disarmed).' : '.'), 'good');
       return true;
     },
@@ -657,9 +657,9 @@
     victory() {
       const st = MD.state, en = rt.fight.enemy, d = en.def, mult = rt.fight.zoneMult, s = MD.stats.get();
       const zi = C.zi(), z = C.zone(), prog = C.progress();
-      const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult);
+      const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult, 'combat');
       MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult);
-      if (en.stolen > 0) { MD.resources.add('essence', en.stolen); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
+      if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d);
       MD.tempest.onKill();
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1;

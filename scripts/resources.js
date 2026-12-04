@@ -6,12 +6,39 @@
   const R = MD.resources = {
     names: { essence: 'Essence', research: 'Research Data', evoPoints: 'Evolution Points', fragments: 'Realm Fragments', prestige: 'Prestige' },
 
-    add(res, amount) {
+    /** Add a resource. `src` tags ongoing income (combat, duplicates, analysis) for the header's measured rate. */
+    add(res, amount, src) {
       amount = N.safe(amount); if (amount <= 0) return 0;
       const st = MD.state;
       st.resources[res] = N.safe(st.resources[res]) + amount;
       if (res === 'essence') st.stats.essenceEarned += amount;
+      if (src && !R.untracked) R.track(res, src, amount);
       return amount;
+    },
+
+    /* ---- Income tracking: a rolling 60-second window in game time (transient, never saved) ---- */
+    WINDOW: 60, _buckets: [], _since: null, untracked: false,
+    now() { return MD.state.meta.playtime; },
+    track(res, src, amount) {
+      const t = Math.floor(R.now()); if (R._since == null) R._since = R.now();
+      let b = R._buckets[R._buckets.length - 1];
+      if (!b || b.t !== t) { b = { t, v: {} }; R._buckets.push(b); while (R._buckets.length && R._buckets[0].t <= t - R.WINDOW) R._buckets.shift(); }
+      const key = res + ':' + src; b.v[key] = (b.v[key] || 0) + amount;
+    },
+    measured(res, src) {
+      if (R._since == null) return 0;
+      const now = R.now(), span = Math.max(5, Math.min(R.WINDOW, now - R._since)); let sum = 0;
+      for (const b of R._buckets) if (b.t > now - R.WINDOW) sum += b.v[res + ':' + src] || 0;
+      return sum / span;
+    },
+    resetTracking() { R._buckets = []; R._since = null; },
+    /** Everything you are earning per second: passive exactly, the rest measured over the last minute. */
+    income() {
+      const r = R.rates();
+      const e = { passive: r.essence, combat: R.measured('essence', 'combat'), duplicates: R.measured('essence', 'duplicates') };
+      const d = { passive: r.research, analysis: R.measured('research', 'analysis') };
+      e.total = e.passive + e.combat + e.duplicates; d.total = d.passive + d.analysis;
+      return { essence: e, research: d };
     },
     canAfford(res, amount) { return N.safe(MD.state.resources[res]) >= amount - 1e-9; },
     spend(res, amount) {
@@ -105,4 +132,5 @@
       }
     }
   };
+  MD.bus.on('state:loaded', () => MD.resources.resetTracking());
 })(window.MD);

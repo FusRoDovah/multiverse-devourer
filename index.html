@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="styles/components.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to the game</a>
   <div id="app">
     <header class="topbar">
       <div class="brand">
@@ -42,11 +43,12 @@
       <button role="tab" data-action="tab" data-tab="evolution">❖ Evolution</button>
       <button role="tab" data-action="tab" data-tab="tower">♜ Tower</button>
       <button role="tab" data-action="tab" data-tab="prestige">☯ Reincarnation</button>
+      <button role="tab" data-action="tab" data-tab="achievements">🏆 Achievements</button>
       <button role="tab" data-action="tab" data-tab="settings">⚙ Settings</button>
       <button role="tab" data-action="tab" data-tab="admin" class="admin-tab" hidden>🛠 Admin</button>
     </nav>
 
-    <main id="main">
+    <main id="main" tabindex="-1">
       <section class="panel active" data-panel="combat" role="tabpanel"></section>
       <section class="panel" data-panel="overview" role="tabpanel"></section>
       <section class="panel" data-panel="abilities" role="tabpanel"></section>
@@ -61,6 +63,7 @@
       <section class="panel" data-panel="evolution" role="tabpanel"></section>
       <section class="panel" data-panel="tower" role="tabpanel"></section>
       <section class="panel" data-panel="prestige" role="tabpanel"></section>
+      <section class="panel" data-panel="achievements" role="tabpanel"></section>
       <section class="panel" data-panel="settings" role="tabpanel"></section>
       <section class="panel" data-panel="admin" role="tabpanel"></section>
     </main>
@@ -83,6 +86,7 @@
   <script src="data/dungeons.js"></script>
   <script src="data/tower.js"></script>
   <script src="data/tempest.js"></script>
+  <script src="data/achievements.js"></script>
   <script src="scripts/state.js"></script>
   <script src="scripts/stats.js"></script>
   <script src="scripts/resources.js"></script>
@@ -99,6 +103,7 @@
   <script src="scripts/tower.js"></script>
   <script src="scripts/prestige.js"></script>
   <script src="scripts/tempest.js"></script>
+  <script src="scripts/achievements.js"></script>
   <script src="scripts/expeditions.js"></script>
   <script src="scripts/guild.js"></script>
   <script src="scripts/admin.js"></script>

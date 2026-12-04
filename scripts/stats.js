@@ -79,6 +79,8 @@
       else if (k in s) s[k] += v;
     }
 
+    // Achievement points: +1% Essence and damage per 10
+    const acm = MD.achievements.mods(); for (const k in acm) s[k] += acm[k];
     // Tempest: buildings (with posted allies) and the party's auras
     const tpm = MD.tempest.mods();
     for (const k in tpm) {

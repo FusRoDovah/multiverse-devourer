@@ -26,6 +26,7 @@
       seconds = MD.num.safe(seconds);
       if (seconds <= 0) return null;
       const cap = opts.ignoreCap ? Infinity : O.cap(), sec = Math.min(seconds, cap);
+      MD.resources.untracked = true; // away progress is a lump sum, not a rate
       const eff = opts.efficiency != null ? opts.efficiency : O.efficiency();
       const before = { essence: st.resources.essence, research: st.resources.research, level: st.player.level, kills: st.stats.kills, sage: st.sage.level, pred: st.predator.level };
 
@@ -77,6 +78,7 @@
       summary.essence = st.resources.essence - before.essence;
       MD.evolution.claimAll();
       MD.automation.run();
+      MD.resources.untracked = false;
       MD.bus.emit('offline:applied', summary);
       return summary;
     }

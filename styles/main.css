@@ -9,7 +9,7 @@
   --line-2: #3a3a5e;
   --text: #ebe8f5;
   --muted: #9d99ba;
-  --dim: #6c6990;
+  --dim: #8a87ad;          /* ≥4.5:1 on every panel colour (WCAG AA) */
 
   --accent: #4fd6e8;      /* slime cyan */
   --accent-deep: #1b8ea3;

@@ -532,4 +532,31 @@ const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.tem
 E.ev().species=3;MD.prestige.reincarnate();ok(!Object.keys(MD.state.tempest.buildings).length&&TP.named('ranga')&&MD.state.tempest.allies.ranga.kills===200,'reincarnation rebuilds the town but keeps the named allies');
 ok(Object.values(MD.data.allies).every(a=>a.assist&&a.aura&&a.req.length),'every ally has an aura, an assist and an unlock');
 }
+// ---- Phase 5: header income is the real income ----
+{
+fresh();MD.state.upgrades.condensation=30;MD.state.sage.analysis={};MD.resources.resetTracking();MD.stats.invalidate();MD.state.player.hp=MD.stats.get().maxHp;
+for(let i=0;i<600;i++)MD.loop.simulate(0.1);
+const e0=MD.state.resources.essence,r0=MD.state.resources.research,inc0=MD.resources.income();
+for(let i=0;i<600;i++)MD.loop.simulate(0.1);
+const de=(MD.state.resources.essence-e0)/60,dr=(MD.state.resources.research-r0)/60,inc=MD.resources.income();
+ok(inc.essence.combat>0&&Math.abs(inc.essence.total/de-1)<0.2,'header Essence/s matches what you actually earn ('+de.toFixed(1)+' real vs '+inc.essence.total.toFixed(1)+' shown; passive alone '+inc.essence.passive.toFixed(1)+')');
+ok(Math.abs(inc.research.total/dr-1)<0.25,'header Research/s matches what you actually earn ('+dr.toFixed(3)+' real vs '+inc.research.total.toFixed(3)+' shown)');
+MD.resources.resetTracking();MD.offline.apply(3600,{efficiency:1});ok(MD.resources.income().essence.combat===0,'offline lump sums do not inflate the rate');
+fresh();MD.state.sage.research.levels.archiveExpansion=10;MD.stats.invalidate();const rd0=MD.state.resources.research;MD.sage.analyze('giantBat',10);const g1=MD.state.resources.research-rd0;
+fresh();const rd1=MD.state.resources.research;MD.sage.analyze('giantBat',10);const g2=MD.state.resources.research-rd1;ok(g1>g2*1.25,'Research Data bonuses now apply to analysis too');
+}
+// ---- Phase 5: achievements & titles ----
+{
+const AC=MD.achievements;fresh();MD.state.achievements={done:{},title:null,raidsEver:{}};MD.state.stats.kills=150;MD.state.player.level=12;
+const got=AC.check(true);ok(got.indexOf('kills100')>=0&&got.indexOf('lv10')>=0&&AC.has('kills100'),'achievements are detected (retroactively)');
+ok(AC.check(true).length===0,'each achievement is earned once');
+MD.state.achievements.done={};for(const id of ['lv10','kills100','abs100','ess1m'])MD.state.achievements.done[id]=1;MD.stats.invalidate();const e1=MD.stats.get().essencePct;MD.state.achievements.done={};MD.stats.invalidate();ok(Math.abs(e1-MD.stats.get().essencePct-0.02)<1e-9,'20 points: +2% Essence');
+ok(!AC.setTitle('lv100'),'cannot wear a title you have not earned');MD.state.achievements.done.lv100=1;ok(AC.setTitle('lv100')&&AC.titleText()==='Calamity','wear an earned title');
+ok(!AC.setTitle('lv10'),'only title achievements give titles');
+MD.state.achievements.done.raphael=1;E.ev().species=3;MD.prestige.reincarnate();ok(AC.has('raphael')&&AC.titleText()==='Calamity','achievements and titles survive reincarnation');
+MD.state.achievements.raidsEver={};for(const id in MD.data.raids)MD.state.achievements.raidsEver[id]=true;MD.state.raids.cleared={};AC.check(true);ok(AC.has('allRaids'),'"every raid" counts raids cleared in earlier lives');
+const old=JSON.parse(JSON.stringify(MD.state));old.version=13;delete old.achievements;old.raids.cleared={orcDisaster:2};const mg=MD.stateSchema.sanitize(old);ok(mg.achievements.raidsEver.orcDisaster===true,'v14 migration seeds raids already cleared');
+const bad=JSON.parse(JSON.stringify(MD.state));bad.achievements.title='lv10';bad.achievements.done.nope=1;const fx=MD.stateSchema.sanitize(bad);ok(fx.achievements.title===null&&!fx.achievements.done.nope,'invalid titles and unknown achievements are cleaned on load');
+ok(Object.values(MD.data.achievements).every(a=>{try{a.check(MD.state);return true;}catch(e){return false;}}),'every achievement check runs without errors');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

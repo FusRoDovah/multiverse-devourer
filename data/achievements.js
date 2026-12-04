@@ -1,0 +1,83 @@
+/* data/achievements.js — achievements and titles (Phase 5, pure data).
+   achievement: { name, desc, cat, pts, title?, secret?, check(st) → bool, progress?(st) → [have, need] }
+   Points add a small permanent bonus (see scripts/achievements.js). Titles are cosmetic and shown next to your name. */
+(function (MD) {
+  'use strict';
+  const own = (st, ids) => ids.filter(id => st.abilities[id]).length;
+  const boss = (st, realm, zone) => !!(st.realm.progress[realm] && st.realm.progress[realm].bossesDefeated[zone]);
+  const raid = (st, id) => (st.raids.cleared[id] || 0) > 0 || (st.achievements && st.achievements.raidsEver && st.achievements.raidsEver[id]);
+  const full = st => Object.values(st.sage.analysis).filter(v => v >= 100).length;
+  const stands = st => Object.keys(st.abilities).filter(id => MD.data.abilities[id] && MD.data.abilities[id].stand && !st.abilities[id].temp).length;
+  const lvlsum = st => Object.values(st.tempest.buildings).reduce((a, b) => a + b, 0);
+  const n = (have, need) => [Math.min(have, need), need];
+
+  MD.data.achievementCats = { progress: 'Growth', combat: 'Combat', predator: 'Predator', sage: 'Great Sage', evolution: 'Evolution', realms: 'Realms', raids: 'Raids', depths: 'Dungeons & Tower', tempest: 'Tempest', soul: 'Reincarnation', secret: 'Secrets' };
+
+  MD.data.achievements = {
+    /* Growth */
+    lv10: { cat: 'progress', name: 'No Longer Just a Slime', desc: 'Reach level 10.', pts: 5, check: st => st.player.level >= 10, progress: st => n(st.player.level, 10) },
+    lv40: { cat: 'progress', name: 'Monster of Note', desc: 'Reach level 40.', pts: 10, check: st => st.player.level >= 40, progress: st => n(st.player.level, 40) },
+    lv100: { cat: 'progress', name: 'Calamity Class', desc: 'Reach level 100.', pts: 25, title: 'Calamity', check: st => st.player.level >= 100, progress: st => n(st.player.level, 100) },
+    ess1m: { cat: 'progress', name: 'Condensed', desc: 'Earn 1M Essence in total.', pts: 5, check: st => st.stats.essenceEarned >= 1e6, progress: st => n(st.stats.essenceEarned, 1e6) },
+    ess1b: { cat: 'progress', name: 'Magicule Reservoir', desc: 'Earn 1B Essence in total.', pts: 10, check: st => st.stats.essenceEarned >= 1e9, progress: st => n(st.stats.essenceEarned, 1e9) },
+    ess1t: { cat: 'progress', name: 'Living Magicule Sea', desc: 'Earn 1T Essence in total.', pts: 25, check: st => st.stats.essenceEarned >= 1e12, progress: st => n(st.stats.essenceEarned, 1e12) },
+    /* Combat */
+    kills100: { cat: 'combat', name: 'Cave Hunter', desc: 'Win 100 encounters.', pts: 5, check: st => st.stats.kills >= 100, progress: st => n(st.stats.kills, 100) },
+    kills10k: { cat: 'combat', name: 'Unstoppable', desc: 'Win 10,000 encounters.', pts: 10, check: st => st.stats.kills >= 1e4, progress: st => n(st.stats.kills, 1e4) },
+    kills100k: { cat: 'combat', name: 'Disaster Incarnate', desc: 'Win 100,000 encounters.', pts: 25, title: 'Disaster', check: st => st.stats.kills >= 1e5, progress: st => n(st.stats.kills, 1e5) },
+    reform: { cat: 'combat', name: 'Reformation', desc: 'Be defeated — and reform. Every slime does.', pts: 5, check: st => st.stats.deaths >= 1 },
+    tempo: { cat: 'combat', name: 'Tempo', desc: 'Interrupt, dodge or slow enemies 500 times.', pts: 10, check: st => st.stats.tempo >= 500, progress: st => n(st.stats.tempo, 500) },
+    /* Predator */
+    abs100: { cat: 'predator', name: 'Appetite', desc: 'Absorb 100 times.', pts: 5, check: st => st.stats.absorbs >= 100, progress: st => n(st.stats.absorbs, 100) },
+    abs10k: { cat: 'predator', name: 'Bottomless', desc: 'Absorb 10,000 times.', pts: 25, title: 'The Insatiable', check: st => st.stats.absorbs >= 1e4, progress: st => n(st.stats.absorbs, 1e4) },
+    skills10: { cat: 'predator', name: 'Collector', desc: 'Own 10 abilities.', pts: 5, check: st => Object.keys(st.abilities).length >= 10, progress: st => n(Object.keys(st.abilities).length, 10) },
+    skills30: { cat: 'predator', name: 'Skill Hoarder', desc: 'Own 30 abilities.', pts: 10, check: st => Object.keys(st.abilities).length >= 30, progress: st => n(Object.keys(st.abilities).length, 30) },
+    skills50: { cat: 'predator', name: 'All That Was Devoured', desc: 'Own 50 abilities.', pts: 25, title: 'Devourer of Skills', check: st => Object.keys(st.abilities).length >= 50, progress: st => n(Object.keys(st.abilities).length, 50) },
+    fusion: { cat: 'predator', name: 'Synthesis', desc: 'Fuse a skill.', pts: 10, check: st => own(st, Object.keys(MD.data.skillFusions)) >= 1 },
+    /* Great Sage */
+    full10: { cat: 'sage', name: 'Answer: Analysis Complete', desc: 'Fully analyse 10 enemies.', pts: 5, check: st => full(st) >= 10, progress: st => n(full(st), 10) },
+    full50: { cat: 'sage', name: 'Encyclopaedia', desc: 'Fully analyse 50 enemies.', pts: 25, title: 'Walking Encyclopaedia', check: st => full(st) >= 50, progress: st => n(full(st), 50) },
+    research25: { cat: 'sage', name: 'Parallel Thought', desc: 'Complete 25 research projects.', pts: 10, check: st => Object.keys(st.sage.research.done).length >= 25, progress: st => n(Object.keys(st.sage.research.done).length, 25) },
+    /* Evolution */
+    demonSlime: { cat: 'evolution', name: 'Named Monster', desc: 'Evolve into a Demon Slime.', pts: 5, check: st => st.evolution.species >= 1 },
+    trueDL: { cat: 'evolution', name: 'Harvest Festival', desc: 'Awaken as a True Demon Lord.', pts: 25, title: 'Demon Lord', check: st => st.evolution.species >= 3 || st.prestige.count > 0 },
+    spirit: { cat: 'evolution', name: 'Beyond Flesh', desc: 'Become a Spiritual Lifeform.', pts: 25, check: st => st.evolution.species >= 4 },
+    raphael: { cat: 'evolution', name: 'Lord of Wisdom', desc: 'Great Sage becomes Raphael.', pts: 10, title: 'Lord of Wisdom', check: st => st.evolution.uniques.greatSage >= 1 },
+    ciel: { cat: 'evolution', name: 'Wisdom Given Form', desc: 'Raphael becomes Ciel.', pts: 25, title: 'Beloved of Ciel', check: st => st.evolution.uniques.greatSage >= 2 },
+    gluttony: { cat: 'evolution', name: 'Gluttony', desc: 'Predator devours Starved and becomes Gluttony.', pts: 10, check: st => st.evolution.uniques.predator >= 1 },
+    beelzebuth: { cat: 'evolution', name: 'Lord of Gluttony', desc: 'Gluttony becomes Beelzebuth.', pts: 25, title: 'Lord of Gluttony', check: st => st.evolution.uniques.predator >= 2 },
+    azathoth: { cat: 'evolution', name: 'The Void', desc: 'Beelzebuth becomes Azathoth.', pts: 25, title: 'Void God', check: st => st.evolution.uniques.predator >= 3 },
+    /* Realms */
+    konosuba: { cat: 'realms', name: 'Truck-kun Was Not Involved', desc: 'Reach the KonoSuba realm.', pts: 5, check: st => !!st.realm.unlocked.konosuba || (st.achievements.realmsEver || {}).konosuba },
+    overlord: { cat: 'realms', name: 'Preparation Is Everything', desc: 'Reach the Overlord realm.', pts: 10, check: st => !!st.realm.unlocked.overlord || (st.achievements.realmsEver || {}).overlord },
+    rezero: { cat: 'realms', name: 'Return by Death', desc: 'Reach the Re:Zero realm.', pts: 10, check: st => !!st.realm.unlocked.rezero || (st.achievements.realmsEver || {}).rezero },
+    jojo: { cat: 'realms', name: 'Stand Users Attract', desc: 'Reach the JoJo realm.', pts: 10, check: st => !!st.realm.unlocked.jojo || (st.achievements.realmsEver || {}).jojo },
+    stands3: { cat: 'realms', name: 'Stand Collector', desc: 'Own 3 Stands (borrowed ones do not count).', pts: 10, check: st => stands(st) >= 3, progress: st => n(stands(st), 3) },
+    /* Raids */
+    orcRaid: { cat: 'raids', name: 'The Orc Disaster Ends', desc: 'Clear the Orc Disaster.', pts: 10, check: st => raid(st, 'orcDisaster') },
+    destroyerRaid: { cat: 'raids', name: 'Fortress Breaker', desc: 'Clear the Mobile Fortress Destroyer.', pts: 10, check: st => raid(st, 'destroyer') },
+    falmuthRaid: { cat: 'raids', name: 'Twenty Thousand Souls', desc: 'Clear the Battle of Falmuth.', pts: 10, check: st => raid(st, 'falmuth') },
+    tombRaid: { cat: 'raids', name: 'Nazarick Has Fallen', desc: 'Clear the Assault on the Great Tomb.', pts: 10, check: st => raid(st, 'greatTomb') },
+    whaleRaid: { cat: 'raids', name: 'The Fog Lifts', desc: 'Subjugate the White Whale.', pts: 10, check: st => raid(st, 'whiteWhale') },
+    dioRaid: { cat: 'raids', name: 'ZA WARUDO, Undone', desc: 'Clear DIO\'s Mansion.', pts: 25, title: 'Time\'s Equal', check: st => raid(st, 'dioMansion') },
+    allRaids: { cat: 'raids', name: 'Multiverse Raider', desc: 'Clear every raid.', pts: 25, title: 'Multiverse Raider', check: st => Object.keys(MD.data.raids).every(id => raid(st, id)) },
+    /* Dungeons & Tower */
+    dungeon10: { cat: 'depths', name: 'Relic Hunter', desc: 'Reach floor 10 in any dungeon.', pts: 10, check: st => Math.max(0, ...Object.values(st.dungeons.best)) >= 10 },
+    dungeon25: { cat: 'depths', name: 'Deep Delver', desc: 'Reach floor 25 in any dungeon.', pts: 25, title: 'Delver', check: st => Math.max(0, ...Object.values(st.dungeons.best)) >= 25 },
+    tower10: { cat: 'depths', name: 'First Steps Up', desc: 'Clear Infinite Tower floor 10.', pts: 5, check: st => st.tower.best >= 10, progress: st => n(st.tower.best, 10) },
+    tower50: { cat: 'depths', name: 'Halfway to Nowhere', desc: 'Clear Infinite Tower floor 50.', pts: 25, check: st => st.tower.best >= 50, progress: st => n(st.tower.best, 50) },
+    tower100: { cat: 'depths', name: 'Climber of the Infinite', desc: 'Clear Infinite Tower floor 100.', pts: 25, title: 'Tower Conqueror', check: st => st.tower.best >= 100, progress: st => n(st.tower.best, 100) },
+    /* Tempest */
+    named1: { cat: 'tempest', name: 'Your Name Is Ranga', desc: 'Name your first ally.', pts: 5, check: st => Object.keys(st.tempest.allies).length >= 1 },
+    namedAll: { cat: 'tempest', name: 'The Federation Assembles', desc: 'Name every ally.', pts: 25, title: 'Founder of Tempest', check: st => Object.keys(MD.data.allies).every(id => st.tempest.allies[id]), progress: st => n(Object.keys(st.tempest.allies).length, Object.keys(MD.data.allies).length) },
+    town30: { cat: 'tempest', name: 'A Real Town', desc: 'Reach 30 building levels in Tempest.', pts: 10, check: st => lvlsum(st) >= 30, progress: st => n(lvlsum(st), 30) },
+    /* Reincarnation */
+    reborn1: { cat: 'soul', name: 'Reincarnated as a Slime — Again', desc: 'Reincarnate once.', pts: 10, check: st => st.prestige.count >= 1 },
+    reborn5: { cat: 'soul', name: 'Wheel of Souls', desc: 'Reincarnate 5 times.', pts: 25, title: 'Eternal Slime', check: st => st.prestige.count >= 5, progress: st => n(st.prestige.count, 5) },
+    /* Secrets */
+    stormCavern: { cat: 'secret', secret: true, name: 'Behind the Seal', desc: 'Find the Storm Cavern.', pts: 5, check: st => !!st.sage.research.done.seal1 || (st.achievements.flags || {}).seal1 },
+    veldora: { cat: 'secret', secret: true, name: 'Best Friend', desc: 'Free Veldora from the Unlimited Imprisonment.', pts: 10, title: 'Friend of the Storm Dragon', check: st => !!st.sage.research.done.seal3 || !!st.tempest.allies.veldora || (st.achievements.flags || {}).seal3 },
+    theWorld: { cat: 'secret', secret: true, name: 'Toki wo Tomare', desc: 'Own The World.', pts: 10, check: st => !!(st.abilities.theWorld && !st.abilities.theWorld.temp) },
+    shionCook: { cat: 'secret', secret: true, name: 'Do Not Eat the Cooking', desc: 'Put Shion in your party.', pts: 5, check: st => st.tempest.party.indexOf('shion') >= 0 }
+  };
+})(window.MD);

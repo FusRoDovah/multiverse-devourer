@@ -74,6 +74,18 @@
       B.on('raid:changed', () => U.markDirty('raids', 'combat'));
       B.on('prestige:changed', () => U.markDirty('prestige', 'overview'));
       B.on('prestige:done', p => U.toast('Reincarnation ' + p.count + ': +' + p.gain + ' Souls', 'level'));
+      // Several achievements at once (e.g. after a big jump) become one notification instead of a wall of toasts
+      B.on('achievement:earned', p => {
+        U.markDirty('achievements'); if (p.quiet) return;
+        U._achQ = (U._achQ || []).concat(p.id); U.flagTab('achievements');
+        clearTimeout(U._achT);
+        U._achT = setTimeout(() => {
+          const q = U._achQ; U._achQ = [];
+          if (q.length === 1) { const a = MD.data.achievements[q[0]]; U.toast('🏆 ' + esc(a.name) + ' <span class="dim">+' + a.pts + ' pts</span>', 'level'); }
+          else U.toast('🏆 ' + q.length + ' achievements earned <span class="dim">+' + q.reduce((n, id) => n + MD.data.achievements[id].pts, 0) + ' pts</span>', 'level');
+        }, 50);
+      });
+      B.on('achievement:title', () => U.markDirty('achievements'));
       B.on('tempest:changed', () => U.markDirty('tempest', 'combat', 'overview'));
       B.on('tower:changed', () => U.markDirty('tower', 'combat', 'overview'));
       B.on('tower:record', p => { U.toast('Tower record: floor ' + p.floor, 'level'); });
@@ -104,7 +116,7 @@
       if (name === 'admin' && !MD.admin.on()) return; // only reachable with admin access
       U.tab = name;
       document.querySelectorAll('.tabs button').forEach(b => {
-        const on = b.dataset.tab === name; b.classList.toggle('active', on); b.setAttribute('aria-selected', on);
+        const on = b.dataset.tab === name; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
         if (on) { const d = b.querySelector('.badge-dot'); if (d) d.remove(); }
       });
       document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === name));
@@ -162,16 +174,22 @@
     },
     liveHeader() {
       const k = U.hdrKeys, st = MD.state, s = MD.stats.get(), r = MD.resources.rates(), p = st.player;
-      setHTML(k.pname, esc(p.name) + ' <span>· ' + esc(MD.evolution.species().name) + ' · Lv ' + p.level + '</span>');
+      const ttl = MD.achievements.titleText();
+      setHTML(k.pname, esc(p.name) + (ttl ? ' <span class="ttl">“' + esc(ttl) + '”</span>' : '') + ' <span>· ' + esc(MD.evolution.species().name) + ' · Lv ' + p.level + '</span>');
       setW(k.pxp, p.xp / MD.stats.xpToLevel(p.level));
       setText(k.hpt, fmt(Math.max(0, p.hp)) + '/' + fmt(s.maxHp));
       setW(k.hpb, p.hp / s.maxHp);
       setText(k.mpt, fmt(p.mana) + '/' + fmt(s.maxMana));
       setW(k.mpb, p.mana / s.maxMana);
       setText(k.ess, fmt(st.resources.essence));
-      setText(k.essr, '+' + fmt(r.essence, 1) + '/s');
+      const inc = MD.resources.income(), ie = inc.essence, ir = inc.research;
+      setText(k.essr, '+' + fmt(ie.total, 1) + '/s');
+      const tipE = 'Essence: ~' + fmt(ie.total, 1) + '/s in total. Passive ' + fmt(ie.passive, 1) + '/s (exact) · kills ' + fmt(ie.combat, 1) + '/s · duplicates ' + fmt(ie.duplicates, 1) + '/s (both measured over the last minute). One-off rewards are not counted.';
+      if (k.essr.parentNode.dataset.tip !== tipE) k.essr.parentNode.dataset.tip = tipE;
       setText(k.rd, fmt(st.resources.research, 1));
-      setText(k.rdr, '+' + fmt(r.research, 2) + '/s');
+      setText(k.rdr, '+' + fmt(ir.total, 2) + '/s');
+      const tipR = 'Research Data: ~' + fmt(ir.total, 2) + '/s in total. Great Sage ' + fmt(ir.passive, 2) + '/s (exact) · analysing enemies ' + fmt(ir.analysis, 2) + '/s (measured over the last minute).';
+      if (k.rdr.parentNode.dataset.tip !== tipR) k.rdr.parentNode.dataset.tip = tipR;
       let m = 0; for (const id in st.items) if (id !== 'fullPotion') m += st.items[id];
       setText(k.mats, fmt(m));
       setText(k.ep, fmt(st.resources.evoPoints) + ' EP');
@@ -201,6 +219,18 @@
     onKey(e) {
       if (e.target.closest('input, textarea, select')) return;
       if (e.key === 'Escape' && U.modalOpen) { U.closeModal(); return; }
+      // Keep Tab inside an open dialog
+      if (e.key === 'Tab' && U.modalOpen) {
+        const f = [...document.querySelectorAll('#modal-root button, #modal-root input, #modal-root textarea, #modal-root select')].filter(x => !x.disabled);
+        if (f.length) { const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+        return;
+      }
+      // Arrow keys move between tabs (WAI-ARIA tab pattern)
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.matches && e.target.matches('.tabs [role="tab"]')) {
+        const tabs = [...document.querySelectorAll('.tabs [role="tab"]')].filter(b => !b.hidden), i = tabs.indexOf(e.target);
+        const nx = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+        nx.focus(); U.setTab(nx.dataset.tab); e.preventDefault(); return;
+      }
       if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.toggle[data-action]')) { e.preventDefault(); e.target.click(); return; }
       if (U.modalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key >= '1' && e.key <= String(MD.state.loadout.length)) { ACTIONS.cast({ slot: +e.key - 1 }); U.render(); }
@@ -225,7 +255,7 @@
       const box = $('#toasts'); if (!box) return;
       const t = document.createElement('div'); t.className = 'toast ' + (type || ''); t.innerHTML = html;
       box.appendChild(t);
-      while (box.children.length > 4) box.firstChild.remove();
+      while (box.children.length > (window.innerWidth < 760 ? 2 : 4)) box.firstChild.remove();
       setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 3800);
     },
 
@@ -234,6 +264,7 @@
     nextModal() {
       const opts = U.modalQueue.shift(); if (!opts) return;
       U.modalOpen = true;
+      if (!U._restoreFocus) U._restoreFocus = document.activeElement;
       const root = $('#modal-root');
       root.innerHTML = '<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
         '<header><h2 id="modal-title">' + esc(opts.title) + '</h2></header><div class="mbody">' + opts.html + '</div><footer></footer></div></div>';
@@ -247,7 +278,16 @@
       const f = root.querySelector('textarea, input, footer .btn.primary, footer .btn'); if (f) f.focus();
       if (opts.onOpen) opts.onOpen(root.querySelector('.modal'));
     },
-    closeModal() { $('#modal-root').innerHTML = ''; U.modalOpen = false; U.nextModal(); },
+    closeModal() {
+      $('#modal-root').innerHTML = ''; U.modalOpen = false; U.nextModal();
+      if (!U.modalOpen && U._restoreFocus) {
+        // Panels may have re-rendered meanwhile: find the same control again by its data attributes
+        const f = U._restoreFocus, sel = f && f.dataset ? ['action', 'id', 'tab', 'key'].filter(k => f.dataset[k]).map(k => '[data-' + k + '="' + f.dataset[k] + '"]').join('') : '';
+        U._restoreFocus = null;
+        const again = () => { const el = f && document.contains(f) ? f : sel && document.querySelector(sel); if (el && el.focus) el.focus(); };
+        again(); setTimeout(again, 250);
+      }
+    },
 
     showOfflineSummary(s) {
       if (!MD.state.settings.showOffline || !s) return;
@@ -550,6 +590,7 @@
     zone: v => MD.combat.selectZone(+v),
     numberFormat: v => { MD.state.settings.numberFormat = v === 'sci' ? 'sci' : 'suffix'; U.markDirty('*'); },
     autosave: v => { MD.state.settings.autosaveSec = N.clamp(+v || 30, 10, 300); },
+    setTitle: v => { MD.achievements.setTitle(v || null); U.markDirty('achievements'); },
     tpPost: (v, el) => MD.tempest.post(el.dataset.b, v || null),
     adminSpeed: v => { MD.admin.setSpeed(v); U.markDirty('admin'); },
     playerName: v => { MD.state.player.name = String(v).trim().slice(0, 24) || 'Nameless Slime'; }
@@ -1306,6 +1347,28 @@
     }
   };
 
+  /* ---------------- Achievements & titles ---------------- */
+  PANELS.achievements = {
+    build() {
+      const AC = MD.achievements, st = MD.state, pts = AC.points(), tot = AC.totalPoints(), done = Object.keys(st.achievements.done).length, all = Object.keys(MD.data.achievements).length;
+      const titles = AC.titles();
+      const sel = '<select class="btn" data-change="setTitle" aria-label="Title"><option value="">— no title —</option>' + titles.map(id => '<option value="' + id + '"' + (st.achievements.title === id ? ' selected' : '') + '>' + esc(MD.data.achievements[id].title) + '</option>').join('') + '</select>';
+      const cats = Object.keys(MD.data.achievementCats).map(c => {
+        const list = Object.keys(MD.data.achievements).filter(id => MD.data.achievements[id].cat === c);
+        const cards = list.map(id => {
+          const a = MD.data.achievements[id], has = AC.has(id), hide = a.secret && !has;
+          let prog = ''; if (!has && a.progress) { try { const [h, n] = a.progress(st); prog = '<div class="bar xp" style="margin-top:4px"><i style="width:' + (100 * h / n).toFixed(0) + '%"></i></div><div class="ds">' + fmt(h) + ' / ' + fmt(n) + '</div>'; } catch (e) { prog = ''; } }
+          return '<div class="ach' + (has ? ' done' : '') + '"><div class="ic">' + (has ? '🏆' : hide ? '❔' : '🏅') + '</div><div style="min-width:0;flex:1"><div class="nm">' + (hide ? '???' : esc(a.name)) + '</div><div class="ds">' + (hide ? 'A secret. Keep exploring.' : esc(a.desc)) + (a.title && !hide ? ' <span class="c-essence">Title: “' + esc(a.title) + '”</span>' : '') + '</div>' + prog +
+            (has ? '<div class="ds dim">Earned ' + new Date(st.achievements.done[id]).toLocaleDateString() + '</div>' : '') + '</div><div class="pts">' + a.pts + ' pts</div></div>';
+        }).join('');
+        return '<div class="section-title"><h2>' + esc(MD.data.achievementCats[c]) + '</h2><span class="dim">' + list.filter(id => AC.has(id)).length + ' / ' + list.length + '</span></div><div class="ach-grid">' + cards + '</div>';
+      }).join('');
+      return '<div class="card"><div class="card-head"><h2>🏆 Achievements</h2><span class="kicker">' + done + ' / ' + all + ' · ' + pts + ' / ' + tot + ' points</span></div>' +
+        '<p class="muted" style="font-size:13px">Every 10 points: +1% Essence and +1% damage, permanently (now +' + Math.floor(pts / 10) + '%). Achievements survive reincarnation.' + (st.flags.adminUsed ? ' <span class="c-warn">This save has used admin mode.</span>' : '') + '</p>' +
+        '<label class="row" style="gap:10px"><span>Title shown next to your name:</span>' + (titles.length ? sel : '<span class="dim">earn an achievement with a title first</span>') + '</label></div>' + cats;
+    }
+  };
+
   /* ---------------- Tempest: town and named allies ---------------- */
   PANELS.tempest = {
     assistText(a) {
@@ -1445,10 +1508,6 @@
     }
   };
 
-  /* ---------------- Future (honest placeholders) ---------------- */
-  function future(title, phase, items) {
-    return { build: () => '<div class="card future-panel"><div class="card-head"><h2>' + title + '</h2><span class="chip">Not implemented · Phase ' + phase + '</span></div><p class="muted">This system is not in the game yet. Nothing on this page does anything. Planned:</p><ul>' + items.map(i => '<li>' + i + '</li>').join('') + '</ul></div>' };
-  }
   /* ---------------- Evolution ---------------- */
   function reqList(reqs) {
     return '<ul class="reqs">' + reqs.map(r => {
