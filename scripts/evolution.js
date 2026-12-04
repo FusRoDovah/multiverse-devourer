@@ -39,6 +39,7 @@
         case 'towerFloor': return { ok: st.tower.best >= r.value, text: 'Clear Infinite Tower floor ' + r.value, have: st.tower.best };
         case 'dungeonFloor': { const b = Math.max(0, ...Object.values(st.dungeons.best)); return { ok: b >= r.value, text: 'Reach floor ' + r.value + ' in any dungeon', have: b }; }
         case 'raidsCleared': { const n = Object.keys(st.raids.cleared).filter(k => st.raids.cleared[k] > 0).length; return { ok: n >= r.value, text: 'Clear ' + r.value + ' different raids', have: n }; }
+        case 'prestige': return { ok: MD.state.prestige.count >= r.value, text: r.value === 1 ? 'Reincarnate once' : 'Reincarnate ' + r.value + ' times', have: MD.state.prestige.count };
         case 'realm': return { ok: !!st.realm.unlocked[r.realm], text: 'Reach ' + MD.data.realms[r.realm].name };
         case 'analysis': { const a = MD.sage.analysis(r.enemy); return { ok: a >= r.value, text: r.value + '% analysis of ' + MD.data.enemies[r.enemy].name, have: Math.floor(a) }; }
       }
@@ -84,7 +85,7 @@
       const n = E.nextSpecies();
       MD.resources.spend('evoPoints', n.cost);
       E.ev().species++;
-      if (E.ev().species >= 2) while (MD.state.loadout.length < 4) MD.state.loadout.push(null);
+      while (MD.state.loadout.length < E.slotCount()) MD.state.loadout.push(null);
       MD.stats.invalidate();
       MD.state.player.hp = MD.stats.get().maxHp;
       MD.log('You evolved into a ' + n.name + '!', 'level');
@@ -96,7 +97,10 @@
       for (let i = 1; i <= E.ev().species; i++) { const b = MD.data.species[i].bonus; for (const k in b) out[k] += b[k]; }
       return out;
     },
-    slotCount() { return E.ev().species >= 2 ? 4 : 3; },
+    slotCount() { return 3 + (E.ev().species >= 2 ? 1 : 0) + (MD.state.prestige && MD.state.prestige.tree.extraSlot ? 1 : 0); },
+    ciel() { return E.tier('greatSage') >= 2; },
+    beelzebuth() { return E.tier('predator') >= 2; },
+    azathoth() { return E.tier('predator') >= 3; },
 
     /* ---------- Unique skills ---------- */
     tier(skill) { return E.ev().uniques[skill] || 0; },
@@ -207,7 +211,7 @@
       const id = E.ev().branches[abilityId]; if (!id) return null;
       return (MD.data.branches[abilityId] || []).find(b => b.id === id) || null;
     },
-    stacks(abilityId) { return MD.data.stackableBranches.indexOf(abilityId) >= 0 && E.ownedBranches(abilityId).length >= 2; },
+    stacks(abilityId) { return (MD.data.stackableBranches.indexOf(abilityId) >= 0 || E.ciel()) && E.ownedBranches(abilityId).length >= 2; }, // Ciel fuses every pair
     hasModes(abilityId) { return E.ownedBranches(abilityId).length >= 2 && !E.stacks(abilityId); },
     /** Branch definitions currently in effect (both when stacking, otherwise the active mode). */
     activeBranches(abilityId) {

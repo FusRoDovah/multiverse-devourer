@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 11;
+  const SAVE_VERSION = 12;
 
   function createState() {
     const now = Date.now();
@@ -40,6 +40,7 @@
       insight: {},
       dungeons: { best: {}, milestones: {}, runs: 0, run: null },  // v10
       tower: { best: 0, climbs: 0, climb: null, autoRetry: true },  // v11
+      prestige: { count: 0, totalSouls: 0, tree: {}, lifeEssence0: 0, best: {} },  // v12: reincarnation (souls live in resources.prestige)
       log: []
     };
   }
@@ -92,7 +93,7 @@
     for (const k in ev.branches) { if (!(ev.branchOwned[k] || []).includes(ev.branches[k])) delete ev.branches[k]; }
     for (const k in ev.branchOwned) if (!ev.branches[k]) ev.branches[k] = ev.branchOwned[k][0];
     for (const k in ev.synergies) if (!MD.data.synergies[k]) delete ev.synergies[k];
-    const slots = ev.species >= 2 ? 4 : 3;
+    const slots = 3 + (ev.species >= 2 ? 1 : 0) + (st.prestige && st.prestige.tree && st.prestige.tree.extraSlot ? 1 : 0);
     while (st.loadout.length < slots) st.loadout.push(null);
     st.loadout.length = slots;
     { const dg = st.dungeons, run = dg.run;
@@ -108,7 +109,10 @@
         if (run.boonChoice && !Array.isArray(run.boonChoice)) run.boonChoice = null;
         if (run.event && !MD.data.dungeonEvents[run.event]) run.event = null;
       } }
-    { const tw = st.tower; tw.best = Math.max(0, Math.floor(tw.best)); if (tw.climb && !(tw.climb.floor >= 1)) tw.climb = null; else if (tw.climb) tw.climb.floor = Math.floor(tw.climb.floor); }
+    for (const k in st.prestige.tree) if (!MD.data.soulTree[k]) delete st.prestige.tree[k]; else st.prestige.tree[k] = MD.num.clamp(Math.floor(st.prestige.tree[k]), 0, MD.data.soulTree[k].max);
+    { const tw = st.tower; tw.best = Math.max(0, Math.floor(tw.best)); if (tw.climb && !(tw.climb.floor >= 1)) tw.climb = null; else if (tw.climb) tw.climb.floor = Math.floor(tw.climb.floor);
+      // Tower-borrowed abilities never outlive the climb (e.g. a save from mid-climb that lost its climb)
+      if (!tw.climb) for (const id in st.abilities) if (st.abilities[id] && st.abilities[id].temp === 'tower') { delete st.abilities[id]; if (st.stand === id) st.stand = null; } }
     if (st.stand && !(st.abilities[st.stand] && MD.data.abilities[st.stand] && MD.data.abilities[st.stand].stand)) st.stand = null;
     st.loadout = st.loadout.map(id => (id && st.abilities[id] && !st.abilities[id].mergedInto && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
     if (!Array.isArray(st.log)) st.log = [];
@@ -197,6 +201,8 @@
     3(st) {},
     // v4 → v5 (Phase 3b): research levels, expeditions, guild, flags — all filled by defaults.
     4(st) {},
+    // v11 → v12 (Phase 4b): reincarnation — filled by defaults.
+    11(st) {},
     // v10 → v11 (Phase 4a): the Infinite Tower — filled by defaults.
     10(st) {},
     // v9 → v10 (Phase 3e): dungeons — filled by defaults.

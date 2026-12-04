@@ -101,7 +101,9 @@
     /** Gluttony may only devour targets with no element/killing-blow requirements that Predator could absorb. */
     devourable(en) {
       const d = en.def;
-      if (rt.raid || !d.absorb || d.traits.reform || d.absorb.conditions.some(c => c.type === 'killingBlow' || c.type === 'never')) return false;
+      if (rt.raid || !d.absorb || d.absorb.conditions.some(c => c.type === 'never')) return false;
+      if (MD.evolution.azathoth()) return true; // the void swallows everything
+      if (d.traits.reform || d.absorb.conditions.some(c => c.type === 'killingBlow')) return false;
       return MD.predator.eligibility(d.id, null).ok;
     },
     /* ---------- Re:Zero: insight, hidden telegraphs ---------- */
@@ -623,7 +625,8 @@
       }
 
       // Gluttony: devour an enemy you could absorb once it is nearly dead
-      if (MD.evolution.gluttony() && en.hp > 0 && en.hp / en.maxHp < (en.boss ? 0.05 : 0.1) + s.devourBonus && C.devourable(en)) {
+      const dv = MD.evolution.azathoth() ? (en.boss ? 0.12 : 0.25) : MD.evolution.beelzebuth() ? (en.boss ? 0.1 : 0.2) : (en.boss ? 0.05 : 0.1);
+      if (MD.evolution.gluttony() && en.hp > 0 && en.hp / en.maxHp < dv + s.devourBonus && C.devourable(en)) {
         clog('Gluttony devours ' + en.name + ' whole!', 'absorb');
         en.killingElement = 'devour'; en.lastSource = 'predator'; en.hp = 0;
       }
@@ -637,7 +640,7 @@
         else { en.possessions = (en.possessions || 0) + 1; en.hp = en.maxHp * tr.possession.hpPct; en.charging = null; clog(en.name + ' laughs — and possesses another body! (' + en.possessions + '/' + tr.possession.times + ') Full analysis would reveal the true one.', 'danger'); return; }
       }
       if (en.hp <= 0) {
-        if (tr.reform && en.killingElement !== tr.reform.element && en.reforms < tr.reform.times) {
+        if (tr.reform && en.killingElement !== tr.reform.element && !(en.killingElement === 'devour' && MD.evolution.azathoth()) && en.reforms < tr.reform.times) {
           en.reforms++; en.hp = en.maxHp * tr.reform.hpPct;
           clog(en.name + ' reforms from the flames! (' + en.reforms + '/' + tr.reform.times + ') Finish it with ' + MD.data.elements[tr.reform.element].name + '.', 'danger');
           return;

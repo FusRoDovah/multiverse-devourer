@@ -1,9 +1,9 @@
-# Development Checkpoint — Phase 4a
+# Development Checkpoint — Phase 4b
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · 3d JoJo + Stand slot ✅ · 3e Dungeons ✅ · **4a Infinite Tower + research ✅** · 4b Prestige (+ Ciel, Beelzebuth, Azathoth, Spiritual Lifeform) · 4c Tempest town + named allies · 5 Polish (+ titles & achievements)
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · 3d JoJo + Stand slot ✅ · 3e Dungeons ✅ · 4a Infinite Tower + research ✅ · **4b Reincarnation (prestige) ✅** · 4c Tempest town + named allies · 5 Polish (+ titles & achievements)
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -17,6 +17,24 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+
+## Phase 4b — Reincarnation, Ciel / Beelzebuth / Azathoth, boss EP (save v12)
+- **☯ Reincarnation** (tab, needs True Demon Lord): Souls from this life — level/5, 2 per zone boss, 5 per raid, Essence
+  earned this life (2 per order of magnitude above 1M), Tower record/5, dungeon depth sum/5; Beelzebuth +20%, Azathoth +50%.
+  **Resets:** level, Essence, Research Data, upgrades, materials, realm/zone/raid progress, Predator and Sage levels,
+  research, species and archetype nodes (EP refunded in full). **Keeps:** abilities (levels, mastery, evolutions), unique
+  tiers, gear, analysis, Insight, dungeon/Tower records, guild rank, stats. Confirmation word REBORN.
+- **Soul Tree:** Soul Resonance (+25% Essence/lvl), Magicule Density (+10% ATK/HP/lvl), Great Sage's Memory (+20% research
+  speed and data/lvl), Predator's Hunger (+15% materials/lvl), Swift Ascent (start at level 6/11/…), Head Start (start
+  Essence), Akashic Records (keep automation / all research), Realm Memory (keep realm unlocks), Expanded Soul (+1 ability slot).
+- **Now reachable:** Spiritual Lifeform (1 reincarnation, level 60, 8,000 absorbs; +150% HP/ATK), **Ciel** (Manas:
+  analysis ×3, research ×2, 3 research slots, fuses both evolved forms of every ability, +15% damage), **Beelzebuth**
+  (Ultimate, after True Demon Lord: Devour at 20%/10%, absorptions count double, +100% materials), **Azathoth** (Ciel + 3
+  reincarnations: devours anything below 25%/12% regardless of element/reform requirements, +25% damage).
+- **Boss EP:** Headless Knight 6, Charybdis 6, Thanatos 8, Shogo 8, Archbishop 10, D'Arby 12 (retroactive, one time).
+- **Tower abilities are borrowed:** abilities learned during a climb (absorbed, copied Stands, boss gifts) are marked
+  temporary and removed when the climb ends; the analysis/decoding progress towards them rolls back, so they can still be
+  earned for real in their realm. Saves mid-climb keep them until the climb ends.
 
 ## Phase 4a — Infinite Tower + research expansion (save v11)
 - **♜ Infinite Tower** (opens after the Destroyer raid + reaching Overlord): one opponent per floor from every realm, every
@@ -174,10 +192,169 @@ Wolf Leader ~57 min · Flame Spirit ~118 min · bot ends with ~12 nodes across 5
 A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 systems are the main growth source).
 
 ## Known issues / limitations
-- Ciel, Beelzebuth, Azathoth, True Demon Lord, Spiritual Lifeform are visible but locked behind Phase 3/4 content.
 - Passive abilities all apply at once — intended, no passive slot cap.
 - Offline combat estimate ignores branch/synergy special effects (uses base damage model).
-- The Prestige tab is an honest "not implemented" page (Phase 4b).
+
+## Next: 4c Tempest town + named allies, then Phase 5 (polish, titles & achievements)
+
+## Phase 4a — Infinite Tower + research expansion (save v11)
+- **♜ Infinite Tower** (opens after the Destroyer raid + reaching Overlord): one opponent per floor from every realm, every
+  10th floor a guardian (zone and raid bosses). Threat ×40 at floor 1, +5% per floor. Floors are deterministic (seeded).
+  **Floor rules** from floor 5 (2 from 25, 3 from 60): Iron Hide, Giant, Brutal, Swift, Regenerating, Time Limit (45 s),
+  Magic Seal (−50% ability damage), Glass Cannon (+50% dealt and taken), Fog (hidden telegraphs).
+  Between floors: +25% HP, +50% mana, no other healing. Defeat ends the climb; the record stays. Start from floor 1 or a
+  checkpoint (every 10 floors). First clears: Essence ×3 and 1 Fragment; guardian floors 3 Fragments, a **Tower Seal**, 2 EP.
+  Tower Seals craft **Climber's Band** (floor 20) and **Crown of the Summit** (God grade, floor 50). Never offline.
+- **New research (15):**
+  - Dungeons: Delver's Instinct (always 3 rooms), Spatial Satchel (keep 75% on death), Boon Attunement (4 boons),
+    Labyrinth Cartography (−1% threat growth per floor).
+  - Raids: Raid Logistics (keys −25% materials), Phase Recovery (40% heal between phases), Spoils of War (rewards ×1.5,
+    repeat gear 75%).
+  - Infinite Tower: Tower Cartography (see 5 floors ahead, checkpoints every 5), Ascent Momentum (50% heal between floors),
+    Rule Adaptation (rules 30% weaker, Fog partial), Climbing Routine (auto-restart from the best checkpoint Great Sage
+    expects to win; stops instead of dying in a loop).
+  - General: Magisteel Refinement (gear level cap 15), Expedition Logistics (+25% duplicate materials),
+    Stand Resonance (repeatable, +5% Stand power per level).
+  New requirement types: towerFloor, dungeonFloor, raidsCleared.
+
+## Phase 3e — Dungeons (roguelike delves) + duplicate estimate fix (save v10)
+- **⛬ Dungeons tab**, one dungeon per realm: Ramiris' Labyrinth (Jura, after Ifrit), Keele's Dungeon (KonoSuba, after the
+  Headless Knight), Katze Catacombs (Overlord, after Thanatos), Pleiades Watchtower (Re:Zero, after the Archbishop),
+  Cairo Underground (JoJo, after D'Arby). Entering travels to the realm and starts at full HP.
+- Each floor offers 2–3 rooms: **Fight**, **Elite** (×1.6 threat, ×2 loot, +1 Fragment, boon), **Treasure**, **Rest**
+  (+40% HP, full mana), **Event** (Blood Shrine, Gambler, Healing Spring). Every 5th floor is a **guardian** (a realm boss,
+  ×1.25 threat, ×3 loot, +3 Fragments, boon). Threat grows 6–8% per floor. Great Sage rates every fight room.
+- **Boons** (10, stackable, run-only): Might, Vigor, Vampiric Edge, Focus, Precision, Renewal, Haste, Arcana, Ward, Greed.
+- **Satchel:** dungeon loot (Essence, the enemies' materials, Fragments) gathers in a satchel — leave between rooms to keep
+  it all, die or give up to keep half. Kills still give normal Essence/XP/analysis and can be absorbed. HP carries between
+  rooms (no resting heal). No zone travel, zone switching or raids during a run.
+- **Milestones** (first time per dungeon): F5 +2 EP, F10 the **dungeon relic**, F15 +3 EP, F20 +25 Fragments, F25 +5 EP,
+  F30 +50 Fragments. Relics are dungeon-exclusive (Ramiris' Labyrinth Charm, Keele's Ring, Bone Dragon Talisman, Shaula's
+  Stinger, Red Stone of Aja); guardian floors past 10 have a 35% chance to drop it again (better quality kept).
+- Runs are saved; they never progress offline. A fight interrupted by closing the game or a long pause restarts on return.
+- **Duplicate materials fixed:** live play rounded "half a kill" up to a whole absorption (live gave 2× the estimate,
+  offline matched it), and risky zones showed an hourly rate a duplicate never survives to earn. Now absorption uses an
+  exact fractional carry (share: every kill, the rate players had live), live = offline = Expected (verified by a test),
+  and risky zones show "while it lasts (~1m 30s)".
+
+## Phase 3d — JoJo, the Stand slot, DIO's Mansion (save v9)
+- **JoJo's Bizarre Adventure** (unlocks after the Archbishop of Sloth): Singapore Harbour (×200) → Calcutta Streets (×230) →
+  Egyptian Desert (×260) → Cairo (×300, boss **D'Arby**: 90-second soul bet). Realm rule **Stand Rules**: Stand users take
+  50% damage and their attacks are invisible unless you have a Stand summoned.
+- **Stand slot:** a separate slot (combat tab, key **S**), not an ability slot. A Stand's passive only applies while it is
+  summoned; its ability is cast from the slot (auto-cast works). Great Sage copies a Stand when its user is fully analysed.
+  Stands: Tower of Gray, Yellow Temperance, Emperor (3 bullets), Hanged Man, Geb, Bastet, Sethan, Osiris — and **The World**.
+  Own skill class "Stand"; levels and mastery like abilities. Research **Stand Theory** (+20% Stand power), artifact
+  **Stand Arrow** (+25%, hidden +10%).
+- **Raid: DIO's Mansion** (×260, key Path to DIO's Mansion): Pet Shop → Vanilla Ice (Cream's Void erases) → **DIO**:
+  ZA WARUDO freezes you for 2.5 s unless you interrupt it or have The World summoned. Raid-exclusive: **The World**
+  (time stop: enemy frozen, +50% damage taken, interrupts charges) and **DIO's Knife Set** (+50% more vs time-stopped).
+- Other gear: **Stone Mask** (vampire: +30% HP, regeneration, −40% holy resistance). Flesh-bud Zombies drop its shards.
+- **Raid gear quality:** raid gear rolls 1.00–1.20 (luck up to 1.25) instead of a fixed 1.10; repeat clears have a 50%
+  chance to give the exclusive gear again (new roll, better kept); raid gear can be **reforged** with that raid's materials
+  + 10 Realm Fragments. Stolen gear also re-rolls instead of turning into fragments. Crafting/reforging shows a result
+  dialog with "again".
+- Fix: an enemy at 0 HP no longer regenerates before it dies.
+- **Balance** (odds model vs the end of Re:Zero, level 100/130): with a Stand, Singapore ≈ Witch Cult Cave, each zone a
+  step up, D'Arby ≈ Archbishop; DIO is the capstone (≈4× the White Whale). Without a Stand JoJo is ~2.5× harder.
+  Needs real-play feedback.
+
+## Tensura overhaul + quality-of-life (save v8)
+- **Lore-accurate progression:** Ifrit (renamed from Flame Spirit) leaves Shizu's Unique Skill **Degenerate** when defeated.
+  Gluttony needs **Starved** (Orc Disaster raid) and merges it. Demon Lord Seed needs the Orc Disaster. **True Demon Lord**
+  needs the **Battle of Falmuth** raid (the Harvest Festival). **Raphael** needs True Demon Lord + Degenerate and merges it.
+  Beelzebuth needs True Demon Lord (its powers arrive in Phase 4). Merged skills keep their effects.
+- **New Jura zones after Ifrit:** Lizardman Marshlands (×48, opens after the Orc Disaster), Sea of Trees (×62, boss Charybdis),
+  Falmuth Border (×80, boss Shogo Taguchi). **Raid: The Battle of Falmuth** (×86, key Declaration of War): Kyoya → Kirara →
+  10 waves of soldiers → Folgen. Raid-exclusive: **Megiddo** (tier-9 holy magic). New gear: Charybdis Scale Armour, Crusader's Crest.
+- **Skill classes from the novels:** Common / Intrinsic / Extra / Magic / Resistance / Unique / Divine Protection / Ultimate / Manas.
+  Raphael and Beelzebuth are Ultimate, Gluttony stays Unique, Storm Dragon's Blessing is a Divine Protection, resistances
+  say "Resistance". Gear uses item grades Low → Normal → Special → Rare → Unique → Legend → God.
+- **Passive skill evolution:** a fully mastered passive evolves into one combined skill that replaces it (level and mastery
+  reset, upgradeable again): Sense Heat → Magic Sense, Body Armor → Multilayer Barrier, Self-Regeneration → Ultraspeed
+  Regeneration, Blood Drain → Vampirism, Thermal Resistance → Thermal Fluctuation Nullification, Curse Resistance → Curse
+  Nullification, Magic Resistance → Magic Nullification. Old passive branches convert to the evolved skill.
+- **Skill Fusion** (Degenerate/Raphael): Infinite Regeneration (Ultraspeed Regeneration + Undying), Universal Detection
+  (Magic Sense + Feral Instinct; sees unseen attacks), Natural Effect Nullification (Thermal Fluctuation Nullification +
+  Storm Saturation), Spiritual Attack Resistance (Curse Nullification + Magic Nullification).
+- **No passive slot cap** — all passives always apply (owner's decision).
+- **Economy fix reverted** (owner's decision): Predator +10% materials per level, duplicates absorb half their kills at full pace.
+  **Insatiable** (and Analytical Devourer) now double materials too, not just decoding.
+- **Duplicates** show materials farmed per duplicate, expected materials/hour per zone, and in the offline summary.
+- **Crafting result:** every craft shows the quality rolled (and, on a reforge, new vs previous and which one was kept).
+- **Abilities tab filters:** by skill class and by active/passive. Steal is classed as Magic.
+- **Gear & Crafting** split into Gear / Crafting / Materials sub-tabs; compact equipped strip; slot icons and slot filters on
+  recipes; "only craftable" toggle.
+- **Admin mode:** Settings → Code → `RIMURU-TEMPEST` reveals the 🛠 Admin tab (resources, items, abilities, gear, research,
+  realms, raids, species/unique tiers, heal/kill, god mode, ×1–×10 speed, time skip, raw state JSON editor) and a button to
+  remove access. The tab is hidden and unreachable without access; `flags.adminUsed` marks the save.
+- **Balance:** new zones tuned with the odds model to sit between their neighbours (Marsh ≈ late KonoSuba, Sea of Trees ≈
+  Carne Village, Falmuth Border ≈ between Carne Village and Katze Plains); the Falmuth raid sits between Destroyer and the Great
+  Tomb. The bot always heads to the newest realm, so this path needs real-play feedback.
+
+## Planned next
+
+## Phase 3c — Re:Zero, White Whale raid, material economy fix (save v7)
+- **Re:Zero** (unlocks after Thanatos): Capital Slums → Earlham Forest → Cult Approach → Witch Cult Cave (boss: Archbishop of Sloth).
+  Realm rule **Encounter Learning**: enemy wind-ups are hidden until 50% analysis, each defeat gives ×3 analysis and +1
+  **Insight** against that enemy (+6% damage dealt, −6% damage taken per point; cap 5, +3 from *Adaptive Memory*).
+  Dying is how you learn this realm.
+- **New mechanics:** unseen attacks (hidden until 75% analysis or *Spirit Sight*; can't be dodged), curse marks
+  (Wolgarm: 5 marks = death; *Curse Ward* raises the limit, *Curse Cleansing* makes marks expire), possession
+  (Archbishop takes a new body 3× unless 100% analysed), erasing breath (wipes buffs, mana, cooldowns), blind, player evasion.
+- **New abilities:** Shamak (blind, copied from Cult Fingers), Unseen Hand (copied from the Archbishop), Feral Instinct
+  (passive evasion), **Erasing Fog** (raid-exclusive: cancels charges, erases frenzy/buffs, stuns).
+- **New research:** Spirit Sight, Curse Cleansing, Adaptive Memory. **New gear:** Assassin's Kukri (drop), Mabeast Charm,
+  Guiltylowe Cloak, Witch's Gospel (hidden effect), White Whale's Horn (raid-exclusive, +2 Insight everywhere).
+- **Raid: Subjugation of the White Whale** (key: Expedition Writ, crafted after the Archbishop): 3 Fog Clones →
+  the White Whale (erasing breath) → Frenzy (60 s deadline). Raid defeats also grant Insight.
+- **Economy fix (measured, `dupmat.js`):** Predator level material bonus is now +3%/level capped at +60% (was +10%/level
+  uncapped); duplicates absorb 1 in 10 kills without the level bonus and need at least 12 s per fight.
+  Result: one duplicate brings **~10–80 materials per hour** (was 1,000–5,000).
+- **Balance:** the bot sim doesn't reach Re:Zero, so it was tuned with the odds model against the end of Overlord:
+  regular Re:Zero enemies are ~2× harder than Overlord's last zone before Insight and roughly equal at full Insight;
+  the Archbishop (fully analysed, full Insight) ≈ Thanatos; the White Whale ≈ 1.4× the Great Tomb's final boss.
+  Needs real-play feedback.
+
+## Interim — zone IDs, secret zone, tab bar (save v6)
+- Zone progress is keyed by zone ID; saves migrate automatically (frozen legacy order). Adding/inserting zones is now safe.
+- **Secret zones:** first one is **Storm Cavern** (Jura, inserted after the Sealed Cave): opens after *Unlimited Imprisonment: Analysis I*; storm-touched slimes (→ *Storm Saturation* passive) and Tempest Serpents (→ Storm Crystals → *Storm Crystal Charm*). Hidden zones show as "✧ ???" with a hint in the Realms tab.
+- Tab bar wraps onto a second row on desktop and scrolls (visible scrollbar + edge fade) on phones, so new tabs are never cut off.
+
+## Phase 3b — Overlord, research expansion, Duplicate, Veldora, Guild (save v5)
+- **Research:** 39 projects in groups (Core, Advanced, Duplicate, Storm Dragon, Realm, Repeatable). Requirements via `needs`. **Repeatables** (Recursive Optimisation +3% dmg, Magicule Theory +5% Essence, Archive Expansion +3% Research per level) never run out.
+- **Duplicate + Expeditions** (⧉ Duplicates tab): Body Double research (needs Demon Slime) → send duplicates to cleared zones in any realm; they fight at 30–90% of your power, earn Essence (half kept), materials, analysis, XP and absorb for you (decode progress), live and offline. Slots: 1 (+Parallel Bodies, +Demon Lord Seed). Unwinnable zones destroy them (Great Sage shows the risk).
+- **Veldora questline:** fully analyse the Cave Spring → *Unlimited Imprisonment: Analysis I–III* (long research) → Storm Dragon's Blessing, then Black Lightning (tier-8, stuns). Veldora as an ally comes in Phase 4.
+- **Axel Guild quests** (Raids & Quests tab): 3 rotating KonoSuba bounties (kill, absorb, steal, craft, boss), swap one every 30 min, rank every 3 quests (Copper → Adamantite): +2 luck, +2% Essence per rank.
+- **Overlord realm:** unlock = Headless Knight + Destroyer raid. 4 zones (Carne Village, Katze Plains, Tomb Surface, Tomb Entrance), boss **Grim Reaper Thanatos**. Modifier *Preparation Is Everything* (unanalysed enemies +25% damage). New mechanics: **magic tiers & magic immunity**, undying, fear auras (Mental Fortitude / mind amulet), lifesteal enemies, **instant-death** charges (dodge, interrupt, Undying or Death Ward). Abilities: Fireball, Holy Smite, Undying, Despair Aura, Magic Resistance, Death. Gear: Ring of Sustenance, Amulet of Mental Fortitude, Death Knight Plate, Dragonbone Blade.
+- **Raid: Assault on the Great Tomb** — Bloodfallen Ancestor → Frost Warlord → Overlord of Death. Exclusive: **Grasp Heart**, **Guild Weapon of the Great Tomb**.
+- **Balance note:** the bot (which never changes its loadout) reaches Overlord at ~1h45 and the Tomb Entrance at ~3h, then often stalls on magic-immune and undying enemies. A real player swaps in physical skills / higher tiers there — **needs real-play feedback**, as do raid difficulties.
+
+## Phase 3a — realms, equipment, crafting, raids (save v4)
+- **Realm framework:** unlock requirements, free travel, per-realm progress, realm modifiers. **KonoSuba** is playable: 4 zones (Axel Plains, Cabbage Season, Castle Road, Abandoned Castle), boss **Headless Knight** (60s death curse, weak to water, stealable armour), modifier **Fortune & Chaos** (random encounter events; luck tilts them).
+- **New mechanics:** luck stat (crit, steal, drops, chaos), swallow, fleeing enemies, thieves, deadlines/curses, magic barriers, stealable items, Orc-Lord corpse devouring; Great Sage **replicates skills of sapient enemies** at 100% analysis (Steal, Explosion).
+- **KonoSuba abilities:** Steal (luck roll: Essence, Disarm, stealable gear, can cancel charges), Explosion (all mana, Exhausted, Manatite pays), Drain Touch, Elastic Body, Fresh Harvest, Curse Ward, Death Sentence. Branches/modes for Steal, Explosion, Drain Touch.
+- **Equipment:** 5 slots (weapon, armour, 2 accessories, artifact), 13 items across Jura/KonoSuba, quality rolls, upgrades (Fragments past Lv5), Great Sage analysis reveals hidden effects, Predator can absorb some artifacts for a permanent trait, realm set bonuses (2/3 pieces), duplicates → Realm Fragments.
+- **Crafting:** 11 recipes discovered via analysis/bosses/realms; reforging re-rolls quality; raid keys are crafted.
+- **Raids:** *The Orc Disaster* (Jura) and *Mobile Fortress Destroyer* (KonoSuba). Keys consumed, HP/mana carry over, active-only (abandoned + refunded if the game closes or pauses), analysis kept on failure. **Exclusive rewards** (Starved, Orc Lord's Cleaver, Explosion: Overload, Coronatite) — a test enforces that they have no other source.
+- **True Demon Lord** is now reachable (Orc Disaster cleared, level 40, 4000 absorptions, 25 EP).
+- Balance (bot, `npm run test:sim 600`): Jura ~1h · KonoSuba boss ~2.4h · Orc Disaster ~4h · Destroyer ~7h (core stolen).
+
+## Phase 2.1 — ability modes (save v3)
+- An ability's first evolution branch is a choice; the **second unlocks at mastery 10** (+ its own reqs + EP) — no refund/re-buy needed.
+- **Compatible passives stack** once both are owned (currently Sense Heat: Magic Sense + Predator's Eye → "Sense Heat (Unified)"). List: `MD.data.stackableBranches`.
+- **Actives and contradictory passives** (Body Armor, Regeneration) become **modes**: switch freely out of combat, 3 s cooldown per ability in combat; ⇄ button on combat slots.
+- **Raphael** grants every second form for free and switches modes per enemy (`MD.data.modeRules`, toggleable). **Ciel** (Phase 4) will fuse contradictory pairs.
+- Revert removes all forms, refunds the EP actually spent, costs Essence (+50% per revert instead of doubling).
+- New design rule for Phase 3 realm abilities (Steal, Explosion, Stands): define both branches, and mark compatible passives stackable.
+
+## Balance snapshot (`node tests/sim.js 180`, bot that uses every system)
+Wolf Leader ~57 min · Flame Spirit ~118 min · bot ends with ~12 nodes across 5 tracks and 6 branches — not everything, so choices matter.
+A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 systems are the main growth source).
+
+## Known issues / limitations
+- Passive abilities all apply at once — intended, no passive slot cap.
+- Offline combat estimate ignores branch/synergy special effects (uses base damage model).
 
 ## Next: 4b Prestige (Ciel, Beelzebuth, Azathoth, Spiritual Lifeform reachable), then 4c Tempest town + named allies, then Phase 5
 

@@ -45,7 +45,7 @@
       B.on('state:loaded', () => { U.buildHeader(); U.applySettings(); all(); });
       B.on('admin:changed', () => { U.applySettings(); all(); });
       B.on('stats:changed', () => U.markDirty('overview', 'abilities', 'upgrades', 'sage'));
-      B.on('ability:acquired', p => { all(); U.toast('New ability: <b>' + esc(MD.data.abilities[p.id].name) + '</b>', 'level'); U.flagTab('abilities'); });
+      B.on('ability:acquired', p => { all(); const tmp = MD.state.abilities[p.id] && MD.state.abilities[p.id].temp; U.toast('New ability: <b>' + esc(MD.data.abilities[p.id].name) + '</b>' + (tmp ? ' (temporary — Tower only)' : ''), 'level'); U.flagTab('abilities'); });
       B.on('ability:level', () => U.markDirty('abilities', 'combat'));
       B.on('ability:mastery', () => U.markDirty('abilities'));
       B.on('ability:evolved', p => { all(); U.toast('Evolved: <b>' + esc(MD.abilities.view(p.id).name) + '</b>', 'level'); });
@@ -72,6 +72,8 @@
       B.on('equipment:recipe', () => { U.markDirty('inventory'); U.flagTab('inventory'); });
       B.on('realm:unlocked', p => { U.toast('New realm: <b>' + esc(MD.data.realms[p.id].name) + '</b>', 'level'); U.markDirty('realms', 'raids'); U.flagTab('realms'); });
       B.on('raid:changed', () => U.markDirty('raids', 'combat'));
+      B.on('prestige:changed', () => U.markDirty('prestige', 'overview'));
+      B.on('prestige:done', p => U.toast('Reincarnation ' + p.count + ': +' + p.gain + ' Souls', 'level'));
       B.on('tower:changed', () => U.markDirty('tower', 'combat', 'overview'));
       B.on('tower:record', p => { U.toast('Tower record: floor ' + p.floor, 'level'); });
       B.on('dungeon:changed', () => U.markDirty('dungeons', 'combat', 'overview'));
@@ -312,6 +314,7 @@
     reforge: id => MD.equipment.canReforge(id),
     dgEnter: id => MD.dungeons.canEnter(id),
     towerStart: f => MD.tower.canStart(+f),
+    soulBuy: id => MD.prestige.canBuy(id),
     skillEvo: id => MD.abilities.canEvolveSkill(id).ok,
     fuse: id => MD.abilities.canFuse(id).ok,
     modeSwitch: id => !(MD.combat.rt.phase === 'fighting' && (MD.combat.rt.modeCd[id] || 0) > 0),
@@ -434,6 +437,15 @@
         html: '<p>Consumes 1 <b>' + esc(MD.data.items[r.key].name) + '</b>. If you lose, the key is gone but Great Sage keeps everything it learned about the phases you reached.</p><ol>' + r.phases.map(ph => '<li><b>' + esc(ph.name) + '</b> — ' + esc(ph.briefing) + '</li>').join('') + '</ol><p class="dim">Prepare your loadout and modes first. Raids never progress while you are away.</p>',
         buttons: [{ label: 'Not yet' }, { label: 'Begin raid', cls: 'primary', onClick: () => { if (MD.raids.enter(d.id)) U.setTab('combat'); } }]
       });
+    },
+    soulBuy: d => MD.prestige.buy(d.id),
+    reincarnate: () => {
+      const pv = MD.prestige.preview();
+      U.modal({ title: 'Reincarnate?', html: '<p>You gain <b>' + pv.total + ' Souls</b> and wake up in the sealed cave as a Slime. Abilities, unique skills, gear, analysis and records stay; levels, Essence, upgrades, materials, research and realm progress reset; species and archetype EP is refunded.</p><p>Type <b>REBORN</b> to confirm.</p><input type="text" id="reborn-word" autocomplete="off"><div class="err" id="reborn-err"></div>',
+        buttons: [{ label: 'Not yet' }, { label: 'Reincarnate', cls: 'danger', onClick: m => {
+          if (m.querySelector('#reborn-word').value.trim().toUpperCase() !== 'REBORN') { m.querySelector('#reborn-err').textContent = 'Type REBORN to confirm.'; return false; }
+          MD.prestige.reincarnate(); U.setTab('combat');
+        } }] });
     },
     towerStart: d => { if (MD.tower.start(+d.f)) U.setTab('combat'); else U.toast('You cannot start a climb right now.', 'warn'); },
     towerLeave: () => U.modal({ title: 'Stop climbing?', html: '<p>The climb ends. Your record and everything you earned stay.</p>', buttons: [{ label: 'Keep climbing' }, { label: 'Stop', cls: 'danger', onClick: () => { MD.tower.leave(); } }] }),
@@ -821,6 +833,7 @@
       if (fuseReady.length) out.push('Skill Fusion ready: ' + fuseReady.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities tab).');
       if (readyBranches.length) out.push('Ability evolution available: ' + readyBranches.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities tab).');
       for (const r of MD.realms.list()) if (MD.realms.unlocked(r.id) && r.id !== st.realm.current && !(st.realm.progress[r.id] && Object.keys(st.realm.progress[r.id].zoneKills).length)) out.push('A new realm awaits: travel to ' + r.name + ' (Realms tab).');
+      if (MD.prestige.canReincarnate() && !st.prestige.count) out.push('You can reincarnate for ' + MD.prestige.preview().total + ' Souls (Reincarnation tab).');
       if (MD.tower.active()) out.unshift('Climbing the Infinite Tower: floor ' + st.tower.climb.floor + ' (record ' + st.tower.best + ').');
       else if (MD.tower.unlocked() && !st.tower.climbs) out.push('The Infinite Tower has opened (Tower tab).');
       if (MD.dungeons.active()) { const run = MD.dungeons.run(); out.unshift('Dungeon run in progress: ' + MD.dungeons.def(run.id).name + ', floor ' + run.floor + ' (Dungeons tab).'); }
@@ -895,6 +908,7 @@
         '<div class="title"><h3>' + esc(MD.abilities.displayName(id)) + '</h3><span class="rarity ' + cls + '">' + MD.data.skillClasses[cls].name + '</span></div>' +
         (MD.evolution.branch(id) ? '<div class="dim" style="font-size:12px;margin-top:-4px">Evolved from ' + esc(d.name) + '</div>' : '') +
         (MD.abilities.stage(id) ? '<div class="dim" style="font-size:12px;margin-top:-4px">Evolved from ' + esc(MD.data.abilities[id].name) + '</div>' : '') +
+        (a.temp ? '<div class="c-warn" style="font-size:12px;margin-top:-4px">Temporary — borrowed in the Tower, gone when the climb ends</div>' : '') +
         (merged.length ? '<div class="merged">Contains ' + merged.map(x => '<b>' + esc(MD.abilities.view(x).name) + '</b>').join(', ') + ' <span class="dim">(their effects still apply)</span></div>' : '') +
         '<div class="tags"><span class="chip">' + esc(d.category) + '</span>' + (d.element ? '<span class="chip">' + elName(d.element) + '</span>' : '') + (d.active ? '<span class="chip">Active</span>' : d.passive ? '<span class="chip">Passive</span>' : '') +
         (d.upgrade ? '<span class="chip">Lv ' + a.level + '/' + d.upgrade.maxLevel + '</span>' : '') + '</div>' +
@@ -1457,7 +1471,27 @@
         '<div class="section-title"><h2>Next unclimbed floor' + (preview > 1 ? 's' : '') + '</h2>' + (preview === 1 ? '<span class="dim">Tower Cartography shows 5</span>' : '') + '</div><div class="list">' + rows.join('') + '</div>';
     }
   };
-  PANELS.prestige = future('Prestige', '4b', ['A reset that expands the game: new ability slots, evolution branches, automation and realm modifiers', 'Full preview of what is lost and gained, with confirmation']);
+  PANELS.prestige = {
+    build() {
+      const P = MD.prestige, st = MD.state, pr = st.prestige, pv = P.preview(), can = P.canReincarnate();
+      const tree = Object.keys(MD.data.soulTree).map(id => {
+        const n = MD.data.soulTree[id], l = P.level(id), max = l >= n.max;
+        return '<div class="item-row' + (l ? ' active' : '') + '"><div class="ic">' + n.icon + '</div><div class="body"><div class="nm">' + esc(n.name) + ' <span class="lv">' + l + '/' + n.max + '</span></div>' +
+          '<div class="ds">' + (l ? 'Now: ' + esc(n.text(l)) : '<span class="dim">Not learned</span>') + (max ? '' : ' · <span class="dim">next: ' + esc(n.text(l + 1)) + '</span>') + '</div></div>' +
+          (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="soulBuy" data-id="' + id + '" data-can="soulBuy:' + id + '">' + P.cost(id) + ' Souls</button>') + '</div>';
+      }).join('');
+      const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Total EP: species and archetype nodes are refunded in full'];
+      const lose = ['Level, Essence, Research Data, upgrades and materials', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels', 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)'];
+      return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>☯ Reincarnation</h2><span class="kicker">' + pr.count + ' reincarnation' + (pr.count === 1 ? '' : 's') + ' · ' + fmt(pr.totalSouls) + ' Souls earned</span></div>' +
+        '<p class="muted" style="font-size:13px">A True Demon Lord can die and be born again. The souls you gathered in this life become <b>Souls</b> for the Soul Tree; you keep what you <i>are</i> and lose what you <i>have</i>.</p>' +
+        '<div class="section-title"><h3>This life would give</h3><b class="c-accent">' + pv.total + ' Souls</b></div>' +
+        '<ul class="fx">' + pv.parts.map(x => '<li>' + esc(x.label) + ': <b>' + x.n + '</b></li>').join('') + (pv.mult > 1 ? '<li>Unique skills: ×' + pv.mult.toFixed(1) + '</li>' : '') + '</ul>' +
+        '<div class="grid grid-2" style="margin-top:8px"><div><div class="kicker c-good">You keep</div><ul class="fx">' + keep.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div><div><div class="kicker c-bad">You lose</div><ul class="fx">' + lose.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>' +
+        (can ? '<button class="btn primary" data-action="reincarnate" style="margin-top:10px">Reincarnate · +' + pv.total + ' Souls</button>'
+          : '<p class="c-warn" style="margin-top:10px">' + (MD.evolution.ev().species < 3 ? 'Become a True Demon Lord first (Evolution tab) — the Harvest Festival makes reincarnation possible.' : 'Finish your raid, dungeon run or tower climb first.') + '</p>') + '</div>' +
+        '<div class="card"><div class="card-head"><h2>Soul Tree</h2><span class="kicker">' + fmt(P.souls()) + ' Souls</span></div><p class="muted" style="font-size:13px">Permanent across every life.</p><div class="list">' + tree + '</div></div></div>';
+    }
+  };
 
   /* ---------------- Settings ---------------- */
   PANELS.admin = {
