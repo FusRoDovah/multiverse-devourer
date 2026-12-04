@@ -48,7 +48,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/tower.js`, `scripts/allies.js`.
 
-## 2. Game-state schema (save version 8)
+## 2. Game-state schema (save version 9)
 
 ```js
 {
@@ -80,6 +80,7 @@ Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/towe
   guild:{ quests:[…], rank, completed, rerollAt } · flags:{ veldoraFreed, … }                                                                      // v5
   abilities[id].stage (0|1: evolved passive) · abilities[id].mergedInto (fusion result or 'predator'/'greatSage') ·
   settings.admin / adminGod / adminSpeed · flags.adminUsed · expeditions.slots[].earned.items                                                     // v8
+  stand: abilityId|null      // the Stand slot (JoJo); only abilities with `stand: true`                                                       // v9
   insight:{ [enemyId]: n }   // Re:Zero 'learning': +1 per defeat by that enemy, capped by stats.insightCap                                     // v7
   log:       [ { t, type, text } ]                                   // last 60 entries
 }
@@ -178,6 +179,12 @@ overridden by the evolved form, and every reader (stats, levels, UI) goes throug
 `mergedInto` and keep working. Main zones can have a story `gate: [req]` (checked by `MD.combat.gateOpen`); sanitize
 advances an old save's frontier past already-cleared zones so appended zones appear. Enemies can `grantOnDefeat` an ability
 (Ifrit → Degenerate).
+
+Phase 3d (JoJo): abilities with `stand: true` live in their own slot (`state.stand`), never in the loadout; their passive
+applies only while summoned, `standPowerPct` scales them. Trait `standUser` halves damage and hides charges unless a Stand is
+summoned (`MD.combat.standHidden`). Status `timeStop` (enemy: cannot act, +50% damage taken, interrupts; player: cannot act).
+`charge.timeStop` freezes the player unless interrupted or The World is summoned. Raid gear re-rolls quality on repeat clears
+(`MD.raids.REPEAT_GEAR_CHANCE`) and via `MD.equipment.reforge` (the raid's materials).
 
 Phase 3c (Re:Zero) adds the realm modifier `learning` (also active in Re:Zero raids): telegraphs are hidden below 50%
 analysis, defeats give triple analysis, and each defeat by an enemy grants **Insight** against it (`MD.combat.insight()`:

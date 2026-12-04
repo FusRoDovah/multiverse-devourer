@@ -22,9 +22,11 @@
       const own = EQ.eq().owned[id], q = EQ.rollQuality(source);
       EQ.lastResult = { id, quality: q, isNew: !own, old: own ? own.quality : null, kept: own ? Math.max(own.quality, q) : q, improved: !own || q > own.quality };
       if (own) {
-        if (source === 'craft') {
-          if (q > own.quality) { own.quality = q; MD.log('Reforged ' + d.name + ': quality ' + EQ.qText(q) + '.', 'loot'); }
-          else MD.log('Reforged ' + d.name + ', but the result (' + EQ.qText(q) + ') was not better. Kept the old one.', 'info');
+        // Crafting, raids and steals re-roll quality and keep the better roll; random drops become fragments
+        if (source === 'craft' || source === 'raid' || source === 'steal') {
+          const verb = source === 'craft' ? 'Reforged' : source === 'raid' ? 'Another ' + d.name + ' from the raid —' : 'Stole another ' + d.name + ' —';
+          if (q > own.quality) { own.quality = q; MD.log((source === 'craft' ? 'Reforged ' + d.name + ':' : verb) + ' quality ' + EQ.qText(q) + '.', 'loot'); }
+          else MD.log((source === 'craft' ? 'Reforged ' + d.name + ', but' : verb) + ' the result (' + EQ.qText(q) + ') was not better. Kept the old one.', 'info');
         } else {
           MD.resources.add('fragments', 2);
           MD.log('Duplicate ' + d.name + ' broken down into 2 Realm Fragments.', 'loot');
@@ -38,8 +40,9 @@
       return true;
     },
     rollQuality(source) {
-      if (source === 'raid' || source === 'steal') return 1.1;
       const luck = MD.stats.get().luck;
+      // Raid and stolen gear is always at least Fine: 1.00–1.20, luck pushes it towards 1.25
+      if (source === 'raid' || source === 'steal') return Math.round(Math.min(1.25, 1 + Math.random() * 0.2 + luck * 0.002) * 100) / 100;
       return Math.round(Math.min(1.25, 0.85 + Math.random() * 0.3 + luck * 0.002 + (MD.sage.has('precisionCrafting') ? 0.05 : 0)) * 100) / 100;
     },
     qText(q) { return q >= 1.15 ? 'Masterwork (' + q.toFixed(2) + ')' : q >= 1 ? 'Fine (' + q.toFixed(2) + ')' : 'Crude (' + q.toFixed(2) + ')'; },
@@ -77,6 +80,26 @@
     },
     /** Effect multiplier: quality × (1 + 10% per level above 1). */
     power(id) { const o = EQ.eq().owned[id]; return o ? o.quality * (1 + 0.1 * (o.level - 1)) : 1; },
+
+    /* ---- Raid gear: reforge with the raid's own materials ---- */
+    reforgeCost(id) {
+      const d = EQ.def(id), r = d && d.raidOnly && MD.data.raids[d.raidOnly]; if (!r) return null;
+      const c = { fragments: 10 };
+      for (const it in r.repeat.items) c[it] = r.repeat.items[it][1] * 2;
+      return c;
+    },
+    canReforge(id) {
+      const c = EQ.reforgeCost(id); if (!c || !EQ.owned(id)) return false;
+      for (const k in c) { if (k === 'fragments') { if (!MD.resources.canAfford(k, c[k])) return false; } else if (MD.resources.itemCount(k) < c[k]) return false; }
+      return true;
+    },
+    reforge(id) {
+      if (!EQ.canReforge(id)) return null;
+      const c = EQ.reforgeCost(id);
+      for (const k in c) { if (k === 'fragments') MD.resources.spend(k, c[k]); else MD.resources.spendItem(k, c[k]); }
+      EQ.gain(id, 'raid');
+      return Object.assign({ kind: 'equip' }, EQ.lastResult);
+    },
 
     /* ---- Great Sage analysis reveals hidden effects ---- */
     analyseCost(id) { return Math.ceil(40 * (RARITY_MULT[EQ.def(id).rarity] || 1) * (EQ.def(id).realm === 'jura' ? 1 : 5)); },

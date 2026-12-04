@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 8;
+  const SAVE_VERSION = 9;
 
   function createState() {
     const now = Date.now();
@@ -20,6 +20,7 @@
         greatSage: { level: 1, mastery: 0, uses: 0, acquired: now }
       },
       loadout: [null, null, null],
+      stand: null,                                   // v9: the Stand slot (JoJo), separate from the loadout
       autoCast: {},
       predator: { level: 1, xp: 0, autoAbsorb: true, absorbed: {} },
       sage: { level: 1, xp: 0, analysis: {}, research: { slots: [], queue: [], done: {}, levels: {} } },
@@ -92,6 +93,7 @@
     const slots = ev.species >= 2 ? 4 : 3;
     while (st.loadout.length < slots) st.loadout.push(null);
     st.loadout.length = slots;
+    if (st.stand && !(st.abilities[st.stand] && MD.data.abilities[st.stand] && MD.data.abilities[st.stand].stand)) st.stand = null;
     st.loadout = st.loadout.map(id => (id && st.abilities[id] && !st.abilities[id].mergedInto && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
     if (!Array.isArray(st.log)) st.log = [];
     st.log = st.log.filter(e => e && typeof e.text === 'string').slice(-60);
@@ -179,6 +181,8 @@
     3(st) {},
     // v4 → v5 (Phase 3b): research levels, expeditions, guild, flags — all filled by defaults.
     4(st) {},
+    // v8 → v9 (Phase 3d): the Stand slot — filled by defaults.
+    8(st) {},
     // v6 → v7 (Phase 3c): Insight stacks per enemy — filled by defaults.
     6(st) {},
     // v7 → v8 (Tensura overhaul): passives no longer branch — an owned passive branch becomes the evolved skill;

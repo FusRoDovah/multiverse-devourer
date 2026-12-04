@@ -7,6 +7,7 @@
   const BREATHER = 2.5;
 
   const RD = MD.raids = {
+    REPEAT_GEAR_CHANCE: 0.5,
     def(id) { return MD.data.raids[id]; },
     st() { return MD.state.raids; },
     active() { return MD.combat.rt.raid || null; },
@@ -53,6 +54,9 @@
       if (first) {
         for (const ab of r.exclusive.abilities) MD.abilities.acquire(ab, 'raid-exclusive: ' + r.name);
         for (const eq of r.exclusive.equipment) if (!MD.equipment.owned(eq)) MD.equipment.gain(eq, 'raid');
+      } else {
+        // Repeat clears: a 50% chance per exclusive item to get it again — a fresh quality roll, the better one is kept
+        for (const eq of r.exclusive.equipment) if (MD.equipment.owned(eq) && Math.random() < RD.REPEAT_GEAR_CHANCE) MD.equipment.gain(eq, 'raid');
       }
       for (const it in r.repeat.items) { const [lo, hi] = r.repeat.items[it]; MD.resources.addItem(it, lo + Math.floor(Math.random() * (hi - lo + 1))); }
       MD.resources.add('fragments', r.repeat.fragments * (first ? 3 : 1));

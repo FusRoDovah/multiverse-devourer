@@ -86,7 +86,23 @@
           pool: [{ enemy: 'cultFinger', w: 3 }, { enemy: 'bowelHunter', w: 1 }], killsToClear: 80, boss: 'archbishopSloth' }
       ]
     },
-    jojo: { id: 'jojo', name: "JoJo's Bizarre Adventure", order: 4, implemented: false, tagline: 'Rules, matchups and stands.', desc: 'Rule-based abilities, tactical counters and a very rare time stop.', unlock: [{ type: 'locked', text: 'Clear Re:Zero (arrives in Phase 3d)' }], zones: [] }
+    jojo: {
+      id: 'jojo', name: "JoJo's Bizarre Adventure", order: 4, implemented: true,
+      tagline: 'Stand users are drawn to each other.',
+      desc: 'The road from Singapore to Cairo, lined with DIO\'s assassins. Every one of them has a Stand — and only a Stand can face a Stand.',
+      unlock: [{ type: 'boss', enemy: 'archbishopSloth' }],
+      modifiers: [{ id: 'standRules', name: 'Stand Rules', desc: 'Stand users fight through their Stands. Without a Stand of your own in the Stand slot you deal 50% less damage to them and cannot see their Stand attacks coming. Great Sage copies a Stand once its user is fully analysed.' }],
+      zones: [
+        { id: 'singapore', name: 'Singapore Harbour', desc: 'The first assassins board your ship and stalk the docks.', mult: 200,
+          pool: [{ enemy: 'grayFly', w: 3 }, { enemy: 'rubberSoul', w: 2 }], killsToClear: 50, boss: null },
+        { id: 'calcutta', name: 'Calcutta Streets', desc: 'A gunslinger and a man who lives in mirrors share a contract.', mult: 230,
+          pool: [{ enemy: 'holHorse', w: 3 }, { enemy: 'jGeil', w: 2 }], killsToClear: 70, boss: null },
+        { id: 'desert', name: 'Egyptian Desert', desc: 'Sand, sun, and something listening from the dunes. DIO\'s servants wait for nightfall.', mult: 260,
+          pool: [{ enemy: 'ndoul', w: 3 }, { enemy: 'fleshBudZombie', w: 2 }], killsToClear: 90, boss: null },
+        { id: 'cairo', name: 'Cairo', desc: 'DIO\'s city. Magnets, shadows — and a gambler in a back-alley bar.', mult: 300,
+          pool: [{ enemy: 'mariah', w: 2 }, { enemy: 'alessi', w: 2 }, { enemy: 'fleshBudZombie', w: 1 }], killsToClear: 110, boss: 'darby' }
+      ]
+    }
   };
   MD.data.realmOrder = ['jura', 'konosuba', 'overlord', 'rezero', 'jojo'];
 })(window.MD);

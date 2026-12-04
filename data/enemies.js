@@ -20,6 +20,8 @@
      undying: true                             survives the first lethal blow at 1 HP
      fearAura: { every, dur }                  periodically paralyses you with fear (Mental Fortitude prevents it)
      drain: { pct }                            heals for pct of the damage it deals
+     standUser: true                           JoJo: without a Stand equipped you deal 50% less to it and cannot see its charges
+     charge.timeStop: sec                      freezes you (cannot act or dodge) unless interrupted or you wear The World
      charge.instantDeath                       the charged attack kills outright unless dodged, interrupted, Death Ward or Undying
      unseen: true                              its attacks cannot be dodged; its charges are invisible until 75% analysis or Spirit Sight
      curse: { chance, limit }                  hits add Curse Marks; at the limit the curse kills (Curse Ward raises it)
@@ -516,6 +518,119 @@
       hp: 600, atk: 13, def: 8, interval: 1.4, element: 'physical', xp: 6000, essence: 20000,
       affinity: { fire: 1.2, holy: 1.2 }, traits: { enrage: { below: 0.5, atkMult: 1.3, speedMult: 1.3 }, deadline: { sec: 60, text: 'The whale vanishes into the fog.' } }, analysisRate: 20, absorb: null,
       hidden: 'Pure burst. Sixty seconds.'
+    },
+    /* ======================= JoJo: Stardust Crusaders ======================= */
+    grayFly: {
+      id: 'grayFly', name: 'Gray Fly', kind: 'sapient', icon: '🪲',
+      desc: 'Stand user (Tower of Gray). A tiny, impossibly fast Stand that rips out tongues.',
+      hp: 90, atk: 10, def: 4, interval: 1.1, element: 'physical', xp: 150, essence: 200,
+      affinity: {}, traits: { standUser: true, evasion: 0.3 }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Stand user. Great Sage studies their Stand instead.' }], grants: [], items: {} },
+      copy: { ability: 'towerOfGray', analysis: 100 },
+      drops: [{ item: 'tarotCard', chance: 0.25 }, { item: 'arrowFragment', chance: 0.05 }],
+      hidden: 'Accuracy beats its speed. Without a Stand you cannot even see it.'
+    },
+    rubberSoul: {
+      id: 'rubberSoul', name: 'Rubber Soul', kind: 'sapient', icon: '🟡',
+      desc: 'Stand user (Yellow Temperance). Wears a flesh-eating jelly that swallows blows.',
+      hp: 160, atk: 10, def: 10, interval: 1.8, element: 'physical', xp: 170, essence: 220,
+      affinity: { fire: 1.2 }, traits: { standUser: true, onHit: { status: 'poison', chance: 0.3, dur: 4, power: 0.3 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Stand user. Great Sage studies their Stand instead.' }], grants: [], items: {} },
+      copy: { ability: 'yellowTemperance', analysis: 100 },
+      drops: [{ item: 'tarotCard', chance: 0.25 }, { item: 'arrowFragment', chance: 0.05 }],
+      hidden: 'Its armour soaks hits; fire and piercing get through.'
+    },
+    holHorse: {
+      id: 'holHorse', name: 'Hol Horse', kind: 'sapient', icon: '🤠',
+      desc: 'Stand user (Emperor). A gunslinger whose bullets turn in mid-air.',
+      hp: 120, atk: 10, def: 6, interval: 1.5, element: 'physical', xp: 180, essence: 240,
+      affinity: {}, traits: { standUser: true, firstStrike: true, charge: { name: 'Emperor: Homing Shot', every: 3, windup: 1.8, mult: 3.0 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Stand user. Great Sage studies their Stand instead.' }], grants: [], items: {} },
+      copy: { ability: 'emperor', analysis: 100 },
+      drops: [{ item: 'tarotCard', chance: 0.25 }, { item: 'arrowFragment', chance: 0.05 }],
+      hidden: 'Interrupt the aimed shot.'
+    },
+    jGeil: {
+      id: 'jGeil', name: 'J. Geil', kind: 'sapient', icon: '🪞',
+      desc: 'Stand user (Hanged Man). Strikes from inside reflections.',
+      hp: 110, atk: 10, def: 6, interval: 1.6, element: 'physical', xp: 180, essence: 240,
+      affinity: {}, traits: { standUser: true, charge: { name: 'Hanged Man: Mirror Slash', every: 3, windup: 2.0, mult: 3.2 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Stand user. Great Sage studies their Stand instead.' }], grants: [], items: {} },
+      copy: { ability: 'hangedMan', analysis: 100 },
+      drops: [{ item: 'tarotCard', chance: 0.25 }, { item: 'arrowFragment', chance: 0.05 }],
+      hidden: 'With a Stand of your own, you can see the reflection move.'
+    },
+    ndoul: {
+      id: 'ndoul', name: 'N\'Doul', kind: 'sapient', icon: '💧',
+      desc: 'Stand user (Geb). Blind, patient, and listening for you from four kilometres away.',
+      hp: 110, atk: 10, def: 6, interval: 2.0, element: 'water', xp: 200, essence: 260,
+      affinity: { lightning: 1.3 }, traits: { standUser: true, charge: { name: 'Geb: Water Claw', every: 3, windup: 1.6, mult: 2.8 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Stand user. Great Sage studies their Stand instead.' }], grants: [], items: {} },
+      copy: { ability: 'geb', analysis: 100 },
+      drops: [{ item: 'tarotCard', chance: 0.25 }, { item: 'arrowFragment', chance: 0.05 }],
+      hidden: 'Every second attack is a water claw. Lightning carries along the water.'
+    },
+    fleshBudZombie: {
+      id: 'fleshBudZombie', name: 'Flesh-bud Zombie', kind: 'undead', icon: '🧟',
+      desc: 'One of DIO\'s vampiric servants. It drinks your blood and its wounds close on their own.',
+      hp: 120, atk: 9, def: 7, interval: 1.6, element: 'physical', xp: 160, essence: 210,
+      affinity: { holy: 2.0, fire: 1.3 }, traits: { drain: { pct: 0.2 }, regen: 0.004 }, analysisRate: 8,
+      absorb: { mana: 18, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { stoneMaskShard: [0, 1] } },
+      hidden: 'Holy light and fire. Kill it fast before it heals.'
+    },
+    mariah: {
+      id: 'mariah', name: 'Mariah', kind: 'sapient', icon: '🔌',
+      desc: 'Stand user (Bastet). Touch her socket and everything metal is drawn to you — at speed.',
+      hp: 110, atk: 9, def: 5, interval: 1.5, element: 'physical', xp: 220, essence: 280,
+      affinity: {}, traits: { standUser: true, charge: { name: 'Bastet: Magnetic Crush', every: 3, windup: 2.0, mult: 3.0 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Stand user. Great Sage studies their Stand instead.' }], grants: [], items: {} },
+      copy: { ability: 'bastet', analysis: 100 },
+      drops: [{ item: 'tarotCard', chance: 0.25 }, { item: 'arrowFragment', chance: 0.05 }],
+      hidden: 'Interrupt the crush; the pull itself is harmless.'
+    },
+    alessi: {
+      id: 'alessi', name: 'Alessi', kind: 'sapient', icon: '🌑',
+      desc: 'Stand user (Sethan). His shadow turns you back into a child — erasing what you had prepared.',
+      hp: 120, atk: 9, def: 6, interval: 1.6, element: 'physical', xp: 220, essence: 280,
+      affinity: {}, traits: { standUser: true, charge: { name: 'Sethan: Shadow Regression', every: 4, windup: 2.5, mult: 2.0, erase: true } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Stand user. Great Sage studies their Stand instead.' }], grants: [], items: {} },
+      copy: { ability: 'sethan', analysis: 100 },
+      drops: [{ item: 'tarotCard', chance: 0.25 }, { item: 'arrowFragment', chance: 0.05 }],
+      hidden: 'Interrupt the regression or lose your buffs, mana and cooldowns.'
+    },
+    darby: {
+      id: 'darby', name: 'Daniel J. D\'Arby', kind: 'sapient', icon: '🃏', boss: true,
+      desc: 'Boss. A professional gambler (Osiris). Lose the bet and he keeps your soul.',
+      hp: 280, atk: 7, def: 6, interval: 1.6, element: 'arcane', xp: 6000, essence: 20000,
+      affinity: {}, traits: { standUser: true, deadline: { sec: 90, text: 'You lose the bet. D\'Arby takes your soul.', curse: true }, charge: { name: 'Osiris: Called Bluff', every: 3, windup: 2.2, mult: 3.0 } }, analysisRate: 16,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Stand user. Great Sage studies their Stand instead.' }], grants: [], items: {} },
+      copy: { ability: 'osiris', analysis: 100 },
+      drops: [{ item: 'tarotCard', chance: 1, n: 2 }, { item: 'arrowFragment', chance: 0.3 }],
+      hidden: 'Ninety seconds to win. Curse time stretches the deadline.'
+    },
+    petShop: {
+      id: 'petShop', name: 'Pet Shop', kind: 'sapient', icon: '🦅', raid: true, boss: true,
+      desc: 'Raid. The mansion\'s guard falcon (Horus). Ice spears, and it strikes first.',
+      hp: 220, atk: 7, def: 5, interval: 1.2, element: 'water', xp: 3000, essence: 9000,
+      affinity: { fire: 1.3 }, traits: { standUser: true, evasion: 0.3, firstStrike: true, charge: { name: 'Horus: Ice Spears', every: 3, windup: 1.8, mult: 3.0 } }, analysisRate: 20,
+      absorb: null,
+      hidden: 'Fast and evasive. Accuracy and interrupts.'
+    },
+    vanillaIce: {
+      id: 'vanillaIce', name: 'Vanilla Ice', kind: 'sapient', icon: '🕳', raid: true, boss: true,
+      desc: 'Raid. Cream swallows him and everything in its path into the void.',
+      hp: 280, atk: 7, def: 8, interval: 1.6, element: 'arcane', xp: 4000, essence: 12000,
+      affinity: {}, traits: { standUser: true, charge: { name: 'Cream: Void', every: 3, windup: 2.5, mult: 3.5, erase: true } }, analysisRate: 20,
+      absorb: null,
+      hidden: 'The void erases buffs, mana and cooldowns. Interrupt it.'
+    },
+    dio: {
+      id: 'dio', name: 'DIO', kind: 'sapient', icon: '🧛', raid: true, boss: true,
+      desc: 'Raid. The vampire and his Stand, The World. ZA WARUDO stops time — and you with it.',
+      hp: 340, atk: 7, def: 9, interval: 1.3, element: 'physical', xp: 12000, essence: 40000,
+      affinity: { holy: 2.0, fire: 1.2 }, traits: { standUser: true, regen: 0.001, enrage: { below: 0.3, atkMult: 1.4, speedMult: 1.3 }, charge: { name: 'ZA WARUDO', every: 4, windup: 2.5, mult: 3.2, timeStop: 2.5 } }, analysisRate: 20,
+      absorb: null,
+      hidden: 'Interrupt ZA WARUDO during the wind-up, or be frozen for 2.5 seconds. With The World equipped, stopped time cannot hold you.'
     }
   };
 })(window.MD);
