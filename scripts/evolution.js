@@ -41,6 +41,7 @@
         case 'raidsCleared': { const n = Object.keys(st.raids.cleared).filter(k => st.raids.cleared[k] > 0).length; return { ok: n >= r.value, text: 'Clear ' + r.value + ' different raids', have: n }; }
         case 'gearOwned': return { ok: Object.keys(st.equipment.owned).length >= r.value, text: 'Own ' + r.value + ' pieces of gear', have: Object.keys(st.equipment.owned).length };
         case 'prestige': return { ok: MD.state.prestige.count >= r.value, text: r.value === 1 ? 'Reincarnate once' : 'Reincarnate ' + r.value + ' times', have: MD.state.prestige.count };
+        case 'walpurgis': return { ok: !!(st.walpurgis && st.walpurgis.sessions >= r.value), text: 'Attend the Walpurgis Banquet' };
         case 'ally': return { ok: !!(st.tempest && st.tempest.allies[r.ally]), text: 'Name ' + MD.data.allies[r.ally].name + ' in Tempest' };
         case 'realm': return { ok: !!st.realm.unlocked[r.realm], text: 'Reach ' + MD.data.realms[r.realm].name };
         case 'analysis': { const a = MD.sage.analysis(r.enemy); return { ok: a >= r.value, text: r.value + '% analysis of ' + MD.data.enemies[r.enemy].name, have: Math.floor(a) }; }

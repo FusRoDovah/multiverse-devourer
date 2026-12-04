@@ -470,6 +470,15 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .cv-board tr.on td { background: rgba(96, 165, 250, .08); }
 .cv-trip { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 13px; }
 @media (max-width: 700px) { .cv-form { grid-template-columns: 1fr; } }
+.wp-card { border-color: rgba(167, 139, 250, .4); }
+.wp-debate { padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(167, 139, 250, .4); background: rgba(167, 139, 250, .07); }
+.wp-stance { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.wp-stance .btn { text-align: left; justify-content: flex-start; white-space: normal; }
+.wp-lords { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.wp-lord { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.wp-bar { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgba(255, 107, 107, .5), rgba(255, 255, 255, .08) 50%, rgba(110, 231, 160, .5)); margin: 3px 0; }
+.wp-bar b { position: absolute; top: -3px; width: 4px; height: 12px; margin-left: -2px; border-radius: 2px; background: #fff; }
+@media (max-width: 700px) { .wp-lords { grid-template-columns: 1fr; } }
 .grail-banner { border-color: rgba(250, 204, 21, .55); }
 /* Holy Grail War Tournament */
 .grail-card { border-color: rgba(250, 204, 21, .35); }

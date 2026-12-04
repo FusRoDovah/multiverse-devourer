@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 22;
+  const SAVE_VERSION = 23;
 
   function createState() {
     const now = Date.now();
@@ -29,6 +29,7 @@
       arrow: { attempts: 0, awakened: 0, rejections: 0, streak: 0, rejectedUntil: 0 },  // v19: Stand Arrow
       tarot: { readings: 0, progress: {}, fated: {}, last: [] },  // v19: Avdol's tarot readings
       trust: { value: 0, best: 0, gained: 0 },  // v21: To Be Hero X
+      walpurgis: { period: -1, sessions: 0, favour: {}, current: null, log: [] },  // v23: Walpurgis Banquet
       cabbage: { checked: -1, caught: 0, seasons: 0, lastSeason: -1, consolation: 0 },  // v22: Cabbage Season
       caravans: { list: [], log: [], trips: 0, earned: 0, ambushed: 0, nextId: 1 },  // v22: Trade Caravans
       hero: null,  // v21: the Hero slot
@@ -138,6 +139,11 @@
     if (st.servant && !(st.abilities[st.servant] && MD.data.abilities[st.servant] && MD.data.abilities[st.servant].servant)) st.servant = null;
     { const c = st.ciel; if (!MD.data.dungeons[c.dungeon.id]) c.dungeon.id = null; if (!MD.data.raids[c.raid.id]) c.raid.id = null; if (!MD.ciel.RISK[c.risk]) c.risk = 'balanced';
       c.dungeon.target = Math.max(0, Math.floor(c.dungeon.target) || 0); if (!Array.isArray(c.log)) c.log = []; c.log = c.log.slice(0, 30); }
+    { const w = st.walpurgis, L = MD.data.demonLords, T = MD.data.walpurgisTopics, cfg = MD.data.walpurgisConfig;
+      for (const k in w.favour) if (!L[k]) delete w.favour[k]; else w.favour[k] = MD.num.clamp(Math.round(+w.favour[k] || 0), cfg.min + 100, cfg.max + 100);
+      w.sessions = Math.max(0, Math.floor(+w.sessions || 0)); w.period = isFinite(+w.period) ? Math.floor(+w.period) : -1;
+      const c = w.current; if (c && !(Array.isArray(c.topics) && c.topics.length && c.topics.every(t => T[t]) && c.idx >= 0 && c.idx < c.topics.length && Array.isArray(c.picks))) w.current = null;
+      if (!Array.isArray(w.log)) w.log = []; }
     { const cb = st.cabbage; for (const k of ['caught', 'seasons', 'consolation']) cb[k] = Math.max(0, Math.floor(+cb[k] || 0));
       cb.checked = isFinite(+cb.checked) ? Math.floor(+cb.checked) : -1; cb.lastSeason = isFinite(+cb.lastSeason) ? Math.floor(+cb.lastSeason) : -1;
       const cv = st.caravans, R = MD.data.caravanRoutes, G = MD.data.tradeGoods;
@@ -267,6 +273,8 @@
     20() {},
     // v21 → v22: Cabbage Season and Trade Caravans — filled by defaults.
     21() {},
+    // v22 → v23: the Walpurgis Banquet — filled by defaults.
+    22() {},
     // v15 → v16: Ciel's operations (state.ciel) — filled by defaults.
     15() {},
     // v14 → v15 (Fate): the Servant slot and Command Seals — filled by defaults.

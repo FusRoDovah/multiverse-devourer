@@ -108,6 +108,12 @@
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
       else if (k in s) s[k] += v;
     }
+    // Walpurgis: the Demon Lords' patronage
+    { const wm = MD.walpurgis.mods();
+      for (const k in wm) { const v = wm[k];
+        if (k === 'resist') { for (const e in v) s.resist[e] = (s.resist[e] || 0) + v[e]; }
+        else if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
+        else if (k in s) s[k] += v; } }
     // Soul Tree (reincarnation) and the highest unique-skill tiers
     const pm = MD.prestige.mods();
     for (const k in pm) { if (k === 'hpPct') hpPct += pm[k]; else if (k === 'atkPct') atkPct += pm[k]; else if (k in s) s[k] += pm[k]; }
