@@ -52,6 +52,37 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   recipes, and to discover new materials.
 - **Cloud save via a Google account** (Drive app-data folder). Needs a hosted (http/https) copy of the game and a
   Google OAuth client ID; does not work from file://. Waiting for the owner's decision.
+- **Minigames** (proposed, not scheduled):
+  - *Kaijin's Forge* — a timing bar when crafting: hit the sweet spot for a better quality roll.
+  - *Cabbage Season* (KonoSuba) — a seasonal swarm event; flying cabbages to catch for XP and Cabbage Hearts.
+  - *Shion's Kitchen* — gamble a meal: random buff or debuff (Shion's cooking), with Rimuru's Glutton immunity as a perk.
+  - *D'Arby's Gambling Hall* (JoJo) — poker/dice against D'Arby, staking Essence or souls; win copies, lose items.
+  - *Walpurgis Banquet* — a periodic Demon Lord council: answer debates/choices for faction favour and rewards.
+  - *Tempest Trade Caravans* — send caravans between realms on timers; routes, risk and goods prices.
+  - *Return by Death Loops* (Re:Zero) — a puzzle loop: each death reveals the next step; solve it in the fewest loops.
+  - *Ranga's Pups* — breed/raise tempest wolves with traits that join as minor allies.
+  - Holy Grail War extras: a Grail Shard shop, and *Masterwork Servants* (tournament ascension levels).
+
+## Holy Grail War Tournament, Ruler class, Stands & Servants subtabs (save v17)
+- `scripts/grailwar.js`, data in `data/fate.js` (`grailWarConfig`, `grailMasters`). `state.grailWar = { run, titles, matches, best }`.
+- Unlocks after defeating **Heracles** (Fate). Bracket of 8 (you + 7 of 10 Masters), deterministic per 8-hour period
+  (mulberry32 seeded by the period, so reloads cannot reroll). The **headliner** prefers a Master whose ace you do not own.
+  You meet seed A (quarterfinal), B or C (semifinal) and the headliner (final). Each match = two supporting Servants
+  (existing Fate enemies) then the ace (×1.1). Threat ×420 / ×460 / ×500. HP carries within a match; full heal between.
+- Rewards: 1 / 2 / 4 Grail Shards per match + Essence; winning the final gives the headliner's ace (tournament-exclusive,
+  no other source) or +5 Grail Shards if owned; the **first title** also gives **Jeanne d'Arc** (Ruler) and 5 EP.
+  Command Seals are restored on a title. Defeat or forfeit ends the run. Live play only: offline pauses the current fight.
+- Exclusive with raids, dungeons, the Tower, travel, reincarnation and Ciel's operations (all `canX` checks).
+- 10 new Servants: Artoria, Mordred (Saber) · Atalanta (Archer) · Scáthach, Karna (Lancer) · Iskandar (Rider) ·
+  Gilles de Rais (Caster) · Semiramis (Assassin) · Lancelot, Lü Bu (Berserker); plus **Jeanne d'Arc** (Ruler, defend + heal).
+- **Ruler** class: outside the triangle — normal damage dealt, ×0.8 damage taken from every class; Revelation (statuses
+  20% shorter, +10% DEF). The "Seven Classes" achievement ignores Ruler.
+- Ace HP tuned with the odds model: neutral-class final ≈ 1.5× Heracles; quarterfinal ≈ Heracles. Bring the right class.
+- UI: Raids & Quests tab → tournament card (bracket, grand prize, your path with Great Sage's per-match odds, enter /
+  forfeit); combat banner with round, Master, Servant 1–3 and Forfeit; victory modal.
+- Abilities tab subtabs are now **Abilities · Stands · Servants · Synergies · Fusions**. Stands and Servants are no longer in
+  the Abilities list; the Servants tab is grouped by class with the affinity rules, locked entries show their source.
+- Achievements: The Grail Answers (first title), Throne of Heroes (all 10 aces), Revelation (a Ruler).
 
 ## Raphael's guidance and Ciel's operations (save v16)
 - `scripts/ciel.js`, `state.ciel = { rooms, risk, dungeon:{ on, id, target }, raid:{ on, id }, log, stats }`. Live play only

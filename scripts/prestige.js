@@ -26,7 +26,7 @@
     count() { return P.st().count; },
 
     /* ---------- Souls from this life ---------- */
-    canReincarnate() { return MD.evolution.ev().species >= 3 && !MD.raids.active() && !MD.dungeons.active() && !MD.tower.active(); },
+    canReincarnate() { return MD.evolution.ev().species >= 3 && !MD.raids.active() && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active(); },
     lifeEssence() { return Math.max(0, MD.state.stats.essenceEarned - P.st().lifeEssence0); },
     /** Breakdown of the Souls a reincarnation would give now. */
     preview() {

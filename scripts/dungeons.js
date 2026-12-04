@@ -17,7 +17,7 @@
     active() { return !!(MD.state && MD.state.dungeons && MD.state.dungeons.run); },
     def(id) { return MD.data.dungeons[id]; },
     unlocked(id) { const d = DG.def(id); return MD.realms.unlocked(d.realm) && MD.evolution.checkAll(d.unlock).ok; },
-    canEnter(id) { return DG.unlocked(id) && !DG.active() && !MD.raids.active() && !MD.tower.active(); },
+    canEnter(id) { return DG.unlocked(id) && !DG.active() && !MD.raids.active() && !MD.tower.active() && !MD.grailWar.active(); },
 
     /** Enemies and bosses this dungeon draws from (the realm's own). */
     pool(id) {

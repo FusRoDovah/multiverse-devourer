@@ -21,7 +21,7 @@
       const L = CI.st().log; L.unshift({ t: Date.now(), text }); if (L.length > 30) L.length = 30;
       MD.log('◈ ' + text, 'sage'); MD.bus.emit('ciel:changed');
     },
-    busy() { return MD.dungeons.active() || MD.raids.active() || MD.tower.active(); },
+    busy() { return MD.dungeons.active() || MD.raids.active() || MD.tower.active() || MD.grailWar.active(); },
 
     /* ---------- Settings ---------- */
     set(path, value) {

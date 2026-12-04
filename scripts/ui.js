@@ -98,6 +98,8 @@
       B.on('achievement:title', () => U.markDirty('achievements'));
       B.on('tempest:changed', () => U.markDirty('tempest', 'combat', 'overview'));
       B.on('tower:changed', () => U.markDirty('tower', 'combat', 'overview'));
+      B.on('grailwar:changed', () => U.markDirty('raids', 'combat', 'overview'));
+      B.on('grailwar:won', p => { U.markDirty('abilities'); U.modal({ title: '🏆 The Holy Grail is yours', html: '<p>You won the Holy Grail War Tournament against <b>' + esc(MD.data.grailMasters[p.master].name) + '</b>.</p>' + (p.gained.length ? '<p>New Servant' + (p.gained.length > 1 ? 's' : '') + ': <b>' + p.gained.map(esc).join('</b> and <b>') + '</b> — see Abilities › Servants.</p>' : '<p>You already had this Servant: +' + MD.data.grailWarConfig.repeatShards + ' Grail Shards instead.</p>') + '<p class="dim">Command Seals restored.</p>', buttons: [{ label: 'Splendid' }] }); });
       B.on('tower:record', p => { U.toast('Tower record: floor ' + p.floor, 'level'); });
       B.on('dungeon:changed', () => U.markDirty('dungeons', 'combat', 'overview'));
       B.on('dungeon:payout', p => U.toast((p.share >= 1 ? 'Satchel claimed' : 'You kept half of your satchel') + (p.got.length ? ': ' + esc(p.got.join(', ')) : '.'), p.share >= 1 ? 'level' : 'warn'));
@@ -393,6 +395,7 @@
     craft2: id => MD.equipment.canCraft(id),
     travelRealm: id => !MD.raids.active() && MD.realms.unlocked(id),
     raid: id => MD.raids.canEnter(id),
+    grailwar: () => MD.grailWar.canEnter(),
     reroll: () => MD.guild.canReroll(),
     deploy: x => { const [r, z] = x.split('|'); return MD.expeditions.canDeploy(r, +z); },
     reforge: id => MD.equipment.canReforge(id),
@@ -531,6 +534,8 @@
     deployDup: d => { if (!MD.expeditions.deploy(d.realm, +d.zone)) U.toast('Cannot deploy there right now.', 'warn'); },
     recallDup: d => MD.expeditions.recall(+d.i),
     travelRealm: d => { MD.realms.travel(d.id); U.setTab('combat'); },
+    gwEnter: () => { if (MD.grailWar.enter()) U.setTab('combat'); },
+    gwForfeit: () => U.modal({ title: 'Forfeit the Holy Grail War?', html: '<p>You leave the bracket. Grail Shards from matches you already won stay yours.</p>', buttons: [{ label: 'Keep fighting' }, { label: 'Forfeit', cls: 'danger', onClick: () => { MD.grailWar.forfeit(); } }] }),
     enterRaid: d => {
       const r = MD.data.raids[d.id];
       U.modal({
@@ -809,7 +814,7 @@
           (auto ? toggle(st.autoCast[vid], 'toggleAuto', 'Auto', 'data-id="' + vid + '"') : '') + sealBtn);
       return '<div class="grid grid-combat"><div class="stack"><div class="card">' +
         '<div data-k="raidbar"></div>' +
-        '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
+        '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
         '<div class="zp"><div class="bar-label"><span>' + esc(z.desc) + '</span><b data-k="zkills"></b></div>' + bar('xp', 'zbar') + '</div>' +
         (z.boss ? '<button class="btn sm" data-action="boss" data-can="boss" data-k="bossbtn" data-tip="Challenge ' + esc(MD.data.enemies[z.boss].name) + '. Available after exploring the zone.">★ Challenge ' + esc(MD.data.enemies[z.boss].name) + '</button>' : '') +
         '</div>' +
@@ -927,6 +932,9 @@
         const r = MD.data.raids[rt.raid.id], ph = r.phases[rt.raid.phase];
         setHTML(k.raidbar, '<div class="raid-banner"><div><div class="kicker">Raid · ' + esc(MD.data.realms[r.realm].name) + '</div><b>' + r.icon + ' ' + esc(r.name) + '</b> — phase ' + (rt.raid.phase + 1) + '/' + r.phases.length + ': ' + esc(ph ? ph.name : '') +
           (ph && ph.waves > 1 ? ' (wave ' + Math.min(ph.waves, rt.raid.wave + 1) + '/' + ph.waves + ')' : '') + '</div><button class="btn sm danger" data-action="abandonRaid">Abandon</button></div>');
+      } else if (MD.grailWar.active()) {
+        const c = MD.grailWar.current(), m = MD.data.grailMasters[c.master], cfg = MD.data.grailWarConfig;
+        setHTML(k.raidbar, '<div class="raid-banner grail-banner"><div><div class="kicker">Holy Grail War · ' + cfg.rounds[c.round] + ' (' + (c.round + 1) + '/3)</div><b>' + m.icon + ' ' + esc(m.name) + '</b> — Servant ' + (c.wave + 1) + '/3' + (c.wave === 2 ? ' (ace)' : '') + ' · ' + esc(MD.data.enemies[c.enemy].name) + '</div><button class="btn sm danger" data-action="gwForfeit">Forfeit</button></div>');
       } else if (MD.tower.active()) {
         const fl = MD.tower.floor(MD.state.tower.climb.floor);
         setHTML(k.raidbar, '<div class="raid-banner tower-banner"><div><div class="kicker">Infinite Tower · record ' + MD.state.tower.best + '</div><b>♜ Floor ' + fl.floor + '</b>' + (fl.rules.length ? ' — ' + fl.rules.map(r => MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name)).join(', ') : '') + '</div><button class="btn sm danger" data-action="towerLeave">Stop climbing</button></div>');
@@ -1006,6 +1014,7 @@
       for (const r of MD.realms.list()) if (MD.realms.unlocked(r.id) && r.id !== st.realm.current && !(st.realm.progress[r.id] && Object.keys(st.realm.progress[r.id].zoneKills).length)) out.push('A new realm awaits: travel to ' + r.name + ' (Realms tab).');
       if (MD.prestige.canReincarnate() && !st.prestige.count) out.push('You can reincarnate for ' + MD.prestige.preview().total + ' Souls (Reincarnation tab).');
       if (MD.tempest.unlocked()) { const nm = Object.keys(MD.data.allies).filter(id => MD.tempest.canName(id)); if (nm.length) out.push('Ready to be named in Tempest: ' + nm.map(id => MD.data.allies[id].name).join(', ') + '.'); }
+      if (MD.grailWar.active()) out.unshift('Fighting in the Holy Grail War: ' + MD.data.grailWarConfig.rounds[MD.grailWar.run().round] + '.');
       if (MD.tower.active()) out.unshift('Climbing the Infinite Tower: floor ' + st.tower.climb.floor + ' (record ' + st.tower.best + ').');
       else if (MD.tower.unlocked() && !st.tower.climbs) out.push('The Infinite Tower has opened (Tower tab).');
       if (MD.dungeons.active()) { const run = MD.dungeons.run(); out.unshift('Dungeon run in progress: ' + MD.dungeons.def(run.id).name + ', floor ' + run.floor + ' (Dungeons tab).'); }
@@ -1174,29 +1183,71 @@
     },
     build() {
       const st = MD.state, order = id => -MD.data.skillClasses[MD.abilities.skillClass(id)].order;
-      const all = Object.keys(st.abilities).filter(id => !st.abilities[id].mergedInto).sort((a, b) => order(a) - order(b));
+      const special = id => { const d = MD.data.abilities[id]; return !!(d && (d.stand || d.servant)); };
+      const all = Object.keys(st.abilities).filter(id => !st.abilities[id].mergedInto && !special(id)).sort((a, b) => order(a) - order(b));
       const F = U.abf, kindOf = id => { const d = MD.abilities.view(id); return d.active ? 'active' : d.passive ? 'passive' : 'other'; };
       const owned = all.filter(id => (F.cls === 'all' || MD.abilities.skillClass(id) === F.cls) && (F.kind === 'all' || kindOf(id) === F.kind));
       const clsKeys = Object.keys(MD.data.skillClasses).filter(k => all.some(id => MD.abilities.skillClass(id) === k));
       const chip = (act, v, cur, label, n) => '<button class="chip-btn' + (cur === v ? ' on' : '') + '" data-action="' + act + '" data-v="' + v + '">' + label + (n != null ? ' <span class="dim">' + n + '</span>' : '') + '</button>';
       const filters = '<div class="filter-row">' + chip('abCls', 'all', F.cls, 'All classes', all.length) + clsKeys.map(k => chip('abCls', k, F.cls, '<span class="rarity-text ' + k + '">' + MD.data.skillClasses[k].name + '</span>', all.filter(id => MD.abilities.skillClass(id) === k).length)).join('') + '</div>' +
         '<div class="filter-row">' + [['all', 'Active & passive'], ['active', 'Active'], ['passive', 'Passive']].map(o => chip('abKind', o[0], F.kind, o[1], o[0] === 'all' ? null : all.filter(id => kindOf(id) === o[0]).length)).join('') + '</div>';
-      const locked = Object.keys(MD.data.abilities).filter(id => !st.abilities[id] && MD.data.abilities[id].source.type !== 'fusion');
+      const locked = Object.keys(MD.data.abilities).filter(id => !st.abilities[id] && MD.data.abilities[id].source.type !== 'fusion' && !special(id));
       const lo = st.loadout.map((id, i) => id ? '<div class="item-row"><div class="body"><div class="nm">' + (i + 1) + '. ' + esc(MD.abilities.displayName(id)) + '</div><div class="ds">' + fmt(MD.abilities.activeInfo(id).cost, 1) + ' MP · ' + MD.abilities.activeInfo(id).cooldown.toFixed(1) + 's cooldown</div></div><button class="btn sm ghost" data-action="unequip" data-id="' + id + '">Remove</button></div>'
         : '<div class="item-row" style="border-style:dashed"><div class="body"><div class="nm dim">' + (i + 1) + '. Empty</div><div class="ds">Equip an active ability below</div></div></div>').join('');
-      // Subtabs: Abilities · Synergies · Fusions
+      // Subtabs: Abilities · Stands · Servants · Synergies · Fusions
       const synFound = Object.keys(MD.data.synergies).filter(id => MD.evolution.synergy(id)).length, synAll = Object.keys(MD.data.synergies).length;
       const fuseDone = Object.keys(MD.data.skillFusions).filter(id => MD.abilities.owned(id)).length, fuseAll = Object.keys(MD.data.skillFusions).length;
       const fuseReady = Object.keys(MD.data.skillFusions).filter(id => MD.abilities.canFuse(id).ok).length;
       const V = U.abView;
-      const tabs = '<div class="subtabs">' + [['abilities', '✦ Abilities', all.length], ['synergies', '⚯ Synergies', synFound + '/' + synAll], ['fusions', '⚗ Fusions', fuseDone + '/' + fuseAll]].map(t =>
+      const AD = MD.data.abilities, standAll = Object.keys(AD).filter(id => AD[id].stand), servAll = Object.keys(AD).filter(id => AD[id].servant);
+      const standN = standAll.filter(id => MD.abilities.owned(id)).length, servN = servAll.filter(id => MD.abilities.owned(id)).length;
+      const tabs = '<div class="subtabs">' + [['abilities', '✦ Abilities', all.length], ['stands', '「」 Stands', standN + '/' + standAll.length], ['servants', '⚜ Servants', servN + '/' + servAll.length], ['synergies', '⚯ Synergies', synFound + '/' + synAll], ['fusions', '⚗ Fusions', fuseDone + '/' + fuseAll]].map(t =>
         '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="abView" data-v="' + t[0] + '">' + t[1] + ' <span class="dim">' + t[2] + '</span>' + (t[0] === 'fusions' && fuseReady ? ' <span class="badge-dot" title="' + fuseReady + ' fusion(s) ready"></span>' : '') + '</button>').join('') + '</div>';
+      if (V === 'stands') return tabs + PANELS.abilities.standSection(standAll);
+      if (V === 'servants') return tabs + PANELS.abilities.servantSection(servAll);
       if (V === 'synergies') return tabs + PANELS.abilities.synergySection();
       if (V === 'fusions') return tabs + PANELS.abilities.fusionSection();
       return tabs + '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (MD.state.stand ? ' · Stand: 「' + esc(MD.abilities.displayName(MD.state.stand)) + '」' : '') + '</span></div><div class="loadout-row">' + lo + '</div>' +
         '<div class="section-title"><h2>Acquired</h2><span class="dim">' + (owned.length === all.length ? all.length + ' abilities' : owned.length + ' of ' + all.length + ' shown') + '</span></div>' + filters +
         (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No abilities match this filter.</p>') +
         (locked.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + locked.length + ' remaining in this realm</span></div><div class="grid grid-cards">' + locked.map(PANELS.abilities.lockedCard).join('') + '</div>' : '');
+    },
+    /** Where a Stand or Servant comes from, without spoiling secrets. */
+    sourceHint(id) {
+      const d = MD.data.abilities[id], src = d.source || {}, st = MD.state;
+      if (src.type === 'copy') {
+        const en = MD.data.enemies[src.enemy], seen = (st.stats.killsBy[src.enemy] || 0) > 0 || (st.sage.analysis[src.enemy] || 0) > 0;
+        return seen ? 'Copy it from ' + en.name + ' (' + (st.predator.absorbed[src.enemy] || 0) + ' absorbed).' : 'Copied from an enemy you have not met yet.';
+      }
+      if (src.type === 'raid') { const r = MD.data.raids[src.raid]; return 'Reward of the raid ' + (r ? r.name : '???') + '.'; }
+      if (src.type === 'dungeon') return 'Hidden somewhere deep in a dungeon.';
+      if (src.type === 'tournament') return id === MD.data.grailWarConfig.champion ? 'Granted with your first Holy Grail War title.' : 'Tournament-exclusive: win a Holy Grail War Tournament where their Master is the headliner.';
+      return 'Unknown origin.';
+    },
+    lockedSpecial(id, known) {
+      const d = MD.data.abilities[id];
+      return '<div class="card ability locked"><div class="title"><h3>' + (known ? esc(d.name) : '???') + '</h3><span class="rarity ' + (known ? d.rarity : '') + '">' + (known ? MD.data.skillClasses[d.rarity].name : 'Unknown') + '</span></div><p class="desc">' + esc(PANELS.abilities.sourceHint(id)) + '</p></div>';
+    },
+    standSection(ids) {
+      const st = MD.state, own = ids.filter(id => MD.abilities.owned(id)), lock = ids.filter(id => !MD.abilities.owned(id));
+      const cur = st.stand ? '<b>「' + esc(MD.abilities.displayName(st.stand)) + '」</b> is summoned. <button class="btn sm ghost" data-action="unequipStand">Dismiss</button>' : 'No Stand summoned — pick one below.';
+      return '<div class="section-title"><h2>Stand Slot</h2><span class="dim">one Stand at a time, separate from the loadout</span></div><p class="muted" style="margin:0 0 10px">' + cur + '</p>' +
+        (own.length ? '<div class="grid grid-cards">' + own.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">You have no Stand yet. Stand users wait in the JoJo realm.</p>') +
+        (lock.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + lock.length + ' remaining</span></div><div class="grid grid-cards">' + lock.map(id => PANELS.abilities.lockedSpecial(id, MD.data.abilities[id].source.type === 'raid')).join('') + '</div>' : '');
+    },
+    servantSection(ids) {
+      const st = MD.state, SC = MD.data.servantClasses, C = MD.data.fateConfig;
+      const cur = MD.fate.servant() ? '<b>' + SC[MD.fate.cls()].icon + ' ' + esc(MD.abilities.displayName(st.servant)) + '</b> (' + SC[MD.fate.cls()].name + ') is contracted. <button class="btn sm ghost" data-action="dismissServant">Dismiss</button>' : 'No Servant contracted — without one you deal only ' + Math.round(C.grailRule * 100) + '% to enemy Servants.';
+      const tri = ['saber', 'archer', 'lancer', 'rider', 'caster', 'assassin'].map(k => SC[k].icon + ' ' + SC[k].name + ' › ' + SC[SC[k].beats].name).join(' · ');
+      const legend = '<div class="card" style="margin-bottom:12px"><div class="kicker">Class affinity</div><p style="margin:4px 0;font-size:13px">' + esc(tri) + '</p>' +
+        '<p class="dim" style="margin:0;font-size:12.5px">Advantage: deal ×' + C.advantage.deal + ', take ×' + C.advantage.take + ' · disadvantage: deal ×' + C.disadvantage.deal + ', take ×' + C.disadvantage.take + '. 💢 Berserker deals ×' + C.berserker.deal + ' and takes ×' + C.berserker.take + ' against everyone. ⚖ Ruler stands outside the triangle: normal damage, takes ×' + C.rulerTake + '.</p></div>';
+      const groups = Object.keys(SC).map(k => {
+        const g = ids.filter(id => MD.data.abilities[id].servant === k); if (!g.length) return '';
+        const own = g.filter(id => MD.abilities.owned(id)), lock = g.filter(id => !MD.abilities.owned(id));
+        return '<div class="section-title"><h3>' + SC[k].icon + ' ' + SC[k].name + '</h3><span class="dim">' + own.length + '/' + g.length + ' · ' + esc(SC[k].skill) + ': ' + esc(SC[k].text) + '</span></div>' +
+          '<div class="grid grid-cards">' + own.map(PANELS.abilities.card).join('') + lock.map(id => PANELS.abilities.lockedSpecial(id, MD.data.abilities[id].source.type === 'tournament' || MD.data.abilities[id].source.type === 'raid')).join('') + '</div>';
+      }).join('');
+      return '<div class="section-title"><h2>Servant Slot</h2><span class="dim">one Servant at a time · Noble Phantasm fires at 100% NP</span></div><p class="muted" style="margin:0 0 10px">' + cur + '</p>' + legend + groups;
     },
     synergySection() {
       const rows = Object.keys(MD.data.synergies).map(sid => {
@@ -1659,6 +1710,36 @@
   };
 
   PANELS.raids = {
+    grailWar() {
+      const GW = MD.grailWar, cfg = MD.data.grailWarConfig, M = MD.data.grailMasters, SC = MD.data.servantClasses, gs = MD.state.grailWar;
+      if (!MD.realms.unlocked('fate')) return '';
+      const head = '<div class="section-title"><h2>🏆 Holy Grail War Tournament</h2><span class="dim">8 Masters · 3 matches of 3 Servants · live play only</span></div>';
+      if (!GW.unlocked()) return head + '<div class="card dashed"><p class="dim" style="margin:0">The Church announces a tournament once you have defeated <b>Heracles</b> in the Fate realm.</p></div>';
+      const run = GW.run(), b = run ? GW.bracket(run.period) : GW.bracket(), path = run ? run.opponents : b.path;
+      const prizeId = M[b.headliner].ace, prize = MD.data.abilities[prizeId], have = MD.abilities.owned(prizeId);
+      const left = Math.max(0, GW.nextRotation() - Date.now());
+      const oddsTxt = r => r >= 2 ? ['good', 'Favourable'] : r >= 1.2 ? ['', 'Even'] : ['bad', 'Dangerous'];
+      // Bracket: seeds in pairs, your path highlighted
+      const seedHTML = id => { if (id === 'you') return '<div class="gw-seed you">🟦 You</div>'; const m = M[id], onPath = path.indexOf(id), beaten = run && onPath >= 0 && onPath < run.round;
+        return '<div class="gw-seed' + (onPath >= 0 ? ' path' : '') + (beaten ? ' beaten' : '') + (id === b.headliner ? ' head' : '') + '" title="' + esc(m.line) + '">' + m.icon + ' ' + esc(m.name) + (id === b.headliner ? ' ★' : '') + '</div>'; };
+      const pairs = []; for (let i = 0; i < 8; i += 2) pairs.push('<div class="gw-pair">' + seedHTML(b.seeds[i]) + seedHTML(b.seeds[i + 1]) + '</div>');
+      const matches = path.map((mid, r) => {
+        const m = M[mid], o = GW.matchOdds(mid, r), [oc, ot] = oddsTxt(o), cur = run && run.round === r, done = run && run.round > r;
+        const team = GW.team(mid).map((e, i) => { const en = MD.data.enemies[e], c = en.traits.servantClass; return '<span class="chip' + (i === 2 ? ' weak' : '') + '">' + (SC[c] ? SC[c].icon + ' ' : '') + esc(en.name) + '</span>'; }).join(' ');
+        return '<div class="item-row' + (cur ? ' active' : done ? ' done' : '') + '"><div class="body"><div class="nm">' + cfg.rounds[r] + ' · ' + m.icon + ' ' + esc(m.name) + '</div><div class="ds">' + team + '</div>' +
+          '<div class="ds dim">Threat ×' + cfg.mult[r] + ' · win: ' + cfg.shards[r] + ' Grail Shard' + (cfg.shards[r] > 1 ? 's' : '') + '</div></div>' +
+          (done ? '<span class="chip weak">✓ Won</span>' : '<span class="chip ' + oc + '" data-tip="Great Sage: your weakest margin in this match (each Servant at full HP; HP carries over, so it is optimistic).">' + ot + ' ×' + (o < 0.1 ? '<0.1' : o.toFixed(1)) + '</span>') + '</div>';
+      }).join('');
+      const action = run ? '<button class="btn danger" data-action="gwForfeit">Forfeit</button> <button class="btn" data-action="tab" data-tab="combat">To the fight</button>'
+        : '<button class="btn primary" data-action="gwEnter" data-can="grailwar">Enter the tournament' + (MD.state.realm.current !== 'fate' ? ' (travels to Fate)' : '') + '</button>';
+      return head + '<div class="card grail-card"><div class="grid grid-2"><div>' +
+        '<div class="kicker">Bracket · rotates in ' + MD.fmtTime(left / 1000) + '</div><div class="gw-bracket">' + pairs.join('') + '</div>' +
+        '<div class="gw-prize"><div class="kicker">Grand prize — ' + esc(M[b.headliner].name) + '\'s ace</div><b>' + SC[prize.servant].icon + ' ' + esc(prize.name) + '</b> <span class="chip">' + SC[prize.servant].name + '</span>' + (have ? ' <span class="chip weak">owned · +' + cfg.repeatShards + ' Grail Shards instead</span>' : ' <span class="chip">tournament-exclusive</span>') +
+        (gs.titles ? '' : '<div class="ds">First title also brings <b>⚖ ' + esc(MD.data.abilities[cfg.champion].name) + '</b> (Ruler).</div>') + '</div></div>' +
+        '<div><div class="kicker">Your path</div><div class="list">' + matches + '</div>' +
+        '<p class="dim" style="font-size:12.5px;margin:8px 0">HP carries over within a match; you are fully healed between matches. A defeat ends your run. Titles ' + gs.titles + ' · matches won ' + gs.matches + '.</p>' +
+        '<div class="row" style="gap:8px">' + action + '</div></div></div></div>';
+    },
     build() {
       const st = MD.state, RD = MD.raids, act = RD.active();
       const cards = Object.keys(MD.data.raids).map(id => {
@@ -1687,7 +1768,7 @@
         gg.quests.map((q, i) => '<div class="item-row' + (q.progress >= q.need ? ' active' : '') + '"><div class="body"><div class="nm">' + esc(q.text) + ' <span class="lv">' + q.progress + '/' + q.need + '</span></div><div class="bar xp" style="margin:4px 0"><i style="width:' + (100 * q.progress / q.need).toFixed(0) + '%"></i></div><div class="ds">Reward: ' + esc(G.rewardText(q)) + '</div></div>' +
           (q.progress >= q.need ? '<button class="btn primary" data-action="claimQuest" data-i="' + i + '">Claim</button>' : '<button class="btn sm ghost" data-action="rerollQuest" data-i="' + i + '" data-can="reroll" data-tip="Swap this bounty for a new one (once every 30 minutes of play).">Swap</button>') + '</div>').join('') + '</div></div>';
       const autoKeys = MD.sage.has('autoKeys') ? '<div style="margin:-4px 0 12px">' + toggle(st.automation.autoKeys !== false, 'toggleAutoKeys', 'Great Sage crafts raid keys automatically') + '</div>' : '';
-      return PANELS.ciel('raids') + '<div class="section-title"><h2>Quests</h2></div>' + guild +
+      return PANELS.ciel('raids') + PANELS.raids.grailWar() + '<div class="section-title"><h2>Quests</h2></div>' + guild +
         '<div class="section-title"><h2>Raids</h2><span class="dim">multi-phase fights · active play only (never progress offline) · HP and mana carry between phases</span></div>' + autoKeys +
         (act ? '<div class="card telegraph" style="animation:none;margin-bottom:12px">Raid in progress: ' + esc(MD.data.raids[act.id].name) + ' — see the Combat tab.</div>' : '') +
         '<div class="grid grid-2">' + cards + '</div>';

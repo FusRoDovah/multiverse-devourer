@@ -720,6 +720,32 @@ ok(!MD.state.ciel.raid.on,'a failed raid stops the operation');MD.raids.unlocked
 fresh();strong();MD.raids.unlocked=()=>true;MD.state.evolution.uniques.greatSage=2;MD.state.raids.cleared.orcDisaster=1;CI.set('raid.id','orcDisaster');CI.set('raid.on',true);CI.tick(1);ok(!MD.state.ciel.raid.on&&/no War Banner|not enough materials/i.test(MD.state.ciel.log[0].text),'out of keys and materials: Ciel stops and says why');MD.raids.unlocked=ru;
 // live play only
 fresh();MD.state.evolution.uniques.greatSage=2;MD.state.dungeons.best.labyrinth=2;CI.set('dungeon.id','labyrinth');CI.set('dungeon.on',true);MD.offline.apply(3600);ok(!DG.active(),'nothing runs offline');
-const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.ciel.dungeon.on&&sv.ciel.dungeon.id==='labyrinth'&&MD.SAVE_VERSION===16,'operation settings survive save/load (save v16)');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.ciel.dungeon.on&&sv.ciel.dungeon.id==='labyrinth'&&MD.SAVE_VERSION>=16,'operation settings survive save/load (save v16+)');
 }
+// ---------- Holy Grail War Tournament ----------
+{const GW=MD.grailWar,cfg=MD.data.grailWarConfig,M=MD.data.grailMasters,AB=MD.data.abilities;
+ok(Object.keys(M).length===10&&Object.values(M).every(m=>AB[m.ace]&&AB[m.ace].tournamentOnly&&MD.data.enemies[m.enemy]&&m.team.every(e=>MD.data.enemies[e]&&MD.data.enemies[e].traits.servantClass)),'Grail War: 10 Masters with an exclusive ace and two Servants');
+ok(Object.keys(AB).filter(id=>AB[id].source.type==='tournament').every(id=>!Object.values(MD.data.enemies).some(e=>(e.absorb&&e.absorb.grants||[]).some(g=>g.ability===id))),'tournament Servants cannot be copied or absorbed anywhere');
+ok(AB.jeanne.servant==='ruler'&&MD.data.servantClasses.ruler.ruler,'Jeanne d\'Arc is a Ruler');
+fresh();const b1=GW.bracket(1234),b2=GW.bracket(1234);ok(JSON.stringify(b1)===JSON.stringify(b2)&&new Set(b1.seeds).size===8&&b1.seeds[0]==='you'&&b1.path[2]===b1.headliner,'bracket is deterministic per period, 8 distinct seeds, the headliner waits in the final');
+ok(b1.path[0]===b1.seeds[1]&&(b1.path[1]===b1.seeds[2]||b1.path[1]===b1.seeds[3]),'your path follows the bracket');
+const owned1=M[b1.headliner].ace;MD.abilities.acquire(owned1,'tournament');ok(GW.bracket(1234).headliner!==b1.headliner,'the headliner prefers an ace you do not own yet');
+fresh();ok(!GW.unlocked(),'tournament locked before Fate and Heracles');
+MD.state.realm.unlocked.fate=true;{const z=MD.data.realms.fate.zones.find(z=>z.boss==='heracles');MD.state.realm.progress.fate=MD.state.realm.progress.fate||{frontier:MD.data.realms.fate.zones[0].id,zoneKills:{},bossesDefeated:{},lastZone:MD.data.realms.fate.zones[0].id};MD.state.realm.progress.fate.bossesDefeated[z.id]=true;}
+const unl=GW.unlocked();ok(unl,'tournament opens after defeating Heracles');
+ok(GW.enter()&&GW.active()&&MD.state.realm.current==='fate','entering travels to Fate and starts a run');
+ok(!MD.dungeons.canEnter('labyrinth')&&!MD.raids.canEnter('fourthGrailWar')&&!MD.tower.canStart(1)&&!MD.prestige.canReincarnate()&&!MD.realms.travel('jura'),'nothing else can start during the tournament');
+MD.combat.step(1.5);ok(MD.combat.rt.fight&&MD.combat.rt.fight.enemy.id===GW.team(GW.run().opponents[0])[0],'first opponent Servant spawns');
+const shards0=MD.resources.itemCount('grailShard'),champ=GW.run().opponents[2],ace=M[champ].ace;
+for(let i=0;i<9;i++){MD.state.player.hp=1;GW.onVictory();if(i===2)ok(MD.state.player.hp===MD.stats.get().maxHp&&GW.run().round===1,'match won: next round, full heal');}
+ok(!GW.active()&&MD.state.grailWar.titles===1&&MD.abilities.owned(ace)&&MD.abilities.owned('jeanne'),'winning the final wins the ace and Jeanne d\'Arc');
+ok(MD.resources.itemCount('grailShard')-shards0===cfg.shards.reduce((a,b)=>a+b),'Grail Shards per match won');
+MD.fate.summon('jeanne');const af=MD.fate.affinity(MD.data.enemies.gwArtoria);ok(af.deal===1&&af.take===MD.data.fateConfig.rulerTake,'Ruler: neutral damage, less damage taken');
+ok(GW.enter(),'can enter again');MD.combat.step(1.5);MD.combat.rt.fight.enemy.atk=1e12;MD.state.player.hp=1;for(let i=0;i<200&&GW.active();i++)MD.combat.step(0.1);ok(!GW.active()&&MD.combat.rt.phase==='recovering','a defeat ends the run');
+ok(GW.enter()&&GW.forfeit()&&!GW.active(),'forfeit leaves the bracket');
+GW.enter();MD.offline.apply(3600);ok(GW.active()&&!MD.combat.rt.fight,'offline: the run waits, the fight restarts');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.grailWar.run&&sv.grailWar.titles===1&&MD.SAVE_VERSION===17,'tournament run survives save/load (save v17)');
+const bad=JSON.parse(JSON.stringify(MD.state));bad.grailWar.run.opponents=['nobody'];ok(MD.stateSchema.sanitize(bad).grailWar.run===null,'a damaged run is dropped on load');
+const old=JSON.parse(JSON.stringify(MD.state));delete old.grailWar;old.meta.version=16;ok(MD.stateSchema.sanitize(old).grailWar.titles===0,'v16 saves get an empty tournament record');
+GW.forfeit();}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

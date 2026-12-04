@@ -83,6 +83,7 @@
       if (rt.raid) { C.startRaidPhase(); return; }
       if (MD.dungeons.active()) { MD.dungeons.spawnPending(); return; }
       if (MD.tower.active()) { MD.tower.spawnPending(); return; }
+      if (MD.grailWar.active()) { MD.grailWar.spawnPending(); return; }
       if (C.bossAvailable() && C.automation() && st.combat.autoBoss && rt.bossRetry <= 0 && (!C.bossDone(C.zi()) || C.bossAbsorbPending())) {
         // Combat Routine only challenges when Great Sage projects a win; otherwise it keeps farming.
         const z = C.zone(), odds = C.estimate(MD.data.enemies[z.boss], z.mult);
@@ -140,12 +141,12 @@
       return !!(e && e.absorb && e.absorb.grants.some(g => !MD.abilities.owned(g.ability)));
     },
     challengeBoss() {
-      if (rt.raid || MD.dungeons.active() || MD.tower.active() || !C.bossAvailable()) return false;
+      if (rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || !C.bossAvailable()) return false;
       C.spawn(C.zone().boss);
       return true;
     },
     selectZone(i) {
-      if (rt.raid || MD.dungeons.active() || MD.tower.active()) return false;
+      if (rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active()) return false;
       if (i < 0 || i >= C.realm().zones.length || !C.zoneOpen(i)) return false;
       MD.state.realm.zone = C.realm().zones[i].id;
       rt.fight = null; rt.phase = 'resting'; rt.timer = 0.5; rt.consecutiveDefeats = 0;
@@ -395,6 +396,7 @@
         const dur = sx.id === 'exhausted' ? sx.dur * (MD.evolution.branch(id) && MD.evolution.branch(id).id === 'rapidChant' ? 0.5 : 1) : sx.dur * durScale;
         addStatus(rt.playerStatuses, sx.id, dur, 0, 0);
       }
+      if (act.heal) { const h = s.maxHp * act.heal * info.power; C.healPlayer(h); clog(name + ': you recover ' + MD.fmt(h) + ' HP.', 'good'); }
       if (!echo && act.kind === 'damage' && s.spellEcho && en.hp > 0 && N.chance(s.spellEcho)) C.applyAbility(id, info, true);
     },
     /** Steal: a luck roll. Takes a stealable item (or ends the fight for `completes`), else Essence; Disarm branch disarms. */
@@ -507,7 +509,7 @@
         return; // between dungeon rooms: waiting for your choice, no healing
       }
       if (rt.phase === 'resting') {
-        if (!MD.dungeons.active() && !MD.tower.active()) C.healPlayer(s.maxHp * 0.12 * dt); // HP carries between dungeon rooms / tower floors
+        if (!MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active()) C.healPlayer(s.maxHp * 0.12 * dt); // HP carries between dungeon rooms / tower floors
         rt.timer -= dt;
         if (rt.timer <= 0) C.nextEncounter();
         return;
@@ -695,6 +697,11 @@
         MD.tower.onVictory();
         return;
       }
+      if (MD.grailWar.active()) {
+        MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, grailWar: true });
+        MD.grailWar.onVictory();
+        return;
+      }
       if (MD.dungeons.active()) {
         C.absorbAfterKill(d, mult, en);
         MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, dungeon: true });
@@ -780,6 +787,13 @@
         return;
       }
       MD.sage.analyze(en.id, en.def.analysisRate * 0.5 * MD.stats.get().defeatAnalysis * (C.learning() ? 3 : 1));
+      if (MD.grailWar.active()) {
+        MD.grailWar.fail(en.name);
+        clog('You fall in the Holy Grail War. Reforming…', 'danger');
+        rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
+        MD.bus.emit('combat:defeat', { id: en.id, grailWar: true });
+        return;
+      }
       if (MD.tower.active()) {
         MD.tower.fail(en.name);
         clog('You fall in the Tower. Reforming…', 'danger');

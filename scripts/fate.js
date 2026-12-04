@@ -29,6 +29,7 @@
       let deal = 1, take = 1;
       if (!ec) return { deal, take, text: '' };
       if (!mine) return { deal: C.grailRule, take: 1, text: 'no Servant: you deal ' + Math.round(C.grailRule * 100) + '%' };
+      if (mine === 'ruler') return { deal: 1, take: C.rulerTake, text: 'Ruler: neutral (deal ×1.00, take ×' + C.rulerTake.toFixed(2) + ')' };
       if (mine === 'berserker') { deal *= C.berserker.deal; take *= C.berserker.take; }
       if (ec === 'berserker') { deal *= C.berserker.deal; take *= C.berserker.take; }
       const SC = MD.data.servantClasses;
