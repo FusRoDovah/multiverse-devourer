@@ -399,6 +399,12 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .rarity.stand, .rarity-text.stand { color: var(--r-stand); }
 .ability.stand { border-top-color: var(--r-stand); background: linear-gradient(180deg, rgba(232, 121, 249, .07), var(--panel)); }
 .slot.stand { border-color: rgba(232, 121, 249, .55); }
+.slot.hero { border-color: rgba(253, 224, 71, .55); }
+.slot.hero .nm { color: #fde047; }
+.rarity.hero, .r-hero { color: #fde047; }
+.trust-band { padding: 10px 12px; border: 1px solid rgba(253, 224, 71, .35); border-radius: 8px; background: rgba(253, 224, 71, .05); display: flex; flex-direction: column; gap: 6px; }
+.bar.trust i { background: linear-gradient(90deg, #f59e0b, #fde047); }
+.trust-row { margin-top: 8px; font-size: 13px; color: #fde68a; }
 .slot.stand .nm { color: var(--r-stand); }
 
 /* ---- Dungeons ---- */
@@ -516,6 +522,9 @@ details.bestiary[open] > summary::before { content: '▾ '; }
 .slot.servant { border-color: rgba(251, 191, 36, .5); }
 .slot.servant .nm { color: var(--r-servant); }
 .slot .np-fill { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: linear-gradient(90deg, #f59e0b, #fde68a); z-index: 1; transition: width .2s linear; }
+.rarity-text.hero { color: #fde047; }
+.ability.hero { border-top-color: #fde047; background: linear-gradient(180deg, rgba(253, 224, 71, .07), var(--panel)); }
+.slot.hero.ready { box-shadow: 0 0 0 1px rgba(253, 224, 71, .6) inset, 0 0 14px rgba(253, 224, 71, .25); }
 .slot.servant.ready { box-shadow: 0 0 0 1px rgba(251, 191, 36, .6) inset, 0 0 14px rgba(251, 191, 36, .25); }
 .chip.cls-adv { border-color: rgba(110, 231, 168, .5); color: var(--good); }
 .chip.cls-dis { border-color: rgba(255, 107, 107, .5); color: var(--danger); }

@@ -304,6 +304,7 @@
       if (e.key >= '1' && e.key <= String(MD.state.loadout.length)) { ACTIONS.cast({ slot: +e.key - 1 }); U.render(); }
       else if (e.key === 'f' || e.key === 'F') { ACTIONS.focus(); U.render(); }
       else if ((e.key === 's' || e.key === 'S') && MD.state.stand) { ACTIONS.castStand(); U.render(); }
+      else if ((e.key === 'h' || e.key === 'H') && MD.state.hero) { ACTIONS.castHero(); U.render(); }
       else if ((e.key === 'n' || e.key === 'N') && MD.state.servant) { ACTIONS.releaseNP(); U.render(); }
     },
 
@@ -487,6 +488,7 @@
     modeSwitch: id => !(MD.combat.rt.phase === 'fighting' && (MD.combat.rt.modeCd[id] || 0) > 0),
     cast: slot => { const id = MD.state.loadout[+slot]; return id && MD.combat.canCast(id); },
     castStand: () => !!MD.state.stand && MD.combat.canCast(MD.state.stand),
+    castHero: () => !!MD.heroX.slotted() && MD.combat.canCast(MD.state.hero),
     releaseNP: () => MD.fate.canNP(),
     commandSeal: () => MD.fate.canSeal(),
     focus: () => MD.combat.rt.phase === 'fighting' && MD.combat.rt.focusCd <= 0 && MD.state.player.mana >= MD.sage.FOCUS_COST && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100,
@@ -501,6 +503,9 @@
     saveNow: () => { MD.saveManager.save(); MD.loop.resetSaveTimer(); },
     cast: d => { const id = MD.state.loadout[+d.slot]; if (id) MD.combat.cast(id, true); },
     castStand: () => { if (MD.state.stand) MD.combat.cast(MD.state.stand, true); },
+    castHero: () => { if (MD.heroX.slotted()) MD.combat.cast(MD.state.hero, true); },
+    equipHero: d => { MD.heroX.equip(d.id); U.markDirty('abilities', 'combat'); },
+    unequipHero: () => { MD.heroX.unequip(); U.markDirty('abilities', 'combat'); },
     equipStand: d => MD.abilities.equipStand(d.id),
     summonServant: d => MD.fate.summon(d.id),
     dismissServant: () => MD.fate.dismiss(),
@@ -949,6 +954,12 @@
         ? wrap('<button class="slot stand empty" data-action="tab" data-tab="abilities"><span class="key">S</span><span class="nm">「Stand」 empty</span><span class="meta">' + (hasStands ? 'Summon one in Abilities' : 'Copy one from a Stand user') + '</span></button>')
         : wrap('<button class="slot stand" data-action="castStand" data-can="castStand" data-k="standslot" data-tip="' + esc(MD.data.abilities[sid].description) + ' (key S)"><span class="key">S</span><span class="nm">「' + esc(MD.abilities.displayName(sid)) + '」</span><span class="meta" data-k="standm"></span><span class="cd" data-k="standcd"></span></button>',
           auto ? toggle(st.autoCast[sid], 'toggleAuto', 'Auto', 'data-id="' + sid + '"') : '');
+      // Hero slot (To Be Hero X): shown once you own a hero power or have found the realm
+      const hasHeroes = MD.heroX.owned().length > 0, hid = MD.heroX.slotted();
+      const heroSlot = !(hasHeroes || st.realm.unlocked.herox) ? '' : !hid
+        ? wrap('<button class="slot hero empty" data-action="tab" data-tab="abilities"><span class="key">H</span><span class="nm">⭐ Hero: none</span><span class="meta">' + (hasHeroes ? 'Choose one in Abilities › Heroes' : 'Spar with heroes in the Hero Tower') + '</span></button>')
+        : wrap('<button class="slot hero" data-action="castHero" data-can="castHero" data-k="heroslot" data-tip="' + esc(MD.data.abilities[hid].description) + ' Power ×' + MD.heroX.heroMult().toFixed(2) + ' from Trust (key H)"><span class="key">H</span><span class="nm">⭐ ' + esc(MD.abilities.displayName(hid)) + '</span><span class="meta" data-k="herom"></span><span class="cd" data-k="herocd"></span></button>',
+          auto ? toggle(st.autoCast[hid], 'toggleAuto', 'Auto', 'data-id="' + hid + '"') : '');
       // Servant slot (Fate): the button releases the Noble Phantasm at 100% NP; the control row spends a Command Seal
       const hasServants = MD.fate.owned().length > 0, vid = MD.fate.servant();
       const sealBtn = '<button class="btn sm ghost" data-action="commandSeal" data-can="commandSeal" data-k="sealbtn" data-tip="Command Seal: fill the NP gauge to 100% at once. One returns every ' + Math.round(MD.fate.sealEvery() / 60) + ' minutes.">✋ Seal</button>';
@@ -971,11 +982,12 @@
         '<div class="vs">VS</div>' +
         '<div class="fighter" data-k="efighter"><div data-k="ebody"></div></div>' +
         '</div>' +
-        '<div class="actions">' + slots + standSlot + servantSlot +
+        '<div class="actions">' + slots + standSlot + heroSlot + servantSlot +
         wrap('<button class="slot focus" data-action="focus" data-can="focus" data-tip="Great Sage concentrates on the current enemy: +' + MD.sage.FOCUS_AMOUNT + '% analysis (before bonuses). Key F."><span class="key">F</span><span class="nm">◉ Focus Analysis</span><span class="meta" data-k="focm"></span><span class="cd" data-k="foccd"></span></button>') +
         '</div>' +
         (!auto ? '<p class="dim" style="margin:8px 0 0;font-size:12.5px">Abilities are manual (click or number keys) until Great Sage researches <b>Parallel Thought: Auto-Cast</b>. Manual casts always train mastery twice as fast.</p>' : '') +
         (st.tempest.party.length ? '<div class="party-row" data-k="party"></div>' : '') +
+        (st.realm.current === 'herox' ? '<div class="trust-row" data-tip="Trust is your power in this realm (−30% to +50% damage). Wins raise it; defeats cost ' + (-MD.data.trustConfig.perDefeat) + '.">🤝 Trust <b data-k="trustc"></b> / ' + MD.data.trustConfig.max + '</div>' : '') +
         '<div class="actions-sub">' +
         toggle(st.predator.autoAbsorb, 'toggleAbsorb', 'Auto-absorb (costs mana)') +
         (routine ? toggle(st.combat.autoAdvance, 'toggleAutoAdvance', 'Auto-advance zones') + toggle(st.combat.autoBoss, 'toggleAutoBoss', 'Auto-challenge bosses') : '<span class="dim" style="font-size:12.5px" data-tip="Research Combat Routine: Auto-Advance to automate zone progression.">Zone automation: not yet researched</span>') +
@@ -1059,6 +1071,14 @@
         setCls(k.npslot, 'ready', np >= 100 && rt.phase === 'fighting');
       }
       if (k.sealbtn) setText(k.sealbtn, '✋ Seal ×' + MD.fate.seals());
+      if (st.hero && k.heroslot) {
+        const hd = st.hero, cd = rt.cooldowns[hd] || 0, info = MD.abilities.activeInfo(hd);
+        setText(k.herom, fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
+        k.herocd.style.height = (100 * cd / info.cooldown).toFixed(0) + '%';
+        setCls(k.heroslot, 'ready', cd <= 0 && p.mana >= info.cost && rt.phase === 'fighting');
+        setCls(k.heroslot, 'nomana', p.mana < info.cost);
+      }
+      if (k.trustc) setText(k.trustc, String(Math.floor(MD.state.trust.value)));
       if (st.stand && k.standslot) {
         const sd = st.stand, cd = rt.cooldowns[sd] || 0, info = MD.abilities.activeInfo(sd);
         setText(k.standm, fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
@@ -1225,6 +1245,10 @@
         foot += st.stand === id ? '<button class="btn sm on" data-action="unequipStand">「Summoned」 · dismiss</button>' : '<button class="btn sm" data-action="equipStand" data-id="' + id + '">Summon to Stand slot</button>';
         if (auto && st.stand === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
       }
+      if (d.hero) {
+        foot += st.hero === id ? '<button class="btn sm on" data-action="unequipHero">⭐ In the Hero slot · remove</button>' : '<button class="btn sm" data-action="equipHero" data-id="' + id + '">Put in Hero slot</button>';
+        if (auto && st.hero === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
+      }
       if (d.servant) {
         foot += st.servant === id ? '<button class="btn sm on" data-action="dismissServant">Contracted · dismiss</button>' : '<button class="btn sm" data-action="summonServant" data-id="' + id + '">Form a contract</button>';
         if (auto && st.servant === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto NP', 'data-id="' + id + '"');
@@ -1324,8 +1348,9 @@
     enemyHome(eid) {
       for (const rid of MD.data.realmOrder) { const R = MD.data.realms[rid];
         for (let i = 0; i < R.zones.length; i++) { const z = R.zones[i];
-          if (z.boss === eid || z.pool.some(p => p.enemy === eid)) return { zone: z.name, realm: R.name, secret: !!z.secret, open: !!(MD.state.realm.unlocked[rid] && MD.combat.zoneOpen(i, rid)) }; } }
-      for (const id in MD.data.raids) if (MD.data.raids[id].phases.some(ph => ph.enemy === eid)) return { raid: MD.data.raids[id].name };
+          if (z.boss === eid || z.pool.some(p => p.enemy === eid)) return { zone: z.name, realm: R.name, hiddenRealm: !!(R.secret && !MD.state.realm.unlocked[rid]), secret: !!z.secret, open: !!(MD.state.realm.unlocked[rid] && MD.combat.zoneOpen(i, rid)) }; } }
+      for (const id in MD.data.raids) { const ra = MD.data.raids[id]; if (ra.phases.some(ph => ph.enemy === eid)) return { raid: ra.name, hiddenRealm: !!(MD.data.realms[ra.realm].secret && !MD.state.realm.unlocked[ra.realm]) }; }
+      for (const id in MD.data.dungeons) { const dg = MD.data.dungeons[id]; if (dg.pool && dg.pool.indexOf(eid) >= 0) return { dungeon: dg.name, hiddenRealm: !!(MD.data.realms[dg.realm].secret && !MD.state.realm.unlocked[dg.realm]) }; }
       return null;
     },
     /** Plain-language source of an ability, without spoiling hidden things. */
@@ -1339,12 +1364,14 @@
         const verb = src.type === 'absorb' ? 'Absorb' : src.type === 'copy' ? 'Fully analyse' : 'Defeat';
         const g = src.type === 'absorb' && en.absorb && (en.absorb.grants || []).find(x => x.ability === id);
         const count = g ? ' (' + (st.predator.absorbed[src.enemy] || 0) + '/' + MD.predator.required(g) + ')' : '';
+        if (h.hiddenRealm && !met) return verb + ' someone from a realm you have not found yet.';
         if (h.raid) return verb + ' ' + (met ? en.name : 'an enemy') + ' in the raid ' + h.raid + count + '.';
+        if (h.dungeon) return verb + ' ' + (met ? en.name : 'a resident') + ' in the dungeon ' + h.dungeon + count + '.';
         if (met) return verb + ' ' + en.name + count + ' — ' + h.zone + ', ' + h.realm + '.';
         if (h.secret && !h.open) return verb + ' an enemy from a hidden zone in ' + h.realm + '.';
         return verb + ' an enemy you have not met yet — ' + h.zone + ', ' + h.realm + '.';
       }
-      if (src.type === 'raid') { const r = MD.data.raids[src.raid]; return 'Reward of the raid ' + (r ? r.name : '???') + '.'; }
+      if (src.type === 'raid') { const r = MD.data.raids[src.raid]; if (r && MD.data.realms[r.realm].secret && !MD.state.realm.unlocked[r.realm]) return 'Reward of a raid in a realm you have not found yet.'; return 'Reward of the raid ' + (r ? r.name : '???') + '.'; }
       if (src.type === 'dungeon') return 'Hidden somewhere deep in a dungeon.';
       if (src.type === 'tournament') return id === MD.data.grailWarConfig.champion ? 'Granted with your first Holy Grail War title.' : 'Tournament-exclusive: win a Holy Grail War Tournament where their Master is the headliner.';
       if (src.type === 'quest') return 'Veldora\'s questline (Unlimited Imprisonment research).';
@@ -1364,7 +1391,7 @@
     },
     build() {
       const st = MD.state, order = id => -MD.data.skillClasses[MD.abilities.skillClass(id)].order;
-      const special = id => { const d = MD.data.abilities[id]; return !!(d && (d.stand || d.servant)); };
+      const special = id => { const d = MD.data.abilities[id]; return !!(d && (d.stand || d.servant || d.hero)); };
       const all = Object.keys(st.abilities).filter(id => !st.abilities[id].mergedInto && !special(id)).sort((a, b) => order(a) - order(b));
       const F = U.abf, kindOf = id => { const d = MD.abilities.view(id); return d.active ? 'active' : d.passive ? 'passive' : 'other'; };
       const owned = all.filter(id => (F.cls === 'all' || MD.abilities.skillClass(id) === F.cls) && (F.kind === 'all' || kindOf(id) === F.kind));
@@ -1383,11 +1410,13 @@
       const AD = MD.data.abilities, standAll = Object.keys(AD).filter(id => AD[id].stand), servAll = Object.keys(AD).filter(id => AD[id].servant);
       const standN = standAll.filter(id => MD.abilities.owned(id)).length, servN = servAll.filter(id => MD.abilities.owned(id)).length;
       const showStands = standN > 0 || !!st.realm.unlocked.jojo, showServ = servN > 0 || !!st.realm.unlocked.fate;
-      if ((V === 'stands' && !showStands) || (V === 'servants' && !showServ)) V = U.abView = 'abilities';
-      const tabs = '<div class="subtabs">' + [['abilities', '✦ Abilities', all.length], showStands && ['stands', '「」 Stands', standN + '/' + standAll.length], showServ && ['servants', '⚜ Servants', servN + '/' + servAll.length], ['synergies', '⚯ Synergies', synFound + '/' + synAll], ['fusions', '⚗ Fusions', fuseDone + '/' + fuseAll]].filter(Boolean).map(t =>
+      const heroAll = Object.keys(AD).filter(id => AD[id].hero), heroN = heroAll.filter(id => MD.abilities.owned(id)).length, showHero = heroN > 0 || !!st.realm.unlocked.herox;
+      if ((V === 'stands' && !showStands) || (V === 'servants' && !showServ) || (V === 'heroes' && !showHero)) V = U.abView = 'abilities';
+      const tabs = '<div class="subtabs">' + [['abilities', '✦ Abilities', all.length], showStands && ['stands', '「」 Stands', standN + '/' + standAll.length], showServ && ['servants', '⚜ Servants', servN + '/' + servAll.length], showHero && ['heroes', '⭐ Heroes', heroN + '/' + heroAll.length], ['synergies', '⚯ Synergies', synFound + '/' + synAll], ['fusions', '⚗ Fusions', fuseDone + '/' + fuseAll]].filter(Boolean).map(t =>
         '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="abView" data-v="' + t[0] + '">' + t[1] + ' <span class="dim">' + t[2] + '</span>' + (t[0] === 'fusions' && fuseReady ? ' <span class="badge-dot" title="' + fuseReady + ' fusion(s) ready"></span>' : '') + '</button>').join('') + '</div>';
       if (V === 'stands') return tabs + PANELS.abilities.standSection(standAll);
       if (V === 'servants') return tabs + PANELS.abilities.servantSection(servAll);
+      if (V === 'heroes') return tabs + PANELS.abilities.heroSection(heroAll);
       if (V === 'synergies') return tabs + PANELS.abilities.synergySection();
       if (V === 'fusions') return tabs + PANELS.abilities.fusionSection();
       return tabs + '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (MD.state.stand ? ' · Stand: 「' + esc(MD.abilities.displayName(MD.state.stand)) + '」' : '') + '</span></div><div class="loadout-row">' + lo + '</div>' +
@@ -1431,6 +1460,23 @@
         '<div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:10px">' + chips + '</div>' +
         '<button class="btn primary" data-action="tarotRead" data-can="tarot">Read the cards · 🃏 ' + TC.cost.tarotCard + ' · ◆ ' + fmt(TC.cost.essence) + '</button> <span class="dim" style="font-size:12.5px">you have 🃏 ' + fmt(MD.resources.itemCount('tarotCard')) + '</span></div>';
       return '<div class="grid grid-2" style="margin-bottom:14px">' + arrow + tarot + '</div>';
+    },
+    trustHTML() {
+      const HX = MD.heroX, C = MD.data.trustConfig, t = MD.state.trust, f = HX.frac();
+      const pct = v => (v >= 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';
+      return '<div class="trust-band"><div class="row between"><b>🤝 Trust Value</b><span><b data-k="trustv">' + Math.floor(t.value) + '</b> / ' + C.max + '</span></div>' +
+        '<div class="bar trust"><i data-k="trustbar" style="width:' + (f * 100).toFixed(1) + '%"></i></div>' +
+        '<div class="dim" style="font-size:12.5px">Hero slot power ×' + HX.heroMult().toFixed(2) + ' (×' + C.heroPower[0] + ' at 0, ×' + C.heroPower[1] + ' at ' + C.max + ') · in To Be Hero X: ' + pct(C.realmDmg[0] + (C.realmDmg[1] - C.realmDmg[0]) * f) + ' damage, ' + pct(C.realmHp[0] + (C.realmHp[1] - C.realmHp[0]) * f) + ' HP · best ' + Math.floor(t.best) + '</div>' +
+        '<div class="dim" style="font-size:12px">Earned in To Be Hero X: +' + C.perKill + ' per win (+' + C.perFearKill + ' against Fear), +' + C.perBoss + ' per boss, +' + C.perRaid + ' per raid; a defeat costs ' + (-C.perDefeat) + '. Reincarnation resets it — a new life has no reputation.</div></div>';
+    },
+    heroSection(ids) {
+      const st = MD.state, HX = MD.heroX;
+      const cur = HX.slotted() ? '<b>⭐ ' + esc(MD.abilities.displayName(st.hero)) + '</b> is in the Hero slot. <button class="btn sm ghost" data-action="unequipHero">Remove</button>' : 'The Hero slot is empty — put a hero power in it below (key H casts it).';
+      const own = ids.filter(id => MD.abilities.owned(id)), lock = ids.filter(id => !MD.abilities.owned(id));
+      return '<div class="section-title"><h2>Hero Slot</h2><span class="dim">one hero power at a time · every hero passive always applies</span></div><p class="muted" style="margin:0 0 10px">' + cur + '</p>' +
+        PANELS.abilities.trustHTML() +
+        (own.length ? '<div class="grid grid-cards" style="margin-top:12px">' + own.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No hero powers yet. Heroes spar in the Hero Tower; the strongest wait in the raids.</p>') +
+        (lock.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + lock.length + ' remaining</span></div><div class="grid grid-cards">' + lock.map(id => PANELS.abilities.lockedSpecial(id, MD.data.abilities[id].source.type === 'raid' && MD.realms.unlocked('herox'))).join('') + '</div>' : '');
     },
     servantSection(ids) {
       const st = MD.state, SC = MD.data.servantClasses, C = MD.data.fateConfig;
@@ -1488,7 +1534,7 @@
     build() {
       const ids = Object.keys(MD.data.upgrades), U2 = MD.data.upgrades;
       const ess = ids.filter(id => U2[id].group === 'essence'), mat = ids.filter(id => U2[id].group === 'material' && !U2[id].realm);
-      const realmRows = MD.data.realmOrder.filter(r => r !== 'jura').map(r => {
+      const realmRows = MD.data.realmOrder.filter(r => r !== 'jura' && !(MD.data.realms[r].secret && !MD.realms.unlocked(r))).map(r => {
         const rs = ids.filter(id => U2[id].realm === r), vis = rs.filter(MD.resources.upgradeVisible);
         if (!rs.length) return '';
         const hidden = rs.length - vis.length;
@@ -1760,7 +1806,7 @@
     masteryPct: v => 'Mastery ' + MD.fmtPct(v) + ' faster', gearCostPct: v => 'Gear upgrades −' + MD.fmtPct(v), craftQuality: v => 'Crafted quality +' + v.toFixed(3),
     offlineCapH: v => 'Offline cap +' + v.toFixed(1) + 'h', offlineEffAdd: v => '+' + MD.fmtPct(v) + ' offline efficiency',
     standPowerPct: v => '+' + MD.fmtPct(v) + ' Stand power', timeStopDmg: v => 'Time-stopped enemies take +' + MD.fmtPct(v) + ' more damage',
-    npGainPct: v => '+' + MD.fmtPct(v) + ' NP gain', tieredDmgPct: v => '+' + MD.fmtPct(v) + ' tiered-magic damage', enemyAtkReduce: v => 'Enemies deal ' + MD.fmtPct(v) + ' less damage',
+    npGainPct: v => '+' + MD.fmtPct(v) + ' NP gain', fearResist: v => '+' + MD.fmtPct(v) + ' Fear resistance', tieredDmgPct: v => '+' + MD.fmtPct(v) + ' tiered-magic damage', enemyAtkReduce: v => 'Enemies deal ' + MD.fmtPct(v) + ' less damage',
     weaknessBonus: v => 'Hits on a weakness deal +' + MD.fmtPct(v) + ' more', analysedBonus: v => '+' + MD.fmtPct(v) + ' damage vs fully analysed enemies', raidDmgPct: v => '+' + MD.fmtPct(v) + ' damage in raids',
     duplicatePower: v => 'Duplicates +' + MD.fmtPct(v) + ' power', def: v => '+' + fmt(v, 1) + ' DEF',
     manaCostPct: v => v < 0 ? 'Abilities cost ' + MD.fmtPct(-v) + ' more mana' : 'Abilities cost ' + MD.fmtPct(v) + ' less mana'
@@ -1856,6 +1902,7 @@
       const st = MD.state, realm = MD.combat.realm(), prog = MD.combat.progress();
       const realmCards = MD.realms.list().map(r => {
         const cur = r.id === st.realm.current, un = MD.realms.unlocked(r.id);
+        if (r.secret && !un) return '<div class="card zone-card locked secret"><div class="row between"><h3>✧ ???</h3><span class="chip">Secret realm</span></div><p class="dim" style="margin:0;font-size:13px">' + esc(r.secretHint || 'Somewhere, another world is waiting.') + '</p></div>';
         const req = un ? '' : '<ul class="reqs">' + (r.unlock || []).map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : c.locked ? 'locked' : '') + '">' + (c.ok ? '✓' : c.locked ? '🔒' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
         const mods = (r.modifiers || []).map(m => '<div class="ds"><b>' + esc(m.name) + ':</b> ' + esc(m.desc) + '</div>').join('');
         return '<div class="card zone-card' + (cur ? ' current' : '') + (un || r.implemented ? '' : ' locked') + '"><div class="row between"><h3>' + esc(r.name) + '</h3>' +

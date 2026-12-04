@@ -90,6 +90,7 @@
       if (temp) MD.state.abilities[id].temp = 'tower';
       // A first Stand goes straight into the Stand slot
       if (d.stand) { if (!MD.state.stand) MD.state.stand = id; if (!(id in MD.state.autoCast)) MD.state.autoCast[id] = true; }
+      if (d.hero) { if (!MD.state.hero) MD.state.hero = id; if (!(id in MD.state.autoCast)) MD.state.autoCast[id] = true; }
       // A first Servant answers the summons straight away
       if (d.servant) { if (!MD.state.servant) MD.state.servant = id; if (!(id in MD.state.autoCast)) MD.state.autoCast[id] = true; }
       // Auto-equip into a free slot so a new active is immediately usable
@@ -237,7 +238,7 @@
         active: a,
         cost: a.cost * (1 - s.manaCostPct),
         cooldown: a.cooldown * (1 - s.cooldownPct) * (id === 'explosion' && MD.sage.has('manatiteRefine') ? 0.8 : 1),
-        mult: a.mult * pw * (1 + s.abilityDmgPct + (A.def(id).tier ? s.tieredDmgPct : 0)) * (A.isStand(id) ? 1 + s.standPowerPct : 1),
+        mult: a.mult * pw * (1 + s.abilityDmgPct + (A.def(id).tier ? s.tieredDmgPct : 0)) * (A.isStand(id) ? 1 + s.standPowerPct : 1) * (A.def(id).hero ? MD.heroX.heroMult() : 1),
         tier: A.def(id).tier || 0,
         power: pw,
         hits: a.hits

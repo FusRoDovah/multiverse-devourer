@@ -654,6 +654,22 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   for (let i = 0; i < 9; i++) { if (!(await page.evaluate(() => !!MD.state.den.match))) break; await page.click('[data-action="denPlay"][data-v="guard"]'); await page.waitForTimeout(150); }
   ok(await page.evaluate(() => !MD.state.den.match && !!document.querySelector('#modal-root .modal')), 'Terence: the match ends with a result dialog');
   await page.evaluate(() => MD.ui.closeModal());
+  // ---- To Be Hero X (secret realm) ----
+  await page.evaluate(() => { MD.ui.setTab('realms'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.realms.unlocked('herox') || /Secret realm/.test(document.querySelector('.panel.active').textContent)), 'Realms: the secret realm shows as ✧ ??? with a hint');
+  await page.evaluate(() => { MD.abilities.acquire('atum'); MD.state.raids.cleared.grailCorruption = 1; MD.realms.checkUnlocks(); MD.realms.travel('herox'); MD.abilities.acquire('lightningPunch'); MD.abilities.acquire('homeRun'); MD.state.trust.value = 420; MD.stats.invalidate(); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !!document.querySelector('.slot.hero[data-action="castHero"]') && !!document.querySelector('.trust-row')), 'combat: Hero slot (H) and the Trust row in To Be Hero X');
+  await page.screenshot({ path: path.join(out, '51-herox-combat.png') });
+  await page.evaluate(() => { MD.ui.setTab('abilities'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
+  await page.click('[data-action="abView"][data-v="heroes"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /Hero Slot/.test(document.querySelector('.panel.active').textContent) && !!document.querySelector('.panel.active .trust-band')), 'Abilities › Heroes: Hero slot and Trust wristband');
+  await page.click('[data-action="equipHero"][data-id="homeRun"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.state.hero === 'homeRun'), 'Heroes: put another power in the Hero slot via UI');
+  await page.screenshot({ path: path.join(out, '52-heroes-tab.png'), fullPage: true });
+  await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(200);
+  await page.evaluate(() => MD.realms.travel('jura'));
   await page.screenshot({ path: path.join(out, '46-kitchen.png') });
 
   // ---- Phase 4b: reincarnation ----

@@ -64,6 +64,12 @@
     pokerStreak: { cat: 'realms', name: 'On a Roll', desc: 'Win 6 hands in a row.', pts: 10, check: st => st.den.best >= 6, progress: st => n(st.den.best, 6) },
     dollsAll: { cat: 'realms', name: 'Every Soul Returned', desc: 'Free every soul in Terence\'s dolls.', pts: 20, check: st => MD.data.soulDolls.filter(d => !d.final).every(d => st.den.dolls[d.id]), progress: st => n(MD.data.soulDolls.filter(d => !d.final && st.den.dolls[d.id]).length, MD.data.soulDolls.filter(d => !d.final).length) },
     terence: { cat: 'realms', name: 'Game Over, Terence', desc: 'Beat Terence T. D\'Arby himself.', pts: 20, title: 'Soul Reader\'s Bane', check: st => !!st.den.dolls.terence },
+    herox: { cat: 'secret', secret: true, name: 'To Be Hero X', desc: 'Find the secret realm of heroes.', pts: 15, check: st => !!st.realm.unlocked.herox || (st.achievements.realmsEver || {}).herox },
+    trustMax: { cat: 'realms', name: 'If They Believe, You Can Fly', desc: 'Reach the maximum Trust Value.', pts: 20, title: 'The People\'s Hero', check: st => (st.trust.best || 0) >= MD.data.trustConfig.max, progress: st => n(Math.floor(st.trust.best || 0), MD.data.trustConfig.max) },
+    ruinsRaid: { cat: 'raids', name: 'The Ruins Incident', desc: 'Clear the Ruins Incident.', pts: 20, check: st => raid(st, 'ruinsIncident') },
+    tournamentRaid: { cat: 'raids', name: 'Seat of X', desc: 'Win the Hero Ranking Tournament.', pts: 30, title: 'Number One', check: st => raid(st, 'heroTournament') },
+    heroesAll: { cat: 'realms', name: 'Hero Collector', desc: 'Own every hero power.', pts: 25, check: st => Object.keys(MD.data.abilities).filter(id => MD.data.abilities[id].hero).every(id => !!st.abilities[id]),
+      progress: st => n(Object.keys(MD.data.abilities).filter(id => MD.data.abilities[id].hero && st.abilities[id]).length, Object.keys(MD.data.abilities).filter(id => MD.data.abilities[id].hero).length) },
     stands3: { cat: 'realms', name: 'Stand Collector', desc: 'Own 3 Stands (borrowed ones do not count).', pts: 10, check: st => stands(st) >= 3, progress: st => n(stands(st), 3) },
     /* Raids */
     orcRaid: { cat: 'raids', name: 'The Orc Disaster Ends', desc: 'Clear the Orc Disaster.', pts: 10, check: st => raid(st, 'orcDisaster') },

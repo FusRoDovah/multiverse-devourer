@@ -193,6 +193,7 @@
       if (en.def.traits.standUser && !MD.state.stand) dmg *= 0.5;          // Stand Rules: only a Stand can face a Stand
       if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).deal; // Holy Grail War: class affinity / no Servant
       if (has(en.statuses, 'timeStop')) dmg *= 1.5 + s.timeStopDmg;        // stopped time: free hits
+      dmg *= MD.heroX.erosionMult();                                         // Fear Erosion (To Be Hero X)
       C.dealEnemy(dmg, element, opts.source || 'basic');
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       const label = opts.name ? opts.name : 'You hit';
@@ -283,12 +284,13 @@
         clog('A curse mark burns into you (' + mk.power + '/' + limit + ').', 'hurt');
         if (mk.power >= limit) { clog('☠ The curse marks consume you!', 'danger'); p.hp = 0; }
       }
+      MD.heroX.onHit(en, dmg); // Fear Erosion
       // Erasing attacks: lose buffs, mana and ability progress
       if (f.erasing && dmg > 0) {
         f.erasing = false;
         rt.playerStatuses = rt.playerStatuses.filter(x => x.id === 'curseMark' || x.id === 'poison' || x.id === 'burn');
         p.mana = 0;
-        for (const id of MD.state.loadout.concat([MD.state.stand])) if (id) rt.cooldowns[id] = MD.abilities.activeInfo(id).cooldown;
+        for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero])) if (id) rt.cooldowns[id] = MD.abilities.activeInfo(id).cooldown;
         MD.fate.np = 0;
         clog('🌫 The fog erases you: buffs gone, mana gone, every cooldown restarted.', 'danger');
       }
@@ -327,7 +329,7 @@
       return MD.state.player.mana + 1e-9 >= MD.abilities.activeInfo(id).cost;
     },
     cast(id, manual) {
-      if (!C.canCast(id) || (MD.state.loadout.indexOf(id) < 0 && MD.state.stand !== id)) return false;
+      if (!C.canCast(id) || (MD.state.loadout.indexOf(id) < 0 && MD.state.stand !== id && MD.state.hero !== id)) return false;
       const info = MD.abilities.activeInfo(id), own = MD.state.abilities[id];
       if (id === 'explosion') {
         // Explosion spends everything (min cost) — or a Manatite Crystal pays instead
@@ -604,7 +606,7 @@
 
       // Auto-cast
       if (MD.sage.has('autocast')) {
-        for (const id of MD.state.loadout.concat([MD.state.stand])) {
+        for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero])) {
           if (id && MD.state.autoCast[id] && C.canCast(id) && C.shouldAutoCast(id)) C.cast(id, false);
           if (en.hp <= 0) break;
         }
@@ -835,7 +837,7 @@
       let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval;
       let counters = false;
       // Equipped damage abilities, assuming they are cast on cooldown at 70% uptime
-      if (opts.abilities !== false) for (const id of MD.state.loadout.concat([MD.state.stand])) {
+      if (opts.abilities !== false) for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero])) {
         if (!id) continue;
         const ad = MD.data.abilities[id], info = MD.abilities.activeInfo(id);
         if (!ad.active) continue;
@@ -873,7 +875,7 @@
       if (tr.flee) tte = Math.min(tte, tr.flee.after);
       if (tr.curse) tte = Math.min(tte, Math.floor(tr.curse.limit * (1 + s.curseTime)) / tr.curse.chance * d.interval * (s.curseCleansing ? 3 : 1));
       if (tr.charge && tr.charge.instantDeath && s.deathResist < 1 && !counters) tte = Math.min(tte, d.interval * tr.charge.every + tr.charge.windup * (s.undying ? 2 : 1));
-      if (tr.barrier && !MD.state.loadout.concat([MD.state.stand, MD.fate.servant()]).some(id => id && (MD.abilities.activeInfo(id) || {}).mult >= tr.barrier.minMult)) tte = 0;
+      if (tr.barrier && !MD.state.loadout.concat([MD.state.stand, MD.state.hero, MD.fate.servant()]).some(id => id && (MD.abilities.activeInfo(id) || {}).mult >= tr.barrier.minMult)) tte = 0;
       return { win: ttk < tte, ttk, tte, margin: tte / Math.max(ttk, 1e-6) };
     },
     /** Expected per-second gains while auto-fighting in a zone (no bosses). */

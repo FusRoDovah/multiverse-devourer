@@ -21,6 +21,7 @@ data/raids.js              raids: phases, keys, raid-exclusive rewards
 data/dungeons.js           dungeons, boons, dungeon events, dungeon rules
 data/tower.js              Infinite Tower configuration and floor rules
 data/tempest.js            Tempest buildings and named allies
+data/herox.js              secret realm To Be Hero X: zones, enemies, hero powers, raids, Hero Tower, gear, upgrades
 data/den.js                Den config, soul dolls, Den Stands, Soul Chip item and prizes
 data/stands.js             Arrow/tarot Stands, fated Stand users, Major Arcana, arrow/tarot config
 data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard shop
@@ -43,6 +44,7 @@ scripts/dungeons.js        roguelike delves: run state, rooms, boons, satchel, e
 scripts/tower.js           Infinite Tower: deterministic floors, floor rules, climbs, checkpoints, records
 scripts/prestige.js        Reincarnation: Souls preview, reset, Soul Tree (MD.data.soulTree lives here)
 scripts/grailwar.js        Holy Grail War Tournament: rotating bracket, matches, prizes (Fate)
+scripts/herox.js           To Be Hero X: Trust, Fear Erosion, the Hero slot
 scripts/den.js             Gamblers' Den: poker with D'Arby, Terence's game room, Soul Chip counter
 scripts/stands.js          Stand Arrow (Awakening Trials) and Avdol's tarot readings (fated encounters)
 scripts/minigames.js       Kaijin's Forge (timing strikes for crafting), Shion's Kitchen (meals), Grail Shard shop
@@ -68,7 +70,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 All planned systems are present; Phase 5 is polish. Content batch: one secret zone per realm, two raids per realm, 3 more Tempest buildings, 5 duplicate slots (`MD.expeditions.slotSources()`), Research tab (panel id `sage`) with filter chips `U.rf` and collapsible `details.rgroup[data-dk]`.
 
-## 2. Game-state schema (save version 20)
+## 2. Game-state schema (save version 21)
 
 ```js
 {
@@ -111,6 +113,8 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   grailWar.blessing, grailWar.reroll:{ period, n } · kitchen:{ meal: null|{ name, tastes, mult, disaster, devoured, until }, cooked, disasters, book } · settings.handForge · flags.flawlessForge   // v18
   arrow:{ attempts, awakened, rejections, streak, rejectedUntil } · tarot:{ readings, progress:{ cardId: n }, fated:{ enemyId: 'pending'|'met' }, last }   // v19
   den:{ patience, patienceAt, hands, won, lost, streak, best, caught, hand: null|{ stake, mine, his, cheated, tell, suspicious, raised }, dolls:{ id: true }, matches, match: null|{ doll, me, him, rounds, planned, hint, log } }   // v20
+  trust:{ value, best, gained } · hero: abilityId|null (an ability with `hero: true`)   // v21
+Realms may be `secret` (hidden until unlocked, excluded from the Tower); dungeons may carry their own `pool`.
   ciel:{ rooms, risk, dungeon:{ on, id, target }, raid:{ on, id }, log, stats }   // Raphael/Ciel automation                                // v16
   servant: abilityId|null · fate:{ seals, sealT, used }   // the Servant slot (Fate)                                                     // v15
   stand: abilityId|null      // the Stand slot (JoJo); only abilities with `stand: true`                                                       // v9
