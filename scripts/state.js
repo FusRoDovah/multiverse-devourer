@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 23;
+  const SAVE_VERSION = 24;
 
   function createState() {
     const now = Date.now();
@@ -29,6 +29,7 @@
       arrow: { attempts: 0, awakened: 0, rejections: 0, streak: 0, rejectedUntil: 0 },  // v19: Stand Arrow
       tarot: { readings: 0, progress: {}, fated: {}, last: [] },  // v19: Avdol's tarot readings
       trust: { value: 0, best: 0, gained: 0 },  // v21: To Be Hero X
+      ascension: {},  // v24: Masterwork Servants { servantId: stage }
       walpurgis: { period: -1, sessions: 0, favour: {}, current: null, log: [] },  // v23: Walpurgis Banquet
       cabbage: { checked: -1, caught: 0, seasons: 0, lastSeason: -1, consolation: 0 },  // v22: Cabbage Season
       caravans: { list: [], log: [], trips: 0, earned: 0, ambushed: 0, nextId: 1 },  // v22: Trade Caravans
@@ -139,6 +140,7 @@
     if (st.servant && !(st.abilities[st.servant] && MD.data.abilities[st.servant] && MD.data.abilities[st.servant].servant)) st.servant = null;
     { const c = st.ciel; if (!MD.data.dungeons[c.dungeon.id]) c.dungeon.id = null; if (!MD.data.raids[c.raid.id]) c.raid.id = null; if (!MD.ciel.RISK[c.risk]) c.risk = 'balanced';
       c.dungeon.target = Math.max(0, Math.floor(c.dungeon.target) || 0); if (!Array.isArray(c.log)) c.log = []; c.log = c.log.slice(0, 30); }
+    { const a = st.ascension, mx = MD.data.ascensionConfig.max; for (const k in a) if (!(MD.data.abilities[k] && MD.data.abilities[k].servant && st.abilities[k])) delete a[k]; else a[k] = MD.num.clamp(Math.floor(+a[k] || 0), 0, mx); }
     { const w = st.walpurgis, L = MD.data.demonLords, T = MD.data.walpurgisTopics, cfg = MD.data.walpurgisConfig;
       for (const k in w.favour) if (!L[k]) delete w.favour[k]; else w.favour[k] = MD.num.clamp(Math.round(+w.favour[k] || 0), cfg.min + 100, cfg.max + 100);
       w.sessions = Math.max(0, Math.floor(+w.sessions || 0)); w.period = isFinite(+w.period) ? Math.floor(+w.period) : -1;
@@ -275,6 +277,8 @@
     21() {},
     // v22 → v23: the Walpurgis Banquet — filled by defaults.
     22() {},
+    // v23 → v24: Servant ascension — filled by defaults.
+    23() {},
     // v15 → v16: Ciel's operations (state.ciel) — filled by defaults.
     15() {},
     // v14 → v15 (Fate): the Servant slot and Command Seals — filled by defaults.

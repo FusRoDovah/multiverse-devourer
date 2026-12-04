@@ -4,7 +4,7 @@
 (function (MD) {
   'use strict';
   const HERO = (o) => Object.assign({ rarity: 'hero', category: 'hero', hero: true, slottable: false, synergies: [], evolutionBranches: [],
-    restrictions: ['Hero Power: equip it in the Hero slot (one at a time); its passive always applies'], scaling: { perLevel: 0.1, perMastery: 0.04 },
+    restrictions: ['Hero Power: equip it in the Hero slot (one at a time); its passive always applies, but only the hero in the slot trains mastery from kills'], scaling: { perLevel: 0.1, perMastery: 0.04 },
     upgrade: { base: 2e6, growth: 1.6, maxLevel: 10 } }, o);
   const SPAR = { mana: 0, conditions: [{ type: 'never', text: 'A hero. Great Sage studies their power instead.' }], grants: [], items: {} };
 
@@ -83,7 +83,7 @@
     hypnoFan: { id: 'hypnoFan', name: 'Hypnotised Fan', kind: 'sapient', icon: '🎧', desc: 'Someone at DJ Shindig\'s concert. The music is still playing in their head.',
       hp: 55, atk: 6.5, def: 6, interval: 1.2, element: 'physical', xp: 380, essence: 500, affinity: {}, traits: { thief: { pct: 0.02 } }, analysisRate: 10,
       absorb: { mana: 30, conditions: [], grants: [], items: { trustToken: [0, 1] } }, hidden: 'Knock them out — gently. Rescues raise your Trust.' },
-    searchlightAgent: { id: 'searchlightAgent', name: 'Searchlight Agent', kind: 'sapient', icon: '🔦', desc: 'A member of the secret society that wants to weaponise Fear.',
+    searchlightAgent: { id: 'searchlightAgent', name: 'Spotlight Agent', kind: 'sapient', icon: '🔦', desc: 'A member of the secret society that wants to weaponise Fear.',
       hp: 60, atk: 6.5, def: 8, interval: 1.5, element: 'arcane', xp: 480, essence: 600, affinity: {}, traits: { fear, charge: { name: 'Fear Injection', every: 3, windup: 2.2, mult: 2.4, erase: true } }, analysisRate: 9,
       absorb: { mana: 45, conditions: [], grants: [], items: { fearParticle: [1, 2], alienAlloy: [0, 1] } }, hidden: 'Interrupt the injection or lose your buffs.' },
     pova: { id: 'pova', name: 'Pova (Fear-corroded)', kind: 'sapient', icon: '💢', desc: 'A DOS hero the Fear Particles got to. He still wears his smile on the posters.',
@@ -93,10 +93,10 @@
       hp: 155, atk: 4.5, def: 9, interval: 1.4, element: 'arcane', xp: 30000, essence: 120000, affinity: { holy: 1.3 }, traits: { fear: { chance: 0.5 }, aura: { element: 'arcane', dps: 0.05 }, charge: { name: 'Mind-Control Drop', every: 4, windup: 2.4, mult: 4.2 } }, analysisRate: 14, absorb: null,
       drops: [{ item: 'alienAlloy', chance: 1, n: 2 }], hidden: 'Interrupt the drop. Fear resistance makes this fight.' },
     // Glimmer Lab (secret zone)
-    fearAlpha: { id: 'fearAlpha', name: 'Fear Split Alpha', kind: 'beast', icon: '🌘', desc: 'A Fear Split grown in a Searchlight tank. It remembers being a person.',
+    fearAlpha: { id: 'fearAlpha', name: 'Fear Split Alpha', kind: 'beast', icon: '🌘', desc: 'A Fear Split grown in a Spotlight tank. It remembers being a person.',
       hp: 85, atk: 7.5, def: 8, interval: 1.4, element: 'arcane', xp: 560, essence: 720, affinity: { holy: 1.5 }, traits: { fear: { chance: 0.5 } }, analysisRate: 8,
       absorb: { mana: 60, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { fearParticle: [2, 3] } }, hidden: 'Fear resistance.' },
-    labHusk: { id: 'labHusk', name: 'Searchlight Experiment', kind: 'sapient', icon: '🧪', desc: 'A volunteer — or not — injected with Fear. The lab never switched off the machines.',
+    labHusk: { id: 'labHusk', name: 'Spotlight Experiment', kind: 'sapient', icon: '🧪', desc: 'A volunteer — or not — injected with Fear. The lab never switched off the machines.',
       hp: 60, atk: 6.5, def: 7, interval: 1.3, element: 'poison', xp: 540, essence: 700, affinity: {}, traits: { fear, charge: { name: 'Overflow', every: 4, windup: 2.0, mult: 3.0 } }, analysisRate: 9,
       absorb: { mana: 50, conditions: [], grants: [], items: { alienAlloy: [1, 1], fearParticle: [1, 1] } }, hidden: 'Interrupt the overflow.' },
     // Hero Tower sparring partners (dungeon) — Great Sage replicates their powers at 100% analysis
@@ -139,7 +139,7 @@
         pool: [{ enemy: 'hypnoFan', w: 4 }, { enemy: 'fearSplit', w: 2 }], killsToClear: 80, boss: null },
       { id: 'portArea', name: 'Port Area', desc: 'Containers, cranes and masked men moving something heavy at night.', mult: 500,
         pool: [{ enemy: 'maskedMan', w: 3 }, { enemy: 'fearSplit', w: 2 }], killsToClear: 95, boss: null },
-      { id: 'ghostTown', name: 'Industrial Ghost Town', desc: 'Factories nobody works in. Searchlight works in them.', mult: 540,
+      { id: 'ghostTown', name: 'Industrial Ghost Town', desc: 'Factories nobody works in. Spotlight works in them.', mult: 540,
         pool: [{ enemy: 'searchlightAgent', w: 3 }, { enemy: 'pova', w: 2 }, { enemy: 'maskedMan', w: 1 }], killsToClear: 110, boss: null },
       { id: 'alienRuins', name: 'The Alien Ruins', desc: 'A crashed ship outside the city. Fear pools around it like water.', mult: 590,
         pool: [{ enemy: 'fearSplit', w: 3 }, { enemy: 'searchlightAgent', w: 2 }], killsToClear: 120, boss: 'carnival' },
@@ -186,8 +186,8 @@
   Object.assign(MD.data.equipment, {
     heroWristband: { id: 'heroWristband', name: 'Hero Wristband', slot: 'accessory', rarity: 'unique', realm: 'herox', source: 'craft',
       desc: 'Shows your Trust Value to anyone who looks. Being seen makes you stronger.', mods: { dmgPct: 0.08, critMult: 0.2 } },
-    searchlightVisor: { id: 'searchlightVisor', name: 'Searchlight Visor', slot: 'armor', rarity: 'unique', realm: 'herox', source: 'craft',
-      desc: 'Stolen Searchlight tech: it filters Fear Particles out of what you see.', mods: { fearResist: 0.4, accuracy: 0.1, defPct: 0.1 } },
+    searchlightVisor: { id: 'searchlightVisor', name: 'Spotlight Visor', slot: 'armor', rarity: 'unique', realm: 'herox', source: 'craft',
+      desc: 'Stolen Spotlight tech: it filters Fear Particles out of what you see.', mods: { fearResist: 0.4, accuracy: 0.1, defPct: 0.1 } },
     alienHull: { id: 'alienHull', name: 'Alien Hull Plate', slot: 'armor', rarity: 'legend', realm: 'herox', source: 'raid', raidOnly: 'ruinsIncident',
       desc: 'Raid-exclusive. Plating from the wreck. Fear slides off it.', mods: { fearResist: 0.6, hpPct: 0.3, defPct: 0.2 } },
     seatOfX: { id: 'seatOfX', name: 'Seat of X', slot: 'artifact', rarity: 'god', realm: 'herox', source: 'raid', raidOnly: 'heroTournament',

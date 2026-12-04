@@ -756,6 +756,12 @@ const g=id=>MD.state.abilities[id].mastery-m0[id];
 ok(MD.data.abilities.towerOfGray.passive&&g('towerOfGray')===0&&g('hassan')===0,'kills do not train Stands or Servants that are not summoned');
 ok(g('emperor')>0&&g('cuChulainn')>0,'the summoned Stand and Servant still train their passive');
 ok(MD.abilities.passiveActive('emperor')&&!MD.abilities.passiveActive('towerOfGray')&&!MD.abilities.passiveActive('hassan'),'passiveActive: Stands and Servants only in their slot');}
+{fresh();['lifeLick','lightningPunch','perfectFlight'].forEach(id=>MD.abilities.acquire(id));MD.state.hero='lightningPunch';
+const m0={};for(const id in MD.state.abilities)m0[id]=MD.state.abilities[id].mastery;
+MD.combat.reset(true);MD.combat.spawn('giantBat',1);MD.combat.rt.fight.enemy.hp=0;MD.combat.victory();
+const g=id=>MD.state.abilities[id].mastery-m0[id];
+ok(g('lightningPunch')>0&&g('lifeLick')===0&&g('perfectFlight')===0,'kills train only the hero power in the Hero slot');
+ok(MD.abilities.passiveActive('lifeLick')&&MD.abilities.passiveActive('perfectFlight'),'unslotted hero passives still apply');}
 // ---------- Batch: Kaijin's Forge, Shion's Kitchen, Grail Shard shop ----------
 {const FG=MD.forge,FC=MD.data.forgeConfig;fresh();
 const z0=FG.zone().perfect;MD.state.tempest.buildings.smithy=5;MD.state.tempest.allies.kaijin={kills:0};MD.state.tempest.posts.smithy='kaijin';
@@ -951,7 +957,19 @@ WP.setFavour('milim',50);MD.stats.invalidate();const a1=MD.stats.get();ok(WP.tie
 WP.setFavour('luminous',50);MD.stats.invalidate();ok(MD.stats.get().resist.holy>=0.2&&MD.stats.get().regenPct>0,'patronage: Luminous grants regeneration and holy resistance');
 WP.setFavour('guy',-500);
 st.walpurgis.current=null;st.walpurgis.period=-1;WP.convene();WP.choose(0);const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));
-ok(sv.walpurgis.current&&sv.walpurgis.current.idx===1&&sv.walpurgis.favour.guy===cfg.min+100&&MD.SAVE_VERSION===23,'a banquet in progress survives save/load; favour is clamped (save v23)');
+ok(sv.walpurgis.current&&sv.walpurgis.current.idx===1&&sv.walpurgis.favour.guy===cfg.min+100&&MD.SAVE_VERSION>=23,'a banquet in progress survives save/load; favour is clamped (save v23+)');
 const bad=JSON.parse(JSON.stringify(st));bad.walpurgis.current.topics=['nope'];bad.walpurgis.favour.nobody=5;const sb=MD.stateSchema.sanitize(bad);ok(!sb.walpurgis.current&&!('nobody' in sb.walpurgis.favour),'broken banquets and unknown lords are dropped');
 const fm=WP.favour('milim');MD.prestige.reincarnate();ok(!st.walpurgis.current&&WP.favour('milim')===fm&&fm>=50&&st.walpurgis.sessions===1&&!WP.unlocked(),'reincarnation: the banquet in progress is abandoned, favour stays, invitations wait for the next True Demon Lord');}
+// ---------- Batch: Masterwork Servants ----------
+{const FT=MD.fate,AC=MD.data.ascensionConfig;fresh();const st=MD.state;
+MD.abilities.acquire('cuChulainn');FT.summon('cuChulainn');ok(FT.ascension('cuChulainn')===0&&!FT.ascendCheck('cuChulainn').ok,'ascension: needs mastery and materials');
+st.abilities.cuChulainn.mastery=99999;st.items.grailShard=100;st.resources.essence=1e12;for(const sg of AC.stages)for(const it in sg.mats)st.items[it]=(st.items[it]||0)+sg.mats[it];
+const p0=MD.stats.abilityPower('cuChulainn'),sp0=MD.stats.get().speedPct,np0=MD.stats.get().npGainPct||0;
+ok(FT.ascend('cuChulainn')&&FT.ascension('cuChulainn')===1&&st.items.grailShard===100-AC.stages[0].shards,'ascend: stage 1 costs Grail Shards, Essence and materials');
+MD.stats.invalidate();ok(Math.abs(MD.stats.abilityPower('cuChulainn')/p0-(1+AC.powerPer))<1e-9&&MD.stats.get().speedPct>sp0&&(MD.stats.get().npGainPct||0)>np0,'ascension: +12% power, stronger class skill, faster NP gauge');
+FT.ascend('cuChulainn');FT.ascend('cuChulainn');FT.ascend('cuChulainn');ok(FT.ascension('cuChulainn')===AC.max&&!FT.ascendCost('cuChulainn')&&!FT.ascend('cuChulainn'),'four stages: a Masterwork Servant');
+MD.abilities.acquire('waterBlade');ok(Math.abs(MD.stats.abilityPower('waterBlade')-MD.stats.abilityPower('waterBlade'))<1e-12&&!FT.ascendCheck('waterBlade').ok,'only Servants ascend');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.ascension.cuChulainn===AC.max&&MD.SAVE_VERSION===24,'ascension survives save/load (save v24)');
+const bad=JSON.parse(JSON.stringify(st));bad.ascension.cuChulainn=99;bad.ascension.waterBlade=2;const sb=MD.stateSchema.sanitize(bad);ok(sb.ascension.cuChulainn===AC.max&&!('waterBlade' in sb.ascension),'damaged ascension data is repaired');
+st.evolution.species=3;MD.prestige.reincarnate();ok(FT.ascension('cuChulainn')===AC.max,'reincarnation keeps ascension (Servants are abilities)');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

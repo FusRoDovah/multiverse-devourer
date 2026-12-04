@@ -695,6 +695,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => !MD.state.walpurgis.current && MD.state.walpurgis.sessions >= 1 && !!document.querySelector('#modal-root .modal')), 'Walpurgis: three choices finish the banquet');
   await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); }); // the clock jump shows a "while you were away" summary
   await page.screenshot({ path: path.join(out, '46-kitchen.png') });
+  await page.evaluate(() => { const st = MD.state; MD.abilities.acquire('cuChulainn'); MD.fate.summon('cuChulainn'); st.abilities.cuChulainn.mastery = 99999; st.items.grailShard = 50; st.resources.essence = 1e12; for (const it in MD.data.ascensionConfig.stages[0].mats) st.items[it] = 50; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
+  await page.click('[data-action="abView"][data-v="servants"]');
+  await page.waitForFunction(() => { const b = document.querySelector('[data-action="ascend"][data-id="cuChulainn"]'); return b && !b.disabled; }, null, { timeout: 5000 });
+  await page.click('[data-action="ascend"][data-id="cuChulainn"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => MD.fate.ascension('cuChulainn') === 1 && /★☆☆☆/.test(document.querySelector('.panel.active').textContent)), 'Masterwork: ascend a Servant from its card');
+  await page.screenshot({ path: path.join(out, '56-ascension.png') });
 
   // ---- Phase 4b: reincarnation ----
   await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.player.level = 50; MD.state.resources.prestige = 100; MD.ui.markDirty('*'); });

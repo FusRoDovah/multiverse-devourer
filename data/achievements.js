@@ -80,6 +80,9 @@
     milimFriend: { cat: 'secret', secret: true, name: 'Best Friends Forever', desc: 'Reach the highest favour with Milim.', pts: 10, check: st => (st.walpurgis.favour.milim || 0) - 100 >= 100 },
     allPatrons: { cat: 'evolution', name: 'Friends in Dark Places', desc: 'Reach favour 50 with every Demon Lord.', pts: 25, check: st => Object.keys(MD.data.demonLords).every(id => (st.walpurgis.favour[id] || 100) - 100 >= 50),
       progress: st => n(Object.keys(MD.data.demonLords).filter(id => (st.walpurgis.favour[id] || 100) - 100 >= 50).length, Object.keys(MD.data.demonLords).length) },
+    ascend1: { cat: 'raids', name: 'Ascension', desc: 'Ascend a Servant.', pts: 5, check: st => Object.keys(st.ascension || {}).some(k => st.ascension[k] >= 1) },
+    masterwork: { cat: 'raids', name: 'Masterwork', desc: 'Ascend a Servant to its final stage.', pts: 15, title: 'Master of Masterworks', check: st => Object.keys(st.ascension || {}).some(k => st.ascension[k] >= MD.data.ascensionConfig.max) },
+    masterworkAce: { cat: 'secret', secret: true, name: 'The Grail\'s Finest', desc: 'Make a tournament-exclusive Servant a Masterwork.', pts: 15, check: st => Object.keys(st.ascension || {}).some(k => st.ascension[k] >= MD.data.ascensionConfig.max && MD.data.abilities[k] && MD.data.abilities[k].tournamentOnly) },
     stands3: { cat: 'realms', name: 'Stand Collector', desc: 'Own 3 Stands (borrowed ones do not count).', pts: 10, check: st => stands(st) >= 3, progress: st => n(stands(st), 3) },
     /* Raids */
     orcRaid: { cat: 'raids', name: 'The Orc Disaster Ends', desc: 'Clear the Orc Disaster.', pts: 10, check: st => raid(st, 'orcDisaster') },

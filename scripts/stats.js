@@ -12,7 +12,8 @@
   function abilityPower(id) {
     const def = MD.abilities.view(id), own = MD.state.abilities[id];
     if (!def || !own || !def.scaling) return 1;
-    return 1 + def.scaling.perLevel * (own.level - 1) + def.scaling.perMastery * MD.abilities.masteryLevel(id);
+    const base = 1 + def.scaling.perLevel * (own.level - 1) + def.scaling.perMastery * MD.abilities.masteryLevel(id);
+    return def.servant ? base * MD.fate.powerMult(id) : base; // Masterwork Servants: ascension
   }
   /** Essence upgrades get ×1.25 of their effect at each milestone level (10, 25, 50, …). */
   function milestoneMult(lvl) { let m = 1; for (const x of MILESTONES) if (lvl >= x) m *= MILESTONE_MULT; return m; }
