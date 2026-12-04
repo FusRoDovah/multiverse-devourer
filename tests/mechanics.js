@@ -796,4 +796,5 @@ const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.gra
 {fresh();ok(!MD.admin.labOn()&&!MD.admin.unlockLab('nope')&&MD.admin.unlockLab(' great sage lab ')&&MD.admin.labOn()&&!MD.admin.on(),'lab code unlocks experimental features (not admin)');
 MD.state.settings.experimental=false;ok(!MD.admin.labOn(),'experimental features can be switched off again');
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.settings.labUnlocked===true&&sv.settings.experimental===false,'lab settings survive save/load');}
+ok(/^\d+\.\d+\.\d+$/.test(MD.VERSION)&&/^\d{4}-\d{2}-\d{2}$/.test(MD.VERSION_DATE)&&require('fs').readFileSync(__dirname+'/../CHECKPOINT.md','utf8').includes('**v'+MD.VERSION+'**'),'game version is set and listed in the CHECKPOINT version history');
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
