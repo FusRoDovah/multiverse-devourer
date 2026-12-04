@@ -1310,7 +1310,7 @@
           (r.sage > 1 ? '<li class="' + (MD.state.sage.level >= r.sage ? 'ok' : '') + '">' + (MD.state.sage.level >= r.sage ? '✓' : '✗') + ' Great Sage level ' + r.sage + '</li>' : '') +
           (r.needs ? MD.sage.needsStatus(pick).list.map(x => '<li class="' + (x.ok ? 'ok' : '') + '">' + (x.ok ? '✓' : '✗') + ' ' + esc(x.text) + '</li>').join('') : '');
         const next = Object.keys(RS).filter(o => RS[o].req.indexOf(pick) >= 0);
-        det = '<div class="mx-det-line" style="--c:' + ln[2] + '"><span></span>' + esc(ln[1]) + ' line</div>' +
+        det = '<div class="mx-det-line" style="--c:' + ln[2] + '"><span></span>' + esc(ln[1]) + (U.rmode === 'map' ? ' line' : ' cluster') + '</div>' +
           '<h3 style="margin:6px 0 4px">' + esc(secret ? '???' : r.name) + (r.repeatable ? ' <span class="lv">Lv ' + MD.sage.rlevel(pick) + '</span>' : '') + '</h3>' +
           '<p class="muted" style="margin:0 0 10px">' + esc(secret ? 'Something vast is sealed in the cave where you were born. Explore and analyse to learn more.' : r.desc) + '</p>' +
           (reqs ? '<div class="kicker">Requires</div><ul class="reqs" style="margin:4px 0 10px">' + reqs + '</ul>' : '') +
