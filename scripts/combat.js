@@ -18,7 +18,7 @@
     MD.bus.emit('combat:log');
   }
   const has = (list, id) => list.some(x => x.id === id);
-  const disabled = () => rt.playerStatuses.some(x => x.id === 'stun' || x.id === 'swallowed' || x.id === 'exhausted' || x.id === 'fear');
+  const disabled = () => rt.playerStatuses.some(x => x.id === 'stun' || x.id === 'swallowed' || x.id === 'exhausted' || x.id === 'fear' || x.id === 'timeStop');
   function addStatus(list, id, dur, power, srcAtk) {
     const ex = list.find(x => x.id === id);
     if (ex) { ex.t = Math.max(ex.t, dur); ex.power = Math.max(ex.power || 0, power || 0); ex.srcAtk = Math.max(ex.srcAtk || 0, srcAtk || 0); }
@@ -105,7 +105,10 @@
     /* ---------- Re:Zero: insight, hidden telegraphs ---------- */
     insight(enemyId) { const s = MD.stats.get(); return Math.min(s.insightCap, MD.state.insight[enemyId] || 0) + s.insightBonus; },
     /** Can the player see this enemy's charge coming? (Unseen: 75% analysis; Encounter Learning: 50%; Spirit Sight: always.) */
+    /** Stand Rules: a Stand user's attacks are invisible to someone without a Stand. */
+    standHidden(en) { return !!(en.def.traits.standUser && !MD.state.stand); },
     chargeVisible(en) {
+      if (C.standHidden(en) && MD.stats.get().spiritSight < 1) return false;
       if (MD.stats.get().spiritSight >= 1) return true;
       const a = MD.sage.analysis(en.id);
       if (en.def.traits.unseen && a < 75) return false;
@@ -178,6 +181,8 @@
       if (MD.sage.analysis(en.id) >= 100) dmg *= 1 + s.analysedBonus;
       dmg *= 1 + s.dmgPct + (rt.raid ? s.raidDmgPct : 0);
       dmg *= 1 + 0.06 * C.insight(en.id);
+      if (en.def.traits.standUser && !MD.state.stand) dmg *= 0.5;          // Stand Rules: only a Stand can face a Stand
+      if (has(en.statuses, 'timeStop')) dmg *= 1.5 + s.timeStopDmg;        // stopped time: free hits
       C.dealEnemy(dmg, element, opts.source || 'basic');
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       const label = opts.name ? opts.name : 'You hit';
@@ -224,7 +229,7 @@
     },
     enemyAttack(mult, label, instantDeath) {
       const f = rt.fight, en = f.enemy, s = MD.stats.get(), p = MD.state.player;
-      const unseen = en.def.traits.unseen && s.spiritSight < 1;
+      const unseen = ((en.def.traits.unseen || C.standHidden(en)) && s.spiritSight < 1) || f.timeStopping;
       if (has(en.statuses, 'blind') && N.chance(0.5)) { clog(en.name + ' swings blindly and misses.', 'good'); return 0; }
       if (!unseen && s.playerEvasion > 0 && N.chance(s.playerEvasion)) { clog('You dodge ' + (label || en.name + '\'s attack') + ' on instinct.', 'good'); MD.state.stats.tempo++; return 0; }
       const evade = !unseen && rt.playerStatuses.find(x => x.id === 'evade');
@@ -271,8 +276,13 @@
         f.erasing = false;
         rt.playerStatuses = rt.playerStatuses.filter(x => x.id === 'curseMark' || x.id === 'poison' || x.id === 'burn');
         p.mana = 0;
-        for (const id of MD.state.loadout) if (id) rt.cooldowns[id] = MD.abilities.activeInfo(id).cooldown;
+        for (const id of MD.state.loadout.concat([MD.state.stand])) if (id) rt.cooldowns[id] = MD.abilities.activeInfo(id).cooldown;
         clog('🌫 The fog erases you: buffs gone, mana gone, every cooldown restarted.', 'danger');
+      }
+      // Time stop: frozen in stopped time — unless your own Stand is The World
+      if (f.timeStopping) {
+        if (MD.state.stand === 'theWorld') clog('⏱ …but you move in stopped time too. The World sees everything.', 'good');
+        else { addStatus(rt.playerStatuses, 'timeStop', f.timeStopping, 0, 0); clog('⏱ Time has stopped. You cannot move for ' + f.timeStopping.toFixed(1) + 's.', 'danger'); }
       }
       const th = en.def.traits.thief;
       if (th && dmg > 0) {
@@ -304,7 +314,7 @@
       return MD.state.player.mana + 1e-9 >= MD.abilities.activeInfo(id).cost;
     },
     cast(id, manual) {
-      if (!C.canCast(id) || MD.state.loadout.indexOf(id) < 0) return false;
+      if (!C.canCast(id) || (MD.state.loadout.indexOf(id) < 0 && MD.state.stand !== id)) return false;
       const info = MD.abilities.activeInfo(id), own = MD.state.abilities[id];
       if (id === 'explosion') {
         // Explosion spends everything (min cost) — or a Manatite Crystal pays instead
@@ -347,6 +357,10 @@
       const durScale = 1 + 0.5 * (info.power - 1);
       for (const sx of act.statuses || []) {
         let dur = sx.dur * durScale;
+        if (sx.id === 'timeStop') {
+          clog('⏱ ' + name + ': time stops for ' + dur.toFixed(1) + 's.', 'crit');
+          if (en.charging) { clog(name + ' interrupted ' + en.charging.name + '!', 'good'); en.charging = null; en.timer = 0; MD.abilities.gainMastery(id, 3); st.abilities[id].procs++; }
+        }
         if (sx.id === 'stun') {
           dur *= 1 + s.stunDurPct;
           if (id === 'ultrasonic' && MD.evolution.synergy('echoHunter')) dur += 0.5;
@@ -357,7 +371,7 @@
             st.abilities[id].procs++;
           }
         }
-        if (sx.id === 'stun' || sx.id === 'slow') st.stats.tempo++;
+        if (sx.id === 'stun' || sx.id === 'slow' || sx.id === 'timeStop') st.stats.tempo++;
         const affEl = sx.id === 'poison' ? 'poison' : sx.id === 'burn' ? 'fire' : null;
         if (affEl && en.def.affinity[affEl] === 0) { clog(en.name + ' is immune to ' + MD.data.statuses[sx.id].name + '.', 'miss'); continue; }
         addStatus(en.statuses, sx.id, dur, (sx.power || 0) * info.power, s.atk);
@@ -514,7 +528,7 @@
         }
         x.t -= dt; if (x.t <= 0) en.statuses.splice(i, 1);
       }
-      if (tr.regen) en.hp = Math.min(en.maxHp, en.hp + en.maxHp * tr.regen * dt);
+      if (tr.regen && en.hp > 0) en.hp = Math.min(en.maxHp, en.hp + en.maxHp * tr.regen * dt);
       // Player dots from swallowing
       const sw = rt.playerStatuses.find(x => x.id === 'swallowed');
       if (sw) p.hp -= sw.power * sw.srcAtk * dt;
@@ -562,7 +576,7 @@
 
       // Auto-cast
       if (MD.sage.has('autocast')) {
-        for (const id of MD.state.loadout) {
+        for (const id of MD.state.loadout.concat([MD.state.stand])) {
           if (id && MD.state.autoCast[id] && C.canCast(id) && C.shouldAutoCast(id)) C.cast(id, false);
           if (en.hp <= 0) break;
         }
@@ -575,19 +589,19 @@
       }
 
       // Enemy action
-      if (en.def.interval > 0 && en.hp > 0 && !has(en.statuses, 'stun')) {
+      if (en.def.interval > 0 && en.hp > 0 && !has(en.statuses, 'stun') && !has(en.statuses, 'timeStop')) {
         let speed = has(en.statuses, 'slow') ? 1 / 1.6 : 1;
         if (en.enraged && !has(en.statuses, 'weaken')) speed *= tr.enrage.speedMult;
         if (en.charging) {
           en.charging.t -= dt * speed;
-          if (en.charging.t <= 0) { const c = en.charging; en.charging = null; f.erasing = !!c.erase; C.enemyAttack(c.mult, c.name, c.instantDeath); f.erasing = false; }
+          if (en.charging.t <= 0) { const c = en.charging; en.charging = null; f.erasing = !!c.erase; f.timeStopping = c.timeStop || 0; C.enemyAttack(c.mult, c.name, c.instantDeath); f.erasing = false; f.timeStopping = 0; }
         } else {
           en.timer += dt * speed;
           if (en.timer >= en.def.interval) {
             en.timer -= en.def.interval; en.attacks++;
             if (tr.charge && en.attacks % tr.charge.every === 0) {
               const wind = tr.charge.windup * (1 + s.windupPct);
-              en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult, instantDeath: !!tr.charge.instantDeath, erase: !!tr.charge.erase };
+              en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult, instantDeath: !!tr.charge.instantDeath, erase: !!tr.charge.erase, timeStop: tr.charge.timeStop || 0 };
               if (C.chargeVisible(en)) clog('⚠ ' + en.name + ' is charging ' + tr.charge.name + '!', 'danger');
               MD.bus.emit('combat:telegraph', { name: tr.charge.name });
             } else C.enemyAttack(1);
@@ -746,7 +760,7 @@
       let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval;
       let counters = false;
       // Equipped damage abilities, assuming they are cast on cooldown at 70% uptime
-      if (opts.abilities !== false) for (const id of MD.state.loadout) {
+      if (opts.abilities !== false) for (const id of MD.state.loadout.concat([MD.state.stand])) {
         if (!id) continue;
         const ad = MD.data.abilities[id], info = MD.abilities.activeInfo(id);
         if (!ad.active) continue;
@@ -759,12 +773,14 @@
       if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
       const ins = C.insight(d.id);
       pDps *= 1 + 0.06 * ins;
+      if (tr.standUser && !MD.state.stand) pDps *= 0.5;
+      if (tr.charge && tr.charge.timeStop && MD.state.stand !== 'theWorld' && !counters) pDps *= 1 - tr.charge.timeStop / (d.interval * tr.charge.every + tr.charge.windup);
       pDps -= hp * (tr.regen || 0);
       let eDps = 0;
       if (d.interval > 0) {
         const per = atk * atk / (atk + s.def) * (1 - (s.resist[d.element] || 0)) * (MD.data.realms[MD.state.realm.current].modifiers || []).reduce((m, x) => x.id === 'prepared' && MD.sage.analysis(d.id) < 50 ? m * 1.25 : m, 1);
         const ch = tr.charge ? (tr.charge.every - 1 + tr.charge.mult * (1 - Math.min(0.6, s.chargeReduce))) / tr.charge.every : 1;
-        eDps = per * ch / d.interval * Math.max(0.2, 1 - 0.06 * ins) * (tr.unseen && s.spiritSight < 1 ? 1 : 1 - s.playerEvasion);
+        eDps = per * ch / d.interval * Math.max(0.2, 1 - 0.06 * ins) * ((tr.unseen || (tr.standUser && !MD.state.stand)) && s.spiritSight < 1 ? 1 : 1 - s.playerEvasion);
         if (tr.enrage) eDps *= 1 + (tr.enrage.atkMult * tr.enrage.speedMult - 1) * tr.enrage.below;
         if (tr.drain) pDps -= eDps * tr.drain.pct;
       }

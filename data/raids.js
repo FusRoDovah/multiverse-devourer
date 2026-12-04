@@ -68,6 +68,18 @@
       ],
       exclusive: { abilities: ['erasingFog'], equipment: ['whaleHorn'] },
       repeat: { items: { whaleBaleen: [1, 2], gospelPage: [1, 3] }, fragments: 12 }
+    },
+    dioMansion: {
+      id: 'dioMansion', realm: 'jojo', name: 'DIO\'s Mansion', icon: '🧛',
+      desc: 'The end of the road from Singapore. A guard falcon, a void that erases everything, and DIO — who can stop time.',
+      unlock: [{ type: 'boss', enemy: 'darby' }], key: 'mansionKey', mult: 260,
+      phases: [
+        { name: 'The Gate Guard', enemy: 'petShop', waves: 1, briefing: 'Pet Shop strikes first and dodges 30% of attacks. Its ice spears telegraph — interrupt them.' },
+        { name: 'The Void', enemy: 'vanillaIce', waves: 1, briefing: 'Cream\'s Void erases your buffs, mana and cooldowns. Interrupt it.' },
+        { name: 'DIO', enemy: 'dio', waves: 1, briefing: 'ZA WARUDO: interrupt the wind-up, or be frozen for 2.5 seconds and stabbed. Holy light and fire burn the vampire.' }
+      ],
+      exclusive: { abilities: ['theWorld'], equipment: ['dioKnives'] },
+      repeat: { items: { tarotCard: [2, 4], arrowFragment: [1, 2] }, fragments: 15 }
     }
   };
 })(window.MD);

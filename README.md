@@ -13,7 +13,7 @@ Double-click `index.html`. No install, no server, no build. Progress saves in yo
 - Settings: save, export/import, reset, number format.
 
 ## Status
-Phases 0–3c and the Tensura overhaul are complete: core game, progression (evolution, archetypes, ability modes, synergies), KonoSuba, Overlord and Re:Zero realms, equipment, crafting, raids, duplicates, guild quests and the Veldora questline. See `CHECKPOINT.md` for what is implemented and what is next,
+Phases 0–3d (including the Tensura overhaul) are complete: core game, progression (evolution, archetypes, ability modes, synergies), KonoSuba, Overlord, Re:Zero and JoJo realms, the Stand slot, equipment, crafting, raids, duplicates, guild quests and the Veldora questline. See `CHECKPOINT.md` for what is implemented and what is next,
 and `ARCHITECTURE.md` for how the code is organised.
 
 ## Tests (optional, need Node.js 18+)

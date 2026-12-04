@@ -202,6 +202,8 @@
         if (tr.possession) out.push({ k: MD.sage.analysis(e.id) >= 100 ? 'good' : 'warn', t: 'Possession: jumps to another body ' + tr.possession.times + ' times when killed. ' + (MD.sage.analysis(e.id) >= 100 ? 'Fully analysed — Great Sage will point out the true body.' : 'Full analysis reveals the true body.') });
         if (tr.charge && tr.charge.erase) out.push({ k: 'bad', t: tr.charge.name + ' erases your buffs, mana and cooldowns if it lands. Interrupt or dodge it.' });
         if (MD.combat.insight(e.id) > 0) out.push({ k: 'good', t: 'Insight ' + MD.combat.insight(e.id) + ': you hit it ' + (6 * MD.combat.insight(e.id)) + '% harder and take ' + (6 * MD.combat.insight(e.id)) + '% less.' });
+        if (tr.standUser) out.push(MD.state.stand ? { k: 'good', t: 'A Stand user. Your Stand lets you see and hit theirs at full strength.' } : { k: 'warn', t: 'A Stand user: without a Stand of your own you deal half damage and cannot see its attacks. Fully analyse a Stand user to copy their Stand.' });
+        if (tr.charge && tr.charge.timeStop) out.push({ k: 'warn', t: tr.charge.name + ' stops time: interrupt the wind-up, or you are frozen for ' + tr.charge.timeStop + 's.' + (MD.state.stand === 'theWorld' ? ' The World lets you move in stopped time.' : '') });
         if (e.copy) out.push({ k: 'tip', t: 'Its skill can be replicated at ' + e.copy.analysis + '% analysis: ' + MD.data.abilities[e.copy.ability].name + '.' });
         if (tr.regen) out.push({ k: 'tip', t: 'Regenerates ' + MD.fmtPct(tr.regen, 0) + ' health per second. Sustained damage beats it.' });
         // Absorption

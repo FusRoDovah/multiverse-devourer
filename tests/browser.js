@@ -131,6 +131,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   const craftTxt = await page.textContent('.modal');
   ok(/Crafted Magisteel Blade/.test(craftTxt) && /Quality: (Crude|Fine|Masterwork) \(\d\.\d\d\)/.test(craftTxt), 'crafting shows the quality rolled');
   await page.screenshot({ path: path.join(out, '11b-craft-result.png') });
+  await page.click('.modal footer .btn:not(.primary)'); await page.waitForTimeout(300);
+  ok(/Reforged Magisteel Blade/.test(await page.textContent('.modal')) && /Previous:/.test(await page.textContent('.modal')), 'Craft again reforges and shows new vs previous');
   await page.click('.modal footer .btn.primary'); await page.waitForTimeout(200);
   await page.click('[data-action="invView"][data-v="gear"]'); await page.waitForTimeout(300);
   await page.click('[data-action="equipGear"][data-id="magisteelBlade"]');
@@ -143,6 +145,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => MD.equipment.equip('magisteelBlade'));
   await page.click('[data-action="invView"][data-v="mats"]'); await page.waitForTimeout(300);
   ok(await page.$('[data-action="craft"]') !== null || (await page.textContent('.panel.active')).includes('Synthesis'), 'materials sub-tab');
+  await page.evaluate(() => { MD.equipment.gain('orcCleaver', 'raid'); MD.resources.addItem('orcTusk', 10); MD.state.resources.fragments += 20; MD.ui.markDirty('inventory'); });
+  await page.click('[data-action="invView"][data-v="gear"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="reforgeGear"][data-id="orcCleaver"]'); await page.waitForTimeout(200);
+  ok(/Reforged Orc Lord/.test(await page.textContent('.modal')) && /Previous:/.test(await page.textContent('.modal')), 'reforge raid gear via UI shows new vs previous');
+  await page.click('.modal footer .btn.primary'); await page.waitForTimeout(200);
   await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.frontier = 'burningRuins'; p.bossesDefeated.burningRuins = true; MD.resources.addItem('spiritCore', 1); MD.resources.addItem('warBanner', 1); MD.realms.checkUnlocks(); MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="realms"]'); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '12-realms.png'), fullPage: true });
@@ -207,6 +214,37 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.raid-banner [data-action="abandonRaid"]');
   await page.click('.modal footer .btn.danger');
   ok(await page.evaluate(() => !MD.combat.rt.raid), 'abandon the White Whale raid via UI');
+  // ---- Phase 3d: JoJo, Stand slot, DIO's Mansion ----
+  await page.evaluate(() => { MD.state.realm.unlocked.jojo = true; MD.realms.ensureProgress('jojo'); MD.ui.markDirty('realms'); });
+  await page.click('.tabs [data-tab="realms"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="travelRealm"][data-id="jojo"]');
+  ok(await page.evaluate(() => MD.state.realm.current) === 'jojo', 'travel to JoJo via UI');
+  await page.waitForTimeout(500);
+  ok((await page.textContent('.actions')).includes('Stand'), 'combat shows the Stand slot');
+  await page.evaluate(() => { MD.state.sage.analysis.holHorse = 99.9; MD.sage.analyze('holHorse', 10); MD.abilities.acquire('towerOfGray'); MD.ui.markDirty('*'); });
+  ok(await page.evaluate(() => MD.state.stand === 'emperor' && MD.state.loadout.indexOf('emperor') < 0), 'a copied Stand goes into the Stand slot');
+  await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="equipStand"][data-id="towerOfGray"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.state.stand) === 'towerOfGray', 'summon a different Stand via UI');
+  await page.click('[data-action="abCls"][data-v="stand"]'); await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(out, '23-stands.png'), fullPage: true });
+  await page.click('[data-action="abCls"][data-v="all"]');
+  await page.click('.tabs [data-tab="combat"]'); await page.evaluate(() => { MD.state.player.mana = MD.stats.get().maxMana; MD.state.player.hp = MD.stats.get().maxHp; });
+  await page.waitForFunction(() => MD.combat.rt.phase === 'fighting', null, { timeout: 15000 });
+  await page.evaluate(() => { MD.combat.rt.cooldowns = {}; MD.state.player.mana = MD.stats.get().maxMana; });
+  const usesS = await page.evaluate(() => MD.state.abilities.towerOfGray.uses);
+  await page.keyboard.press('s'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.state.abilities.towerOfGray.uses) > usesS, 'S key casts the Stand');
+  await page.screenshot({ path: path.join(out, '24-jojo-combat.png') });
+  await page.evaluate(() => { MD.state.realm.progress.jojo.bossesDefeated.cairo = true; MD.resources.addItem('mansionKey', 1); MD.ui.markDirty('raids'); });
+  await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
+  await page.evaluate(() => { MD.state.settings.admin = true; MD.state.settings.adminGod = true; }); // survive Pet Shop's first strike
+  await page.click('[data-action="enterRaid"][data-id="dioMansion"]');
+  await page.click('.modal footer .btn.primary'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !!MD.combat.rt.raid && MD.combat.rt.raid.id === 'dioMansion'), 'enter DIO\'s Mansion via UI');
+  await page.screenshot({ path: path.join(out, '25-dio-raid.png') });
+  await page.click('.raid-banner [data-action="abandonRaid"]'); await page.click('.modal footer .btn.danger');
+  await page.evaluate(() => { MD.state.settings.admin = false; MD.state.settings.adminGod = false; MD.realms.travel('jura'); MD.ui.applySettings(); });
   await page.evaluate(() => MD.realms.travel('jura'));
 
   // Great Sage tab and research

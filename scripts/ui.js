@@ -197,6 +197,7 @@
       if (U.modalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key >= '1' && e.key <= String(MD.state.loadout.length)) { ACTIONS.cast({ slot: +e.key - 1 }); U.render(); }
       else if (e.key === 'f' || e.key === 'F') { ACTIONS.focus(); U.render(); }
+      else if ((e.key === 's' || e.key === 'S') && MD.state.stand) { ACTIONS.castStand(); U.render(); }
     },
 
     /* ---------- Tooltip ---------- */
@@ -261,6 +262,19 @@
       });
     },
 
+    /** Result dialog for crafting/reforging gear: shows the quality rolled, with an "again" button. */
+    gearResult(r, againLabel, canAgain, again) {
+      const g = MD.data.equipment[r.id], EQ = MD.equipment, qb = q => '<span style="font-weight:700" class="' + (q >= 1.15 ? 'c-good' : q >= 1 ? '' : 'c-warn') + '">' + esc(EQ.qText(q)) + '</span>';
+      const range = g.raidOnly ? '<p class="dim" style="font-size:12.5px">Raid gear rolls 1.00–1.20 (up to 1.25 with luck): from 1.00 Fine, from 1.15 Masterwork. It multiplies every stat of the item.</p>'
+        : '<p class="dim" style="font-size:12.5px">Quality rolls 0.85–1.15 (up to 1.25 with luck and Precision Crafting): below 1.00 Crude, from 1.00 Fine, from 1.15 Masterwork. It multiplies every stat of the item.</p>';
+      U.modal({ title: (r.isNew ? 'Crafted ' : 'Reforged ') + g.name,
+        html: r.isNew ? '<p>Quality: ' + qb(r.quality) + '</p>' + range
+          : '<p>New roll: ' + qb(r.quality) + '<br>Previous: ' + qb(r.old) + '</p><p>' + (r.improved ? '<b class="c-good">Better — your item now has the new quality.</b>' : 'Not better — your item keeps its previous quality.') + '</p>' + range,
+        buttons: [{ label: againLabel, onClick: () => {
+          if (!canAgain()) { U.toast('Not enough materials to do it again.', 'warn'); return false; }
+          setTimeout(again, 0);
+        } }, { label: 'OK', cls: 'primary' }] });
+    },
     applySettings() {
       document.body.classList.toggle('reduce-motion', !!MD.state.settings.reduceMotion);
       const at = document.querySelector('.tabs [data-tab="admin"]');
@@ -290,10 +304,12 @@
     raid: id => MD.raids.canEnter(id),
     reroll: () => MD.guild.canReroll(),
     deploy: x => { const [r, z] = x.split('|'); return MD.expeditions.canDeploy(r, +z); },
+    reforge: id => MD.equipment.canReforge(id),
     skillEvo: id => MD.abilities.canEvolveSkill(id).ok,
     fuse: id => MD.abilities.canFuse(id).ok,
     modeSwitch: id => !(MD.combat.rt.phase === 'fighting' && (MD.combat.rt.modeCd[id] || 0) > 0),
     cast: slot => { const id = MD.state.loadout[+slot]; return id && MD.combat.canCast(id); },
+    castStand: () => !!MD.state.stand && MD.combat.canCast(MD.state.stand),
     focus: () => MD.combat.rt.phase === 'fighting' && MD.combat.rt.focusCd <= 0 && MD.state.player.mana >= MD.sage.FOCUS_COST && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100,
     boss: () => !MD.combat.rt.raid && MD.combat.bossAvailable() && !(MD.combat.rt.fight && MD.combat.rt.fight.enemy.boss)
   };
@@ -305,6 +321,9 @@
     tab: d => U.setTab(d.tab),
     saveNow: () => { MD.saveManager.save(); MD.loop.resetSaveTimer(); },
     cast: d => { const id = MD.state.loadout[+d.slot]; if (id) MD.combat.cast(id, true); },
+    castStand: () => { if (MD.state.stand) MD.combat.cast(MD.state.stand, true); },
+    equipStand: d => MD.abilities.equipStand(d.id),
+    unequipStand: () => MD.abilities.unequipStand(),
     focus: () => { if (CAN.focus()) MD.combat.focus(); },
     boss: () => { MD.combat.challengeBoss(); U.markDirty('combat'); },
     toggleAbsorb: () => MD.predator.toggleAuto(),
@@ -384,12 +403,11 @@
     craft2: d => {
       const r = MD.equipment.craft(d.id); if (!r) return;
       if (r.kind === 'item') { U.toast('Crafted ' + r.n + '× <b>' + esc(MD.data.items[r.id].name) + '</b> (you have ' + MD.resources.itemCount(r.id) + ').', 'level'); return; }
-      const g = MD.data.equipment[r.id], EQ = MD.equipment, qb = q => '<span style="font-weight:700" class="' + (q >= 1.15 ? 'c-good' : q >= 1 ? '' : 'c-warn') + '">' + esc(EQ.qText(q)) + '</span>';
-      const range = '<p class="dim" style="font-size:12.5px">Quality rolls 0.85–1.15 (up to 1.25 with luck and Precision Crafting): below 1.00 Crude, from 1.00 Fine, from 1.15 Masterwork. It multiplies every stat of the item.</p>';
-      U.modal({ title: (r.isNew ? 'Crafted ' : 'Reforged ') + g.name,
-        html: r.isNew ? '<p>Quality: ' + qb(r.quality) + '</p>' + range
-          : '<p>New roll: ' + qb(r.quality) + '<br>Previous: ' + qb(r.old) + '</p><p>' + (r.improved ? '<b class="c-good">Better — your item now has the new quality.</b>' : 'Not better — your item keeps its previous quality.') + '</p>' + range,
-        buttons: [{ label: 'OK', cls: 'primary' }] });
+      U.gearResult(r, 'Craft again · ' + costText(MD.data.recipes[d.id].cost), () => MD.equipment.canCraft(d.id), () => ACTIONS.craft2(d));
+    },
+    reforgeGear: d => {
+      const r = MD.equipment.reforge(d.id); if (!r) { U.toast('Not enough raid materials.', 'warn'); return; }
+      U.gearResult(r, 'Reforge again · ' + costText(MD.equipment.reforgeCost(d.id)), () => MD.equipment.canReforge(d.id), () => ACTIONS.reforgeGear(d));
     },
     abCls: d => { U.abf.cls = d.v; U.markDirty('abilities'); },
     abKind: d => { U.abf.kind = d.v; U.markDirty('abilities'); },
@@ -541,7 +559,7 @@
       if (p.crit) out.push('+' + MD.fmtPct(p.crit * pw, 1) + ' critical chance');
       if (p.def) out.push('+' + (p.def * pw).toFixed(1) + ' DEF');
       if (p.defPct) out.push('+' + MD.fmtPct(p.defPct * pw, 1) + ' DEF');
-      if (p.speedPct) out.push(MD.fmtPct(p.speedPct) + ' attack speed (trade-off)');
+      if (p.speedPct) out.push(p.speedPct < 0 ? MD.fmtPct(p.speedPct) + ' attack speed (trade-off)' : '+' + MD.fmtPct(p.speedPct) + ' attack speed');
       if (p.regenPct) out.push('Regenerate ' + MD.fmtPct(p.regenPct * pw, 2) + ' max HP per second');
       if (p.essencePct) out.push('+' + MD.fmtPct(p.essencePct * pw, 1) + ' all Essence income');
       if (p.critMult) out.push('+' + p.critMult + '× critical damage');
@@ -592,6 +610,12 @@
           ((auto || MD.evolution.hasModes(id)) ? '<div class="slot-auto row">' + (auto ? toggle(st.autoCast[id], 'toggleAuto', 'Auto', 'data-id="' + id + '"') : '') +
             (MD.evolution.hasModes(id) ? '<button class="btn sm ghost" data-action="cycleMode" data-id="' + id + '" data-can="modeSwitch:' + id + '" data-tip="Switch mode (' + MD.evolution.MODE_SWITCH_CD + 's cooldown in combat)">⇄ mode</button>' : '') + '</div>' : '') + '</div>';
       }).join('');
+      // Stand slot (JoJo): shown once you own a Stand or have reached the JoJo realm
+      const hasStands = Object.keys(st.abilities).some(id => MD.abilities.isStand(id)), sid = st.stand;
+      const standSlot = !(hasStands || st.realm.unlocked.jojo) ? '' : !sid
+        ? '<button class="slot stand empty" data-action="tab" data-tab="abilities"><span class="nm">「Stand」 empty</span><span class="meta">' + (hasStands ? 'Summon one in Abilities' : 'Copy one from a Stand user') + '</span></button>'
+        : '<div><button class="slot stand" data-action="castStand" data-can="castStand" data-k="standslot" data-tip="' + esc(MD.data.abilities[sid].description) + ' (key S)"><span class="nm">「' + esc(MD.abilities.displayName(sid)) + '」</span><span class="meta" data-k="standm"></span><span class="cd" data-k="standcd"></span></button>' +
+          (auto ? '<div class="slot-auto row">' + toggle(st.autoCast[sid], 'toggleAuto', 'Auto', 'data-id="' + sid + '"') + '</div>' : '') + '</div>';
       return '<div class="grid grid-combat"><div class="stack"><div class="card">' +
         '<div data-k="raidbar"></div>' +
         '<div class="zone-bar"' + (MD.combat.rt.raid ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
@@ -607,7 +631,7 @@
         '<div class="vs">VS</div>' +
         '<div class="fighter" data-k="efighter"><div data-k="ebody"></div></div>' +
         '</div>' +
-        '<div class="actions">' + slots +
+        '<div class="actions">' + slots + standSlot +
         '<div><button class="slot focus" data-action="focus" data-can="focus" data-tip="Great Sage concentrates on the current enemy: +' + MD.sage.FOCUS_AMOUNT + '% analysis (before bonuses). Key F."><span class="nm">◉ Focus Analysis</span><span class="meta" data-k="focm"></span><span class="cd" data-k="foccd"></span></button></div>' +
         '</div>' +
         (!auto ? '<p class="dim" style="margin:8px 0 0;font-size:12.5px">Abilities are manual (click or number keys) until Great Sage researches <b>Parallel Thought: Auto-Cast</b>. Manual casts always train mastery twice as fast.</p>' : '') +
@@ -686,6 +710,13 @@
         setCls(k['slot' + i], 'ready', cd <= 0 && p.mana >= info.cost && rt.phase === 'fighting');
         setCls(k['slot' + i], 'nomana', p.mana < info.cost);
       });
+      if (st.stand && k.standslot) {
+        const sd = st.stand, cd = rt.cooldowns[sd] || 0, info = MD.abilities.activeInfo(sd);
+        setText(k.standm, fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
+        k.standcd.style.height = (100 * cd / info.cooldown).toFixed(0) + '%';
+        setCls(k.standslot, 'ready', cd <= 0 && p.mana >= info.cost && rt.phase === 'fighting');
+        setCls(k.standslot, 'nomana', p.mana < info.cost);
+      }
       setText(k.focm, MD.sage.FOCUS_COST + ' MP · ' + (rt.focusCd > 0 ? rt.focusCd.toFixed(1) + 's' : 'ready'));
       if (k.foccd) k.foccd.style.height = (100 * rt.focusCd / MD.sage.FOCUS_CD).toFixed(0) + '%';
       if (k.bossbtn && f && f.enemy.boss) setText(k.bossbtn, '★ Boss fight in progress');
@@ -823,6 +854,10 @@
         foot += a.level >= d.upgrade.maxLevel ? '<span class="chip">Max level</span>' :
           '<button class="btn sm" data-action="levelAbility" data-id="' + id + '" data-can="ablevel:' + id + '">Level up <span class="cost c-essence">◆ ' + fmt(MD.abilities.levelCost(id)) + '</span></button>';
       }
+      if (d.stand) {
+        foot += st.stand === id ? '<button class="btn sm on" data-action="unequipStand">「Summoned」 · dismiss</button>' : '<button class="btn sm" data-action="equipStand" data-id="' + id + '">Summon to Stand slot</button>';
+        if (auto && st.stand === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
+      }
       if (d.slottable) {
         foot += eq ? '<button class="btn sm on" data-action="unequip" data-id="' + id + '">Equipped · remove</button>' : '<button class="btn sm" data-action="equip" data-id="' + id + '">Equip</button>';
         if (auto && eq) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
@@ -930,7 +965,7 @@
       const locked = Object.keys(MD.data.abilities).filter(id => !st.abilities[id] && MD.data.abilities[id].source.type !== 'fusion');
       const lo = st.loadout.map((id, i) => id ? '<div class="item-row"><div class="body"><div class="nm">' + (i + 1) + '. ' + esc(MD.abilities.displayName(id)) + '</div><div class="ds">' + fmt(MD.abilities.activeInfo(id).cost, 1) + ' MP · ' + MD.abilities.activeInfo(id).cooldown.toFixed(1) + 's cooldown</div></div><button class="btn sm ghost" data-action="unequip" data-id="' + id + '">Remove</button></div>'
         : '<div class="item-row" style="border-style:dashed"><div class="body"><div class="nm dim">' + (i + 1) + '. Empty</div><div class="ds">Equip an active ability below</div></div></div>').join('');
-      return '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply</span></div><div class="loadout-row">' + lo + '</div>' +
+      return '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (MD.state.stand ? ' · Stand: 「' + esc(MD.abilities.displayName(MD.state.stand)) + '」' : '') + '</span></div><div class="loadout-row">' + lo + '</div>' +
         '<div class="section-title"><h2>Acquired</h2><span class="dim">' + (owned.length === all.length ? all.length + ' abilities' : owned.length + ' of ' + all.length + ' shown') + '</span></div>' + filters +
         (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No abilities match this filter.</p>') +
         PANELS.abilities.synergySection() + PANELS.abilities.fusionSection() +
@@ -1058,6 +1093,7 @@
     mindProtection: () => 'Mind protection (immune to fear)',
     playerEvasion: v => '+' + MD.fmtPct(v) + ' chance to dodge attacks', spiritSight: () => 'Spirit Sight: see every telegraph', insightCap: v => '+' + v + ' Insight cap', insightBonus: v => '+' + v + ' Insight against every enemy',
     analysisPct: v => '+' + MD.fmtPct(v) + ' analysis speed', tierBonus: v => '+' + v.toFixed(0) + ' effective magic tier vs immunities',
+    standPowerPct: v => '+' + MD.fmtPct(v) + ' Stand power', timeStopDmg: v => 'Time-stopped enemies take +' + MD.fmtPct(v) + ' more damage',
     manaCostPct: v => v < 0 ? 'Abilities cost ' + MD.fmtPct(-v) + ' more mana' : 'Abilities cost ' + MD.fmtPct(v) + ' less mana'
   };
   function modText(mods, f) {
@@ -1081,6 +1117,7 @@
       let btns = slot ? '<button class="btn sm on" data-action="unequipGear" data-id="' + id + '">Equipped · remove</button>' : '<button class="btn sm" data-action="equipGear" data-id="' + id + '">Equip</button>';
       if (up) btns += '<button class="btn sm" data-action="upgradeGear" data-id="' + id + '" data-can="gearUp:' + id + '">Upgrade · ' + costText(up.fragments ? up : { essence: up.essence }) + '</button>';
       if (d.hidden && !o.analysed) btns += '<button class="btn sm" data-action="analyseGear" data-id="' + id + '" data-can="gearAnalyse:' + id + '" data-tip="Great Sage reveals and activates its hidden effect.">Analyse · ◉ ' + fmt(EQ.analyseCost(id)) + '</button>';
+      if (d.raidOnly) btns += '<button class="btn sm" data-action="reforgeGear" data-id="' + id + '" data-can="reforge:' + id + '" data-tip="Re-roll its quality with materials from ' + esc(MD.data.raids[d.raidOnly].name) + '; the better roll is kept. Repeat clears also have a 50% chance to drop it again.">Reforge · ' + costText(MD.equipment.reforgeCost(id)) + '</button>';
       if (d.absorbTrait) btns += '<button class="btn sm danger" data-action="absorbGear" data-id="' + id + '" data-tip="' + esc(d.absorbTrait.text) + ' — destroys the item.">Absorb</button>';
       return '<div class="card ability gear ' + d.rarity + '"><div class="title"><h3>' + esc(d.name) + '</h3><span class="rarity ' + d.rarity + '">' + MD.data.gearGrades[d.rarity].name + '</span></div>' +
         '<div class="tags"><span class="chip">' + MD.data.equipSlots[d.slot] + '</span><span class="chip">' + esc(MD.data.realms[d.realm].name) + '</span><span class="chip">Lv ' + o.level + '/' + EQ.MAX_LEVEL + '</span><span class="chip">' + EQ.qText(o.quality) + '</span>' + (d.raidOnly ? '<span class="chip weak">Raid-exclusive</span>' : '') + '</div>' +
@@ -1193,7 +1230,7 @@
         return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + r.icon + ' ' + esc(r.name) + '</h2><span class="kicker">' + esc(MD.data.realms[r.realm].name) + ' · threat ×' + r.mult + '</span></div>' +
           '<p class="muted">' + esc(r.desc) + '</p>' + (un ? '' : reqs) + phases +
           '<div class="excl"><div class="kicker">Raid-exclusive rewards (first clear) — obtainable nowhere else</div><div>' + excl.map(x => '<span class="chip weak">' + esc(x) + '</span>').join(' ') + '</div>' +
-          '<div class="dim" style="font-size:12px;margin-top:4px">Every clear: ' + Object.keys(r.repeat.items).map(i => MD.data.items[i].name).join(', ') + ', ' + r.repeat.fragments + ' Realm Fragments (×3 on first clear), 5 EP once.</div></div>' +
+          '<div class="dim" style="font-size:12px;margin-top:4px">Every clear: ' + Object.keys(r.repeat.items).map(i => MD.data.items[i].name).join(', ') + ', ' + r.repeat.fragments + ' Realm Fragments (×3 on first clear), 5 EP once.' + (r.exclusive.equipment.length ? ' Repeat clears: ' + Math.round(MD.raids.REPEAT_GEAR_CHANCE * 100) + '% chance to get its exclusive gear again with a new quality roll (the better one is kept); you can also reforge it in Gear & Crafting.' : '') + '</div></div>' +
           '<div class="row between" style="margin-top:10px"><span class="dim">Key: ' + keyItem.icon + ' ' + esc(keyItem.name) + ' ×' + MD.resources.itemCount(r.key) + (keyRec ? (MD.equipment.recipeKnown(keyRec) ? ' (craft in Gear & Crafting)' : ' (recipe not yet known)') : '') + ' · cleared ' + cleared + '× · best ' + best + '/' + r.phases.length + '</span>' + action + '</div></div>';
       }).join('');
       const G = MD.guild, gg = st.guild;
@@ -1362,7 +1399,7 @@
         '<label class="row between"><span>Autosave every</span>' + sel('autosave', se.autosaveSec, [[15, '15 seconds'], [30, '30 seconds'], [60, '1 minute'], [120, '2 minutes']]) + '</label>' +
         toggle(se.showOffline, 'toggleSetting', 'Show “while you were away” summary', 'data-key="showOffline"') +
         toggle(se.reduceMotion, 'toggleSetting', 'Reduce motion', 'data-key="reduceMotion"') +
-        '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–3 cast loadout slots, F Focus Analysis, Esc closes dialogs.</p>' +
+        '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, F Focus Analysis, Esc closes dialogs.</p>' +
         '</div></div>' +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +
         (MD.admin.on() ? '<p class="muted">Admin access is active. The 🛠 Admin tab gives full control over this save.</p><div class="row"><button class="btn" data-action="tab" data-tab="admin">Open Admin tab</button><button class="btn danger" data-action="adminRevoke">Remove admin access</button></div>'

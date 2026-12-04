@@ -333,3 +333,9 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .dup-mats { margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .merged { font-size: 12px; margin-top: -2px; color: var(--muted); }
 @media (max-width: 760px) { .equip-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- Stands (JoJo) ---- */
+.rarity.stand, .rarity-text.stand { color: var(--r-stand); }
+.ability.stand { border-top-color: var(--r-stand); background: linear-gradient(180deg, rgba(232, 121, 249, .07), var(--panel)); }
+.slot.stand { border-color: rgba(232, 121, 249, .55); }
+.slot.stand .nm { color: var(--r-stand); }

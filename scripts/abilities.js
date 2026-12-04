@@ -84,6 +84,8 @@
       const d = MD.data.abilities[id];
       if (!d || A.owned(id)) return false;
       MD.state.abilities[id] = { level: 1, mastery: 0, uses: 0, acquired: Date.now(), kills: 0, procs: 0, manual: 0 };
+      // A first Stand goes straight into the Stand slot
+      if (d.stand) { if (!MD.state.stand) MD.state.stand = id; if (!(id in MD.state.autoCast)) MD.state.autoCast[id] = true; }
       // Auto-equip into a free slot so a new active is immediately usable
       if (d.slottable) {
         const free = MD.state.loadout.indexOf(null);
@@ -155,6 +157,13 @@
       if (i < 0) return false;
       lo[i] = null; MD.bus.emit('loadout:changed'); return true;
     },
+    /* ---- Stand slot (JoJo): one Stand at a time, separate from the loadout ---- */
+    isStand(id) { const d = A.def(id); return !!(d && d.stand); },
+    equipStand(id) {
+      if (!A.isStand(id) || !A.owned(id)) return false;
+      MD.state.stand = id; MD.stats.invalidate(); MD.bus.emit('loadout:changed'); return true;
+    },
+    unequipStand() { if (!MD.state.stand) return false; MD.state.stand = null; MD.stats.invalidate(); MD.bus.emit('loadout:changed'); return true; },
     toggleAutoCast(id) {
       if (!A.owned(id)) return;
       MD.state.autoCast[id] = !MD.state.autoCast[id];
@@ -183,7 +192,7 @@
           cost: Math.max(0, a.cost + (m.cost || 0)),
           cooldown: a.cooldown * (m.cooldown || 1),
           pierce: m.pierce != null ? m.pierce : (a.pierce || 0),
-          hits: m.hits || 1,
+          hits: m.hits || a.hits || 1,
           statuses: (a.statuses || []).map(x => Object.assign({}, x, { dur: x.dur * (m.statusDur || 1), power: (x.power || 0) * (m.statusPower || 1) })).concat((m.addStatuses || []).map(x => Object.assign({}, x))),
           selfStatuses: (a.selfStatuses || []).concat(m.addSelf || []),
           tags: a.tags || []
@@ -214,7 +223,7 @@
         active: a,
         cost: a.cost * (1 - s.manaCostPct),
         cooldown: a.cooldown * (1 - s.cooldownPct) * (id === 'explosion' && MD.sage.has('manatiteRefine') ? 0.8 : 1),
-        mult: a.mult * pw * (1 + s.abilityDmgPct + (A.def(id).tier ? s.tieredDmgPct : 0)),
+        mult: a.mult * pw * (1 + s.abilityDmgPct + (A.def(id).tier ? s.tieredDmgPct : 0)) * (A.isStand(id) ? 1 + s.standPowerPct : 1),
         tier: A.def(id).tier || 0,
         power: pw,
         hits: a.hits

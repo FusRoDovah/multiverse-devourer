@@ -303,4 +303,57 @@ MD.state.equipment.recipes.magisteelBlade=true;MD.resources.addItem('magicOre',1
 const r1=MD.equipment.craft('magisteelBlade');ok(r1&&r1.isNew&&r1.quality===MD.state.equipment.owned.magisteelBlade.quality,'craft reports the new item\'s quality');
 const r2=MD.equipment.craft('magisteelBlade');ok(!r2.isNew&&r2.old===r1.quality&&MD.state.equipment.owned.magisteelBlade.quality===Math.max(r1.quality,r2.quality)&&r2.improved===(r2.quality>r1.quality),'reforge reports new vs previous quality and what was kept');
 }
+// ---- Phase 3d: JoJo, Stands, DIO's Mansion ----
+{
+function jojo(){fresh();MD.state.realm.unlocked.jojo=true;MD.realms.ensureProgress('jojo');MD.realms.travel('jojo');}
+fresh();MD.state.realm.progress.rezero={frontier:'cultCave',zoneKills:{},bossesDefeated:{cultCave:true},lastZone:'cultCave'};MD.realms.checkUnlocks();ok(MD.realms.unlocked('jojo'),'JoJo unlocks after the Archbishop of Sloth');
+// copying a Stand fills the Stand slot, not the loadout
+jojo();MD.state.sage.analysis.grayFly=99.9;MD.sage.analyze('grayFly',10);ok(MD.abilities.owned('towerOfGray')&&MD.state.stand==='towerOfGray'&&MD.state.loadout.indexOf('towerOfGray')<0,'full analysis copies a Stand into the Stand slot (not an ability slot)');
+ok(MD.abilities.skillClass('towerOfGray')==='stand','Stands have their own class');
+// stand passive only while equipped
+MD.stats.invalidate();const sp1=MD.stats.get().speedPct;MD.abilities.unequipStand();MD.stats.invalidate();ok(MD.stats.get().speedPct<sp1,'a Stand\'s passive only applies while summoned');
+// Stand Rules: half damage without a Stand, unseen charges
+jojo();en=fight('holHorse');en.hp=en.maxHp=1e9;Math.random=()=>0.5;C.hitEnemy(1,'physical',{});const noStand=1e9-en.hp;
+MD.abilities.acquire('emperor');MD.abilities.equipStand('emperor');en.hp=1e9;C.hitEnemy(1,'physical',{});const withStand=1e9-en.hp;Math.random=origRandom;
+ok(Math.abs(withStand/noStand-2)<0.01,'Stand Rules: without a Stand you deal half damage to Stand users');
+MD.abilities.unequipStand();en.charging={name:'X',t:1,total:1,mult:3};MD.state.sage.analysis.holHorse=100;ok(!C.chargeVisible(en),'without a Stand, Stand attacks are invisible');
+MD.abilities.equipStand('emperor');ok(C.chargeVisible(en),'with a Stand you see them');
+// Stand cast from the Stand slot; multi-hit
+jojo();MD.abilities.acquire('emperor');MD.state.loadout=[null,null,null];en=fight('grayFly');en.hp=en.maxHp=1e9;MD.state.player.mana=1e4;let hits=0;const ol=C.hitEnemy;C.hitEnemy=function(){hits++;return ol.apply(this,arguments);};
+ok(C.cast('emperor',true)&&hits===3,'a Stand is cast from the Stand slot (Emperor fires 3 bullets)');C.hitEnemy=ol;
+// Time Stop (The World)
+jojo();MD.abilities.acquire('theWorld');MD.abilities.equipStand('theWorld');en=fight('mariah');en.hp=en.maxHp=1e9;en.charging={name:'Magnetic Crush',t:1,total:2,mult:3.4};MD.state.player.mana=1e4;
+ok(C.cast('theWorld',true)&&!en.charging&&en.statuses.some(x=>x.id==='timeStop'),'The World stops time and interrupts a charge');
+Math.random=()=>0.5;en.hp=1e9;C.hitEnemy(1,'physical',{});const ts=1e9-en.hp;en.statuses=[];en.hp=1e9;C.hitEnemy(1,'physical',{});const norm=1e9-en.hp;Math.random=origRandom;
+ok(Math.abs(ts/norm-1.5)<0.01,'time-stopped enemies take +50% damage');
+en.statuses=[{id:'timeStop',t:2,max:2,power:0,srcAtk:0}];en.timer=99;const hp0=MD.state.player.hp;C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(MD.state.player.hp>=hp0-1e-6||en.attacks===0,'time-stopped enemies cannot act');
+// DIO's ZA WARUDO
+jojo();MD.state.raids.cleared.dioMansion=0;en=fight('dio');MD.state.player.hp=1e12;const f0=rt.fight;f0.timeStopping=2.5;C.enemyAttack(3.2,'ZA WARUDO');f0.timeStopping=0;
+ok(rt.playerStatuses.some(x=>x.id==='timeStop'),'ZA WARUDO freezes you');
+const canAct=!rt.playerStatuses.length;ok(!MD.combat.canCast('waterBlade')&&!canAct,'frozen in stopped time you cannot act');
+jojo();MD.abilities.acquire('theWorld');MD.abilities.equipStand('theWorld');en=fight('dio');MD.state.player.hp=1e12;rt.fight.timeStopping=2.5;C.enemyAttack(3.2,'ZA WARUDO');rt.fight.timeStopping=0;
+ok(!rt.playerStatuses.some(x=>x.id==='timeStop'),'with The World equipped you move in stopped time');
+// Stand power
+jojo();MD.abilities.acquire('geb');const base=MD.abilities.activeInfo('geb').mult;MD.state.sage.research.done.standTheory=true;MD.stats.invalidate();ok(Math.abs(MD.abilities.activeInfo('geb').mult/base-1.2)<1e-9,'Stand Theory: Stands +20% stronger');
+// raid
+jojo();MD.state.realm.progress.jojo.bossesDefeated.cairo=true;MD.resources.addItem('mansionKey',1);ok(MD.raids.enter('dioMansion')&&rt.fight.enemy.id==='petShop','DIO\'s Mansion raid enters');
+rt.raid.phase=2;C.startRaidPhase();rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);
+ok(MD.abilities.owned('theWorld')&&MD.equipment.owned('dioKnives'),'DIO\'s Mansion grants The World and DIO\'s Knife Set');
+ok(MD.data.abilities.theWorld.raidOnly==='dioMansion'&&!Object.values(MD.data.enemies).some(e=>e.copy&&e.copy.ability==='theWorld'),'The World is raid-exclusive');
+// save
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.version===9&&sv.stand===MD.state.stand,'Stand slot survives save/load (v9)');
+const bad=JSON.parse(JSON.stringify(MD.state));bad.stand='waterBlade';ok(MD.stateSchema.sanitize(bad).stand===null,'only a Stand can sit in the Stand slot');
+}
+// ---- raid gear quality ----
+{
+fresh();MD.equipment.gain('orcCleaver','raid');const q1=MD.state.equipment.owned.orcCleaver.quality;ok(q1>=1&&q1<=1.25,'raid gear rolls Fine or better ('+q1+')');
+MD.state.equipment.owned.orcCleaver.quality=1.0;Math.random=()=>0.99;MD.equipment.gain('orcCleaver','raid');Math.random=origRandom;ok(MD.state.equipment.owned.orcCleaver.quality>1.0,'getting raid gear again re-rolls and keeps the better quality');
+const fr=MD.state.resources.fragments,qk=MD.state.equipment.owned.orcCleaver.quality;Math.random=()=>0.0;MD.equipment.gain('orcCleaver','raid');Math.random=origRandom;ok(MD.state.equipment.owned.orcCleaver.quality===qk&&MD.state.resources.fragments===fr,'a worse roll keeps the old quality');
+ok(!MD.equipment.canReforge('orcCleaver'),'raid reforge needs the raid\'s materials');
+MD.resources.addItem('orcTusk',10);MD.state.resources.fragments=50;MD.state.equipment.owned.orcCleaver.quality=1.0;Math.random=()=>0.99;const rr=MD.equipment.reforge('orcCleaver');Math.random=origRandom;
+ok(rr&&rr.improved&&MD.resources.itemCount('orcTusk')===6&&MD.state.resources.fragments===40,'reforge raid gear with raid materials + fragments');
+fresh();MD.state.raids.cleared.orcDisaster=1;MD.equipment.gain('orcCleaver','raid');MD.state.equipment.owned.orcCleaver.quality=1.0;MD.state.realm.progress.jura.bossesDefeated.burningRuins=true;MD.resources.addItem('warBanner',1);
+MD.raids.enter('orcDisaster');rt.raid.phase=2;C.startRaidPhase();Math.random=()=>0.3;rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);Math.random=origRandom;
+ok(MD.state.raids.cleared.orcDisaster===2&&MD.state.equipment.owned.orcCleaver.quality>1.0,'repeat raid clears can drop the exclusive gear again with a new roll');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

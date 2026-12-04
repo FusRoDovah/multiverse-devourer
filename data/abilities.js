@@ -10,6 +10,7 @@
     extra: { name: 'Extra Skill', order: 2 },
     magic: { name: 'Magic', order: 2 },
     resistance: { name: 'Resistance', order: 3 },
+    stand: { name: 'Stand', order: 4 },
     unique: { name: 'Unique Skill', order: 5 },
     protection: { name: 'Divine Protection', order: 6 },
     ultimate: { name: 'Ultimate Skill', order: 7 },
@@ -47,6 +48,7 @@
     blind: { name: 'Shamak', icon: '🌫', desc: 'Engulfed in darkness: half of its attacks miss.' },
     curseMark: { name: 'Curse Marks', icon: '🩸', desc: 'Mabeast curse marks. Enough of them and the curse kills you outright. Curse Ward raises the limit; Curse Cleansing makes them fade.' },
     fear: { name: 'Fear', icon: '😱', desc: 'Paralysed by terror. Cannot act.' },
+    timeStop: { name: 'Time Stop', icon: '⏱', desc: 'Frozen in stopped time: cannot act. A time-stopped enemy takes 50% more damage.' },
     doom: { name: 'Death Sentence', icon: '☠', desc: 'When this expires the target takes a large share of its max HP as damage.' }
   };
 
@@ -494,6 +496,78 @@
       active: null, passive: { resist: { holy: 0.2, arcane: 0.2 }, curseTime: 0.5, statusTakenPct: 0.15, mindProtection: 1 }, slottable: false,
       scaling: { perLevel: 0.05, perMastery: 0.02 }, upgrade: { base: 300000, growth: 1.6, maxLevel: 5 },
       counters: ['Fear auras', 'Curses', 'Holy and arcane magic'], synergies: [], restrictions: ['Resistances cap at 80%'], evolutionBranches: []
+    },
+    towerOfGray: {
+      id: 'towerOfGray', name: 'Tower of Gray', rarity: 'stand', category: 'stand', element: 'physical', stand: true,
+      description: 'A tiny, absurdly fast beetle Stand. Its tongue spear strikes before anyone can react.',
+      source: { type: 'copy', enemy: 'grayFly' },
+      active: { kind: 'damage', cost: 8, cooldown: 4, mult: 1.8, element: 'physical', statuses: [], tags: [] }, passive: { speedPct: 0.08, accuracy: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 150000, growth: 1.6, maxLevel: 10 },
+      counters: ['Evasive enemies'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], evolutionBranches: []
+    },
+    yellowTemperance: {
+      id: 'yellowTemperance', name: 'Yellow Temperance', rarity: 'stand', category: 'stand', element: 'physical', stand: true,
+      description: 'A flesh-eating jelly Stand worn like armour. Blows sink into it, and whatever it touches it slowly devours.',
+      source: { type: 'copy', enemy: 'rubberSoul' },
+      active: { kind: 'status', cost: 10, cooldown: 10, mult: 0.8, element: 'physical', statuses: [{ id: 'poison', dur: 6, power: 0.4 }], tags: [] }, passive: { defPct: 0.3, enemyAtkReduce: 0.08 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 150000, growth: 1.6, maxLevel: 10 },
+      counters: ['Physical attackers'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], evolutionBranches: []
+    },
+    emperor: {
+      id: 'emperor', name: 'Emperor', rarity: 'stand', category: 'stand', element: 'physical', stand: true,
+      description: 'A revolver Stand. Its bullets are part of the Stand, so they curve after their target.',
+      source: { type: 'copy', enemy: 'holHorse' },
+      active: { kind: 'damage', cost: 10, cooldown: 6, mult: 1.1, hits: 3, element: 'physical', statuses: [], tags: [] }, passive: { crit: 0.08 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 180000, growth: 1.6, maxLevel: 10 },
+      counters: ['Evasive enemies (Stand bullets always hit)'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], evolutionBranches: []
+    },
+    hangedMan: {
+      id: 'hangedMan', name: 'Hanged Man', rarity: 'stand', category: 'stand', element: 'physical', stand: true,
+      description: 'A Stand that lives in reflections and strikes from inside them, through armour.',
+      source: { type: 'copy', enemy: 'jGeil' },
+      active: { kind: 'damage', cost: 14, cooldown: 9, mult: 2.8, pierce: 0.4, element: 'physical', statuses: [], tags: [] }, passive: { playerEvasion: 0.05 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 180000, growth: 1.6, maxLevel: 10 },
+      counters: ['Armoured enemies'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], evolutionBranches: []
+    },
+    geb: {
+      id: 'geb', name: 'Geb', rarity: 'stand', category: 'stand', element: 'water', stand: true,
+      description: 'A water Stand that hunts by sound from four kilometres away.',
+      source: { type: 'copy', enemy: 'ndoul' },
+      active: { kind: 'damage', cost: 14, cooldown: 8, mult: 3, element: 'water', statuses: [], tags: [] }, passive: { accuracy: 0.15 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 220000, growth: 1.6, maxLevel: 10 },
+      counters: ['Fire creatures', 'Vampires (water still cuts)'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], evolutionBranches: []
+    },
+    bastet: {
+      id: 'bastet', name: 'Bastet', rarity: 'stand', category: 'stand', element: 'physical', stand: true,
+      description: 'A magnetising socket Stand. Whatever it touches is pulled, pinned and dented.',
+      source: { type: 'copy', enemy: 'mariah' },
+      active: { kind: 'status', cost: 12, cooldown: 12, mult: 0.6, element: 'physical', statuses: [{ id: 'slow', dur: 6 }, { id: 'armorBreak', dur: 6 }], tags: [] }, passive: { chargeReduce: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 250000, growth: 1.6, maxLevel: 10 },
+      counters: ['Fast and armoured enemies'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], evolutionBranches: []
+    },
+    sethan: {
+      id: 'sethan', name: 'Sethan', rarity: 'stand', category: 'stand', element: 'arcane', stand: true,
+      description: 'A shadow Stand: whoever its shadow touches regresses into a child — weaker, and forgetting their frenzy.',
+      source: { type: 'copy', enemy: 'alessi' },
+      active: { kind: 'status', cost: 14, cooldown: 14, mult: 0.5, element: 'arcane', statuses: [{ id: 'weaken', dur: 8 }], tags: [] }, passive: { enemyAtkReduce: 0.05 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 250000, growth: 1.6, maxLevel: 10 },
+      counters: ['Enraging bosses', 'Hard hitters'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], evolutionBranches: []
+    },
+    osiris: {
+      id: 'osiris', name: 'Osiris', rarity: 'stand', category: 'stand', element: 'arcane', stand: true,
+      description: 'D\'Arby\'s soul-gambling Stand. Fortune favours the bold, and it collects.',
+      source: { type: 'copy', enemy: 'darby' },
+      active: { kind: 'damage', cost: 16, cooldown: 10, mult: 2.6, element: 'arcane', statuses: [], tags: [] }, passive: { luck: 5, stealPct: 0.1, essencePct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 300000, growth: 1.6, maxLevel: 10 },
+      counters: ['Everything, with enough luck'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], evolutionBranches: []
+    },
+    theWorld: {
+      id: 'theWorld', name: 'The World', rarity: 'stand', category: 'stand', element: null, stand: true, raidOnly: 'dioMansion',
+      description: 'Raid-exclusive. DIO\'s Stand: overwhelming power, and the ability to stop time. While time is stopped the enemy cannot act and takes 50% more damage; a charging enemy is interrupted. With The World equipped, DIO\'s own time stop cannot freeze you.',
+      source: { type: 'raid', raid: 'dioMansion' },
+      active: { kind: 'status', cost: 40, cooldown: 30, mult: 0, element: null, statuses: [{ id: 'timeStop', dur: 2.5 }], tags: ['interrupt', 'timeStop'] }, passive: { atkPct: 0.2, speedPct: 0.1, hpPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 500000, growth: 1.6, maxLevel: 10 },
+      counters: ['Charged attacks (interrupts)', 'Bosses (free damage window)', 'DIO\'s time stop'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], evolutionBranches: []
     }
   };
 })(window.MD);

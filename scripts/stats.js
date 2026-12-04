@@ -36,7 +36,9 @@
       // Phase 3b
       tierBonus: 0, tieredDmgPct: 0, mindProtection: 0, deathResist: 0, undying: 0, enemyAtkReduce: 0, dmgPct: 0, raidDmgPct: 0, defeatAnalysis: 1, duplicatePower: 0,
       // Phase 3c
-      playerEvasion: 0, spiritSight: 0, insightCap: 5, insightBonus: 0, curseCleansing: 0
+      playerEvasion: 0, spiritSight: 0, insightCap: 5, insightBonus: 0, curseCleansing: 0,
+      // Phase 3d
+      standPowerPct: 0, timeStopDmg: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -90,11 +92,15 @@
       if (p.materialPct) s.materialPct += p.materialPct * eff;
     }
 
-    // Ability passives (branch-modified)
+    // Research that feeds passives
+    if (st.sage.research.done.standTheory) s.standPowerPct += 0.2;
+    // Ability passives (branch-modified). A Stand's passive only applies while it is in the Stand slot.
     for (const id in st.abilities) {
       const eff = MD.abilities.effective(id);
       if (!eff || !eff.passive) continue;
-      const pw = abilityPower(id) * (1 + s.passivePowerPct), p = eff.passive;
+      const isStand = MD.data.abilities[id].stand;
+      if (isStand && st.stand !== id) continue;
+      const pw = abilityPower(id) * (1 + s.passivePowerPct) * (isStand ? 1 + s.standPowerPct : 1), p = eff.passive;
       if (p.lifesteal) s.lifesteal += p.lifesteal * pw;
       if (p.accuracy) s.accuracy += p.accuracy * pw;
       if (p.crit) s.crit += p.crit * pw;

@@ -1,9 +1,9 @@
-# Development Checkpoint — Tensura overhaul (after Phase 3c)
+# Development Checkpoint — end of Phase 3d
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · **Tensura overhaul ✅** · 3d JoJo (+ Stand slot) · 3e Dungeons (roguelike delves) · 4 Endgame (+ Tempest town, allies) · 5 Polish (+ titles & achievements)
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · **3d JoJo + Stand slot ✅** · 3e Dungeons (roguelike delves) · 4 Endgame (+ Tempest town, allies) · 5 Polish (+ titles & achievements)
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -17,6 +17,28 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+
+## Phase 3d — JoJo, the Stand slot, DIO's Mansion (save v9)
+- **JoJo's Bizarre Adventure** (unlocks after the Archbishop of Sloth): Singapore Harbour (×200) → Calcutta Streets (×230) →
+  Egyptian Desert (×260) → Cairo (×300, boss **D'Arby**: 90-second soul bet). Realm rule **Stand Rules**: Stand users take
+  50% damage and their attacks are invisible unless you have a Stand summoned.
+- **Stand slot:** a separate slot (combat tab, key **S**), not an ability slot. A Stand's passive only applies while it is
+  summoned; its ability is cast from the slot (auto-cast works). Great Sage copies a Stand when its user is fully analysed.
+  Stands: Tower of Gray, Yellow Temperance, Emperor (3 bullets), Hanged Man, Geb, Bastet, Sethan, Osiris — and **The World**.
+  Own skill class "Stand"; levels and mastery like abilities. Research **Stand Theory** (+20% Stand power), artifact
+  **Stand Arrow** (+25%, hidden +10%).
+- **Raid: DIO's Mansion** (×260, key Path to DIO's Mansion): Pet Shop → Vanilla Ice (Cream's Void erases) → **DIO**:
+  ZA WARUDO freezes you for 2.5 s unless you interrupt it or have The World summoned. Raid-exclusive: **The World**
+  (time stop: enemy frozen, +50% damage taken, interrupts charges) and **DIO's Knife Set** (+50% more vs time-stopped).
+- Other gear: **Stone Mask** (vampire: +30% HP, regeneration, −40% holy resistance). Flesh-bud Zombies drop its shards.
+- **Raid gear quality:** raid gear rolls 1.00–1.20 (luck up to 1.25) instead of a fixed 1.10; repeat clears have a 50%
+  chance to give the exclusive gear again (new roll, better kept); raid gear can be **reforged** with that raid's materials
+  + 10 Realm Fragments. Stolen gear also re-rolls instead of turning into fragments. Crafting/reforging shows a result
+  dialog with "again".
+- Fix: an enemy at 0 HP no longer regenerates before it dies.
+- **Balance** (odds model vs the end of Re:Zero, level 100/130): with a Stand, Singapore ≈ Witch Cult Cave, each zone a
+  step up, D'Arby ≈ Archbishop; DIO is the capstone (≈4× the White Whale). Without a Stand JoJo is ~2.5× harder.
+  Needs real-play feedback.
 
 ## Tensura overhaul + quality-of-life (save v8)
 - **Lore-accurate progression:** Ifrit (renamed from Flame Spirit) leaves Shizu's Unique Skill **Degenerate** when defeated.
@@ -52,7 +74,6 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   Tomb. The bot always heads to the newest realm, so this path needs real-play feedback.
 
 ## Planned next
-- **3d JoJo:** a dedicated **Stand slot** (separate from ability slots), several collectable Stands; DIO's Mansion raid with The World raid-exclusive.
 - **3e Dungeons:** roguelike delves per realm — choose rooms (fight, elite, treasure, rest, event), run-only buffs, deeper = better loot, run buffs lost on death.
 
 ## Phase 3c — Re:Zero, White Whale raid, material economy fix (save v7)
@@ -119,7 +140,7 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 - Offline combat estimate ignores branch/synergy special effects (uses base damage model).
 - Tower and Prestige tabs are honest "not implemented" pages; other realms listed but not enterable.
 
-## Next: Phase 3d (JoJo + Stand slot + DIO's Mansion), 3e Dungeons, then Phase 4
+## Next: 3e Dungeons (roguelike delves), then Phase 4
 
 ## (older notes below kept for reference)
 
