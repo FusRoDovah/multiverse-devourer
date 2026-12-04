@@ -33,6 +33,17 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 2. KonoSuba (luck/chaos, Steal, Explosion), Overlord (preparation, tiered magic, resist checks), Re:Zero (encounter learning from defeats), JoJo (stand rules, The World with real counters).
 3. Hook locked evolutions: True Demon Lord (Harvest Festival), Beelzebuth (Overlord), Ciel (Re:Zero, + Phase 4 prestige).
 4. Earlier realms stay useful: rare drops, secret encounters, cross-realm synergies.
+5. **Equipment / Artifacts** (requested by the project owner; lives in Phase 3 because artifacts are realm loot):
+   - Slots: weapon, armour, accessory ×2, plus one **Artifact** slot for unique lore items. Data in `data/equipment.js`, logic in `scripts/equipment.js`, state `state.equipment = { owned:{}, equipped:{} }` (save v3).
+   - Sources: boss drops, rare enemy drops, secret encounters, synthesis from materials, realm challenges. Predator can also *absorb* some artifacts to learn a trait instead of equipping them (a real choice).
+   - Effects are real mechanics, not just stats: on-hit procs, encounter-rule changes, set bonuses within a realm, build hooks into archetypes/branches. Rarity + upgrade levels; Great Sage can analyse artifacts to reveal hidden effects.
+   - Themed examples (final list decided in Phase 3):
+     - Jura Forest: Hipokute Charm, Dire Wolf Fang Blade, Spirit Core Pendant (from the Flame Spirit)
+     - KonoSuba: Chunchunmaru (katana — luck-scaled crits), Manatite Crystal (one free Explosion cast, consumed), Thief's Gloves (boosts Steal)
+     - Overlord: Staff of Ainz Ooal Gown–style guild weapon (summons, huge mana cost), a World Item tier (one at a time, rule-bending)
+     - Re:Zero: Witch's Gospel–style book (reveals enemy mechanics before the fight), Dragon Carriage charm (faster travel/auto-advance)
+     - JoJo: Stone Mask (transformation with a sunlight weakness), Stand Arrow (awakens/evolves a Stand ability), Red Stone of Aja (amplifies light/sun effects)
+   - Phase 4: artifact upgrades/fusion in the Infinite Tower, prestige keeps one chosen artifact.
 
 ## Tests
 - `npm run test:sim` — data integrity, Phase 2 mechanics (branches, respec refunds, one-time EP), save round-trip, offline, pacing.
