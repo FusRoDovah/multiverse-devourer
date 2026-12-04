@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 3;
+  const SAVE_VERSION = 4;
 
   function createState() {
     const now = Date.now();
@@ -31,6 +31,8 @@
       stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0 },
       evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, branches: {}, branchOwned: {}, branchSpent: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
       automation: { autoBuy: {}, autoSynth: true, autoModes: true },
+      equipment: { owned: {}, equipped: {}, traits: {}, recipes: {} },
+      raids: { cleared: {}, best: {}, inProgress: null },
       log: []
     };
   }
@@ -97,7 +99,14 @@
     for (const id in st.upgrades) if (!MD.data.upgrades[id]) delete st.upgrades[id];
 
     const realm = MD.data.realms[st.realm.current];
-    if (!realm || !realm.implemented) st.realm.current = 'jura';
+    if (!realm || !realm.implemented || !st.realm.unlocked[st.realm.current]) st.realm.current = 'jura';
+    // Equipment: drop unknown items, keep equipped slots valid
+    const eqs = st.equipment;
+    for (const id in eqs.owned) { if (!MD.data.equipment[id]) delete eqs.owned[id]; else fillDefaults(eqs.owned[id], { level: 1, quality: 1, analysed: false }); }
+    for (const sl in eqs.equipped) { const d = MD.data.equipment[eqs.equipped[sl]]; if (!d || !eqs.owned[d.id] || !(sl === d.slot || (d.slot === 'accessory' && sl === 'accessory2'))) delete eqs.equipped[sl]; }
+    for (const id in eqs.traits) if (!MD.data.equipment[id]) delete eqs.traits[id];
+    for (const id in eqs.recipes) if (!MD.data.recipes[id]) delete eqs.recipes[id];
+    if (st.raids.inProgress && !MD.data.raids[st.raids.inProgress]) st.raids.inProgress = null;
     const prog = st.realm.progress[st.realm.current] || (st.realm.progress[st.realm.current] = { maxZone: 0, zoneKills: {}, bossesDefeated: {} });
     const zones = MD.data.realms[st.realm.current].zones;
     prog.maxZone = Math.min(Math.floor(prog.maxZone), zones.length - 1);
@@ -128,6 +137,8 @@
       const r = st.sage && st.sage.research;
       if (r) { r.slots = r.active ? [r.active] : []; r.queue = []; delete r.active; }
     },
+    // v3 → v4 (Phase 3): equipment, raids and new realms are filled by defaults. Nothing to convert.
+    3(st) {},
     // v2 → v3: branches become owned sets (modes). The single chosen branch is owned and active; its EP is recorded for refunds.
     2(st) {
       const ev = st.evolution; if (!ev) return;

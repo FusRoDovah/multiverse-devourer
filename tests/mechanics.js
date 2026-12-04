@@ -77,5 +77,58 @@ fight('giantBat');ok(MD.state.evolution.branches.waterBlade==='current','Raphael
 MD.state.resources.essence=1e6;const ep0=MD.state.resources.evoPoints;ok(E.resetBranch('waterBlade')&&MD.state.resources.evoPoints===ep0+1&&!E.ownedBranches('waterBlade').length,'revert refunds EP actually spent (Raphael form was free)');
 // v2 -> v3 migration
 const v2=JSON.parse(JSON.stringify(MD.state));v2.version=2;delete v2.evolution.branchOwned;delete v2.evolution.branchSpent;v2.evolution.branches={waterBlade:'lance'};v2.abilities.waterBlade=v2.abilities.waterBlade||{level:1,mastery:0,uses:0};
-const m3=MD.stateSchema.sanitize(v2);ok(m3.version===3&&m3.evolution.branchOwned.waterBlade.join()==='lance'&&m3.evolution.branchSpent.waterBlade===1,'v2 save migrates to modes');
+const m3=MD.stateSchema.sanitize(v2);ok(m3.version===MD.SAVE_VERSION&&m3.evolution.branchOwned.waterBlade.join()==='lance'&&m3.evolution.branchSpent.waterBlade===1,'v2 save migrates to modes');
+// ---- Phase 3a ----
+function konosuba(){fresh();MD.state.realm.unlocked.konosuba=true;MD.realms.ensureProgress('konosuba');MD.realms.travel('konosuba');}
+// realm unlock + travel
+fresh();MD.state.realm.progress.jura.bossesDefeated[4]=true;MD.state.realm.progress.jura.maxZone=4;MD.resources.addItem('spiritCore',1);MD.realms.checkUnlocks();
+ok(MD.realms.unlocked('konosuba')&&MD.realms.travel('konosuba')&&MD.combat.zone().id==='axelPlains','KonoSuba unlocks and travel works');
+ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state))).realm.current==='konosuba','current realm survives save/load');
+// copy skill by analysis
+konosuba();MD.sage.analyze('pickpocket',200);ok(MD.abilities.owned('steal'),'Great Sage replicates Steal at 100% analysis of a sapient');
+// thief + steal back
+konosuba();MD.state.resources.essence=10000;en=fight('pickpocket');en.def={...en.def,traits:{thief:{pct:0.01}}};C.enemyAttack(1);ok(en.stolen>0&&MD.state.resources.essence<10000,'thief steals essence on hit');
+const before=MD.state.resources.essence+en.stolen;en.hp=0;C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(Math.abs(MD.state.resources.essence-before)<before*0.02||MD.state.resources.essence>=before-1,'stolen essence returned on victory');
+// steal completes the Destroyer core
+konosuba();MD.abilities.acquire('steal');MD.state.loadout=['steal',null,null];let won=false;
+for(let i=0;i<60&&!won;i++){en=fight('destroyerCore');rt.cooldowns={};MD.state.player.mana=1e4;C.cast('steal',true);won=en.hp<=0;}
+ok(won&&MD.equipment.owned('coronatite'),'Steal pulls out the Destroyer core (fight ends, Coronatite gained)');
+// barrier
+konosuba();MD.abilities.acquire('waterBlade');MD.abilities.acquire('explosion');MD.state.loadout=['waterBlade','explosion',null];en=fight('destroyerBarrier');const bh=en.hp;
+C.cast('waterBlade',true);ok(en.hp===bh&&en.barrierUp,'barrier ignores small hits');MD.state.player.mana=MD.stats.get().maxMana;C.cast('explosion',true);ok(!en.barrierUp&&en.hp<bh,'Explosion shatters the barrier');
+ok(rt.playerStatuses.some(x=>x.id==='exhausted')&&MD.state.player.mana===0,'Explosion spends all mana and exhausts');
+// manatite pays, overload removes exhaustion
+konosuba();MD.abilities.acquire('explosion');MD.abilities.acquire('explosionOverload');MD.state.loadout=['explosion',null,null];MD.resources.addItem('manatite',1);MD.state.player.mana=10;en=fight('direWolf');en.hp=en.maxHp=1e12;
+ok(C.cast('explosion',true)&&MD.resources.itemCount('manatite')===0&&!rt.playerStatuses.some(x=>x.id==='exhausted'),'Manatite pays for Explosion; Overload removes exhaustion');
+// deadline
+konosuba();en=fight('headlessKnight');en.hp=en.maxHp=1e12;MD.state.player.hp=1e12;rt.fight.elapsed=200;C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(rt.phase==='recovering','curse deadline defeats you');
+// flee
+konosuba();en=fight('flyingCabbage');en.hp=en.maxHp=1e12;rt.fight.elapsed=7;const k0=MD.state.stats.kills;C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(!rt.fight&&MD.state.stats.kills===k0,'flying cabbage escapes without rewards');
+// swallow disables you
+konosuba();en=fight('giantToad');rt.playerStatuses.push({id:'swallowed',t:2,max:2,power:0.3,srcAtk:100});MD.abilities.acquire('waterBlade');MD.state.loadout=['waterBlade',null,null];ok(!C.canCast('waterBlade'),'swallowed: cannot act');
+// equipment: craft, equip, quality, upgrade, analyse, absorb, set bonus
+fresh();const EQ=MD.equipment;MD.state.sage.analysis.magicOre=100;EQ.discoverRecipes();MD.resources.addItem('magicOre',30);MD.state.resources.essence=1e7;MD.state.resources.research=1e5;MD.state.resources.fragments=100;
+ok(EQ.recipeKnown('magisteelBlade')&&EQ.craft('magisteelBlade')&&EQ.owned('magisteelBlade'),'recipe discovered by analysis, crafted');
+const atk0=MD.stats.get().atk;EQ.equip('magisteelBlade');ok(MD.stats.get().atk>atk0*1.1,'equipping changes stats');
+const atk1=MD.stats.get().atk;for(let i=0;i<6;i++)EQ.upgrade('magisteelBlade');ok(EQ.eq().owned.magisteelBlade.level===7&&MD.stats.get().atk>atk1,'gear upgrades (fragments past Lv5)');
+const ad0=MD.stats.get().abilityDmgPct;EQ.analyse('magisteelBlade');ok(MD.stats.get().abilityDmgPct>ad0,'Great Sage analysis reveals hidden effect');
+EQ.gain('spiritPendant','craft');const mp0=MD.stats.get().maxMana;EQ.absorb('spiritPendant');ok(!EQ.owned('spiritPendant')&&MD.state.equipment.traits.spiritPendant&&MD.stats.get().maxMana>mp0,'Predator absorbs artifact for permanent trait');
+EQ.gain('silkCloak','craft');EQ.gain('hipokuteCharm','craft');EQ.equip('silkCloak');const hpS0=MD.stats.get().maxHp;EQ.equip('hipokuteCharm');ok(EQ.setCount('jura')===3&&MD.stats.get().maxHp>hpS0,'realm set bonus');
+const fr=MD.state.resources.fragments;EQ.gain('silkCloak','drop');ok(MD.state.resources.fragments===fr+2,'duplicate drop → fragments');
+// raids: rewards exclusive, interrupted refund, offline abort
+fresh();MD.state.realm.progress.jura.bossesDefeated[4]=true;MD.state.realm.unlocked.jura=true;MD.resources.addItem('warBanner',2);
+ok(MD.raids.canEnter('orcDisaster')&&MD.raids.enter('orcDisaster')&&MD.resources.itemCount('warBanner')===1,'raid entry consumes key');
+ok(!MD.abilities.owned('starved')&&!MD.equipment.owned('orcCleaver'),'raid rewards not owned before clearing');
+rt.raid.phase=2;rt.raid.wave=0;rt.raid.corpses=3;C.startRaidPhase();en=rt.fight.enemy;MD.state.player.hp=1e12;MD.state.player.mana=1e4;rt.fight.devourT=7.95;C.fightStep(0.1,MD.stats.get(),MD.state.player);
+ok(rt.raid.corpses===2&&en.atkStacks>0,'Orc Lord devours corpses (heals, ATK stacks)');
+en.hp=0;C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(MD.state.raids.cleared.orcDisaster===1&&MD.abilities.owned('starved')&&MD.equipment.owned('orcCleaver'),'raid clear grants exclusive ability + gear');
+MD.raids.enter('orcDisaster');MD.state.raids.inProgress='orcDisaster';const v=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));MD.state=v;MD.combat.reset();MD.raids.recoverInterrupted();ok(MD.resources.itemCount('warBanner')===1,'raid interrupted by closing refunds the key');
+MD.raids.enter('orcDisaster');MD.offline.apply(3600,{});ok(!rt.raid&&MD.resources.itemCount('warBanner')===1,'raids never run offline (abandoned, key refunded)');
+// exclusivity: no recipe, drop or absorb grants raid-only items/abilities
+const raidOnly=new Set();for(const id in MD.data.raids){MD.data.raids[id].exclusive.abilities.forEach(a=>raidOnly.add(a));MD.data.raids[id].exclusive.equipment.forEach(a=>raidOnly.add(a));}
+let leak=[];for(const id in MD.data.recipes){const o=MD.data.recipes[id].out;if(raidOnly.has(o.equip))leak.push('recipe '+id);}
+for(const id in MD.data.enemies){const e=MD.data.enemies[id];(e.drops||[]).forEach(d=>raidOnly.has(d.equip)&&leak.push('drop '+id));if(e.absorb)e.absorb.grants.forEach(g=>raidOnly.has(g.ability)&&leak.push('absorb '+id));if(e.copy&&raidOnly.has(e.copy.ability))leak.push('copy '+id);if(e.traits.stealItem&&!e.raid&&raidOnly.has(e.traits.stealItem.equip))leak.push('steal '+id);}
+ok(leak.length===0,'raid-exclusive rewards have no other source'+(leak.length?': '+leak:''));
+// v3 -> v4
+const v3=JSON.parse(JSON.stringify(MD.state));v3.version=3;delete v3.equipment;delete v3.raids;const m4=MD.stateSchema.sanitize(v3);ok(m4.version===4&&m4.equipment&&m4.raids&&m4.equipment.owned,'v3 save migrates to v4');
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

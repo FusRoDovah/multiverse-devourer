@@ -1,0 +1,68 @@
+/* data/equipment.js — equipment, artifacts, crafting recipes and realm set bonuses (pure data).
+   equipment: { id, name, slot: weapon|armor|accessory|artifact, rarity, realm, source, desc, mods:{...},
+                hidden?: { text, mods } revealed by Great Sage analysis, absorbTrait?: { text, mods } (Predator can
+                absorb the item to keep this permanently instead of wearing it), raidOnly? }
+   mods keys are read by stats.js (atkPct, hpPct, defPct, crit, critMult, luck, regenPct, manaPct, manaRegenPct, resist{},
+   statusTakenPct, chargeReduce, lifesteal, basicPct, abilityDmgPct, curseTime, stealPct, essencePct, xpPct, materialPct,
+   accuracy, speedPct, absorbHealPct, cooldownPct) plus special flags handled in combat (overheat). */
+(function (MD) {
+  'use strict';
+  MD.data.equipSlots = { weapon: 'Weapon', armor: 'Armour', accessory: 'Accessory', accessory2: 'Accessory', artifact: 'Artifact' };
+
+  MD.data.equipment = {
+    /* ---- Jura Forest ---- */
+    magisteelBlade: { id: 'magisteelBlade', name: 'Magisteel Blade', slot: 'weapon', rarity: 'rare', realm: 'jura', source: 'craft',
+      desc: 'Magic ore folded into steel. It grows with your magicules.', mods: { atkPct: 0.15 },
+      hidden: { text: 'Resonates with Black Flame and Water Blade', mods: { abilityDmgPct: 0.08 } } },
+    fangBlade: { id: 'fangBlade', name: 'Dire Wolf Fang Blade', slot: 'weapon', rarity: 'rare', realm: 'jura', source: 'craft',
+      desc: 'A serrated blade of wolf fangs.', mods: { atkPct: 0.08, crit: 0.08 } },
+    silkCloak: { id: 'silkCloak', name: 'Spider Silk Cloak', slot: 'armor', rarity: 'uncommon', realm: 'jura', source: 'craft',
+      desc: 'Light, tough, and sheds poison and webs.', mods: { hpPct: 0.12, statusTakenPct: 0.15 } },
+    salamanderMail: { id: 'salamanderMail', name: 'Salamander Scale Mail', slot: 'armor', rarity: 'rare', realm: 'jura', source: 'craft',
+      desc: 'Heat-proof scales stitched over hide.', mods: { defPct: 0.15, resist: { fire: 0.25 } } },
+    hipokuteCharm: { id: 'hipokuteCharm', name: 'Hipokute Charm', slot: 'accessory', rarity: 'uncommon', realm: 'jura', source: 'craft',
+      desc: 'Dried herbs in a woven pouch.', mods: { regenPct: 0.004 } },
+    spiritPendant: { id: 'spiritPendant', name: 'Spirit Core Pendant', slot: 'artifact', rarity: 'epic', realm: 'jura', source: 'craft',
+      desc: 'The Flame Spirit\'s core, bound in silver.', mods: { manaPct: 0.25, resist: { fire: 0.15 } },
+      hidden: { text: 'The spirit remembers: fire abilities +15% damage', mods: { abilityDmgPct: 0.05 } },
+      absorbTrait: { text: 'Absorb it: permanently +15% max mana', mods: { manaPct: 0.15 } } },
+    orcCleaver: { id: 'orcCleaver', name: 'Orc Lord\'s Cleaver', slot: 'weapon', rarity: 'legendary', realm: 'jura', source: 'raid', raidOnly: 'orcDisaster',
+      desc: 'Raid-exclusive. A butcher\'s blade the size of a door. Heavy hits feed you.', mods: { atkPct: 0.3, basicPct: 0.15, lifesteal: 0.05 } },
+
+    /* ---- KonoSuba ---- */
+    toadLeather: { id: 'toadLeather', name: 'Toad Leather Armour', slot: 'armor', rarity: 'uncommon', realm: 'konosuba', source: 'craft',
+      desc: 'Smells awful. Bounces blows.', mods: { hpPct: 0.15, chargeReduce: 0.1 } },
+    chunchunmaru: { id: 'chunchunmaru', name: 'Chunchunmaru', slot: 'weapon', rarity: 'epic', realm: 'konosuba', source: 'craft',
+      desc: 'A katana with a ridiculous name. Luck makes it sing.', mods: { atkPct: 0.2, luck: 10 },
+      hidden: { text: 'Every point of luck also adds a little critical damage', mods: { critMult: 0.25 } } },
+    thiefGloves: { id: 'thiefGloves', name: 'Thief\'s Gloves', slot: 'accessory', rarity: 'rare', realm: 'konosuba', source: 'drop',
+      desc: 'Dropped by pickpockets. Nimble fingers.', mods: { luck: 8, stealPct: 0.15 } },
+    knightArmor: { id: 'knightArmor', name: 'Headless Knight\'s Armour', slot: 'armor', rarity: 'epic', realm: 'konosuba', source: 'steal',
+      desc: 'Stolen off a Demon King general. Curses slide off it.', mods: { defPct: 0.3, curseTime: 0.5 },
+      absorbTrait: { text: 'Absorb it: permanently +30% curse/deadline time', mods: { curseTime: 0.3 } } },
+    adventurerCard: { id: 'adventurerCard', name: 'Adventurer\'s Card', slot: 'accessory', rarity: 'uncommon', realm: 'konosuba', source: 'craft',
+      desc: 'Registered at the Axel guild. Tracks your feats.', mods: { xpPct: 0.15, luck: 3 } },
+    coronatite: { id: 'coronatite', name: 'Coronatite', slot: 'artifact', rarity: 'legendary', realm: 'konosuba', source: 'raid', raidOnly: 'destroyer',
+      desc: 'Raid-exclusive. The Destroyer\'s endless power core. Doubles mana regeneration — but if you sit on full mana it overheats and burns you.',
+      mods: { manaRegenPct: 1.0, abilityDmgPct: 0.1, overheat: 1 } }
+  };
+
+  // Realm set bonuses: wearing N pieces from the same realm
+  MD.data.equipSets = { 2: { atkPct: 0.05, hpPct: 0.05 }, 3: { atkPct: 0.1, hpPct: 0.1, essencePct: 0.05 } };
+
+  /* Recipes. discover: requirements checked by MD.evolution.check (+ 'analysis' {enemy,value}, 'item' {item,value}, 'raid').
+     Crafting gear you already own reforges it (keeps the better quality). */
+  MD.data.recipes = {
+    magisteelBlade: { out: { equip: 'magisteelBlade' }, cost: { magicOre: 10, essence: 2000 }, discover: [{ type: 'analysis', enemy: 'magicOre', value: 100 }] },
+    fangBlade: { out: { equip: 'fangBlade' }, cost: { wolfFang: 8, magicOre: 4, essence: 1500 }, discover: [{ type: 'analysis', enemy: 'direWolf', value: 100 }] },
+    silkCloak: { out: { equip: 'silkCloak' }, cost: { spiderSilk: 10, essence: 800 }, discover: [{ type: 'analysis', enemy: 'blackSpider', value: 100 }] },
+    salamanderMail: { out: { equip: 'salamanderMail' }, cost: { salamanderScale: 8, essence: 4000 }, discover: [{ type: 'analysis', enemy: 'salamander', value: 100 }] },
+    hipokuteCharm: { out: { equip: 'hipokuteCharm' }, cost: { hipokute: 15, essence: 500 }, discover: [{ type: 'research', id: 'potion' }] },
+    spiritPendant: { out: { equip: 'spiritPendant' }, cost: { spiritCore: 2, magicOre: 10, essence: 8000 }, discover: [{ type: 'analysis', enemy: 'flameSpirit', value: 100 }] },
+    warBanner: { out: { item: 'warBanner' }, cost: { wolfFang: 4, magicOre: 8, salamanderScale: 2, essence: 5000 }, discover: [{ type: 'boss', enemy: 'flameSpirit' }] },
+    toadLeather: { out: { equip: 'toadLeather' }, cost: { toadHide: 12, essence: 30000 }, discover: [{ type: 'analysis', enemy: 'giantToad', value: 100 }] },
+    adventurerCard: { out: { equip: 'adventurerCard' }, cost: { toadHide: 4, essence: 20000 }, discover: [{ type: 'realm', realm: 'konosuba' }] },
+    chunchunmaru: { out: { equip: 'chunchunmaru' }, cost: { manatite: 3, cursedSteel: 6, magicOre: 20, essence: 80000 }, discover: [{ type: 'analysis', enemy: 'undeadKnight', value: 100 }] },
+    emergencyNotice: { out: { item: 'emergencyNotice' }, cost: { toadHide: 6, cursedSteel: 3, manatite: 1, essence: 60000 }, discover: [{ type: 'boss', enemy: 'headlessKnight' }] }
+  };
+})(window.MD);

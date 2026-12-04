@@ -17,7 +17,8 @@
     water: { name: 'Water', icon: '💧' },
     poison: { name: 'Poison', icon: '☠' },
     fire: { name: 'Fire', icon: '🔥' },
-    sonic: { name: 'Sonic', icon: '〰' }
+    sonic: { name: 'Sonic', icon: '〰' },
+    arcane: { name: 'Arcane', icon: '✺' }
   };
 
   // Status definitions used by abilities and enemies.
@@ -32,7 +33,11 @@
     evade: { name: 'Evade', icon: '↯', desc: 'Dodges the next incoming attack, including charged attacks.' },
     soaked: { name: 'Soaked', icon: '💦', desc: 'Drenched by water. A fire attack turns it into a Steam Burst (needs the Steam Burst synergy).' },
     feast: { name: 'Feast', icon: '🍖', desc: '+15% ATK per stack (max 3) after absorbing. Devourer archetype.' },
-    ambush: { name: 'Ambush', icon: '🗡', desc: 'Your next basic attack deals 2.5× damage.' }
+    ambush: { name: 'Ambush', icon: '🗡', desc: 'Your next basic attack deals 2.5× damage.' },
+    swallowed: { name: 'Swallowed', icon: '🐸', desc: 'Swallowed whole: cannot act and takes damage every second.' },
+    exhausted: { name: 'Exhausted', icon: '💤', desc: 'Spent everything on one spell. Cannot act.' },
+    disarmed: { name: 'Disarmed', icon: '🧤', desc: 'Its weapon was stolen: deals 40% less damage.' },
+    doom: { name: 'Death Sentence', icon: '☠', desc: 'When this expires the target takes a large share of its max HP as damage.' }
   };
 
   MD.data.abilities = {
@@ -201,6 +206,103 @@
       scaling: { perLevel: 0.12, perMastery: 0.05 },
       upgrade: { base: 400, growth: 1.7, maxLevel: 10 },
       counters: ['Beasts and insects (weak to fire)'], synergies: ['waterBlade'], restrictions: ['Useless against fire-immune foes', 'High mana cost'],
+      evolutionBranches: []
+    },
+    /* ---------------- KonoSuba ---------------- */
+    steal: {
+      id: 'steal', name: 'Steal', rarity: 'rare', category: 'utility', element: 'physical',
+      description: 'Snatch something from the enemy. Weak as an attack, superb as a tool: Essence, weapons (Disarmed), rare equipment, even an enemy\'s core. Success scales with luck.',
+      source: { type: 'copy', enemy: 'pickpocket' },
+      active: { kind: 'damage', cost: 4, cooldown: 8, mult: 0.3, element: 'physical', statuses: [], tags: ['steal'] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.08, perMastery: 0.04 },
+      upgrade: { base: 3000, growth: 1.6, maxLevel: 10 },
+      counters: ['Thieves (recover stolen Essence)', 'Enemies with a stealable item', 'Charging enemies (a successful steal interrupts)'], synergies: [], restrictions: ['Success is a luck roll (bosses halve it)'],
+      evolutionBranches: []
+    },
+    explosion: {
+      id: 'explosion', name: 'Explosion', rarity: 'epic', category: 'magical', element: 'arcane',
+      description: 'The strongest attack magic there is. Needs at least 50 mana and spends all of it, then leaves you Exhausted. A Manatite Crystal can pay the cost instead.',
+      source: { type: 'copy', enemy: 'crimsonMage' },
+      active: { kind: 'damage', cost: 50, cooldown: 30, mult: 9, element: 'arcane', statuses: [], selfStatuses: [{ id: 'exhausted', dur: 6 }], tags: ['explosion', 'burst'] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.12, perMastery: 0.06 },
+      upgrade: { base: 6000, growth: 1.7, maxLevel: 10 },
+      counters: ['Magic barriers (only a huge single hit breaks them)', 'Bosses with huge health'], synergies: [], restrictions: ['Consumes all mana (min 50)', 'Exhausted afterwards', 'Never auto-cast unless the enemy can survive the exhaustion window'],
+      evolutionBranches: []
+    },
+    drainTouch: {
+      id: 'drainTouch', name: 'Drain Touch', rarity: 'rare', category: 'magical', element: 'physical',
+      description: 'A lich\'s touch that steals life and mana. Free to cast.',
+      source: { type: 'absorb', enemy: 'lesserLich' },
+      active: { kind: 'damage', cost: 0, cooldown: 7, mult: 0.9, element: 'physical', statuses: [], tags: ['drain'] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.1, perMastery: 0.05 },
+      upgrade: { base: 4000, growth: 1.6, maxLevel: 10 },
+      counters: ['Long fights', 'Mana-hungry builds'], synergies: [], restrictions: [],
+      evolutionBranches: []
+    },
+    elasticBody: {
+      id: 'elasticBody', name: 'Elastic Body', rarity: 'uncommon', category: 'defensive', element: null,
+      description: 'A toad\'s rubbery hide. Charged attacks bounce off for less damage.',
+      source: { type: 'absorb', enemy: 'giantToad' },
+      active: null, passive: { chargeReduce: 0.25 }, slottable: false,
+      scaling: { perLevel: 0.06, perMastery: 0.03 },
+      upgrade: { base: 3000, growth: 1.6, maxLevel: 10 },
+      counters: ['Telegraphed charge attacks'], synergies: [], restrictions: ['Charge damage reduction caps at 60%'],
+      evolutionBranches: []
+    },
+    freshHarvest: {
+      id: 'freshHarvest', name: 'Fresh Harvest', rarity: 'uncommon', category: 'resource', element: null,
+      description: 'Absorbing experience-rich cabbages taught your body to learn faster. More XP and luck.',
+      source: { type: 'absorb', enemy: 'flyingCabbage' },
+      active: null, passive: { xpPct: 0.15, luck: 5 }, slottable: false,
+      scaling: { perLevel: 0.15, perMastery: 0.05 },
+      upgrade: { base: 3500, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: [],
+      evolutionBranches: []
+    },
+    curseWard: {
+      id: 'curseWard', name: 'Curse Ward', rarity: 'rare', category: 'defensive', element: null,
+      description: 'Undead resilience. Curses and other deadlines take 50% longer to kill you.',
+      source: { type: 'absorb', enemy: 'undeadKnight' },
+      active: null, passive: { curseTime: 0.5 }, slottable: false,
+      scaling: { perLevel: 0.05, perMastery: 0.02 },
+      upgrade: { base: 5000, growth: 1.6, maxLevel: 5 },
+      counters: ['Death curses', 'Timed fights'], synergies: [], restrictions: [],
+      evolutionBranches: []
+    },
+    deathSentence: {
+      id: 'deathSentence', name: 'Death Sentence', rarity: 'epic', category: 'magical', element: 'arcane',
+      description: 'The headless knight\'s curse, turned around. After 12 seconds the target takes 25% of its max HP (8% for bosses).',
+      source: { type: 'absorb', enemy: 'headlessKnight' },
+      active: { kind: 'status', cost: 20, cooldown: 25, mult: 0, element: null, statuses: [{ id: 'doom', dur: 12, power: 0.25 }], tags: ['curse'] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.06, perMastery: 0.03 },
+      upgrade: { base: 9000, growth: 1.7, maxLevel: 10 },
+      counters: ['Enemies with huge health'], synergies: [], restrictions: ['Wasted if the enemy dies first'],
+      evolutionBranches: []
+    },
+
+    /* ---------------- Raid-exclusive (obtainable only by clearing raids) ---------------- */
+    starved: {
+      id: 'starved', name: 'Starved', rarity: 'legendary', category: 'absorption', element: null, raidOnly: 'orcDisaster',
+      description: 'The Orc Lord\'s hunger, devoured by your own. Absorbing heals you and yields far more; with Gluttony, Devour triggers on healthier enemies.',
+      source: { type: 'raid', raid: 'orcDisaster' },
+      active: null, passive: { absorbHealPct: 0.1, materialPct: 0.25, devourBonus: 0.05 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 },
+      upgrade: { base: 8000, growth: 1.7, maxLevel: 10 },
+      counters: [], synergies: ['predator'], restrictions: ['Raid-exclusive'],
+      evolutionBranches: []
+    },
+    explosionOverload: {
+      id: 'explosionOverload', name: 'Explosion: Overload', rarity: 'legendary', category: 'magical', element: null, raidOnly: 'destroyer',
+      description: 'Learned from the Destroyer\'s overheating core. Explosion deals 50% more and no longer exhausts you — but it always burns every last drop of mana.',
+      source: { type: 'raid', raid: 'destroyer' },
+      active: null, passive: { explosionMult: 0.5 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 },
+      upgrade: { base: 15000, growth: 1.7, maxLevel: 10 },
+      counters: [], synergies: ['explosion'], restrictions: ['Raid-exclusive', 'Needs Explosion'],
       evolutionBranches: []
     }
   };

@@ -11,6 +11,14 @@
     spiderSilk: { id: 'spiderSilk', name: 'Spider Silk', icon: '🕸', desc: 'Tough silk. Used for Silk Weave.' },
     wolfFang: { id: 'wolfFang', name: 'Wolf Fang', icon: '🦷', desc: 'A dire wolf\'s fang. Used for Fang Edge.' },
     spiritCore: { id: 'spiritCore', name: 'Spirit Core', icon: '🔮', desc: 'The heart of a fire spirit. Used for Spirit Resonance. Will be the key to the next realm (Phase 3).' },
+    salamanderScale: { id: 'salamanderScale', name: 'Salamander Scale', icon: '🔶', desc: 'Heat-proof scale. Used for fire-resistant armour.' },
+    toadHide: { id: 'toadHide', name: 'Toad Hide', icon: '🟢', desc: 'Rubbery, smelly, surprisingly tough. Armour material.' },
+    cursedSteel: { id: 'cursedSteel', name: 'Cursed Steel', icon: '⚙', desc: 'Steel from undead knights. Forges excellent weapons.' },
+    manatite: { id: 'manatite', name: 'Manatite Crystal', icon: '💠', desc: 'Stored mana. Pays for Explosion in place of your own mana (used automatically). Also a crafting material.' },
+    warBanner: { id: 'warBanner', name: 'War Banner', icon: '🚩', desc: 'Raid key: rally against the Orc Disaster. Consumed on entry.' },
+    emergencyNotice: { id: 'emergencyNotice', name: 'Emergency Quest Notice', icon: '📜', desc: 'Raid key: "All adventurers to the gate!" Consumed on entry.' },
+    orcTusk: { id: 'orcTusk', name: 'Orc Lord Tusk', icon: '🦴', desc: 'Raid material from the Orc Disaster. Upgrades raid gear.' },
+    destroyerPlate: { id: 'destroyerPlate', name: 'Destroyer Plating', icon: '🔩', desc: 'Raid material from the Destroyer. Upgrades raid gear.' },
     fullPotion: { id: 'fullPotion', name: 'Full Potion', icon: '🧪', desc: 'Restores 60% health. Used automatically below 30% health in combat (10s cooldown). Max 5 carried.' }
   };
 

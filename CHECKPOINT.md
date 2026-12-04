@@ -1,9 +1,9 @@
-# Development Checkpoint — end of Phase 2.1
+# Development Checkpoint — end of Phase 3a
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · **2.1 Ability modes ✅** · 3 Realms · 4 Endgame · 5 Polish
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · **3a KonoSuba, gear, crafting, raids ✅** · 3b Overlord + Re:Zero · 3c JoJo · 4 Endgame · 5 Polish
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -17,6 +17,16 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+
+## Phase 3a — realms, equipment, crafting, raids (save v4)
+- **Realm framework:** unlock requirements, free travel, per-realm progress, realm modifiers. **KonoSuba** is playable: 4 zones (Axel Plains, Cabbage Season, Castle Road, Abandoned Castle), boss **Headless Knight** (60s death curse, weak to water, stealable armour), modifier **Fortune & Chaos** (random encounter events; luck tilts them).
+- **New mechanics:** luck stat (crit, steal, drops, chaos), swallow, fleeing enemies, thieves, deadlines/curses, magic barriers, stealable items, Orc-Lord corpse devouring; Great Sage **replicates skills of sapient enemies** at 100% analysis (Steal, Explosion).
+- **KonoSuba abilities:** Steal (luck roll: Essence, Disarm, stealable gear, can cancel charges), Explosion (all mana, Exhausted, Manatite pays), Drain Touch, Elastic Body, Fresh Harvest, Curse Ward, Death Sentence. Branches/modes for Steal, Explosion, Drain Touch.
+- **Equipment:** 5 slots (weapon, armour, 2 accessories, artifact), 13 items across Jura/KonoSuba, quality rolls, upgrades (Fragments past Lv5), Great Sage analysis reveals hidden effects, Predator can absorb some artifacts for a permanent trait, realm set bonuses (2/3 pieces), duplicates → Realm Fragments.
+- **Crafting:** 11 recipes discovered via analysis/bosses/realms; reforging re-rolls quality; raid keys are crafted.
+- **Raids:** *The Orc Disaster* (Jura) and *Mobile Fortress Destroyer* (KonoSuba). Keys consumed, HP/mana carry over, active-only (abandoned + refunded if the game closes or pauses), analysis kept on failure. **Exclusive rewards** (Starved, Orc Lord's Cleaver, Explosion: Overload, Coronatite) — a test enforces that they have no other source.
+- **True Demon Lord** is now reachable (Orc Disaster cleared, level 40, 4000 absorptions, 25 EP).
+- Balance (bot, `npm run test:sim 600`): Jura ~1h · KonoSuba boss ~2.4h · Orc Disaster ~4h · Destroyer ~7h (core stolen).
 
 ## Phase 2.1 — ability modes (save v3)
 - An ability's first evolution branch is a choice; the **second unlocks at mastery 10** (+ its own reqs + EP) — no refund/re-buy needed.
@@ -36,7 +46,8 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 - Offline combat estimate ignores branch/synergy special effects (uses base damage model).
 - Tower and Prestige tabs are honest "not implemented" pages; other realms listed but not enterable.
 
-## Next phase (Phase 3: Realms)
+## Next: Phase 3b (Overlord + Re:Zero) — original Phase 3 plan below for reference
+## (Phase 3 plan)
 1. `scripts/realms.js` — realm unlock conditions (Spirit Core for KonoSuba), travel between realms, per-realm modifiers.
 2. KonoSuba (luck/chaos, Steal, Explosion), Overlord (preparation, tiered magic, resist checks), Re:Zero (encounter learning from defeats), JoJo (stand rules, The World with real counters).
 3. Hook locked evolutions: True Demon Lord (Harvest Festival), Beelzebuth (Overlord), Ciel (Re:Zero, + Phase 4 prestige).
@@ -57,6 +68,22 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
      craft-only (e.g. a Jura "Magisteel" weapon line from Magic Ore, KonoSuba-style manatite consumables). Inventory tab
      becomes Inventory & Crafting; automation research can queue crafts.
    - Phase 4: artifact upgrades/fusion in the Infinite Tower, prestige keeps one chosen artifact.
+
+## Planned: Raids (framework + Jura raid in Phase 3, later raids with their realms, harder tiers in Phase 4)
+- Multi-phase set-piece fights with rule changes per phase, a Great Sage pre-raid briefing, preparation (loadout, modes, crafted consumables, equipment), limited entries via raid keys, active-only (no offline progress). Failed attempts keep analysis of the phases reached.
+- **Every raid has exclusive rewards that cannot be obtained any other way** (not absorbable from normal enemies, not craftable, not in shops). Tagged `source: { type: 'raid', raid }` in data; repeat clears give raid materials/upgrades for them.
+  | Realm | Raid | Exclusive ability | Exclusive equipment/artifact |
+  |---|---|---|---|
+  | Jura Forest | The Orc Disaster (horde waves → Orc Lord, who eats his own fallen to heal) | **Starved** — absorbing the Orc Lord's skill; empowers Predator/Gluttony (shared hunger: absorbs heal and stack ATK) | **Orc Lord's Cleaver** (weapon: heavy hits that heal you) |
+  | KonoSuba | Mobile Fortress Destroyer (barrier break with Explosion, timed self-destruct race) | **Explosion: Overload** branch/mode for Explosion | **Coronatite** (artifact: enormous mana regen that overheats if not spent) |
+  | Overlord | Assault on the Great Tomb (floor guardians, each a different counter check) | **Grasp Heart** (instant kill on enemies below a threshold that fail a resistance check) | **World Item** tier (one equipped at a time, rule-bending) |
+  | Re:Zero | Subjugation of the White Whale (memory-erasing fog, learn its pattern over attempts) | **Erasing Fog** (once per fight: the enemy forgets — resets its charge/enrage) | **White Whale's Horn** (accessory: analysis carried over between fights) |
+  | JoJo | DIO's Mansion (Stand-user gauntlet → DIO) | **The World** — obtainable *only* here; rare, powerful, counterable, mastery-driven | **DIO's Knife Set** (thrown during stopped time) |
+- True Demon Lord evolution requires clearing the Orc Disaster raid (the "Harvest Festival" follows the war).
+- Decision: **raids are solo in Phase 3** (one combat model to build and balance). **Named allies come in Phase 4** as a
+  lightweight support layer, not full combatants: naming a defeated leader (e.g. Dire Wolf Leader → "Ranga"-style wolf, goblins)
+  costs mana/EP and gives a passive aura + one assist skill with its own cooldown. Raids then gain optional ally slots;
+  solo clears stay possible. Raid fights are written so allies plug in later without changing the raid data shape.
 
 ## Tests
 - `npm run test:sim` — data integrity, Phase 2 mechanics (branches, respec refunds, one-time EP), save round-trip, offline, pacing.

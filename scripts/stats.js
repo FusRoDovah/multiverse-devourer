@@ -30,7 +30,9 @@
       absorbHealPct: 0, absorbMana: 0, feast: 0, decodeReduce: 0, devourChance: 0,
       windupPct: 0, stunDurPct: 0, foresight: 0, abilityDmgPct: 0, weaknessBonus: 0, manaCostPct: 0,
       spellEcho: 0, basicMult: 1, passivePowerPct: 0, statusTakenPct: 0, adaptation: 0,
-      offlineCapH: 0, offlineEffAdd: 0, upgradeCostPct: 0, domain: 0, analysedBonus: 0.1
+      offlineCapH: 0, offlineEffAdd: 0, upgradeCostPct: 0, domain: 0, analysedBonus: 0.1,
+      // Phase 3
+      luck: 0, xpPct: 0, chargeReduce: 0, curseTime: 0, stealPct: 0, explosionMult: 0, devourBonus: 0, overheat: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -41,6 +43,19 @@
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'manaPct') manaPct += v;
       else if (k === 'basicPct') s.basicMult += v;
       else if (k === 'resistAll') { s.resist.fire = (s.resist.fire || 0) + v; s.resist.poison = (s.resist.poison || 0) + v; }
+      else if (k in s) s[k] += v;
+    }
+
+    // Equipment, absorbed artifact traits and realm set bonuses
+    let manaRegenPct = 0;
+    const em = MD.equipment.mods();
+    for (const k in em) {
+      const v = em[k];
+      if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
+      else if (k === 'manaRegenPct') manaRegenPct += v;
+      else if (k === 'basicPct') s.basicMult += v;
+      else if (k === 'regenPct') s.regenPct += v;
+      else if (k === 'resist') { for (const el in v) s.resist[el] = (s.resist[el] || 0) + v[el]; }
       else if (k in s) s[k] += v;
     }
 
@@ -86,6 +101,13 @@
       if (p.absorbHealPct) s.absorbHealPct += p.absorbHealPct;
       if (p.analysisPct) s.analysisPct += p.analysisPct;
       if (p.resist) for (const el in p.resist) s.resist[el] = (s.resist[el] || 0) + p.resist[el] * pw;
+      if (p.chargeReduce) s.chargeReduce += p.chargeReduce * pw;
+      if (p.xpPct) s.xpPct += p.xpPct * pw;
+      if (p.luck) s.luck += p.luck * pw;
+      if (p.curseTime) s.curseTime += p.curseTime * pw;
+      if (p.materialPct) s.materialPct += p.materialPct * pw;
+      if (p.explosionMult) s.explosionMult += p.explosionMult * pw;
+      if (p.devourBonus) s.devourBonus += p.devourBonus;
     }
 
     // Research
@@ -117,6 +139,7 @@
     s.atk *= Math.max(0.1, 1 + atkPct);
     s.def *= 1 + defPct;
     s.maxMana *= Math.max(0.1, 1 + manaPct);
+    s.manaRegen *= 1 + manaRegenPct;
     s.interval = BASE.interval / Math.max(0.2, 1 + s.speedPct);
     s.crit = Math.min(0.75, s.crit);
     for (const el in s.resist) s.resist[el] = Math.min(0.8, s.resist[el]);
