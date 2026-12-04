@@ -158,6 +158,7 @@
         delete st.abilities[id]; delete st.autoCast[id]; gone.push(MD.data.abilities[id].name);
         st.loadout = st.loadout.map(x => x === id ? null : x);
         if (st.stand === id) st.stand = null;
+        if (st.servant === id) { st.servant = null; MD.fate.np = 0; }
         for (const e of Object.values(MD.data.enemies)) {
           const src = (e.absorb && e.absorb.grants && e.absorb.grants.some(g => g.ability === id)) || (e.copy && e.copy.ability === id) || e.grantOnDefeat === id;
           if (!src) continue;

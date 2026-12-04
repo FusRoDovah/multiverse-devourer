@@ -21,6 +21,7 @@ data/raids.js              raids: phases, keys, raid-exclusive rewards
 data/dungeons.js           dungeons, boons, dungeon events, dungeon rules
 data/tower.js              Infinite Tower configuration and floor rules
 data/tempest.js            Tempest buildings and named allies
+data/fate.js               Servant classes (class skills, affinity) and Fate configuration
 data/achievements.js       achievement definitions (checks are pure functions of state)
 scripts/state.js           schema, createState(), sanitize/merge, migrations
 scripts/resources.js       resource add/spend/canAfford, rates, upgrade purchase
@@ -38,6 +39,7 @@ scripts/expeditions.js     Duplicate: duplicates farming cleared zones at a shar
 scripts/dungeons.js        roguelike delves: run state, rooms, boons, satchel, events, milestones (combat via MD.combat)
 scripts/tower.js           Infinite Tower: deterministic floors, floor rules, climbs, checkpoints, records
 scripts/prestige.js        Reincarnation: Souls preview, reset, Soul Tree (MD.data.soulTree lives here)
+scripts/fate.js            Servant slot: Noble Phantasm gauge, Command Seals, class affinity (Fate)
 scripts/tempest.js         Tempest: buildings, named allies (party auras + assist skills, posts), greenhouse potions
 scripts/background.js      animated backdrop (Great Sage / Raphael / Ciel), presentation only
 scripts/achievements.js    achievements, points bonus, titles
@@ -58,7 +60,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 All planned systems are present; Phase 5 is polish. Content batch: one secret zone per realm, two raids per realm, 3 more Tempest buildings, 5 duplicate slots (`MD.expeditions.slotSources()`), Research tab (panel id `sage`) with filter chips `U.rf` and collapsible `details.rgroup[data-dk]`.
 
-## 2. Game-state schema (save version 14)
+## 2. Game-state schema (save version 15)
 
 ```js
 {
@@ -97,6 +99,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   abilities[id].temp: 'tower' (borrowed during a climb) · tower.climb.snapshot:{ analysis, absorbed }
   tower:{ best, climbs, climb: null|{ floor, start }, autoRetry }                                                                                      // v11
   dungeons:{ best:{ [id]: floor }, milestones:{ [id:floor]: true }, runs, run: null|{ id, floor, boons, satchel, choices, room, boonChoice, event } }  // v10
+  servant: abilityId|null · fate:{ seals, sealT, used }   // the Servant slot (Fate)                                                     // v15
   stand: abilityId|null      // the Stand slot (JoJo); only abilities with `stand: true`                                                       // v9
   insight:{ [enemyId]: n }   // Re:Zero 'learning': +1 per defeat by that enemy, capped by stats.insightCap                                     // v7
   log:       [ { t, type, text } ]                                   // last 60 entries
@@ -196,6 +199,12 @@ overridden by the evolved form, and every reader (stats, levels, UI) goes throug
 `mergedInto` and keep working. Main zones can have a story `gate: [req]` (checked by `MD.combat.gateOpen`); sanitize
 advances an old save's frontier past already-cleared zones so appended zones appear. Enemies can `grantOnDefeat` an ability
 (Ifrit → Degenerate).
+
+Fate (v15): abilities with `servant: classId` live in `state.servant`; their passive and class skill (`MD.fate.mods()`) apply only while
+summoned. The Noble Phantasm is released by `MD.fate.releaseNP` → `MD.combat.applyAbility` (gauge `MD.fate.np`, transient). Class
+affinity (`MD.fate.affinity(def)`) multiplies damage in `hitEnemy`/`enemyAttack` and in `estimate`. Synergies may carry `mods` and
+upgrades/passives may use any stat key (generic fallback in stats.js). Upgrades with `realm` stay hidden until their material is in
+`state.items`.
 
 Phase 5: `MD.resources.add(res, amount, src)` tags ongoing income (combat, duplicates, analysis) into a transient 60-second
 window in game time; `MD.resources.income()` = exact passive + measured sources, shown in the header. Offline application

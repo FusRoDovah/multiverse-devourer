@@ -114,7 +114,27 @@
           secret: [{ type: 'analysis', enemy: 'ndoul', value: 100 }], secretHint: 'Something waits in your dreams. (Fully analyse N\'Doul.)',
           pool: [{ enemy: 'mannish', w: 2 }, { enemy: 'dreamPhantom', w: 3 }], killsToClear: 80, boss: null }
       ]
+    },
+    fate: {
+      id: 'fate', name: 'Fate/stay night', order: 5, implemented: true,
+      tagline: 'Seven Masters. Seven Servants. One Grail.',
+      desc: 'Fuyuki City, during the Fifth Holy Grail War. Heroic Spirits fight as Servants — and a slime has wandered into the contract.',
+      unlock: [{ type: 'boss', enemy: 'darby' }, { type: 'raid', raid: 'dioMansion' }],
+      modifiers: [{ id: 'grailWar', name: 'Holy Grail War', desc: 'Servants can only truly be fought by a Master with a Servant. Without one in the Servant slot you deal 50% damage to them. With one, class affinity applies: Saber > Lancer > Archer > Saber, Rider > Caster > Assassin > Rider (×1.5 dealt, ×0.7 taken; reversed when outmatched); a Berserker deals and takes more with every class. Great Sage replicates a Servant once it is fully analysed.' }],
+      zones: [
+        { id: 'fuyukiStreets', name: 'Fuyuki Night Streets', desc: 'The city sleeps under a gas-leak curfew. Familiars walk the alleys, and something without a shadow watches.', mult: 330,
+          pool: [{ enemy: 'dragonToothWarrior', w: 4 }, { enemy: 'hassan', w: 2 }], killsToClear: 60, boss: null },
+        { id: 'miyamaRiverside', name: 'Miyama Riverside', desc: 'A blue Lancer waits by the bridge, and white-haired birds of wire circle overhead.', mult: 360,
+          pool: [{ enemy: 'lancerCu', w: 2 }, { enemy: 'ironBird', w: 3 }], killsToClear: 75, boss: null },
+        { id: 'ryuudouTemple', name: 'Ryuudou Temple', desc: 'The mountain temple is a Caster\'s fortress. A swordsman guards the gate on the stairs.', mult: 390,
+          pool: [{ enemy: 'casterMedea', w: 2 }, { enemy: 'kojiro', w: 2 }, { enemy: 'dragonToothWarrior', w: 2 }], killsToClear: 90, boss: null },
+        { id: 'einzbernForest', name: 'Einzbern Forest', desc: 'A castle in a forest that should not be there. The girl in white has brought her Berserker.', mult: 430,
+          pool: [{ enemy: 'homunculus', w: 3 }, { enemy: 'riderMedusa', w: 2 }], killsToClear: 110, boss: 'heracles' },
+        { id: 'unlimitedBladeWorks', name: 'Unlimited Blade Works', desc: 'A red sky, turning gears, and a hill of swords that goes on forever. You are inside someone\'s heart.', mult: 410,
+          secret: [{ type: 'analysis', enemy: 'casterMedea', value: 100 }], secretHint: 'A Caster\'s notes mention a reality marble. (Fully analyse Caster.)',
+          pool: [{ enemy: 'archerEmiya', w: 2 }, { enemy: 'projectedBlade', w: 3 }], killsToClear: 80, boss: null }
+      ]
     }
   };
-  MD.data.realmOrder = ['jura', 'konosuba', 'overlord', 'rezero', 'jojo'];
+  MD.data.realmOrder = ['jura', 'konosuba', 'overlord', 'rezero', 'jojo', 'fate'];
 })(window.MD);

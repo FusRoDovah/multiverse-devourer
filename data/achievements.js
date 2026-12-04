@@ -52,6 +52,8 @@
     overlord: { cat: 'realms', name: 'Preparation Is Everything', desc: 'Reach the Overlord realm.', pts: 10, check: st => !!st.realm.unlocked.overlord || (st.achievements.realmsEver || {}).overlord },
     rezero: { cat: 'realms', name: 'Return by Death', desc: 'Reach the Re:Zero realm.', pts: 10, check: st => !!st.realm.unlocked.rezero || (st.achievements.realmsEver || {}).rezero },
     jojo: { cat: 'realms', name: 'Stand Users Attract', desc: 'Reach the JoJo realm.', pts: 10, check: st => !!st.realm.unlocked.jojo || (st.achievements.realmsEver || {}).jojo },
+    fate: { cat: 'realms', name: 'I Ask of You, Are You My Master?', desc: 'Reach the Fate realm.', pts: 10, check: st => !!st.realm.unlocked.fate || (st.achievements.realmsEver || {}).fate },
+    heracles: { cat: 'realms', name: 'Twelve Labours, Twelve Lives', desc: 'Defeat Berserker in the Einzbern Forest.', pts: 15, check: st => boss(st, 'fate', 'einzbernForest') },
     stands3: { cat: 'realms', name: 'Stand Collector', desc: 'Own 3 Stands (borrowed ones do not count).', pts: 10, check: st => stands(st) >= 3, progress: st => n(stands(st), 3) },
     /* Raids */
     orcRaid: { cat: 'raids', name: 'The Orc Disaster Ends', desc: 'Clear the Orc Disaster.', pts: 10, check: st => raid(st, 'orcDisaster') },
@@ -64,6 +66,8 @@
     jaldabaothRaid: { cat: 'raids', name: 'The Gate of Flames Closes', desc: 'Repel Jaldabaoth\'s Invasion.', pts: 10, check: st => raid(st, 'jaldabaoth') },
     rabbitRaid: { cat: 'raids', name: 'Not One Left', desc: 'Defeat the Great Rabbit.', pts: 10, check: st => raid(st, 'greatRabbit') },
     pillarRaid: { cat: 'raids', name: 'Sunlight Yellow Overdrive!', desc: 'Defeat the Pillar Men.', pts: 15, title: 'Hamon Master', check: st => raid(st, 'pillarMen') },
+    grailWar4: { cat: 'raids', name: 'The King of Heroes, Humbled', desc: 'Clear the Fourth Holy Grail War.', pts: 15, check: st => raid(st, 'fourthGrailWar') },
+    grailWar5: { cat: 'raids', name: 'All the World\'s Evils', desc: 'Clear the Corrupted Grail.', pts: 20, title: 'Victor of the Grail War', check: st => raid(st, 'grailCorruption') },
     allRaids: { cat: 'raids', name: 'Multiverse Raider', desc: 'Clear every raid.', pts: 25, title: 'Multiverse Raider', check: st => Object.keys(MD.data.raids).every(id => raid(st, id)) },
     /* Dungeons & Tower */
     dungeon10: { cat: 'depths', name: 'Relic Hunter', desc: 'Reach floor 10 in any dungeon.', pts: 10, check: st => Math.max(0, ...Object.values(st.dungeons.best)) >= 10 },
@@ -85,6 +89,10 @@
       check: st => MD.data.realmOrder.every(r => MD.data.realms[r].zones.every(z => !z.secret || MD.evolution.checkAll(z.secret).ok)) },
     grandTown: { cat: 'tempest', name: 'Jura Tempest Federation', desc: 'Raise every building in Tempest to level 5.', pts: 15, check: st => Object.keys(MD.data.buildings).every(b => (st.tempest.buildings[b] || 0) >= 5),
       progress: st => n(Object.keys(MD.data.buildings).filter(b => (st.tempest.buildings[b] || 0) >= 5).length, Object.keys(MD.data.buildings).length) },
+    luckyThief: { cat: 'secret', secret: true, name: 'Steal Is a Perfectly Normal Skill', desc: 'Steal the Luck Goddess\' Panties.', pts: 10, title: 'Kazuma the Unrepentant', check: st => !!st.equipment.owned.goddessPanties },
+    sevenClasses: { cat: 'secret', secret: true, name: 'Seven Classes', desc: 'Have a Servant of every class: Saber, Archer, Lancer, Rider, Caster, Assassin and Berserker.', pts: 20, title: 'Master of the Holy Grail',
+      check: st => Object.keys(MD.data.servantClasses).every(c => Object.keys(st.abilities).some(id => MD.data.abilities[id] && MD.data.abilities[id].servant === c)) },
+    commandSeal: { cat: 'secret', secret: true, name: 'By the Command Seal', desc: 'Use a Command Seal.', pts: 5, check: st => (st.fate.used || 0) > 0 },
     theWorld: { cat: 'secret', secret: true, name: 'Toki wo Tomare', desc: 'Own The World.', pts: 10, check: st => !!(st.abilities.theWorld && !st.abilities.theWorld.temp) },
     shionCook: { cat: 'secret', secret: true, name: 'Do Not Eat the Cooking', desc: 'Put Shion in your party.', pts: 5, check: st => st.tempest.party.indexOf('shion') >= 0 }
   };

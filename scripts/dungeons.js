@@ -104,7 +104,7 @@
     choose(i) {
       const run = DG.run(); if (!DG.canChoose()) return false;
       const room = run.choices[i]; if (!room) return false;
-      run.lastType = room.type;
+      run.lastType = room.type; run.lastEvent = null;
       if (room.type === 'fight' || room.type === 'elite' || room.type === 'boss') {
         run.room = room;
         MD.combat.rt.fight = null; MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.4; // nextEncounter spawns it
@@ -203,18 +203,21 @@
     /* ---------- Events ---------- */
     resolveEvent(opt) {
       const run = DG.run(); if (!run || !run.event) return false;
-      const ev = run.event, p = MD.state.player, s = MD.stats.get();
-      if (ev === 'shrine' && opt === 'bleed') { p.hp = Math.max(1, p.hp - s.maxHp * 0.25); DG.offerBoons(); MD.log('The shrine drinks your blood.', 'warn'); }
+      const ev = run.event, p = MD.state.player, s = MD.stats.get(), E = MD.data.dungeonEvents[ev];
+      // The outcome stays on screen (run.lastEvent) until the next room is chosen.
+      const result = (kind, text) => { run.lastEvent = { icon: E.icon, name: E.name, kind, text, floor: run.floor }; MD.log(text, kind === 'bad' ? 'warn' : kind === 'good' ? 'good' : 'info'); };
+      if (ev === 'shrine' && opt === 'bleed') { const hp = s.maxHp * 0.25; p.hp = Math.max(1, p.hp - hp); DG.offerBoons(); result('info', 'The shrine drinks your blood (−' + MD.fmt(hp) + ' HP). Choose a boon.'); }
       else if (ev === 'gambler' && opt === 'bet') {
         const stake = run.satchel.essence * 0.5;
-        if (N.chance(0.5)) { run.satchel.essence += stake; MD.log('The coin lands your way: +' + MD.fmt(stake) + ' Essence in the satchel.', 'good'); }
-        else { run.satchel.essence -= stake; MD.log('The coin lands against you: −' + MD.fmt(stake) + ' Essence from the satchel.', 'warn'); }
-      } else if (ev === 'spring' && opt === 'sip') { MD.combat.healPlayer(s.maxHp * 0.35); MD.log('The spring heals you.', 'good'); }
+        if (stake <= 0) result('info', 'Your satchel is empty — the Gambler shrugs. Nothing won, nothing lost.');
+        else if (N.chance(0.5)) { run.satchel.essence += stake; result('good', '🪙 Heads — you win! +' + MD.fmt(stake) + ' Essence. The satchel now holds ' + MD.fmt(run.satchel.essence) + '.'); }
+        else { run.satchel.essence -= stake; result('bad', '🪙 Tails — you lose. −' + MD.fmt(stake) + ' Essence. The satchel now holds ' + MD.fmt(run.satchel.essence) + '.'); }
+      } else if (ev === 'spring' && opt === 'sip') { const before = p.hp; MD.combat.healPlayer(s.maxHp * 0.35); result('good', 'The spring heals you: +' + MD.fmt(p.hp - before) + ' HP.'); }
       else if (ev === 'spring' && opt === 'bottle') {
         const room = Math.max(0, MD.resources.POTION_MAX - MD.resources.itemCount('fullPotion')), n = Math.min(3, room);
         if (n > 0) MD.resources.addItem('fullPotion', n);
-        MD.log(n > 0 ? 'You bottle the spring: +' + n + ' Full Potion' + (n > 1 ? 's' : '') + '.' : 'You have no room for more potions.', n > 0 ? 'good' : 'info');
-      }
+        result(n > 0 ? 'good' : 'info', n > 0 ? 'You bottle the spring: +' + n + ' Full Potion' + (n > 1 ? 's' : '') + '.' : 'You have no room for more potions.');
+      } else result('info', 'You leave ' + E.name + ' behind.');
       run.event = null;
       DG.advance();
       return true;

@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 14;
+  const SAVE_VERSION = 15;
 
   function createState() {
     const now = Date.now();
@@ -22,6 +22,8 @@
       },
       loadout: [null, null, null],
       stand: null,                                   // v9: the Stand slot (JoJo), separate from the loadout
+      servant: null,                                 // v15: the Servant slot (Fate)
+      fate: { seals: 3, sealT: 0, used: 0 },         // v15: Command Seals
       autoCast: {},
       predator: { level: 1, xp: 0, autoAbsorb: true, absorbed: {} },
       sage: { level: 1, xp: 0, analysis: {}, research: { slots: [], queue: [], done: {}, levels: {} } },
@@ -122,7 +124,9 @@
     for (const k in st.prestige.tree) if (!MD.data.soulTree[k]) delete st.prestige.tree[k]; else st.prestige.tree[k] = MD.num.clamp(Math.floor(st.prestige.tree[k]), 0, MD.data.soulTree[k].max);
     { const tw = st.tower; tw.best = Math.max(0, Math.floor(tw.best)); if (tw.climb && !(tw.climb.floor >= 1)) tw.climb = null; else if (tw.climb) tw.climb.floor = Math.floor(tw.climb.floor);
       // Tower-borrowed abilities never outlive the climb (e.g. a save from mid-climb that lost its climb)
-      if (!tw.climb) for (const id in st.abilities) if (st.abilities[id] && st.abilities[id].temp === 'tower') { delete st.abilities[id]; if (st.stand === id) st.stand = null; } }
+      if (!tw.climb) for (const id in st.abilities) if (st.abilities[id] && st.abilities[id].temp === 'tower') { delete st.abilities[id]; if (st.stand === id) st.stand = null; if (st.servant === id) st.servant = null; } }
+    if (st.servant && !(st.abilities[st.servant] && MD.data.abilities[st.servant] && MD.data.abilities[st.servant].servant)) st.servant = null;
+    st.fate.seals = MD.num.clamp(Math.floor(st.fate.seals), 0, MD.data.fateConfig.seals); st.fate.sealT = Math.max(0, st.fate.sealT || 0);
     if (st.stand && !(st.abilities[st.stand] && MD.data.abilities[st.stand] && MD.data.abilities[st.stand].stand)) st.stand = null;
     st.loadout = st.loadout.map(id => (id && st.abilities[id] && !st.abilities[id].mergedInto && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
     if (!Array.isArray(st.log)) st.log = [];
@@ -201,6 +205,8 @@
 
   /** Version migrations. MIGRATIONS[n] upgrades version n to n+1. */
   const MIGRATIONS = {
+    // v14 → v15 (Fate): the Servant slot and Command Seals — filled by defaults.
+    14() {},
     // v1 → v2: single active research becomes research slots + queue. Everything else new is filled by defaults;
     // Evolution Points for milestones already reached are granted by MD.evolution.claimAll() after loading.
     1(st) {

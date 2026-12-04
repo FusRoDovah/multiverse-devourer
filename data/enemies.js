@@ -244,7 +244,7 @@
       id: 'pickpocket', name: 'Pickpocket Thief', kind: 'sapient', icon: '🦹',
       desc: 'A light-fingered adventurer. Every hit lifts some of your Essence.',
       hp: 60, atk: 8, def: 3, interval: 1.2, element: 'physical', xp: 20, essence: 24,
-      affinity: {}, traits: { thief: { pct: 0.01 }, evasion: 0.15 }, analysisRate: 8,
+      affinity: {}, traits: { thief: { pct: 0.01 }, evasion: 0.15, stealRare: { equip: 'goddessPanties', chance: 0.003 } }, analysisRate: 8,
       absorb: { mana: 0, conditions: [{ type: 'never', text: 'A person, not prey. Great Sage can still copy their skill by analysing them fully.' }], grants: [], items: {} },
       copy: { ability: 'steal', analysis: 100 },
       drops: [{ equip: 'thiefGloves', chance: 0.02 }],
@@ -793,6 +793,152 @@
       hp: 360, atk: 8, def: 9, interval: 1.3, element: 'physical', xp: 12000, essence: 40000,
       affinity: { holy: 2.2 }, traits: { regen: 0.002, enrage: { below: 0.3, atkMult: 1.4, speedMult: 1.3 }, charge: { name: 'Light Mode: Shining Blades', every: 3, windup: 2.0, mult: 3.4 } }, analysisRate: 20, absorb: null,
       hidden: 'Holy light (sunlight) and Hamon. Do not let him regenerate.'
+    },
+    /* ======================= Fate/stay night ======================= */
+    dragonToothWarrior: {
+      id: 'dragonToothWarrior', name: 'Dragon Tooth Warrior', kind: 'construct', icon: '💀',
+      desc: 'A skeleton familiar grown from a dragon\'s tooth. A Caster makes them by the hundred.',
+      hp: 100, atk: 10, def: 8, interval: 1.6, element: 'physical', xp: 260, essence: 320,
+      affinity: { holy: 1.5, physical: 0.8, poison: 0 }, traits: {}, analysisRate: 10,
+      absorb: { mana: 30, conditions: [{ type: 'analysis', value: 50 }], grants: [{ ability: 'magicCircuits', req: 6 }], items: { dragonTooth: [1, 2] } },
+      hidden: 'Absorb a few: their circuits are worth having.'
+    },
+    hassan: {
+      id: 'hassan', name: 'Hassan of the Cursed Arm', kind: 'sapient', icon: '🗡',
+      desc: 'Servant · Assassin. A skull mask in the dark, and an arm that should not exist.',
+      hp: 95, atk: 10, def: 4, interval: 1.4, element: 'arcane', xp: 320, essence: 420,
+      affinity: { holy: 1.3 }, traits: { servantClass: 'assassin', unseen: true, evasion: 0.15, charge: { name: 'Zabaniya', every: 4, windup: 2.4, mult: 3.4 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit. Predator cannot hold it — Great Sage studies its legend instead.' }], grants: [], items: {} },
+      copy: { ability: 'hassan', analysis: 100 },
+      hidden: 'Unseen strikes. A Servant of your own — and Spirit Sight — make this fair.'
+    },
+    lancerCu: {
+      id: 'lancerCu', name: 'Lancer (Cú Chulainn)', kind: 'sapient', icon: '🔱',
+      desc: 'Servant · Lancer. Fast, cheerful, and ordered to fight but not to win. He still might.',
+      hp: 75, atk: 7, def: 6, interval: 1.2, element: 'physical', xp: 380, essence: 500,
+      affinity: {}, traits: { servantClass: 'lancer', evasion: 0.15, undying: true, charge: { name: 'Gae Bolg', every: 4, windup: 2.4, mult: 3.8 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit. Predator cannot hold it — Great Sage studies its legend instead.' }], grants: [], items: {} },
+      copy: { ability: 'cuChulainn', analysis: 100 },
+      drops: [{ item: 'familiarFeather', chance: 0.2 }],
+      hidden: 'Battle Continuation: he survives one lethal blow. Interrupt Gae Bolg.'
+    },
+    ironBird: {
+      id: 'ironBird', name: 'Shtilfliege', kind: 'construct', icon: '🐦',
+      desc: 'A bird of wire and hair, sent by a little girl in white. It fires needles of mana.',
+      hp: 85, atk: 11, def: 4, interval: 1.0, element: 'arcane', xp: 240, essence: 300,
+      affinity: { lightning: 1.5, poison: 0 }, traits: { evasion: 0.2 }, analysisRate: 10,
+      absorb: { mana: 26, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { familiarFeather: [1, 2] } },
+      hidden: 'Fast and evasive. Lightning shorts it out.'
+    },
+    casterMedea: {
+      id: 'casterMedea', name: 'Caster (Medea)', kind: 'sapient', icon: '📖',
+      desc: 'Servant · Caster. The temple on the mountain is her workshop. Her spells are older than tiered magic.',
+      hp: 120, atk: 11, def: 4, interval: 2.2, element: 'arcane', xp: 420, essence: 560,
+      affinity: { physical: 1.3 }, traits: { servantClass: 'caster', barrier: { minMult: 3 }, charge: { name: 'Divine Words', every: 3, windup: 2.6, mult: 3.4 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit. Predator cannot hold it — Great Sage studies its legend instead.' }], grants: [], items: {} },
+      copy: { ability: 'medea', analysis: 100 },
+      drops: [{ item: 'jewelGem', chance: 0.2 }],
+      hidden: 'Break her barrier with one strong hit (3× ATK or more). She is fragile up close.'
+    },
+    kojiro: {
+      id: 'kojiro', name: 'Assassin (Sasaki Kojirō)', kind: 'sapient', icon: '🌙',
+      desc: 'Servant · Assassin. A nameless swordsman guarding the temple gate, who learned to cut a swallow out of the air.',
+      hp: 80, atk: 7, def: 5, interval: 1.4, element: 'physical', xp: 420, essence: 560,
+      affinity: {}, traits: { servantClass: 'assassin', evasion: 0.3, firstStrike: true, charge: { name: 'Tsubame Gaeshi', every: 3, windup: 1.8, mult: 3.6 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit. Predator cannot hold it — Great Sage studies its legend instead.' }], grants: [], items: {} },
+      copy: { ability: 'kojiro', analysis: 100 },
+      hidden: 'A third of your blows miss. Accuracy, and a Rider is a poor choice here.'
+    },
+    homunculus: {
+      id: 'homunculus', name: 'Einzbern Homunculus', kind: 'sapient', icon: '🤍',
+      desc: 'A maid made in a flask, carrying a halberd far too large for her.',
+      hp: 70, atk: 8, def: 8, interval: 1.7, element: 'physical', xp: 360, essence: 460,
+      affinity: {}, traits: { charge: { name: 'Halberd Sweep', every: 3, windup: 2.0, mult: 2.8 } }, analysisRate: 9,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'An artificial person. Great Sage declines.' }], grants: [], items: {} },
+      drops: [{ item: 'jewelGem', chance: 0.25 }],
+      hidden: 'Interrupt the sweep.'
+    },
+    riderMedusa: {
+      id: 'riderMedusa', name: 'Rider (Medusa)', kind: 'sapient', icon: '🐍',
+      desc: 'Servant · Rider. Chains, a blindfold — and behind it, eyes that turn the world to stone.',
+      hp: 60, atk: 7, def: 5, interval: 1.2, element: 'physical', xp: 440, essence: 600,
+      affinity: {}, traits: { servantClass: 'rider', evasion: 0.15, fearAura: { every: 11, dur: 1.4 }, charge: { name: 'Bellerophon', every: 5, windup: 2.8, mult: 4.2 } }, analysisRate: 8,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit. Predator cannot hold it — Great Sage studies its legend instead.' }], grants: [], items: {} },
+      copy: { ability: 'medusa', analysis: 100 },
+      hidden: 'Mystic Eyes of Petrification: Mental Fortitude keeps you moving. Interrupt Bellerophon.'
+    },
+    heracles: {
+      id: 'heracles', name: 'Berserker (Heracles)', kind: 'sapient', icon: '💢', boss: true,
+      desc: 'Servant · Berserker. A mountain of muscle that does not stop. God Hand: he has died before, and come back.',
+      hp: 115, atk: 5, def: 9, interval: 1.6, element: 'physical', xp: 15000, essence: 50000,
+      affinity: {}, traits: { servantClass: 'berserker', possession: { times: 3, hpPct: 0.25 }, enrage: { below: 0.4, atkMult: 1.4, speedMult: 1.3 }, charge: { name: 'Nine Lives', every: 4, windup: 2.4, mult: 3.8 } }, analysisRate: 6,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit. Predator cannot hold it — Great Sage studies its legend instead.' }], grants: [], items: {} },
+      copy: { ability: 'heracles', analysis: 100 },
+      drops: [{ item: 'grailShard', chance: 0.5 }],
+      hidden: 'God Hand revives him unless Great Sage has fully analysed him. A Berserker takes and deals extra damage with every class.'
+    },
+    archerEmiya: {
+      id: 'archerEmiya', name: 'Archer (EMIYA)', kind: 'sapient', icon: '🏹',
+      desc: 'Servant · Archer. Red coat, white hair, two swords — and a hill of thousands more behind him.',
+      hp: 70, atk: 10, def: 7, interval: 1.4, element: 'physical', xp: 520, essence: 700,
+      affinity: {}, traits: { servantClass: 'archer', regen: 0.002, charge: { name: 'Caladbolg II', every: 4, windup: 2.6, mult: 4.0 } }, analysisRate: 7,
+      absorb: { mana: 0, conditions: [{ type: 'never', text: 'A Heroic Spirit. Predator cannot hold it — Great Sage studies its legend instead.' }], grants: [], items: {} },
+      copy: { ability: 'emiya', analysis: 100 },
+      drops: [{ item: 'projectedSword', chance: 0.35 }],
+      hidden: 'A Lancer has the advantage; a Saber is at a disadvantage. Interrupt the broken phantasm.'
+    },
+    projectedBlade: {
+      id: 'projectedBlade', name: 'Projected Blades', kind: 'construct', icon: '⚔',
+      desc: 'Swords rain from the sky of the reality marble — copies, but sharp ones. Their cuts keep bleeding.',
+      hp: 65, atk: 9, def: 9, interval: 1.1, element: 'physical', xp: 320, essence: 420,
+      affinity: { lightning: 1.3, poison: 0 }, traits: { onHit: { status: 'poison', chance: 0.3, dur: 4, power: 0.2 } }, analysisRate: 10,
+      absorb: { mana: 30, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { projectedSword: [1, 1] } },
+      hidden: 'They are armoured. Pierce them.'
+    },
+
+    /* ---- Raid: The Fourth Holy Grail War (Fate) ---- */
+    kingsArmy: {
+      id: 'kingsArmy', name: 'Ionioi Hetairoi Soldiers', kind: 'sapient', icon: '🛡', raid: true,
+      desc: 'Raid. The King of Conquerors\' army, summoned into a desert of his own heart.',
+      hp: 135, atk: 8, def: 8, interval: 1.4, element: 'physical', xp: 200, essence: 600,
+      affinity: {}, traits: {}, analysisRate: 20, absorb: null,
+      hidden: 'Wave after wave. Pace your mana.'
+    },
+    lancelot: {
+      id: 'lancelot', name: 'Berserker (Lancelot)', kind: 'sapient', icon: '🖤', raid: true, boss: true,
+      desc: 'Raid. A black knight who turns anything he holds into his Noble Phantasm.',
+      hp: 175, atk: 6, def: 9, interval: 1.2, element: 'physical', xp: 4000, essence: 14000,
+      affinity: {}, traits: { servantClass: 'berserker', enrage: { below: 0.4, atkMult: 1.4, speedMult: 1.3 }, charge: { name: 'Arondight', every: 4, windup: 2.2, mult: 3.8 } }, analysisRate: 18, absorb: null,
+      hidden: 'Berserker: both of you hit harder. Interrupt Arondight.'
+    },
+    gilgameshBoss: {
+      id: 'gilgameshBoss', name: 'Archer (Gilgamesh)', kind: 'sapient', icon: '👑', raid: true, boss: true,
+      desc: 'Raid. The King of Heroes. The Gate of Babylon opens behind him — and he has not even drawn Ea yet.',
+      hp: 290, atk: 8, def: 10, interval: 1.0, element: 'arcane', xp: 15000, essence: 50000,
+      affinity: {}, traits: { servantClass: 'archer', firstStrike: true, magicImmunity: { maxTier: 6 }, charge: { name: 'Enuma Elish', every: 6, windup: 3.0, mult: 5.5 } }, analysisRate: 16, absorb: null,
+      hidden: 'A Lancer beats an Archer. Interrupt Enuma Elish — or answer it with a Command Seal.'
+    },
+    /* ---- Raid: The Corrupted Grail (Fate) ---- */
+    shadowServant: {
+      id: 'shadowServant', name: 'Shadow Servant', kind: 'spirit', icon: '🌑', raid: true,
+      desc: 'Raid. A Servant eaten by the black mud, wearing its shape.',
+      hp: 130, atk: 9, def: 7, interval: 1.4, element: 'arcane', xp: 600, essence: 2000,
+      affinity: { holy: 1.6 }, traits: { servantClass: 'rider', curse: { chance: 0.25, limit: 8 } }, analysisRate: 20, absorb: null,
+      hidden: 'Curse marks build up. Holy light burns it.'
+    },
+    saberAlterBoss: {
+      id: 'saberAlterBoss', name: 'Saber Alter', kind: 'sapient', icon: '⚫', raid: true, boss: true,
+      desc: 'Raid. The King of Knights, corrupted. Her dark Excalibur cuts through the cavern.',
+      hp: 115, atk: 5, def: 10, interval: 1.4, element: 'arcane', xp: 15000, essence: 60000,
+      affinity: { holy: 1.4 }, traits: { servantClass: 'saber', magicImmunity: { maxTier: 7 }, enrage: { below: 0.3, atkMult: 1.3, speedMult: 1.2 }, charge: { name: 'Excalibur Morgan', every: 5, windup: 3.0, mult: 5.0 } }, analysisRate: 16, absorb: null,
+      hidden: 'Magic Resistance stops tier ≤7 magic. An Archer has the class advantage.'
+    },
+    angraMainyu: {
+      id: 'angraMainyu', name: 'Angra Mainyu', kind: 'spirit', icon: '🕳', raid: true, boss: true,
+      desc: 'Raid. All the World\'s Evils, waiting to be born from the Grail.',
+      hp: 545, atk: 8, def: 6, interval: 1.5, element: 'arcane', xp: 25000, essence: 90000,
+      affinity: { holy: 1.8 }, traits: { aura: { element: 'arcane', dps: 0.08 }, curse: { chance: 0.3, limit: 8 }, deadline: { sec: 100, text: 'The Grail overflows. Fuyuki drowns in black mud.' } }, analysisRate: 16, absorb: null,
+      hidden: '100 seconds. Holy damage, Curse Ward and every Noble Phantasm you have.'
     }
   };
 })(window.MD);

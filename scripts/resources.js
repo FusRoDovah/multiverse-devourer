@@ -60,7 +60,11 @@
 
     /* ---- Items ---- */
     itemCount(id) { return N.safe(MD.state.items[id]); },
-    addItem(id, n) { MD.state.items[id] = R.itemCount(id) + Math.max(0, Math.floor(n)); MD.bus.emit('items:changed'); },
+    addItem(id, n) {
+      const first = !(id in MD.state.items) && n >= 1;
+      MD.state.items[id] = R.itemCount(id) + Math.max(0, Math.floor(n)); MD.bus.emit('items:changed');
+      if (first) for (const u in MD.data.upgrades) if (MD.data.upgrades[u].realm && MD.data.upgrades[u].cost.item === id) MD.bus.emit('upgrade:revealed', { id: u });
+    },
     spendItem(id, n) {
       if (R.itemCount(id) < n) return false;
       MD.state.items[id] -= n; MD.bus.emit('items:changed'); return true;
@@ -103,6 +107,29 @@
       MD.bus.emit('upgrade:bought', { id });
       return true;
     },
+
+    /** Buy up to n levels (Infinity = as many as you can afford). Returns how many were bought. */
+    buyUpgradeMany(id, n) {
+      let k = 0; const lim = Math.min(n, 100000);
+      while (k < lim && R.buyUpgrade(id)) k++;
+      return k;
+    },
+    /** Total cost of the next n levels (for tooltips), and how many of them you can afford right now. */
+    upgradeBulk(id, n) {
+      const u = MD.data.upgrades[id], lvl = R.upgradeLevel(id), cap = u.maxLevel > 0 ? Math.max(0, u.maxLevel - lvl) : Infinity;
+      const have = u.cost.item ? R.itemCount(u.cost.item) : MD.state.resources[u.cost.res];
+      const disc = u.cost.item ? 1 : 1 - MD.stats.get().upgradeCostPct;
+      let total = 0, afford = 0, spent = 0;
+      for (let i = 0; i < Math.min(n, cap, 100000); i++) {
+        const c = u.cost.item ? Math.ceil(u.cost.base * Math.pow(u.cost.growth, lvl + i)) : Math.ceil(u.cost.base * Math.pow(u.cost.growth, lvl + i) * disc);
+        if (!isFinite(c)) break;
+        if (n !== Infinity) total += c;
+        if (spent + c <= have) { spent += c; afford++; } else if (n === Infinity) break;
+      }
+      return { total: n === Infinity ? spent : total, afford };
+    },
+    /** A realm material upgrade shows once you have had its material (Jura's are always shown). */
+    upgradeVisible(id) { const u = MD.data.upgrades[id]; return !u.realm || R.upgradeLevel(id) > 0 || (u.cost.item in MD.state.items); },
 
     /* ---- Crafting ---- */
     POTION_MAX: 5, POTION_HERBS: 3,

@@ -128,6 +128,30 @@
       ],
       exclusive: { abilities: ['sunlightOverdrive'], equipment: ['lisaLisaScarf'] },
       repeat: { items: { pillarStone: [1, 2], stoneMaskShard: [1, 2] }, fragments: 16 }
+    },
+    fourthGrailWar: {
+      id: 'fourthGrailWar', realm: 'fate', name: 'The Fourth Holy Grail War', icon: '👑',
+      desc: 'Ten years earlier, the war burned Fuyuki. Step into the memory: a conqueror\'s army, a mad knight, and the King of Heroes on a streetlight.',
+      unlock: [{ type: 'boss', enemy: 'heracles' }], key: 'summoningCatalyst', mult: 440,
+      phases: [
+        { name: 'Ionioi Hetairoi', enemy: 'kingsArmy', waves: 5, briefing: 'Five waves of the King of Conquerors\' army. No class tricks — just endurance.' },
+        { name: 'The Black Knight', enemy: 'lancelot', waves: 1, briefing: 'Berserker: you both hit harder. Interrupt Arondight; he enrages below 40%.' },
+        { name: 'The King of Heroes', enemy: 'gilgameshBoss', waves: 1, briefing: 'Strikes first, ignores tier ≤6 magic and charges Enuma Elish (×5.5). A Lancer has the class advantage — without one this fight is about three times harder. A Command Seal is never wasted here.' }
+      ],
+      exclusive: { abilities: ['gilgamesh'], equipment: ['babylonKey'] },
+      repeat: { items: { grailShard: [1, 2], jewelGem: [1, 1] }, fragments: 20 }
+    },
+    grailCorruption: {
+      id: 'grailCorruption', realm: 'fate', name: 'The Corrupted Grail', icon: '🕳',
+      desc: 'Beneath Ryuudou Temple, the Greater Grail is giving birth to All the World\'s Evils. Its black knight guards the cavern.',
+      unlock: [{ type: 'raid', raid: 'fourthGrailWar' }], key: 'blackMudSample', mult: 500,
+      phases: [
+        { name: 'Shadows', enemy: 'shadowServant', waves: 3, briefing: 'Three Shadow Servants (Rider class). Their curse marks stack — Curse Ward helps.' },
+        { name: 'The Black King', enemy: 'saberAlterBoss', waves: 1, briefing: 'Saber Alter: tier ≤7 magic is useless, Excalibur Morgan hits for ×5. An Archer has the class advantage; a Lancer does not.' },
+        { name: 'All the World\'s Evils', enemy: 'angraMainyu', waves: 1, briefing: '100 seconds before the Grail overflows. A curse aura and curse marks. Holy damage and Noble Phantasms.' }
+      ],
+      exclusive: { abilities: ['saberAlter'], equipment: ['avalon'] },
+      repeat: { items: { grailShard: [2, 3], blackMud: [1, 2] }, fragments: 24 }
     }
   };
 })(window.MD);

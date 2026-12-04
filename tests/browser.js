@@ -261,9 +261,17 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.waitForFunction(() => MD.dungeons.run() && MD.dungeons.run().floor === 2, null, { timeout: 5000 });
   await page.click('.tabs [data-tab="dungeons"]'); await page.waitForTimeout(300);
   if (await page.$('[data-action="dgBoon"]')) { await page.click('[data-action="dgBoon"]'); await page.waitForTimeout(300); }
+  // Event outcome shown on the dungeon screen (coin toss)
+  await page.evaluate(() => { const r = MD.dungeons.run(); r.satchel.essence = 1000; r.event = 'gambler'; MD.bus.emit('dungeon:changed'); MD.ui.markDirty('dungeons'); });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { window.__r = Math.random; Math.random = () => 0.9; });
+  await page.click('[data-action="dgEvent"][data-opt="bet"]'); await page.waitForTimeout(400);
+  await page.evaluate(() => { Math.random = window.__r; });
+  ok(await page.evaluate(() => { const b = document.querySelector('.dg-result.bad'); return !!b && /lose/.test(b.textContent) && /500/.test(b.textContent); }), 'the coin toss result (lost 500 Essence) is shown in the dungeon');
+  await page.screenshot({ path: path.join(out, '29-dungeon-cointoss.png') });
   const ess0d = await page.evaluate(() => MD.state.resources.essence);
   await page.click('[data-action="dgLeave"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(300);
-  ok(await page.evaluate(e => !MD.dungeons.active() && MD.state.resources.essence > e && MD.state.dungeons.best.labyrinth === 1, ess0d), 'leave the dungeon via UI and claim the satchel');
+  ok(await page.evaluate(e => !MD.dungeons.active() && MD.state.resources.essence > e && MD.state.dungeons.best.labyrinth >= 1, ess0d), 'leave the dungeon via UI and claim the satchel');
   await page.evaluate(() => { MD.state.settings.admin = false; MD.state.settings.adminGod = false; MD.ui.applySettings(); });
   // ---- Phase 4a: Infinite Tower + research ----
   await page.evaluate(() => { MD.state.raids.cleared.destroyer = 1; MD.state.realm.unlocked.overlord = true; MD.state.settings.admin = true; MD.state.settings.adminGod = true; MD.ui.markDirty('*'); });
@@ -430,6 +438,29 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="toggleSetting"][data-key="animatedBg"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => document.getElementById('bg-canvas').style.display === 'none'), 'animated background can be turned off');
   await page.click('[data-action="toggleSetting"][data-key="animatedBg"]');
+
+  // ---- Fate: Servant slot, NP, Command Seal; upgrades ×10/Max ----
+  await page.evaluate(() => { MD.state.realm.unlocked.fate = true; MD.abilities.acquire('cuChulainn'); MD.state.sage.research.done.autocast = true; MD.state.autoCast.cuChulainn = false; MD.realms.travel('fate'); MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="combat"]'); await page.waitForTimeout(700);
+  ok(await page.$('.slot.servant[data-action="releaseNP"]') !== null, 'combat shows the Servant slot');
+  await page.waitForFunction(() => MD.combat.rt.phase === 'fighting', null, { timeout: 8000 });
+  await page.click('[data-action="commandSeal"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.fate.np === 100 && MD.fate.seals() === 2), 'Command Seal via UI fills the NP gauge');
+  await page.screenshot({ path: path.join(out, '40-servant-slot.png') });
+  await page.waitForFunction(() => MD.fate.canNP(), null, { timeout: 8000 });
+  await page.keyboard.press('n'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.fate.np < 100), 'key N releases the Noble Phantasm');
+  await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);
+  ok(await page.$('[data-action="dismissServant"]') !== null, 'Abilities tab: Servant card with contract button');
+  await page.evaluate(() => { MD.resources.addItem('dragonTooth', 5000); MD.state.resources.essence += 1e12; MD.ui.markDirty('upgrades'); });
+  await page.click('.tabs [data-tab="upgrades"]'); await page.waitForTimeout(400);
+  const vs0 = await page.evaluate(() => MD.resources.upgradeLevel('viscousStrike'));
+  await page.click('[data-action="buyUpgradeN"][data-id="viscousStrike"][data-n="10"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(v => MD.resources.upgradeLevel('viscousStrike') === v + 10, vs0), 'upgrade ×10 via UI');
+  await page.click('[data-action="buyUpgradeN"][data-id="familiarBinding"][data-n="max"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.resources.upgradeLevel('familiarBinding') === 15), 'realm upgrade appears with its material; Max buys to the cap');
+  await page.screenshot({ path: path.join(out, '41-upgrades.png'), fullPage: true });
+  await page.evaluate(() => MD.realms.travel('jura'));
 
   // ---- Phase 5: achievements, titles, accessibility ----
   await page.evaluate(() => { MD.state.achievements.done.lv100 = Date.now(); MD.ui.markDirty('*'); });
