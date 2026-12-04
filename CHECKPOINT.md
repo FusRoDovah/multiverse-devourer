@@ -50,8 +50,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 - **Technology research tree** for realm combinations: a second tree, separate from Great Sage's research, whose
   nodes combine materials/knowledge from two or more realms to create new skills (passive or active), new item
   recipes, and to discover new materials.
-- **Cloud save via a Google account** (Drive app-data folder). Needs a hosted (http/https) copy of the game and a
-  Google OAuth client ID; does not work from file://. Waiting for the owner's decision.
+- ~~Cloud save via a Google account~~ → built in v1.21.1 (see below); client ID set.
 - **Minigames** (proposed, not scheduled):
   - *Kaijin's Forge* — a timing bar when crafting: hit the sweet spot for a better quality roll.
   - *Cabbage Season* (KonoSuba) — a seasonal swarm event; flying cabbages to catch for XP and Cabbage Hearts.
@@ -79,6 +78,20 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) Cabbage Season +
   Trade Caravans · 6) Walpurgis Banquet · 7) Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## Google Drive cloud save (v1.21.1)
+- `scripts/cloud.js` (`MD.cloud`), Settings → ☁ Google Drive. Browser-only: Google Identity Services token client
+  (`https://accounts.google.com/gsi/client`, loaded on demand) with scope **drive.appdata** (only files this game
+  created, in Drive's hidden app-data folder) + Drive REST (`files.list` in `appDataFolder`, multipart create/update,
+  `alt=media` download, `about` for the account name). One file: `multiverse-devourer-save.json` (same envelope as
+  saves). Load compares levels/dates and replaces the game through `importString` (no offline time). Optional upload
+  every 10 minutes while connected. The token lives in memory (≈1 hour, connect again after); `settings.cloud =
+  { auto, last, email }` is saved. Works only on the hosted site; file:// and a missing client ID show a clear message.
+- **Setup (owner):** Google Cloud Console → new project → enable *Google Drive API* → OAuth consent screen (External;
+  add yourself as a test user, or publish) → Credentials → *OAuth client ID* → Web application → Authorized JavaScript
+  origin `https://fusrodovah.github.io` → copy the client ID into `CLIENT_ID` in scripts/cloud.js.
+- Import dialog can load a save file from disk. Test: `node tests/cloud.js` (game served at its Pages address, Google
+  and Drive mocked in memory).
 
 ## Secret realm: To Be Hero X (save v21, v1.21.0)
 - Lore researched (Dec 2026): heroes draw power from public **Trust** (wristband Trust Value, ranked; biennial Hero Ranking
@@ -152,6 +165,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.21.1** (2026-12-04) — Google Drive cloud save, load a save file in Import, H in the keyboard hint.
 - **v1.21.0** (2026-12-04) — secret realm To Be Hero X: Trust, Fear Erosion, Hero slot (11 hero powers), Hero Tower, two raids, Glimmer Lab.
 - **v1.20.0** (2026-12-04) — the Gamblers' Den: poker with D'Arby, Terence's game room (8 Stands), Soul Chip counter.
 - **v1.19.0** (2026-12-04) — Stand Arrow Awakening Trials, Avdol's tarot readings, 14 new Stands; version moved to the bottom-right corner.

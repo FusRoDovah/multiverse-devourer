@@ -56,6 +56,7 @@ scripts/achievements.js    achievements, points bonus, titles
 scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties and guild rank bonuses
 scripts/admin.js           admin mode (code in Settings): Admin tab tools, god mode, game speed, raw state editor
 scripts/saveManager.js     localStorage, backup slot, export/import, corruption recovery
+scripts/cloud.js           optional Google Drive cloud save (app-data folder, browser-only OAuth token)
 scripts/offline.js         offline/away progress simulation + summary
 scripts/gameLoop.js        the one interval; fixed-step simulation, throttled render, autosave
 scripts/ui.js              DOM rendering, delegated input, modals, toasts

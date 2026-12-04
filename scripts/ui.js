@@ -125,6 +125,7 @@
       B.on('grailwar:changed', () => U.markDirty('raids', 'combat', 'overview'));
       B.on('kitchen:changed', () => U.markDirty('tempest', 'overview'));
       B.on('den:changed', () => U.markDirty('den'));
+      B.on('cloud:changed', () => U.markDirty('settings'));
       B.on('tarot:fated', p => U.toast('🃏 The cards have spoken: <b>' + esc(MD.data.enemies[p.enemy].name) + '</b> will find you in the JoJo realm.', 'level'));
       B.on('kitchen:chef', () => U.toast('Shion awakened the Unique Skill <b>Chef</b>!', 'level'));
       B.on('grailwar:won', p => { U.markDirty('abilities'); U.modal({ title: '🏆 The Holy Grail is yours', html: '<p>You won the Holy Grail War Tournament against <b>' + esc(MD.data.grailMasters[p.master].name) + '</b>.</p>' + (p.gained.length ? '<p>New Servant' + (p.gained.length > 1 ? 's' : '') + ': <b>' + p.gained.map(esc).join('</b> and <b>') + '</b> — see Abilities › Servants.</p>' : '<p>You already had this Servant: +' + MD.data.grailWarConfig.repeatShards + ' Grail Shards instead.</p>') + '<p class="dim">Command Seals restored.</p>', buttons: [{ label: 'Splendid' }] }); });
@@ -810,7 +811,7 @@
     }),
     importSave: () => U.modal({
       title: 'Import save',
-      html: '<p>Paste exported save text (or the contents of a downloaded save file). <b>This replaces your current game.</b> Export first if you want to keep it.</p><textarea id="import-text" placeholder="Paste here…"></textarea><div class="err" id="import-err"></div>',
+      html: '<p>Paste exported save text (or the contents of a downloaded save file). <b>This replaces your current game.</b> Export first if you want to keep it.</p><textarea id="import-text" placeholder="Paste here…"></textarea><label class="btn sm" style="margin-top:6px">📂 Load a save file… <input type="file" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="(f=>{if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById(\'import-text\').value=r.result;};r.readAsText(f);})(this.files[0])"></label><div class="err" id="import-err"></div>',
       buttons: [{ label: 'Cancel' }, {
         label: 'Import', cls: 'primary', onClick: m => {
           try { MD.saveManager.importString(m.querySelector('textarea').value); U.toast('Save imported.'); }
@@ -818,6 +819,18 @@
         }
       }]
     }),
+    cloudConnect: () => { MD.cloud.connect().then(() => { U.toast('☁ Connected to Google Drive' + (MD.cloud.st().email ? ' as <b>' + esc(MD.cloud.st().email) + '</b>' : '') + '.', 'good'); U.markDirty('settings'); }, e => U.toast(esc(e.message), 'warn')); },
+    cloudSave: () => { MD.cloud.upload().then(() => { U.toast('☁ Saved to Google Drive.', 'good'); U.markDirty('settings'); }, e => U.toast(esc(e.message), 'warn')); },
+    cloudLoad: () => {
+      MD.cloud.download().then(r => {
+        if (!r) { U.toast('There is no save in your Google Drive yet — save one first.', 'warn'); return; }
+        const pk = MD.cloud.peek(r.text) || {}, st = MD.state;
+        U.modal({ title: '☁ Load the Google Drive save?', html: '<p>Cloud save: <b>level ' + (pk.level || '?') + '</b>, saved ' + (pk.t ? new Date(pk.t).toLocaleString() : 'unknown') + '.</p><p>This game: <b>level ' + st.player.level + '</b>, saved ' + new Date(st.meta.lastSave).toLocaleString() + '.</p><p><b>Loading replaces this game.</b></p>',
+          buttons: [{ label: 'Cancel' }, { label: 'Load cloud save', cls: 'danger', onClick: () => { try { MD.cloud.load(r.text); U.toast('☁ Cloud save loaded.', 'good'); } catch (e) { U.toast(esc(e.message), 'warn'); } } }] });
+      }, e => U.toast(esc(e.message), 'warn'));
+    },
+    cloudAuto: () => { const c = MD.cloud.st(); c.auto = !c.auto; U.markDirty('settings'); },
+    cloudDisconnect: () => { MD.cloud.disconnect(); U.toast('Disconnected from Google Drive.'); U.markDirty('settings'); },
     resetGame: () => U.modal({
       title: 'Reset all progress?',
       html: '<p>This permanently deletes your save, including the backup. It cannot be undone.</p><p>Type <b>DEVOUR</b> to confirm.</p><input type="text" id="reset-word" autocomplete="off"><div class="err" id="reset-err"></div>',
@@ -2446,6 +2459,20 @@
   };
 
   PANELS.settings = {
+    cloud() {
+      const CL = MD.cloud, c = CL.st();
+      const head = '<div class="card"><div class="card-head"><h2>☁ Google Drive</h2>' + (CL.connected() ? '<span class="chip weak">Connected</span>' : '') + '</div>';
+      let body;
+      if (!CL.hosted()) body = '<p class="muted">Cloud saves work on the website version of the game (<a href="https://fusrodovah.github.io/multiverse-devourer/" target="_blank" rel="noopener">fusrodovah.github.io/multiverse-devourer</a>), not from a downloaded file. Use Export/Import to move this save there.</p>';
+      else if (!CL.configured()) body = '<p class="muted">Cloud saving to Google Drive is not set up yet on this site. Export and Import still work.</p>';
+      else if (!CL.connected()) body = '<p class="muted">Keep a copy of your save in your own Google Drive and continue on any device. The game can only see its own save file, in a hidden app folder of your Drive — nothing else.</p>' +
+        (c.email ? '<p class="dim" style="font-size:12.5px">Last used with ' + esc(c.email) + (c.last ? ' · last cloud save ' + new Date(c.last).toLocaleString() : '') + '. Sign-in lasts about an hour; connect again when it runs out.</p>' : '') +
+        '<div class="row"><button class="btn primary" data-action="cloudConnect">Connect Google account</button></div>';
+      else body = '<p class="muted">Signed in' + (c.email ? ' as <b>' + esc(c.email) + '</b>' : '') + '. ' + (c.last ? 'Last cloud save: ' + new Date(c.last).toLocaleString() + '.' : 'Nothing saved to the cloud yet.') + '</p>' +
+        '<div class="row"><button class="btn primary" data-action="cloudSave"' + (CL.busy() ? ' disabled' : '') + '>' + (CL.busy() ? 'Saving…' : 'Save to Google Drive') + '</button><button class="btn" data-action="cloudLoad">Load from Google Drive</button><button class="btn ghost" data-action="cloudDisconnect">Disconnect</button></div>' +
+        '<div style="margin-top:8px">' + toggle(!!c.auto, 'cloudAuto', 'Also save to Google Drive every ' + CL.AUTO_MIN + ' minutes while connected') + '</div>';
+      return head + body + '</div>';
+    },
     build() {
       const st = MD.state, se = st.settings;
       const sel = (name, cur, opts) => '<select data-change="' + name + '" class="btn">' + opts.map(o => '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
@@ -2469,8 +2496,9 @@
         toggle(se.animatedBg !== false, 'toggleSetting', 'Animated background (' + ({ sage: 'Great Sage', raphael: 'Raphael', ciel: 'Ciel' })[MD.background ? MD.background.mode() : 'sage'] + ')', 'data-key="animatedBg"') +
         toggle(se.bgFlash !== false, 'toggleSetting', 'Background lights up on notifications', 'data-key="bgFlash"') +
         toggle(se.handForge !== false, 'toggleSetting', 'Forge gear by hand (Kaijin\'s timing strikes)', 'data-key="handForge"') +
-        '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs.</p>' +
+        '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, H your Hero power, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs.</p>' +
         '</div></div>' +
+        PANELS.settings.cloud() +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +
         (MD.admin.on() ? '<p class="muted">Admin access is active. The 🛠 Admin tab gives full control over this save.</p><div class="row"><button class="btn" data-action="tab" data-tab="admin">Open Admin tab</button><button class="btn danger" data-action="adminRevoke">Remove admin access</button></div>'
           : '') +

@@ -11,7 +11,7 @@
       version: SAVE_VERSION,
       meta: { created: now, lastSave: now, lastTick: now, playtime: 0 },
       // Reduce motion follows the system setting for new games
-      settings: { autosaveSec: 30, numberFormat: 'suffix', showOffline: true, reduceMotion: typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, animatedBg: true, bgFlash: true, handForge: true, labUnlocked: false, experimental: false },
+      settings: { autosaveSec: 30, numberFormat: 'suffix', showOffline: true, reduceMotion: typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, animatedBg: true, bgFlash: true, handForge: true, labUnlocked: false, experimental: false, cloud: { auto: false, last: 0, email: '' } },
       player: { name: 'Nameless Slime', species: 'slime', level: 1, xp: 0, hp: 50, mana: 20 },
       resources: { essence: 0, research: 0, evoPoints: 0, fragments: 0, prestige: 0 },
       items: {},
@@ -136,6 +136,8 @@
     if (st.servant && !(st.abilities[st.servant] && MD.data.abilities[st.servant] && MD.data.abilities[st.servant].servant)) st.servant = null;
     { const c = st.ciel; if (!MD.data.dungeons[c.dungeon.id]) c.dungeon.id = null; if (!MD.data.raids[c.raid.id]) c.raid.id = null; if (!MD.ciel.RISK[c.risk]) c.risk = 'balanced';
       c.dungeon.target = Math.max(0, Math.floor(c.dungeon.target) || 0); if (!Array.isArray(c.log)) c.log = []; c.log = c.log.slice(0, 30); }
+    { const c = st.settings.cloud; if (!c || typeof c !== 'object') st.settings.cloud = { auto: false, last: 0, email: '' };
+      else { c.auto = !!c.auto; c.last = Math.max(0, +c.last || 0); c.email = typeof c.email === 'string' ? c.email.slice(0, 200) : ''; } }
     { const t = st.trust, mx = MD.data.trustConfig.max; t.value = MD.num.clamp(+t.value || 0, 0, mx); t.best = MD.num.clamp(Math.max(+t.best || 0, t.value), 0, mx); t.gained = Math.max(0, +t.gained || 0);
       if (st.hero && !(st.abilities[st.hero] && MD.data.abilities[st.hero] && MD.data.abilities[st.hero].hero)) st.hero = null; }
     { const d = st.den, cfg = MD.data.denConfig;

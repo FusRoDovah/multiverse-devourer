@@ -21,6 +21,7 @@
       MD.tempest.tick(dt);
       MD.fate.tick(dt);
       MD.kitchen.tick();
+      MD.cloud.tick(dt);
       MD.ciel.tick(dt);
       MD.achievements.tick(dt);
       if (MD.admin.god()) { const s = MD.stats.get(); MD.state.player.hp = s.maxHp; MD.state.player.mana = s.maxMana; }
