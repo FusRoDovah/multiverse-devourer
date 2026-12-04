@@ -173,6 +173,25 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '18-overlord-combat.png') });
   await page.evaluate(() => MD.realms.travel('jura'));
 
+  // ---- Phase 3c: Re:Zero + White Whale ----
+  await page.evaluate(() => { MD.state.realm.unlocked.rezero = true; MD.realms.ensureProgress('rezero'); MD.ui.markDirty('realms'); });
+  await page.click('.tabs [data-tab="realms"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="travelRealm"][data-id="rezero"]');
+  ok(await page.evaluate(() => MD.state.realm.current) === 'rezero', 'travel to Re:Zero via UI');
+  await page.evaluate(() => { MD.state.player.hp = 1e9; });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(out, '19-rezero-combat.png') });
+  await page.evaluate(() => { MD.state.realm.progress.rezero.bossesDefeated.cultCave = true; MD.resources.addItem('expeditionWrit', 1); MD.ui.markDirty('raids'); });
+  await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="enterRaid"][data-id="whiteWhale"]');
+  await page.click('.modal footer .btn.primary'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !!MD.combat.rt.raid && MD.combat.rt.raid.id === 'whiteWhale' && MD.combat.rt.fight && MD.combat.rt.fight.enemy.id === 'fogWhale'), 'enter the White Whale raid via UI');
+  await page.screenshot({ path: path.join(out, '20-whale-raid.png') });
+  await page.click('.raid-banner [data-action="abandonRaid"]');
+  await page.click('.modal footer .btn.danger');
+  ok(await page.evaluate(() => !MD.combat.rt.raid), 'abandon the White Whale raid via UI');
+  await page.evaluate(() => MD.realms.travel('jura'));
+
   // Great Sage tab and research
   await page.click('.tabs [data-tab="sage"]');
   await page.waitForTimeout(300);

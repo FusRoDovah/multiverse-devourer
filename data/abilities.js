@@ -39,6 +39,8 @@
     swallowed: { name: 'Swallowed', icon: '🐸', desc: 'Swallowed whole: cannot act and takes damage every second.' },
     exhausted: { name: 'Exhausted', icon: '💤', desc: 'Spent everything on one spell. Cannot act.' },
     disarmed: { name: 'Disarmed', icon: '🧤', desc: 'Its weapon was stolen: deals 40% less damage.' },
+    blind: { name: 'Shamak', icon: '🌫', desc: 'Engulfed in darkness: half of its attacks miss.' },
+    curseMark: { name: 'Curse Marks', icon: '🩸', desc: 'Mabeast curse marks. Enough of them and the curse kills you outright. Curse Ward raises the limit; Curse Cleansing makes them fade.' },
     fear: { name: 'Fear', icon: '😱', desc: 'Paralysed by terror. Cannot act.' },
     doom: { name: 'Death Sentence', icon: '☠', desc: 'When this expires the target takes a large share of its max HP as damage.' }
   };
@@ -405,6 +407,39 @@
       active: null, passive: { manaPct: 0.2, essencePct: 0.05 }, slottable: false,
       scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 5000, growth: 1.6, maxLevel: 10 },
       counters: [], synergies: ['blackLightning'], restrictions: ['Found only in a secret zone'], evolutionBranches: []
+    },
+
+    /* ---------------- Re:Zero ---------------- */
+    shamak: {
+      id: 'shamak', name: 'Shamak', rarity: 'rare', category: 'utility', element: null, tier: 2,
+      description: 'Yin magic that swallows the target in darkness. For 5 seconds, half of its attacks miss.',
+      source: { type: 'copy', enemy: 'cultFinger' },
+      active: { kind: 'status', cost: 15, cooldown: 14, mult: 0, element: null, statuses: [{ id: 'blind', dur: 5 }], tags: ['control'] },
+      passive: null, slottable: true, scaling: { perLevel: 0.08, perMastery: 0.04 }, upgrade: { base: 120000, growth: 1.6, maxLevel: 10 },
+      counters: ['Hard-hitting attackers', 'Charged attacks (they can miss too)'], synergies: [], restrictions: ['Tier 2 magic'], evolutionBranches: []
+    },
+    unseenHand: {
+      id: 'unseenHand', name: 'Unseen Hand', rarity: 'legendary', category: 'offensive', element: 'physical',
+      description: 'The Archbishop of Sloth\'s invisible hands, replicated by analysis. Cannot be evaded, crushes through half of the defence and grabs (interrupts) charging enemies.',
+      source: { type: 'copy', enemy: 'archbishopSloth' },
+      active: { kind: 'damage', cost: 25, cooldown: 9, mult: 3.0, element: 'physical', pierce: 0.5, statuses: [{ id: 'stun', dur: 0.8 }], tags: ['interrupt'] },
+      passive: null, slottable: true, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 250000, growth: 1.7, maxLevel: 10 },
+      counters: ['Evasive and armoured enemies', 'Magic immunity (it is not magic)'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    feralInstinct: {
+      id: 'feralInstinct', name: 'Feral Instinct', rarity: 'epic', category: 'mobility', element: null,
+      description: 'A wolgarm\'s reflexes. You dodge some attacks outright and move faster.',
+      source: { type: 'absorb', enemy: 'mabeastWolgarm' },
+      active: null, passive: { playerEvasion: 0.08, speedPct: 0.05 }, slottable: false, scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 100000, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: ['Unseen attacks cannot be dodged', 'Evasion caps at 40%'], evolutionBranches: []
+    },
+    erasingFog: {
+      id: 'erasingFog', name: 'Erasing Fog', rarity: 'legendary', category: 'temporal', element: null, raidOnly: 'whiteWhale',
+      description: 'Raid-exclusive. The White Whale\'s fog, turned on your enemy: it forgets what it was doing — charges cancelled, frenzy and buffs erased, stunned for 2 seconds.',
+      source: { type: 'raid', raid: 'whiteWhale' },
+      active: { kind: 'status', cost: 30, cooldown: 45, mult: 0, element: null, statuses: [{ id: 'stun', dur: 2 }], tags: ['interrupt', 'erase'] },
+      passive: null, slottable: true, scaling: { perLevel: 0.05, perMastery: 0.03 }, upgrade: { base: 400000, growth: 1.7, maxLevel: 10 },
+      counters: ['Everything that builds up: charges, enrage, devouring, gorging'], synergies: [], restrictions: ['Raid-exclusive', 'Long cooldown'], evolutionBranches: []
     }
   };
 })(window.MD);

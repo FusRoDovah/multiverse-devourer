@@ -163,7 +163,10 @@
     rollDrops(enemyDef) {
       if (!enemyDef.drops) return;
       const luck = MD.stats.get().luck;
-      for (const d of enemyDef.drops) if (Math.random() < d.chance * (1 + luck * 0.02)) EQ.gain(d.equip, 'drop');
+      for (const d of enemyDef.drops) if (Math.random() < Math.min(1, d.chance * (1 + luck * 0.02))) {
+        if (d.equip) EQ.gain(d.equip, 'drop');
+        else if (d.item) { MD.resources.addItem(d.item, d.n || 1); }
+      }
     },
     tick(dt) { acc += dt; if (acc < 1) return; acc = 0; EQ.discoverRecipes(); }
   };

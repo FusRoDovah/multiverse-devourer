@@ -43,6 +43,18 @@
       ],
       exclusive: { abilities: ['graspHeart'], equipment: ['guildStaff'] },
       repeat: { items: { soulShard: [2, 3], dragonBone: [1, 2] }, fragments: 8 }
+    },
+    whiteWhale: {
+      id: 'whiteWhale', realm: 'rezero', name: 'Subjugation of the White Whale', icon: '🐋',
+      desc: 'One of the Three Great Mabeasts drifts above the Liphas plains. Its fog erases everything — but every failed attempt teaches you something.',
+      unlock: [{ type: 'boss', enemy: 'archbishopSloth' }], key: 'expeditionWrit', mult: 180,
+      phases: [
+        { name: 'Into the Mist', enemy: 'fogWhale', waves: 3, briefing: 'Three fog clones. Their Mist Breath erases your buffs, mana and cooldown progress — interrupt it.' },
+        { name: 'The White Whale', enemy: 'whiteWhale', waves: 1, briefing: 'Erasing Fog every fourth attack, and it heals from the damage it deals. Each failed raid grants Insight against it.' },
+        { name: 'Last Stand', enemy: 'whaleFrenzy', waves: 1, briefing: 'Wounded and frenzied. Sixty seconds before it vanishes into the fog.' }
+      ],
+      exclusive: { abilities: ['erasingFog'], equipment: ['whaleHorn'] },
+      repeat: { items: { whaleBaleen: [1, 2], gospelPage: [1, 3] }, fragments: 12 }
     }
   };
 })(window.MD);

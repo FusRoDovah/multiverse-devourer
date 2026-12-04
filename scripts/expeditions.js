@@ -6,6 +6,8 @@
 (function (MD) {
   'use strict';
   let acc = 0;
+  const MIN_FIGHT_SEC = 12;   // travel, looting and the fight itself: duplicates are thorough, not fast
+  const ABSORB_SHARE = 0.1;   // share of a duplicate's kills it manages to absorb
 
   const X = MD.expeditions = {
     unlocked() { return MD.abilities.owned('duplicate'); },
@@ -26,7 +28,11 @@
     /** Odds for a duplicate in this zone: { rates, lossShare } where lossShare = fraction of encounters it would lose. */
     odds(realm, zone) {
       const z = MD.data.realms[realm].zones[zone], pw = X.power();
-      const rates = MD.combat.zoneRates(zone, realm, pw);
+      const raw = MD.combat.zoneRates(zone, realm, pw);
+      // Cap the pace: at most one encounter per MIN_FIGHT_SEC
+      const f = raw.encountersPerSec > 0 ? Math.min(1, 1 / (MIN_FIGHT_SEC * raw.encountersPerSec)) : 1;
+      const rates = { encountersPerSec: raw.encountersPerSec * f, essence: raw.essence * f, xp: raw.xp * f, killRates: {} };
+      for (const id in raw.killRates) rates.killRates[id] = raw.killRates[id] * f;
       let tw = 0, lw = 0;
       for (const e of z.pool) { tw += e.w; if (!MD.combat.estimate(MD.data.enemies[e.enemy], z.mult, pw, { abilities: false }).win) lw += e.w; }
       return { rates, lossShare: tw ? lw / tw : 0 };
@@ -70,7 +76,7 @@
           MD.bus.emit('expeditions:changed');
           continue;
         }
-        const ess = r.essence * dt * 0.5; // half goes to sustaining the duplicate's body
+        const ess = r.essence * dt;
         MD.resources.add('essence', ess); x.earned.essence += ess; out.essence += ess;
         MD.resources.addXp(r.xp * dt * 0.25);
         for (const id in r.killRates) {
@@ -79,7 +85,7 @@
           x.carry[id] -= n; x.earned.kills += n; out.kills += n;
           st.stats.killsBy[id] = (st.stats.killsBy[id] || 0) + n; st.stats.kills += n;
           MD.sage.analyze(id, MD.data.enemies[id].analysisRate * Math.min(n, 5) * 0.25);
-          if (st.predator.autoAbsorb && MD.predator.eligibility(id, null).ok) MD.predator.absorbQuiet(id, z.mult, Math.ceil(n * 0.5));
+          if (st.predator.autoAbsorb && MD.predator.eligibility(id, null).ok) { x.absorbCarry = (x.absorbCarry || 0) + n * ABSORB_SHARE; const a = Math.floor(x.absorbCarry); if (a > 0) { x.absorbCarry -= a; MD.predator.absorbQuiet(id, z.mult, a); } }
         }
         MD.abilities.gainMastery('duplicate', dt / 120);
       }

@@ -62,7 +62,23 @@
           pool: [{ enemy: 'soulEater', w: 3 }, { enemy: 'deathKnight', w: 2 }, { enemy: 'skeletalDragon', w: 1.5 }], killsToClear: 80, boss: 'thanatos' }
       ]
     },
-    rezero: { id: 'rezero', name: 'Re:Zero', order: 3, implemented: false, tagline: 'Learn from every failure.', desc: 'Encounter learning: defeats reveal information and unlock counters.', unlock: [{ type: 'locked', text: 'Clear Overlord (arrives in Phase 3c)' }], zones: [] },
+    rezero: {
+      id: 'rezero', name: 'Re:Zero', order: 3, implemented: true,
+      tagline: 'Learn from every failure.',
+      desc: 'The Kingdom of Lugunica. Hidden mechanics, cursed mabeasts and a cult that strikes unseen. Every defeat teaches you something.',
+      unlock: [{ type: 'boss', enemy: 'thanatos' }],
+      modifiers: [{ id: 'learning', name: 'Encounter Learning', desc: 'Telegraphs are hidden until Great Sage reaches 50% analysis. Defeats teach three times as much, and each defeat by an enemy grants Insight against it (+6% damage dealt, −6% taken per stack).' }],
+      zones: [
+        { id: 'capitalSlums', name: 'Capital Slums', desc: 'Back alleys of the royal capital. Someone is hunting here.', mult: 125,
+          pool: [{ enemy: 'bowelHunter', w: 2 }, { enemy: 'mabeastWolgarm', w: 2 }], killsToClear: 50, boss: null },
+        { id: 'earlhamForest', name: 'Mansion Forest', desc: 'The woods by a noble\'s mansion. Mabeasts everywhere.', mult: 145,
+          pool: [{ enemy: 'mabeastWolgarm', w: 4 }, { enemy: 'guiltylowe', w: 1.5 }], killsToClear: 60, boss: null },
+        { id: 'cultApproach', name: 'Cult Hideout Approach', desc: 'Hooded figures move between the trees.', mult: 170,
+          pool: [{ enemy: 'cultFinger', w: 3 }, { enemy: 'guiltylowe', w: 1 }, { enemy: 'mabeastWolgarm', w: 1 }], killsToClear: 70, boss: null },
+        { id: 'cultCave', name: 'Witch Cult Cave', desc: 'The Archbishop of Sloth waits, twitching, in the dark.', mult: 190,
+          pool: [{ enemy: 'cultFinger', w: 3 }, { enemy: 'bowelHunter', w: 1 }], killsToClear: 80, boss: 'archbishopSloth' }
+      ]
+    },
     jojo: { id: 'jojo', name: "JoJo's Bizarre Adventure", order: 4, implemented: false, tagline: 'Rules, matchups and stands.', desc: 'Rule-based abilities, tactical counters and a very rare time stop.', unlock: [{ type: 'locked', text: 'Clear Re:Zero (arrives in Phase 3d)' }], zones: [] }
   };
   MD.data.realmOrder = ['jura', 'konosuba', 'overlord', 'rezero', 'jojo'];
