@@ -10,9 +10,19 @@
 
   const X = MD.expeditions = {
     unlocked() { return MD.abilities.owned('duplicate'); },
+    /** Where duplicate slots come from: [{ text, ok }] (5 in total). */
+    slotSources() {
+      return [
+        { text: 'Body Double', ok: true },
+        { text: 'Research: Parallel Bodies', ok: MD.sage.has('parallelBodies') },
+        { text: 'Species: Demon Slime or higher', ok: MD.evolution.ev().species >= 2 },
+        { text: 'Research: Parallel Bodies II', ok: MD.sage.has('parallelBodies2') },
+        { text: 'Tempest: Expedition Office level ' + MD.data.tempestConfig.officeSlotLevel, ok: MD.tempest.level('expeditionOffice') >= MD.data.tempestConfig.officeSlotLevel }
+      ];
+    },
     slotCount() {
       if (!X.unlocked()) return 0;
-      return 1 + (MD.sage.has('parallelBodies') ? 1 : 0) + (MD.evolution.ev().species >= 2 ? 1 : 0);
+      return X.slotSources().filter(x => x.ok).length;
     },
     slots() { return MD.state.expeditions.slots; },
     idx(slot) { return MD.combat.zoneIndexOf(slot.realm, slot.zone); },

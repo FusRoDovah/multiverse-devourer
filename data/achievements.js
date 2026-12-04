@@ -60,6 +60,10 @@
     tombRaid: { cat: 'raids', name: 'Nazarick Has Fallen', desc: 'Clear the Assault on the Great Tomb.', pts: 10, check: st => raid(st, 'greatTomb') },
     whaleRaid: { cat: 'raids', name: 'The Fog Lifts', desc: 'Subjugate the White Whale.', pts: 10, check: st => raid(st, 'whiteWhale') },
     dioRaid: { cat: 'raids', name: 'ZA WARUDO, Undone', desc: 'Clear DIO\'s Mansion.', pts: 25, title: 'Time\'s Equal', check: st => raid(st, 'dioMansion') },
+    hansRaid: { cat: 'raids', name: 'Hot Springs, Saved', desc: 'Defeat Hans, the Deadly Poison Slime.', pts: 10, check: st => raid(st, 'hansRaid') },
+    jaldabaothRaid: { cat: 'raids', name: 'The Gate of Flames Closes', desc: 'Repel Jaldabaoth\'s Invasion.', pts: 10, check: st => raid(st, 'jaldabaoth') },
+    rabbitRaid: { cat: 'raids', name: 'Not One Left', desc: 'Defeat the Great Rabbit.', pts: 10, check: st => raid(st, 'greatRabbit') },
+    pillarRaid: { cat: 'raids', name: 'Sunlight Yellow Overdrive!', desc: 'Defeat the Pillar Men.', pts: 15, title: 'Hamon Master', check: st => raid(st, 'pillarMen') },
     allRaids: { cat: 'raids', name: 'Multiverse Raider', desc: 'Clear every raid.', pts: 25, title: 'Multiverse Raider', check: st => Object.keys(MD.data.raids).every(id => raid(st, id)) },
     /* Dungeons & Tower */
     dungeon10: { cat: 'depths', name: 'Relic Hunter', desc: 'Reach floor 10 in any dungeon.', pts: 10, check: st => Math.max(0, ...Object.values(st.dungeons.best)) >= 10 },
@@ -77,6 +81,10 @@
     /* Secrets */
     stormCavern: { cat: 'secret', secret: true, name: 'Behind the Seal', desc: 'Find the Storm Cavern.', pts: 5, check: st => !!st.sage.research.done.seal1 || (st.achievements.flags || {}).seal1 },
     veldora: { cat: 'secret', secret: true, name: 'Best Friend', desc: 'Free Veldora from the Unlimited Imprisonment.', pts: 10, title: 'Friend of the Storm Dragon', check: st => !!st.sage.research.done.seal3 || !!st.tempest.allies.veldora || (st.achievements.flags || {}).seal3 },
+    secretZones: { cat: 'secret', secret: true, name: 'Off the Beaten Path', desc: 'Find every secret zone.', pts: 15, title: 'Pathfinder',
+      check: st => MD.data.realmOrder.every(r => MD.data.realms[r].zones.every(z => !z.secret || MD.evolution.checkAll(z.secret).ok)) },
+    grandTown: { cat: 'tempest', name: 'Jura Tempest Federation', desc: 'Raise every building in Tempest to level 5.', pts: 15, check: st => Object.keys(MD.data.buildings).every(b => (st.tempest.buildings[b] || 0) >= 5),
+      progress: st => n(Object.keys(MD.data.buildings).filter(b => (st.tempest.buildings[b] || 0) >= 5).length, Object.keys(MD.data.buildings).length) },
     theWorld: { cat: 'secret', secret: true, name: 'Toki wo Tomare', desc: 'Own The World.', pts: 10, check: st => !!(st.abilities.theWorld && !st.abilities.theWorld.temp) },
     shionCook: { cat: 'secret', secret: true, name: 'Do Not Eat the Cooking', desc: 'Put Shion in your party.', pts: 5, check: st => st.tempest.party.indexOf('shion') >= 0 }
   };

@@ -5,7 +5,7 @@
    Ally power grows with level (party kills): ×(1 + 6% per level above 1), level cap 25. */
 (function (MD) {
   'use strict';
-  MD.data.tempestConfig = { unlock: [{ type: 'species', value: 1 }], partyBase: 2, councilSlotLevel: 5, allyMaxLevel: 25, postSpecialty: 1.5, postOther: 1.2 };
+  MD.data.tempestConfig = { unlock: [{ type: 'species', value: 1 }], partyBase: 2, councilSlotLevel: 5, officeSlotLevel: 5, allyMaxLevel: 25, postSpecialty: 1.5, postOther: 1.2 };
 
   MD.data.buildings = {
     residential: { name: 'Residential District', icon: '🏘', max: 10, cost: { essence: 2000, growth: 2.2, mats: { spiderSilk: 3, magicOre: 2 } },
@@ -28,7 +28,16 @@
       effect: l => ({ offlineCapH: 0.5 * l, offlineEffAdd: 0.02 * l }), text: l => 'Offline cap +' + (0.5 * l) + 'h, offline combat efficiency +' + (2 * l) + '%' },
     council: { name: 'Council Hall', icon: '🏛', max: 10, cost: { essence: 6000, growth: 2.3, mats: { magicOre: 4, orcTusk: 1 } },
       desc: 'Where your named officers meet. A stronger council lets more of them fight at your side.',
-      effect: l => ({ atkPct: 0.02 * l, hpPct: 0.02 * l }), text: l => '+' + (2 * l) + '% ATK and HP' + (l >= 5 ? ', +1 party slot' : ' (level 5: +1 party slot)') }
+      effect: l => ({ atkPct: 0.02 * l, hpPct: 0.02 * l }), text: l => '+' + (2 * l) + '% ATK and HP' + (l >= 5 ? ', +1 party slot' : ' (level 5: +1 party slot)') },
+    market: { name: 'Market District', icon: '🏪', max: 10, cost: { essence: 5000, growth: 2.2, mats: { spiderSilk: 4, hipokute: 4 } },
+      desc: 'Traders from Dwargon and Blumund come to Tempest. Whatever you bring home is worth more — and luck follows money.',
+      effect: l => ({ materialPct: 0.04 * l, luck: l }), text: l => '+' + (4 * l) + '% materials, +' + l + ' luck' },
+    expeditionOffice: { name: 'Expedition Office', icon: '🗺', max: 10, cost: { essence: 8000, growth: 2.25, mats: { wolfFang: 3, magicOre: 4 } },
+      desc: 'Maps, supply caches and scouts for your duplicates. They fight better when someone has planned the route.',
+      effect: l => ({ duplicatePower: 0.01 * l }), text: l => 'Duplicates +' + l + '% power' + (l >= 5 ? ', +1 duplicate slot' : ' (level 5: +1 duplicate slot)') },
+    colosseum: { name: 'Colosseum', icon: '🏟', max: 10, cost: { essence: 20000, growth: 2.3, mats: { orcTusk: 1, salamanderScale: 2 } },
+      desc: 'Your officers spar here every day, and so do you. Raid bosses feel the difference.',
+      effect: l => ({ raidDmgPct: 0.03 * l, dmgPct: 0.01 * l }), text: l => '+' + (3 * l) + '% damage in raids, +' + l + '% all damage' }
   };
 
   MD.data.allies = {
@@ -47,13 +56,13 @@
     benimaru: { name: 'Benimaru', title: 'Samurai General', icon: '🔥', req: [{ type: 'raid', raid: 'orcDisaster' }], cost: 50000, post: 'council',
       desc: 'Once an ogre prince, now your commander-in-chief. His black flames end battles.',
       aura: { atkPct: 0.15 }, assist: { name: 'Hell Flare', cd: 20, mult: 4, element: 'fire' } },
-    shion: { name: 'Shion', title: 'Secretary', icon: '⚔', req: [{ type: 'raid', raid: 'orcDisaster' }], cost: 50000, post: null,
+    shion: { name: 'Shion', title: 'Secretary', icon: '⚔', req: [{ type: 'raid', raid: 'orcDisaster' }], cost: 50000, post: 'colosseum',
       desc: 'Your secretary and bodyguard. Do not eat her cooking.',
       aura: { hpPct: 0.15 }, assist: { name: 'Ogre Cleaver', cd: 15, mult: 3.5, element: 'physical' } },
     shuna: { name: 'Shuna', title: 'Shrine Maiden', icon: '🌸', req: [{ type: 'raid', raid: 'orcDisaster' }], cost: 50000, post: 'institute',
       desc: 'Benimaru\'s sister: priestess, weaver and analyst. Her prayers heal and purify.',
       aura: { researchPct: 0.15 }, assist: { name: 'Purifying Prayer', cd: 25, heal: 0.12, cleanse: true } },
-    souei: { name: 'Souei', title: 'Shadow Agent', icon: '🗡', req: [{ type: 'raid', raid: 'orcDisaster' }], cost: 50000, post: null,
+    souei: { name: 'Souei', title: 'Shadow Agent', icon: '🗡', req: [{ type: 'raid', raid: 'orcDisaster' }], cost: 50000, post: 'expeditionOffice',
       desc: 'Your spymaster. His threads bind an enemy before it can finish what it started.',
       aura: { crit: 0.06 }, assist: { name: 'Sticky Steel Thread', cd: 14, mult: 1.2, element: 'physical', statuses: [{ id: 'stun', dur: 1 }] } },
     hakurou: { name: 'Hakurou', title: 'Sword Master', icon: '🥷', req: [{ type: 'raid', raid: 'orcDisaster' }], cost: 50000, post: 'training',
@@ -68,7 +77,7 @@
     veldora: { name: 'Veldora', title: 'Storm Dragon', icon: '🐉', req: [{ type: 'research', id: 'seal3' }], cost: 2e6, post: null,
       desc: 'Freed from the Unlimited Imprisonment, the Storm Dragon calls you his best friend — and reads your manga.',
       aura: { atkPct: 0.2, hpPct: 0.2 }, assist: { name: 'Storm Dragon\'s Roar', cd: 45, mult: 6, element: 'lightning', statuses: [{ id: 'stun', dur: 1.5 }] } },
-    diablo: { name: 'Diablo', title: 'Primordial Demon', icon: '😈', req: [{ type: 'species', value: 3 }], cost: 1e8, post: null,
+    diablo: { name: 'Diablo', title: 'Primordial Demon', icon: '😈', req: [{ type: 'species', value: 3 }], cost: 1e8, post: 'market',
       desc: 'Summoned at the Harvest Festival. A primordial devil who asked only to serve you.',
       aura: { dmgPct: 0.15 }, assist: { name: 'Temptation World', cd: 40, mult: 2, element: 'arcane', statuses: [{ id: 'weaken', dur: 8 }, { id: 'stun', dur: 1 }] } }
   };

@@ -56,7 +56,7 @@ tests/sim.js               headless Node test + pacing simulation (not loaded by
 run by double-clicking `index.html`. Load order in `index.html` is the dependency order; no file reads
 another file's internals at load time, only inside functions, so there are no circular-load problems.
 
-All planned systems are present; Phase 5 is polish.
+All planned systems are present; Phase 5 is polish. Content batch: one secret zone per realm, two raids per realm, 3 more Tempest buildings, 5 duplicate slots (`MD.expeditions.slotSources()`), Research tab (panel id `sage`) with filter chips `U.rf` and collapsible `details.rgroup[data-dk]`.
 
 ## 2. Game-state schema (save version 14)
 

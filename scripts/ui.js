@@ -25,7 +25,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, rf: 'available', dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -136,9 +136,10 @@
         // Keep expanded <details> open across rebuilds (they are keyed by data-dk), and keep values typed or picked in
         // form fields that have an id (admin tools, codes) — unless the field is data-change bound to state.
         const openDk = new Set([...el.querySelectorAll('details[open][data-dk]')].map(d => d.dataset.dk));
+        const shutDk = new Set([...el.querySelectorAll('details[data-dk]:not([open])')].map(d => d.dataset.dk)); // rendered open by default, closed by the player
         const vals = {}; el.querySelectorAll('input[id], select[id], textarea[id]').forEach(n => { if (!n.dataset.change) vals[n.id] = n.value; });
         el.innerHTML = P.build();
-        if (openDk.size) el.querySelectorAll('details[data-dk]').forEach(d => { if (openDk.has(d.dataset.dk)) d.open = true; });
+        if (openDk.size || shutDk.size) el.querySelectorAll('details[data-dk]').forEach(d => { if (openDk.has(d.dataset.dk)) d.open = true; else if (shutDk.has(d.dataset.dk)) d.open = false; });
         for (const id in vals) { const n = el.querySelector('#' + CSS.escape(id)); if (n && (n.tagName !== 'SELECT' || [...n.options].some(o => o.value === vals[id]))) n.value = vals[id]; }
         U.panelKeys[name] = keys(el);
         U.dirty[name] = false;
@@ -161,7 +162,7 @@
     /* ---------- Header ---------- */
     buildHeader() {
       $('#hdr-player').innerHTML =
-        '<div class="player-chip"><div class="nm" data-k="pname"></div>' + bar('xp', 'pxp') + '</div>' +
+        '<div class="player-chip"><div class="nm" data-k="pname"></div><div class="ttl-line" data-k="ptitle"></div>' + bar('xp', 'pxp') + '</div>' +
         '<div class="mini-bars"><div class="lab"><span>HP</span><span data-k="hpt"></span></div>' + bar('hp', 'hpb') +
         '<div class="lab"><span>Mana</span><span data-k="mpt"></span></div>' + bar('mana', 'mpb') + '</div>';
       $('#hdr-res').innerHTML =
@@ -175,7 +176,10 @@
     liveHeader() {
       const k = U.hdrKeys, st = MD.state, s = MD.stats.get(), r = MD.resources.rates(), p = st.player;
       const ttl = MD.achievements.titleText();
-      setHTML(k.pname, esc(p.name) + (ttl ? ' <span class="ttl">“' + esc(ttl) + '”</span>' : '') + ' <span>· ' + esc(MD.evolution.species().name) + ' · Lv ' + p.level + '</span>');
+      const sp = MD.evolution.species().name;
+      setHTML(k.pname, esc(p.name) + ' <span>· ' + esc(sp) + ' · Lv ' + p.level + '</span>');
+      if (k.pname.title !== p.name + ' · ' + sp) k.pname.title = p.name + ' · ' + sp;
+      setText(k.ptitle, ttl ? '“' + ttl + '”' : '');
       setW(k.pxp, p.xp / MD.stats.xpToLevel(p.level));
       setText(k.hpt, fmt(Math.max(0, p.hp)) + '/' + fmt(s.maxHp));
       setW(k.hpb, p.hp / s.maxHp);
@@ -466,6 +470,7 @@
     },
     abCls: d => { U.abf.cls = d.v; U.markDirty('abilities'); },
     abKind: d => { U.abf.kind = d.v; U.markDirty('abilities'); },
+    resFilter: d => { U.rf = d.v; U.markDirty('sage'); },
     invView: d => { U.inv.view = d.v; U.inv.slot = 'all'; U.markDirty('inventory'); },
     invSlot: d => { U.inv.slot = d.v; U.markDirty('inventory'); },
     invCraftable: () => { U.inv.craftable = !U.inv.craftable; U.markDirty('inventory'); },
@@ -683,20 +688,24 @@
       const auto = MD.sage.has('autocast'), routine = MD.combat.automation();
       let opts = '';
       zones.forEach((zz, i) => { if (MD.combat.zoneOpen(i)) opts += '<option value="' + i + '"' + (i === MD.combat.zi() ? ' selected' : '') + '>' + (zz.secret ? '✧ ' : (zones.slice(0, i + 1).filter(q => !q.secret).length) + '. ') + esc(zz.name) + (MD.combat.zoneCleared(i) ? ' ✓' : '') + '</option>'; });
+      // Every slot is a .slot-wrap: the button on top and a control row below. The control row is always reserved once
+      // Auto-Cast exists, so all buttons in the grid have the same height and the toggles line up.
+      const ctl = inner => auto || inner ? '<div class="slot-auto">' + (inner || '') + '</div>' : '';
+      const wrap = (btn, inner) => '<div class="slot-wrap">' + btn + ctl(inner) + '</div>';
       const slots = st.loadout.map((id, i) => {
-        if (!id) return '<button class="slot empty" data-action="tab" data-tab="abilities"><span class="nm">Empty slot ' + (i + 1) + '</span><span class="meta">Equip in Abilities</span></button>';
-        const d = MD.data.abilities[id];
-        return '<div><button class="slot" data-action="cast" data-slot="' + i + '" data-can="cast:' + i + '" data-k="slot' + i + '" data-tip="' + esc(d.description) + ' (key ' + (i + 1) + ')">' +
-          '<span class="nm">' + esc(MD.abilities.displayName(id)) + '</span><span class="meta" data-k="slotm' + i + '"></span><span class="cd" data-k="slotcd' + i + '"></span></button>' +
-          ((auto || MD.evolution.hasModes(id)) ? '<div class="slot-auto row">' + (auto ? toggle(st.autoCast[id], 'toggleAuto', 'Auto', 'data-id="' + id + '"') : '') +
-            (MD.evolution.hasModes(id) ? '<button class="btn sm ghost" data-action="cycleMode" data-id="' + id + '" data-can="modeSwitch:' + id + '" data-tip="Switch mode (' + MD.evolution.MODE_SWITCH_CD + 's cooldown in combat)">⇄ mode</button>' : '') + '</div>' : '') + '</div>';
+        if (!id) return wrap('<button class="slot empty" data-action="tab" data-tab="abilities"><span class="nm">Empty slot ' + (i + 1) + '</span><span class="meta">Equip in Abilities</span></button>');
+        const d = MD.data.abilities[id], modes = MD.evolution.hasModes(id);
+        return wrap('<button class="slot" data-action="cast" data-slot="' + i + '" data-can="cast:' + i + '" data-k="slot' + i + '" data-tip="' + esc(d.description) + ' (key ' + (i + 1) + ')">' +
+          '<span class="key">' + (i + 1) + '</span><span class="nm">' + esc(MD.abilities.displayName(id)) + '</span><span class="meta" data-k="slotm' + i + '"></span><span class="cd" data-k="slotcd' + i + '"></span></button>',
+          (auto ? toggle(st.autoCast[id], 'toggleAuto', 'Auto', 'data-id="' + id + '"') : '') +
+          (modes ? '<button class="btn sm ghost" data-action="cycleMode" data-id="' + id + '" data-can="modeSwitch:' + id + '" data-tip="Switch mode (' + MD.evolution.MODE_SWITCH_CD + 's cooldown in combat)">⇄ mode</button>' : ''));
       }).join('');
       // Stand slot (JoJo): shown once you own a Stand or have reached the JoJo realm
       const hasStands = Object.keys(st.abilities).some(id => MD.abilities.isStand(id)), sid = st.stand;
       const standSlot = !(hasStands || st.realm.unlocked.jojo) ? '' : !sid
-        ? '<button class="slot stand empty" data-action="tab" data-tab="abilities"><span class="nm">「Stand」 empty</span><span class="meta">' + (hasStands ? 'Summon one in Abilities' : 'Copy one from a Stand user') + '</span></button>'
-        : '<div><button class="slot stand" data-action="castStand" data-can="castStand" data-k="standslot" data-tip="' + esc(MD.data.abilities[sid].description) + ' (key S)"><span class="nm">「' + esc(MD.abilities.displayName(sid)) + '」</span><span class="meta" data-k="standm"></span><span class="cd" data-k="standcd"></span></button>' +
-          (auto ? '<div class="slot-auto row">' + toggle(st.autoCast[sid], 'toggleAuto', 'Auto', 'data-id="' + sid + '"') + '</div>' : '') + '</div>';
+        ? wrap('<button class="slot stand empty" data-action="tab" data-tab="abilities"><span class="key">S</span><span class="nm">「Stand」 empty</span><span class="meta">' + (hasStands ? 'Summon one in Abilities' : 'Copy one from a Stand user') + '</span></button>')
+        : wrap('<button class="slot stand" data-action="castStand" data-can="castStand" data-k="standslot" data-tip="' + esc(MD.data.abilities[sid].description) + ' (key S)"><span class="key">S</span><span class="nm">「' + esc(MD.abilities.displayName(sid)) + '」</span><span class="meta" data-k="standm"></span><span class="cd" data-k="standcd"></span></button>',
+          auto ? toggle(st.autoCast[sid], 'toggleAuto', 'Auto', 'data-id="' + sid + '"') : '');
       return '<div class="grid grid-combat"><div class="stack"><div class="card">' +
         '<div data-k="raidbar"></div>' +
         '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
@@ -713,7 +722,7 @@
         '<div class="fighter" data-k="efighter"><div data-k="ebody"></div></div>' +
         '</div>' +
         '<div class="actions">' + slots + standSlot +
-        '<div><button class="slot focus" data-action="focus" data-can="focus" data-tip="Great Sage concentrates on the current enemy: +' + MD.sage.FOCUS_AMOUNT + '% analysis (before bonuses). Key F."><span class="nm">◉ Focus Analysis</span><span class="meta" data-k="focm"></span><span class="cd" data-k="foccd"></span></button></div>' +
+        wrap('<button class="slot focus" data-action="focus" data-can="focus" data-tip="Great Sage concentrates on the current enemy: +' + MD.sage.FOCUS_AMOUNT + '% analysis (before bonuses). Key F."><span class="key">F</span><span class="nm">◉ Focus Analysis</span><span class="meta" data-k="focm"></span><span class="cd" data-k="foccd"></span></button>') +
         '</div>' +
         (!auto ? '<p class="dim" style="margin:8px 0 0;font-size:12.5px">Abilities are manual (click or number keys) until Great Sage researches <b>Parallel Thought: Auto-Cast</b>. Manual casts always train mastery twice as fast.</p>' : '') +
         (st.tempest.party.length ? '<div class="party-row" data-k="party"></div>' : '') +
@@ -1111,7 +1120,7 @@
     // Costs and item counts change through events (upgrade:bought, items:changed); affordability via data-can.
   };
 
-  /* ---------------- Great Sage ---------------- */
+  /* ---------------- Research (Great Sage) ---------------- */
   PANELS.sage = {
     build() {
       const st = MD.state, sg = st.sage, R = sg.research, name = MD.evolution.uniqueName('greatSage');
@@ -1131,12 +1140,23 @@
         return '<div class="item-row ' + (state === 'done' ? 'done' : state === 'active' || state === 'queued' ? 'active' : '') + '"><div class="body"><div class="nm">' + esc(r.name) + (r.repeatable ? ' <span class="lv">Lv ' + lvl + '</span>' : '') + '</div><div class="ds">' + esc(r.desc) + '</div></div>' + right + '</div>';
       };
       const groups = [['core', 'Core'], ['advanced', 'Advanced'], ['duplicate', 'Duplicate'], ['veldora', 'The Sealed Storm Dragon'], ['realm', 'Realm research'], ['dungeon', 'Dungeons'], ['raid', 'Raids'], ['tower', 'Infinite Tower'], ['repeat', 'Repeatable']];
+      // Filter chips: what to list. Groups are collapsible; a group with nothing matching the filter is left out.
+      const BUCKET = { available: 'available', active: 'progress', queued: 'progress', done: 'done', lockedSage: 'locked', lockedReq: 'locked', lockedNeeds: 'locked' };
+      const F = U.rf, allIds = Object.keys(MD.data.research), cnt = { available: 0, progress: 0, locked: 0, done: 0, all: allIds.length };
+      for (const id of allIds) cnt[BUCKET[MD.sage.researchState(id)]]++;
+      const fchips = '<div class="filter-row" role="group" aria-label="Show research">' + [['available', 'Available'], ['progress', 'In progress'], ['locked', 'Locked'], ['done', 'Completed'], ['all', 'All']].map(([v, t]) =>
+        '<button class="chip-btn' + (F === v ? ' on' : '') + '" data-action="resFilter" data-v="' + v + '" aria-pressed="' + (F === v) + '">' + t + ' <span class="n">' + cnt[v] + '</span></button>').join('') + '</div>';
       const rs = groups.map(([g, title]) => {
-        const ids = Object.keys(MD.data.research).filter(id => (MD.data.research[id].group || 'core') === g);
-        if (g === 'veldora' && !ids.some(id => MD.sage.researchState(id) !== 'lockedNeeds' && MD.sage.researchState(id) !== 'lockedSage') && !R.done.seal1) return '<div class="kicker" style="margin:10px 0 4px">' + title + '</div><p class="dim" style="margin:0">Something ancient sleeps in the Sealed Cave. Fully analyse the cave spring to learn more.</p>';
+        const ids = allIds.filter(id => (MD.data.research[id].group || 'core') === g);
         const doneN = ids.filter(id => R.done[id]).length;
-        return '<div class="kicker" style="margin:10px 0 4px">' + title + ' <span class="dim">· ' + (g === 'repeat' ? 'never runs out' : doneN + '/' + ids.length) + '</span></div>' + ids.map(row).join('');
-      }).join('');
+        const show = ids.filter(id => F === 'all' || BUCKET[MD.sage.researchState(id)] === F);
+        if (!show.length) return '';
+        // The sealed dragon stays a mystery until its first seal can be studied
+        const hidden = g === 'veldora' && !R.done.seal1 && !ids.some(id => ['available', 'active', 'queued'].indexOf(MD.sage.researchState(id)) >= 0);
+        const avail = ids.filter(id => MD.sage.researchState(id) === 'available').length;
+        return '<details class="rgroup" data-dk="rg-' + g + '" open><summary><span>' + title + '</span><span class="dim">' + (g === 'repeat' ? 'never runs out' : doneN + '/' + ids.length + ' complete') + (avail ? ' · <b class="c-research">' + avail + ' available</b>' : '') + '</span></summary>' +
+          (hidden ? '<p class="dim" style="margin:4px 0 8px">Something vast is sealed in the cave where you were born. Explore and analyse to learn more.</p>' : '<div class="list">' + show.map(row).join('') + '</div>') + '</details>';
+      }).join('') || '<p class="muted">Nothing here. ' + (F === 'available' ? 'Everything you can research right now is running, queued or done — check <b>Locked</b> for what comes next.' : '') + '</p>';
       const seen = Object.keys(MD.data.enemies).filter(id => st.sage.analysis[id] > 0 || st.stats.killsBy[id]);
       const best = seen.map(id => {
         const e = MD.data.enemies[id], a = MD.sage.analysis(id), t = MD.sage.tier(id);
@@ -1151,7 +1171,7 @@
           : '<p class="muted" style="margin:0 0 10px">Slot ' + (i + 1) + ' idle.</p>');
       }
       const queue = MD.sage.queueMax() ? '<div class="kicker" style="margin-top:6px">Queue ' + R.queue.length + '/' + MD.sage.queueMax() + '</div>' + (R.queue.length ? '<ol style="margin:4px 0 0;padding-left:20px">' + R.queue.map(id => '<li>' + esc(MD.data.research[id].name) + '</li>').join('') + '</ol>' : '<p class="dim" style="margin:4px 0 0">Empty. Starting research while busy adds it here.</p>') : '';
-      return '<div class="grid grid-2"><div class="stack">' +
+      return '<div class="stack"><div class="grid grid-2">' +
         '<div class="card sage-card"><div class="card-head"><h2>' + esc(name) + '</h2><span class="kicker">Lv ' + sg.level + '</span></div>' +
         '<p class="sage-voice">' + (MD.evolution.raphael() ? '“Notice: I am Raphael. I will find the optimal path.”' : '“Answer: I will analyse, compute and advise. Your survival is the priority.”') + '</p>' +
         '<div class="bar-label"><span>Computation XP</span><b data-k="sgxpt"></b></div>' + bar('research', 'sgxp') +
@@ -1160,9 +1180,10 @@
         '<dt>Research Data</dt><dd>+' + fmt(MD.resources.rates().research, 2) + '/s</dd><dt>Analysis to Research Data</dt><dd>0.1 per 1%</dd></dl>' +
         '<p class="dim" style="font-size:12px;margin-top:8px">Levels from analysing enemies and finishing research. Evolves in the Evolution tab.</p></div>' +
         '<div class="card"><div class="card-head"><h2>Current Research</h2></div>' + slots.join('') + queue + '</div>' +
-        '</div><div class="card"><div class="card-head"><h2>Research Projects</h2></div><div class="list">' + rs + '</div></div></div>' +
-        '<div class="section-title"><h2>Bestiary</h2><span class="dim">analysis improves with every encounter, win or lose</span></div>' +
-        '<div class="card" style="overflow-x:auto">' + (best ? '<table class="tbl"><thead><tr><th>Enemy</th><th>Analysis</th><th class="r">%</th><th>Known</th><th class="r">Defeated</th><th class="r">Absorbed</th></tr></thead><tbody>' + best + '</tbody></table>' : '<p class="muted">No enemies analysed yet.</p>') + '</div>';
+        '</div>' +
+        '<div class="card"><div class="card-head"><h2>Research Projects</h2><span class="dim">' + cnt.done + '/' + allIds.length + ' complete</span></div>' + fchips + rs + '</div>' +
+        '<details class="card bestiary" data-dk="bestiary"><summary><h2 style="display:inline">Bestiary</h2> <span class="dim">· ' + seen.length + ' enemies · analysis improves with every encounter, win or lose</span></summary>' +
+        '<div style="overflow-x:auto;margin-top:8px">' + (best ? '<table class="tbl"><thead><tr><th>Enemy</th><th>Analysis</th><th class="r">%</th><th>Known</th><th class="r">Defeated</th><th class="r">Absorbed</th></tr></thead><tbody>' + best + '</tbody></table>' : '<p class="muted">No enemies analysed yet.</p>') + '</div></details></div>';
     },
     live(k) {
       const sg = MD.state.sage;
@@ -1504,6 +1525,7 @@
       }).join('') || '<p class="muted">Clear a zone first; duplicates only go where you have already won.</p>';
       return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>Duplicates</h2><span class="kicker">' + slots.length + '/' + X.slotCount() + ' deployed</span></div>' +
         '<p class="muted" style="font-size:13px">Duplicates fight at <b>' + MD.fmtPct(pw) + '</b> of your power (Duplicate mastery, research and species raise it). They farm Essence, materials and analysis, absorb on your behalf (counts toward decoding), and keep working offline. They never fight bosses or raids.</p>' +
+        '<p class="dim" style="font-size:12px;margin:0 0 8px">Slots: ' + X.slotSources().map(x => '<span class="' + (x.ok ? 'c-good' : '') + '">' + (x.ok ? '✓ ' : '○ ') + esc(x.text) + '</span>').join(' · ') + '</p>' +
         '<div class="list">' + active + '</div></div><div class="card"><div class="card-head"><h2>Send a duplicate</h2></div>' + targets + '</div></div>';
     }
   };

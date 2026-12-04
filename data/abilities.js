@@ -568,6 +568,71 @@
       active: { kind: 'status', cost: 40, cooldown: 30, mult: 0, element: null, statuses: [{ id: 'timeStop', dur: 2.5 }], tags: ['interrupt', 'timeStop'] }, passive: { atkPct: 0.2, speedPct: 0.1, hpPct: 0.1 }, slottable: false,
       scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 500000, growth: 1.6, maxLevel: 10 },
       counters: ['Charged attacks (interrupts)', 'Bosses (free damage window)', 'DIO\'s time stop'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], evolutionBranches: []
+    },
+    /* ---- Content batch: secret zones and second raids ---- */
+    lightOfSaber: {
+      id: 'lightOfSaber', name: 'Light of Saber', rarity: 'magic', category: 'magical', element: 'arcane', tier: 6,
+      description: 'Advanced Crimson Demon magic: a blade of light that cuts through almost anything. Pierces 40% of armour.',
+      source: { type: 'copy', enemy: 'crimsonDemon' },
+      active: { kind: 'damage', cost: 26, cooldown: 9, mult: 3.6, pierce: 0.4, element: 'arcane', statuses: [], tags: [] },
+      passive: null, slottable: true, scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 40000, growth: 1.65, maxLevel: 10 },
+      counters: ['Armoured enemies'], synergies: ['explosion'], restrictions: ['Tier 6 magic'], evolutionBranches: []
+    },
+    negativeBurst: {
+      id: 'negativeBurst', name: 'Negative Burst', rarity: 'magic', category: 'magical', element: 'arcane', tier: 5,
+      description: 'A wave of negative energy from the Orb of Death\'s cult. Damages and leaves the target Weakened for 5 seconds.',
+      source: { type: 'copy', enemy: 'zuranonAcolyte' },
+      active: { kind: 'damage', cost: 24, cooldown: 12, mult: 2.4, element: 'arcane', statuses: [{ id: 'weaken', dur: 5 }], tags: [] },
+      passive: null, slottable: true, scaling: { perLevel: 0.08, perMastery: 0.04 }, upgrade: { base: 250000, growth: 1.6, maxLevel: 10 },
+      counters: ['Enraging bosses (Weaken stops enrage)', 'Hard hitters'], synergies: [], restrictions: ['Tier 5 magic'], evolutionBranches: []
+    },
+    earthSpirit: {
+      id: 'earthSpirit', name: 'Divine Protection of the Earth Spirit', rarity: 'protection', category: 'passive', element: null,
+      description: 'Garfiel\'s blessing, replicated: while you stand on the ground it mends your wounds and hardens your body.',
+      source: { type: 'copy', enemy: 'garfiel' },
+      active: null, passive: { regenPct: 0.003, defPct: 0.15, hpPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.03 }, upgrade: { base: 2e6, growth: 1.7, maxLevel: 10 },
+      counters: ['Long fights'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    death13: {
+      id: 'death13', name: 'Death 13', rarity: 'stand', category: 'stand', element: 'arcane', stand: true,
+      description: 'A grinning reaper Stand that strikes in dreams: the target falls asleep for 1.5 seconds (interrupting any charge) and takes the scythe.',
+      source: { type: 'copy', enemy: 'mannish' },
+      active: { kind: 'damage', cost: 18, cooldown: 12, mult: 2.4, element: 'arcane', statuses: [{ id: 'stun', dur: 1.5 }], tags: ['interrupt'] }, passive: { crit: 0.06 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 300000, growth: 1.6, maxLevel: 10 },
+      counters: ['Charged attacks (interrupts)'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)'], evolutionBranches: []
+    },
+    deadlyPoison: {
+      id: 'deadlyPoison', name: 'Deadly Poison', rarity: 'intrinsic', category: 'magical', element: 'poison', raidOnly: 'hansRaid',
+      description: 'Raid-exclusive. Hans\'s body, turned into your weapon: a corrosive splash that poisons for 8 seconds, hard.',
+      source: { type: 'raid', raid: 'hansRaid' },
+      active: { kind: 'damage', cost: 20, cooldown: 10, mult: 1.8, element: 'poison', statuses: [{ id: 'poison', dur: 8, power: 0.8 }], tags: [] },
+      passive: null, slottable: true, scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 60000, growth: 1.65, maxLevel: 10 },
+      counters: ['Regenerating and armoured enemies (poison ignores defence)'], synergies: [], restrictions: ['Raid-exclusive', 'Undead and constructs are immune to poison'], evolutionBranches: []
+    },
+    hellfire: {
+      id: 'hellfire', name: 'Hellfire', rarity: 'extra', category: 'magical', element: 'fire', raidOnly: 'jaldabaoth',
+      description: 'Raid-exclusive. Jaldabaoth\'s black flame: a small spark that swells into a pillar of fire and keeps burning for 6 seconds.',
+      source: { type: 'raid', raid: 'jaldabaoth' },
+      active: { kind: 'damage', cost: 38, cooldown: 18, mult: 5, element: 'fire', statuses: [{ id: 'burn', dur: 6, power: 0.6 }], tags: ['burst'] },
+      passive: null, slottable: true, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 400000, growth: 1.7, maxLevel: 10 },
+      counters: ['Bosses', 'Ice and beasts'], synergies: ['blackFlame'], restrictions: ['Raid-exclusive'], evolutionBranches: []
+    },
+    swarmInstinct: {
+      id: 'swarmInstinct', name: 'Swarm Instinct', rarity: 'intrinsic', category: 'passive', element: null, raidOnly: 'greatRabbit',
+      description: 'Raid-exclusive. The Great Rabbit\'s hunger, absorbed: you move faster and every hit feeds you.',
+      source: { type: 'raid', raid: 'greatRabbit' },
+      active: null, passive: { speedPct: 0.12, lifesteal: 0.03 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 6e6, growth: 1.7, maxLevel: 10 },
+      counters: ['Long fights'], synergies: [], restrictions: ['Raid-exclusive'], evolutionBranches: []
+    },
+    sunlightOverdrive: {
+      id: 'sunlightOverdrive', name: 'Sunlight Yellow Overdrive', rarity: 'extra', category: 'offensive', element: 'holy', raidOnly: 'pillarMen',
+      description: 'Raid-exclusive. Hamon breathing taught by Lisa Lisa: a flurry of punches carrying the energy of the sun. Devastating against vampires and Pillar Men.',
+      source: { type: 'raid', raid: 'pillarMen' },
+      active: { kind: 'damage', cost: 30, cooldown: 11, mult: 1.5, hits: 3, element: 'holy', statuses: [{ id: 'stun', dur: 0.6 }], tags: ['interrupt'] },
+      passive: null, slottable: true, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 2e6, growth: 1.7, maxLevel: 10 },
+      counters: ['Vampires, undead and Pillar Men (holy)', 'Charged attacks'], synergies: [], restrictions: ['Raid-exclusive'], evolutionBranches: []
     }
   };
 })(window.MD);

@@ -1,4 +1,4 @@
-# Development Checkpoint — Phase 5 (all phases complete)
+# Development Checkpoint — Phase 5 + content batch
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
@@ -18,7 +18,42 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
 
-## Phase 5 — polish, accessibility, review, achievements & titles (save v14)
+## Pha## Content batch — secret zones, second raids, Research tab, 5 duplicates (save v14, no migration needed)
+- **Header:** the equipped title now has its own line under the name (`.ttl-line`), so it never runs into the HP/Mana bars;
+  a long name is cut with an ellipsis (full text on hover).
+- **Combat buttons:** every slot is a `.slot-wrap` (button + control row). Buttons in a row share one height, the Auto/⇄ row
+  is reserved for every slot once Auto-Cast exists, so toggles line up. Focus got a key badge (F). Ability card footers tidied.
+- **Research tab** (was “Great Sage”, panel id still `sage`): Great Sage card and Current Research on top; Research Projects with
+  filter chips (Available default / In progress / Locked / Completed / All, with counts) and collapsible groups
+  (`<details data-dk>`; the panel rebuild now also remembers groups the player closed); Bestiary collapsed at the bottom.
+- **Secret zones (one per realm besides Jura's Storm Cavern):**
+  | Realm | Zone | Opens with | Enemies (copy / materials) |
+  |---|---|---|---|
+  | KonoSuba | Crimson Demon Village (58) | analyse Crimson Demon Archwizard 100% | Crimson Demon Villager (Light of Saber, Crimson Cloth), Mage-Killer (immune to all tiered magic, Anti-Magic Core) |
+  | Overlord | E-Rantel Cemetery (115) | research Tiered Magic Theory | Zurrernorn Acolyte (Negative Burst, Orb Fragment), Bone Vulture (Bone Feather, Bone Dust) |
+  | Re:Zero | The Sanctuary (185) | analyse Archbishop of Sloth 100% | Garfiel (Divine Protection of the Earth Spirit, Sanctuary Stone), Shade of the Trial (erase charge) |
+  | JoJo | Death 13's Dream (290) | analyse N'Doul 100% | Mannish Boy (Stand Death 13, Dream Sand, Tarot Card), Nightmare Clown (fear aura) |
+- **Second raids** (unlock after the realm's first raid; key recipe discovered then too):
+  | Raid | Realm | Mult | Phases | Exclusive skill / gear |
+  |---|---|---|---|---|
+  | Hans, the Deadly Poison Slime | KonoSuba | 58 | sludge ×4 → Hans → true form (90 s deadline, poison aura) | Deadly Poison / Hans's Venom Core |
+  | Jaldabaoth's Invasion | Overlord | 125 | fire insects ×5 → maids ×2 → Jaldabaoth (immune tier ≤4, fear, Hellfire) | Hellfire / Jaldabaoth's Mask |
+  | The Great Rabbit | Re:Zero | 200 | swarm ×8 → tide → the original (90 s deadline) | Swarm Instinct / Great Rabbit's Foot |
+  | Awakening of the Pillar Men | JoJo | 290 | Esidisi → Wamuu → Kars (all weak to holy) | Sunlight Yellow Overdrive / Satiporoja Scarf |
+  Balance (odds model): second-raid bosses ≈1.4–1.8× the realm's first raid boss.
+- **New skills (8):** Light of Saber (magic t6), Negative Burst (magic t5), Divine Protection of the Earth Spirit (protection,
+  passive), Death 13 (Stand), Deadly Poison, Hellfire, Swarm Instinct (passive), Sunlight Yellow Overdrive (raid exclusives).
+- **New gear (10):** crafted Crimson Demon Cloak, Anti-Magic Ward, Orb of Death (hidden: +1 magic tier), Bone Feather Cloak,
+  Garfiel's Shield Gauntlets, Dream Hourglass; raid-exclusive Hans's Venom Core, Jaldabaoth's Mask, Great Rabbit's Foot,
+  Satiporoja Scarf. 14 new items (6 materials, 4 raid keys, 4 raid materials).
+- **Tempest:** Market District (+4% materials, +1 luck per level; Diablo), Expedition Office (+1% duplicate power per level,
+  +1 duplicate slot at level 5; Souei), Colosseum (+3% raid damage, +1% damage per level; Shion). 10 buildings total.
+- **5 duplicates:** `MD.expeditions.slotSources()` — Body Double, Parallel Bodies, Demon Slime species, **Parallel Bodies II**
+  (new research), **Expedition Office level 5**. The Duplicates tab lists them with ✓/○.
+- **Achievements:** +6 (four new raids, Off the Beaten Path — every secret zone, Jura Tempest Federation — every building Lv 5).
+- Tests: mechanics 350 · browser 102 · sim 31, all passing.
+
+se 5 — polish, accessibility, review, achievements & titles (save v14)
 - **Header income fixed:** the top bar showed only passive production. It now shows everything you earn per second —
   passive Essence/Research exactly, plus kills, Steal, duplicates and enemy analysis measured over the last minute (game
   time, so admin speed is fine) — with a breakdown on hover. One-off lumps (dungeon payouts, first clears, refunds, rewards,

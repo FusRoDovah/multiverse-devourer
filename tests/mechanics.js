@@ -559,4 +559,39 @@ const old=JSON.parse(JSON.stringify(MD.state));old.version=13;delete old.achieve
 const bad=JSON.parse(JSON.stringify(MD.state));bad.achievements.title='lv10';bad.achievements.done.nope=1;const fx=MD.stateSchema.sanitize(bad);ok(fx.achievements.title===null&&!fx.achievements.done.nope,'invalid titles and unknown achievements are cleaned on load');
 ok(Object.values(MD.data.achievements).every(a=>{try{a.check(MD.state);return true;}catch(e){return false;}}),'every achievement check runs without errors');
 }
+// ---- Content batch: secret zones, second raids, new skills & gear, buildings, 5 duplicates ----
+{
+const R=MD.data.realms,C=MD.combat;
+ok(MD.data.realmOrder.every(r=>R[r].zones.some(z=>z.secret)),'every realm has at least one secret zone');
+ok(MD.data.realmOrder.every(r=>Object.values(MD.data.raids).filter(x=>x.realm===r).length>=2),'every realm has two raids');
+fresh();const ci=C.zoneIndexOf('konosuba','crimsonVillage');ok(!C.zoneOpen(ci,'konosuba'),'Crimson Demon Village starts hidden');
+MD.state.sage.analysis.crimsonMage=100;ok(C.zoneOpen(ci,'konosuba'),'…and opens once the Archwizard is fully analysed');
+const pairs=[['crimsonDemon','lightOfSaber'],['zuranonAcolyte','negativeBurst'],['garfiel','earthSpirit'],['mannish','death13']];
+for(const [e,a] of pairs){fresh();MD.sage.analyze(e,200);ok(MD.abilities.owned(a),'Great Sage replicates '+MD.data.abilities[a].name+' from '+MD.data.enemies[e].name);}
+fresh();MD.sage.analyze('garfiel',200);MD.stats.invalidate();ok(MD.abilities.skillClass('earthSpirit')==='protection'&&MD.stats.get().regenPct>0,'Earth Spirit is a Divine Protection that regenerates HP');
+fresh();MD.sage.analyze('mannish',200);ok(MD.abilities.isStand('death13')&&MD.abilities.equipStand('death13')&&MD.state.stand==='death13','Death 13 goes in the Stand slot');
+const crafted=['crimsonCloak','antiMagicWard','orbOfDeath','boneFeatherCloak','garfielGauntlets','dreamHourglass'];
+fresh();const EQ=MD.equipment;
+for(const id of crafted){const rc=MD.data.recipes[id];for(const q of rc.discover)if(q.type==='analysis')MD.state.sage.analysis[q.enemy]=100;for(const k in rc.cost){if(k==='essence')MD.state.resources.essence+=rc.cost[k];else MD.resources.addItem(k,rc.cost[k]);}
+ EQ.discoverRecipes();ok(EQ.recipeKnown(id)&&EQ.craft(id)&&EQ.owned(id),'craft '+MD.data.equipment[id].name);}
+// Every new item can be obtained somewhere (drop, absorb, raid repeat or recipe)
+const srcs=new Set();for(const e of Object.values(MD.data.enemies)){for(const d of e.drops||[])if(d.item)srcs.add(d.item);if(e.absorb)for(const k in e.absorb.items)srcs.add(k);}
+for(const r of Object.values(MD.data.raids))for(const k in r.repeat.items)srcs.add(k);for(const r of Object.values(MD.data.recipes))if(r.out.item)srcs.add(r.out.item);
+const newItems=['crimsonCloth','antiMagicCore','orbFragment','vultureFeather','sanctuaryStone','dreamSand','hotSpringNotice','hansGel','demonSigil','demonHorn','rabbitBounty','rabbitFur','pillarRelic','pillarStone'];
+ok(newItems.every(i=>MD.data.items[i]&&srcs.has(i)),'every new material and key has a source');
+// Second raids unlock after the first one in their realm, and their key recipe after it too
+fresh();MD.state.realm.unlocked.konosuba=true;ok(!MD.raids.unlocked('hansRaid')&&!EQ.recipeKnown('hotSpringNotice'),'Hans raid locked before the Destroyer');
+MD.state.raids.cleared.destroyer=1;EQ.discoverRecipes();ok(MD.raids.unlocked('hansRaid')&&EQ.recipeKnown('hotSpringNotice'),'…unlocked (with its key recipe) after it');
+ok(['hansRaid','jaldabaoth','greatRabbit','pillarMen'].every(id=>{const r=MD.data.raids[id];return r.exclusive.abilities.length===1&&r.exclusive.equipment.length===1&&MD.data.abilities[r.exclusive.abilities[0]].raidOnly===id&&MD.data.equipment[r.exclusive.equipment[0]].raidOnly===id;}),'each new raid has its own exclusive skill and gear');
+// Tempest: new buildings and their specialists
+fresh();const TP=MD.tempest;E.ev().species=1;MD.state.resources.essence=1e9;for(const k of ['spiderSilk','hipokute','wolfFang','magicOre','orcTusk','salamanderScale'])MD.resources.addItem(k,500);
+MD.stats.invalidate();const m0=MD.stats.get().materialPct,l0=MD.stats.get().luck;ok(TP.build('market')&&MD.stats.get().materialPct>m0&&MD.stats.get().luck>l0,'Market District: more materials and luck');
+const r0=MD.stats.get().raidDmgPct;ok(TP.build('colosseum')&&MD.stats.get().raidDmgPct>r0,'Colosseum: more raid damage');
+const dp0=MD.stats.get().duplicatePower;ok(TP.build('expeditionOffice')&&MD.stats.get().duplicatePower>dp0,'Expedition Office: stronger duplicates');
+ok(MD.data.allies.souei.post==='expeditionOffice'&&MD.data.allies.shion.post==='colosseum'&&MD.data.allies.diablo.post==='market','Souei, Shion and Diablo specialise in the new buildings');
+// Five duplicates
+fresh();MD.abilities.acquire('duplicate');ok(MD.expeditions.slotCount()===1,'1 duplicate slot to start');
+const RD=MD.state.sage.research.done;RD.parallelBodies=true;E.ev().species=2;RD.parallelBodies2=true;ok(MD.expeditions.slotCount()===4,'Parallel Bodies, species and Parallel Bodies II: 4 slots');
+MD.state.tempest.buildings.expeditionOffice=5;ok(MD.expeditions.slotCount()===5,'Expedition Office level 5: 5 slots');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
