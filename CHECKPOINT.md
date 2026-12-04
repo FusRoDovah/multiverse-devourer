@@ -47,6 +47,16 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 - Tower and Prestige tabs are honest "not implemented" pages; other realms listed but not enterable.
 
 ## Next: Phase 3b (Overlord + Re:Zero) — original Phase 3 plan below for reference
+
+### Added to Phase 3b by request
+- **Research expansion:** ~15 new projects (advanced tier, realm-gated tiers, raid simulation, auto-craft raid keys) plus **repeatable research** (+3% all damage, +5% Essence, +5% Research Data per level, rising costs) so Research Data is never useless. Research keeps feeding Great Sage XP (Raphael easier to reach).
+- **Duplicate (Body Double) + Expeditions:**
+  - Ability *Duplicate*: learned by Great Sage research after the Demon Slime evolution ("a body that can take any shape").
+  - Send duplicates to any **cleared zone in any unlocked realm** to farm in the background, including offline. A duplicate fights at a share of your power (starts ~30%; raised by Duplicate mastery, research, species).
+  - Yields Essence, materials (it absorbs on your behalf, counting toward decoding), analysis and a little XP. Cannot fight bosses or raids.
+  - Limited slots (1 → more via research/evolution); creating one costs Essence/mana. Too-dangerous zones destroy the duplicate (Great Sage warns first with its odds model).
+  - UI: an Expeditions panel (assign zone, see yields/hour, recall). Save schema gets `state.expeditions`.
+- Optional: rename the Flame Spirit to **Ifrit** (owner asked what Ifrit gives; ask before renaming).
 ## (Phase 3 plan)
 1. `scripts/realms.js` — realm unlock conditions (Spirit Core for KonoSuba), travel between realms, per-realm modifiers.
 2. KonoSuba (luck/chaos, Steal, Explosion), Overlord (preparation, tiered magic, resist checks), Re:Zero (encounter learning from defeats), JoJo (stand rules, The World with real counters).
