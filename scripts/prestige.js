@@ -76,6 +76,7 @@
       st.expeditions.slots = [];
       st.guild.quests = [];
       st.dungeons.run = null; st.tower.climb = null;
+      st.tempest.buildings = {}; st.tempest.posts = {}; st.tempest.potionT = 0; // the town is rebuilt; your named allies stay
       pr.lifeEssence0 = st.stats.essenceEarned;
       // Loadout fits the new slot count
       const slots = MD.evolution.slotCount();

@@ -2,7 +2,7 @@
 
 /* ---------- Cards ---------- */
 .card {
-  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  background: linear-gradient(180deg, rgba(27, 27, 48, .9), rgba(21, 21, 38, .9));
   border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px;
   min-width: 0;
 }
@@ -347,3 +347,9 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .dg-room .btn { align-self: flex-start; }
 .dungeon-banner { border-color: rgba(143, 123, 255, .5); }
 .tower-banner { border-color: rgba(255, 181, 71, .5); }
+
+/* ---- Tempest ---- */
+.tp-building, .tp-ally { display: flex; flex-direction: column; gap: 3px; }
+.tp-ally.locked { opacity: .6; }
+.tp-ally.in-party { border-color: rgba(79, 214, 232, .55); }
+.party-row { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; }

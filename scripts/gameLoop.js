@@ -18,6 +18,7 @@
       MD.equipment.tick(dt);
       MD.expeditions.tick(dt);
       MD.tower.tick();
+      MD.tempest.tick(dt);
       if (MD.admin.god()) { const s = MD.stats.get(); MD.state.player.hp = s.maxHp; MD.state.player.mana = s.maxMana; }
       MD.state.meta.playtime += dt;
     },

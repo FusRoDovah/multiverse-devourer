@@ -3,14 +3,14 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 12;
+  const SAVE_VERSION = 13;
 
   function createState() {
     const now = Date.now();
     return {
       version: SAVE_VERSION,
       meta: { created: now, lastSave: now, lastTick: now, playtime: 0 },
-      settings: { autosaveSec: 30, numberFormat: 'suffix', showOffline: true, reduceMotion: false },
+      settings: { autosaveSec: 30, numberFormat: 'suffix', showOffline: true, reduceMotion: false, animatedBg: true },
       player: { name: 'Nameless Slime', species: 'slime', level: 1, xp: 0, hp: 50, mana: 20 },
       resources: { essence: 0, research: 0, evoPoints: 0, fragments: 0, prestige: 0 },
       items: {},
@@ -40,6 +40,7 @@
       insight: {},
       dungeons: { best: {}, milestones: {}, runs: 0, run: null },  // v10
       tower: { best: 0, climbs: 0, climb: null, autoRetry: true },  // v11
+      tempest: { buildings: {}, allies: {}, party: [], posts: {}, potionT: 0 },  // v13: the town of Tempest and named allies
       prestige: { count: 0, totalSouls: 0, tree: {}, lifeEssence0: 0, best: {} },  // v12: reincarnation (souls live in resources.prestige)
       log: []
     };
@@ -109,6 +110,12 @@
         if (run.boonChoice && !Array.isArray(run.boonChoice)) run.boonChoice = null;
         if (run.event && !MD.data.dungeonEvents[run.event]) run.event = null;
       } }
+    { const tp = st.tempest;
+      for (const k in tp.buildings) if (!MD.data.buildings[k]) delete tp.buildings[k]; else tp.buildings[k] = MD.num.clamp(Math.floor(tp.buildings[k]), 0, MD.data.buildings[k].max);
+      for (const k in tp.allies) if (!MD.data.allies[k]) delete tp.allies[k]; else fillDefaults(tp.allies[k], { kills: 0 });
+      if (!Array.isArray(tp.party)) tp.party = [];
+      tp.party = tp.party.filter((id, i, a) => tp.allies[id] && a.indexOf(id) === i);
+      for (const b in tp.posts) if (!MD.data.buildings[b] || !tp.allies[tp.posts[b]] || tp.party.indexOf(tp.posts[b]) >= 0) delete tp.posts[b]; }
     for (const k in st.prestige.tree) if (!MD.data.soulTree[k]) delete st.prestige.tree[k]; else st.prestige.tree[k] = MD.num.clamp(Math.floor(st.prestige.tree[k]), 0, MD.data.soulTree[k].max);
     { const tw = st.tower; tw.best = Math.max(0, Math.floor(tw.best)); if (tw.climb && !(tw.climb.floor >= 1)) tw.climb = null; else if (tw.climb) tw.climb.floor = Math.floor(tw.climb.floor);
       // Tower-borrowed abilities never outlive the climb (e.g. a save from mid-climb that lost its climb)
@@ -203,6 +210,8 @@
     4(st) {},
     // v11 → v12 (Phase 4b): reincarnation — filled by defaults.
     11(st) {},
+    // v12 → v13 (Phase 4c): Tempest — filled by defaults.
+    12(st) {},
     // v10 → v11 (Phase 4a): the Infinite Tower — filled by defaults.
     10(st) {},
     // v9 → v10 (Phase 3e): dungeons — filled by defaults.

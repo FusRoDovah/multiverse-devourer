@@ -44,7 +44,7 @@
       const luck = MD.stats.get().luck;
       // Raid and stolen gear is always at least Fine: 1.00–1.20, luck pushes it towards 1.25
       if (source === 'raid' || source === 'steal') return Math.round(Math.min(1.25, 1 + Math.random() * 0.2 + luck * 0.002) * 100) / 100;
-      return Math.round(Math.min(1.25, 0.85 + Math.random() * 0.3 + luck * 0.002 + (MD.sage.has('precisionCrafting') ? 0.05 : 0)) * 100) / 100;
+      return Math.round(Math.min(1.25, 0.85 + Math.random() * 0.3 + luck * 0.002 + (MD.sage.has('precisionCrafting') ? 0.05 : 0) + MD.stats.get().craftQuality) * 100) / 100;
     },
     qText(q) { return q >= 1.15 ? 'Masterwork (' + q.toFixed(2) + ')' : q >= 1 ? 'Fine (' + q.toFixed(2) + ')' : 'Crude (' + q.toFixed(2) + ')'; },
 
@@ -64,7 +64,7 @@
     upgradeCost(id) {
       const d = EQ.def(id), o = EQ.eq().owned[id], m = RARITY_MULT[d.rarity] || 1;
       const realmScale = d.realm === 'jura' ? 1 : 20;
-      return { essence: Math.ceil(1000 * m * realmScale * Math.pow(1.8, o.level - 1)), fragments: o.level >= 5 ? Math.ceil(m * (o.level - 3)) : 0 };
+      return { essence: Math.ceil(1000 * m * realmScale * Math.pow(1.8, o.level - 1) * (1 - Math.min(0.6, MD.stats.get().gearCostPct))), fragments: o.level >= 5 ? Math.ceil(m * (o.level - 3)) : 0 };
     },
     canUpgrade(id) {
       const o = EQ.eq().owned[id]; if (!o || o.level >= EQ.maxLevel()) return false;

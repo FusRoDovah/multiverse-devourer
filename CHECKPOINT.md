@@ -1,9 +1,9 @@
-# Development Checkpoint — Phase 4b
+# Development Checkpoint — end of Phase 4
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · 3d JoJo + Stand slot ✅ · 3e Dungeons ✅ · 4a Infinite Tower + research ✅ · **4b Reincarnation (prestige) ✅** · 4c Tempest town + named allies · 5 Polish (+ titles & achievements)
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · 3d JoJo + Stand slot ✅ · 3e Dungeons ✅ · 4a Infinite Tower + research ✅ · 4b Reincarnation (prestige) ✅ · **4c Tempest + named allies + animated background ✅** · 5 Polish (+ titles & achievements)
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -17,6 +17,22 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+
+## Phase 4c — Tempest, named allies, animated Great Sage background (save v13)
+- **🏘 Tempest** (opens as a Demon Slime): 7 buildings, level 10 each, Essence + Jura materials — Residential District
+  (+5% Essence/lvl), Kaijin's Forge (gear upgrades −4%/lvl, crafted quality +0.005/lvl), Research Institute (+6% research
+  speed/lvl), Training Grounds (+6% XP, +4% mastery speed/lvl), Hipokute Greenhouse (a Full Potion every 600/lvl s, +regen),
+  Walls & Watchtowers (offline cap +0.5h, offline efficiency +2%/lvl), Council Hall (+2% ATK/HP/lvl, +1 party slot at lvl 5).
+- **12 named allies** (Essence to name, unlocked by story moments): Ranga, Rigurd, Gobta, Kaijin, Benimaru, Shion, Shuna,
+  Souei, Hakurou, Geld (needs Starved), Gabiru (Charybdis), Veldora (seal broken), Diablo (True Demon Lord). Each ally is
+  either in the **party** (2 slots, 3 with Council Hall 5): an aura plus an assist skill on its own cooldown in every fight —
+  raids, dungeons and the Tower included (damage, stuns that interrupt, heals, cleanse, a block) — or **posted** to a
+  building (×1.5 for their specialty, ×1.2 elsewhere). Allies level from party kills (+6% power per level, cap 25).
+  Great Sage's odds include party assists. Reincarnation rebuilds the town; named allies and their levels stay.
+- **Animated background** in the style of the wisdom skill: Great Sage (cyan hex grid, drifting analysis glyphs, pulsing
+  data network, scan line, HUD corners) → Raphael (golden rotating magic circles with runes, light rays, rising motes) →
+  Ciel (violet/rose circles with flowing ribbons). ~30 fps, paused while hidden, still frame with Reduce motion, toggle in
+  Settings. Panels are slightly translucent so it shows through.
 
 ## Phase 4b — Reincarnation, Ciel / Beelzebuth / Azathoth, boss EP (save v12)
 - **☯ Reincarnation** (tab, needs True Demon Lord): Souls from this life — level/5, 2 per zone boss, 5 per raid, Essence
@@ -195,7 +211,7 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 - Passive abilities all apply at once — intended, no passive slot cap.
 - Offline combat estimate ignores branch/synergy special effects (uses base damage model).
 
-## Next: 4c Tempest town + named allies, then Phase 5 (polish, titles & achievements)
+## Next: Phase 5 — polish, accessibility, full review, titles & achievements
 
 ## Phase 4a — Infinite Tower + research expansion (save v11)
 - **♜ Infinite Tower** (opens after the Destroyer raid + reaching Overlord): one opponent per floor from every realm, every

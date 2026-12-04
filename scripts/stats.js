@@ -42,7 +42,9 @@
       // Phase 4a
       duplicateLoot: 0,
       // Phase 4b
-      researchSpeedPct: 0
+      researchSpeedPct: 0,
+      // Phase 4c
+      masteryPct: 0, gearCostPct: 0, craftQuality: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -77,6 +79,13 @@
       else if (k in s) s[k] += v;
     }
 
+    // Tempest: buildings (with posted allies) and the party's auras
+    const tpm = MD.tempest.mods();
+    for (const k in tpm) {
+      const v = tpm[k];
+      if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
+      else if (k in s) s[k] += v;
+    }
     // Soul Tree (reincarnation) and the highest unique-skill tiers
     const pm = MD.prestige.mods();
     for (const k in pm) { if (k === 'hpPct') hpPct += pm[k]; else if (k === 'atkPct') atkPct += pm[k]; else if (k in s) s[k] += pm[k]; }

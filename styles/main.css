@@ -66,6 +66,23 @@ body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
+/* Animated backdrop (scripts/background.js). The app sits above it; panels stay readable. */
+#bg-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#app { position: relative; z-index: 1; }
+body[data-sage="raphael"] {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(242, 195, 91, .10), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(255, 214, 120, .05), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+body[data-sage="ciel"] {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(214, 150, 255, .12), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(255, 157, 226, .06), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
 h1, h2, h3, h4 { margin: 0; font-weight: 600; }
 h2 { font-family: var(--font-display); font-size: 17px; letter-spacing: .04em; }
 h3 { font-size: 14px; letter-spacing: .02em; }

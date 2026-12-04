@@ -20,6 +20,7 @@ data/equipment.js          equipment & artifacts, realm set bonuses, crafting re
 data/raids.js              raids: phases, keys, raid-exclusive rewards
 data/dungeons.js           dungeons, boons, dungeon events, dungeon rules
 data/tower.js              Infinite Tower configuration and floor rules
+data/tempest.js            Tempest buildings and named allies
 scripts/state.js           schema, createState(), sanitize/merge, migrations
 scripts/resources.js       resource add/spend/canAfford, rates, upgrade purchase
 scripts/stats.js           derived player stats (single place stats are computed)
@@ -36,6 +37,8 @@ scripts/expeditions.js     Duplicate: duplicates farming cleared zones at a shar
 scripts/dungeons.js        roguelike delves: run state, rooms, boons, satchel, events, milestones (combat via MD.combat)
 scripts/tower.js           Infinite Tower: deterministic floors, floor rules, climbs, checkpoints, records
 scripts/prestige.js        Reincarnation: Souls preview, reset, Soul Tree (MD.data.soulTree lives here)
+scripts/tempest.js         Tempest: buildings, named allies (party auras + assist skills, posts), greenhouse potions
+scripts/background.js      animated backdrop (Great Sage / Raphael / Ciel), presentation only
 scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties and guild rank bonuses
 scripts/admin.js           admin mode (code in Settings): Admin tab tools, god mode, game speed, raw state editor
 scripts/saveManager.js     localStorage, backup slot, export/import, corruption recovery
@@ -51,9 +54,9 @@ tests/sim.js               headless Node test + pacing simulation (not loaded by
 run by double-clicking `index.html`. Load order in `index.html` is the dependency order; no file reads
 another file's internals at load time, only inside functions, so there are no circular-load problems.
 
-Planned for later phases (not yet present): `scripts/allies.js` (Phase 4c).
+All planned systems are present; Phase 5 is polish.
 
-## 2. Game-state schema (save version 12)
+## 2. Game-state schema (save version 13)
 
 ```js
 {
@@ -85,6 +88,8 @@ Planned for later phases (not yet present): `scripts/allies.js` (Phase 4c).
   guild:{ quests:[…], rank, completed, rerollAt } · flags:{ veldoraFreed, … }                                                                      // v5
   abilities[id].stage (0|1: evolved passive) · abilities[id].mergedInto (fusion result or 'predator'/'greatSage') ·
   settings.admin / adminGod / adminSpeed · flags.adminUsed · expeditions.slots[].earned.items                                                     // v8
+  tempest:{ buildings:{ [id]: lvl }, allies:{ [id]: { kills } }, party:[allyId], posts:{ [buildingId]: allyId }, potionT }        // v13
+  settings.animatedBg
   prestige:{ count, totalSouls, tree:{ [node]: lvl }, lifeEssence0, best }  // Souls = resources.prestige                                      // v12
   abilities[id].temp: 'tower' (borrowed during a climb) · tower.climb.snapshot:{ analysis, absorbed }
   tower:{ best, climbs, climb: null|{ floor, start }, autoRetry }                                                                                      // v11
@@ -188,6 +193,11 @@ overridden by the evolved form, and every reader (stats, levels, UI) goes throug
 `mergedInto` and keep working. Main zones can have a story `gate: [req]` (checked by `MD.combat.gateOpen`); sanitize
 advances an old save's frontier past already-cleared zones so appended zones appear. Enemies can `grantOnDefeat` an ability
 (Ifrit → Degenerate).
+
+Phase 4c (Tempest): building effects and party auras enter stats through `MD.tempest.mods()`; assist skills run from
+`MD.combat.fightStep` via `MD.tempest.combatTick()` (cooldowns in `MD.tempest.cds`, transient) using the normal damage/status
+helpers (`addEnemyStatus`, `addPlayerStatus`); `MD.tempest.assistDps()` feeds the odds model. The background canvas
+(`#bg-canvas`, z-index 0 under `#app`) reads only the unique-skill tier and settings.
 
 Phase 4b (Reincarnation): `MD.prestige.reincarnate()` is the only reset path besides a new game; it refunds species/node EP
 (claims stay one-time across lives) and emits `state:loaded`. Loadout size comes from `MD.evolution.slotCount()` everywhere.

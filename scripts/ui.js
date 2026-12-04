@@ -74,6 +74,7 @@
       B.on('raid:changed', () => U.markDirty('raids', 'combat'));
       B.on('prestige:changed', () => U.markDirty('prestige', 'overview'));
       B.on('prestige:done', p => U.toast('Reincarnation ' + p.count + ': +' + p.gain + ' Souls', 'level'));
+      B.on('tempest:changed', () => U.markDirty('tempest', 'combat', 'overview'));
       B.on('tower:changed', () => U.markDirty('tower', 'combat', 'overview'));
       B.on('tower:record', p => { U.toast('Tower record: floor ' + p.floor, 'level'); });
       B.on('dungeon:changed', () => U.markDirty('dungeons', 'combat', 'overview'));
@@ -284,6 +285,7 @@
     },
     applySettings() {
       document.body.classList.toggle('reduce-motion', !!MD.state.settings.reduceMotion);
+      if (MD.background) MD.background.refresh();
       const at = document.querySelector('.tabs [data-tab="admin"]');
       if (at) at.hidden = !MD.admin.on();
       if (!MD.admin.on() && U.tab === 'admin') U.setTab('settings');
@@ -314,6 +316,9 @@
     reforge: id => MD.equipment.canReforge(id),
     dgEnter: id => MD.dungeons.canEnter(id),
     towerStart: f => MD.tower.canStart(+f),
+    tpBuild: id => MD.tempest.canBuild(id),
+    tpName: id => MD.tempest.canName(id),
+    tpJoin: id => MD.tempest.inParty(id) || MD.state.tempest.party.length < MD.tempest.partySize(),
     soulBuy: id => MD.prestige.canBuy(id),
     skillEvo: id => MD.abilities.canEvolveSkill(id).ok,
     fuse: id => MD.abilities.canFuse(id).ok,
@@ -447,6 +452,10 @@
           MD.prestige.reincarnate(); U.setTab('combat');
         } }] });
     },
+    tpBuild: d => MD.tempest.build(d.id),
+    tpName: d => MD.tempest.name(d.id),
+    tpJoin: d => { if (!MD.tempest.join(d.id)) U.toast('The party is full (' + MD.tempest.partySize() + '). Remove someone first.', 'warn'); },
+    tpLeave: d => MD.tempest.leave(d.id),
     towerStart: d => { if (MD.tower.start(+d.f)) U.setTab('combat'); else U.toast('You cannot start a climb right now.', 'warn'); },
     towerLeave: () => U.modal({ title: 'Stop climbing?', html: '<p>The climb ends. Your record and everything you earned stay.</p>', buttons: [{ label: 'Keep climbing' }, { label: 'Stop', cls: 'danger', onClick: () => { MD.tower.leave(); } }] }),
     towerAutoRetry: () => { MD.state.tower.autoRetry = !MD.state.tower.autoRetry; U.markDirty('tower'); },
@@ -541,6 +550,7 @@
     zone: v => MD.combat.selectZone(+v),
     numberFormat: v => { MD.state.settings.numberFormat = v === 'sci' ? 'sci' : 'suffix'; U.markDirty('*'); },
     autosave: v => { MD.state.settings.autosaveSec = N.clamp(+v || 30, 10, 300); },
+    tpPost: (v, el) => MD.tempest.post(el.dataset.b, v || null),
     adminSpeed: v => { MD.admin.setSpeed(v); U.markDirty('admin'); },
     playerName: v => { MD.state.player.name = String(v).trim().slice(0, 24) || 'Nameless Slime'; }
   };
@@ -665,6 +675,7 @@
         '<div><button class="slot focus" data-action="focus" data-can="focus" data-tip="Great Sage concentrates on the current enemy: +' + MD.sage.FOCUS_AMOUNT + '% analysis (before bonuses). Key F."><span class="nm">◉ Focus Analysis</span><span class="meta" data-k="focm"></span><span class="cd" data-k="foccd"></span></button></div>' +
         '</div>' +
         (!auto ? '<p class="dim" style="margin:8px 0 0;font-size:12.5px">Abilities are manual (click or number keys) until Great Sage researches <b>Parallel Thought: Auto-Cast</b>. Manual casts always train mastery twice as fast.</p>' : '') +
+        (st.tempest.party.length ? '<div class="party-row" data-k="party"></div>' : '') +
         '<div class="actions-sub">' +
         toggle(st.predator.autoAbsorb, 'toggleAbsorb', 'Auto-absorb (costs mana)') +
         (routine ? toggle(st.combat.autoAdvance, 'toggleAutoAdvance', 'Auto-advance zones') + toggle(st.combat.autoBoss, 'toggleAutoBoss', 'Auto-challenge bosses') : '<span class="dim" style="font-size:12.5px" data-tip="Research Combat Routine: Auto-Advance to automate zone progression.">Zone automation: not yet researched</span>') +
@@ -747,6 +758,7 @@
         setCls(k.standslot, 'ready', cd <= 0 && p.mana >= info.cost && rt.phase === 'fighting');
         setCls(k.standslot, 'nomana', p.mana < info.cost);
       }
+      if (k.party) setHTML(k.party, '<span class="dim">Party:</span> ' + st.tempest.party.map(id => { const a = MD.data.allies[id], cd = MD.tempest.cds[id]; return '<span class="chip' + (cd != null && cd <= 0.5 ? ' weak' : '') + '" title="' + esc(a.assist.name) + '">' + a.icon + ' ' + esc(a.name) + ' · ' + (rt.phase === 'fighting' && cd != null ? (cd > 0 ? cd.toFixed(0) + 's' : 'now') : esc(a.assist.name)) + '</span>'; }).join(' '));
       setText(k.focm, MD.sage.FOCUS_COST + ' MP · ' + (rt.focusCd > 0 ? rt.focusCd.toFixed(1) + 's' : 'ready'));
       if (k.foccd) k.foccd.style.height = (100 * rt.focusCd / MD.sage.FOCUS_CD).toFixed(0) + '%';
       if (k.bossbtn && f && f.enemy.boss) setText(k.bossbtn, '★ Boss fight in progress');
@@ -834,6 +846,7 @@
       if (readyBranches.length) out.push('Ability evolution available: ' + readyBranches.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities tab).');
       for (const r of MD.realms.list()) if (MD.realms.unlocked(r.id) && r.id !== st.realm.current && !(st.realm.progress[r.id] && Object.keys(st.realm.progress[r.id].zoneKills).length)) out.push('A new realm awaits: travel to ' + r.name + ' (Realms tab).');
       if (MD.prestige.canReincarnate() && !st.prestige.count) out.push('You can reincarnate for ' + MD.prestige.preview().total + ' Souls (Reincarnation tab).');
+      if (MD.tempest.unlocked()) { const nm = Object.keys(MD.data.allies).filter(id => MD.tempest.canName(id)); if (nm.length) out.push('Ready to be named in Tempest: ' + nm.map(id => MD.data.allies[id].name).join(', ') + '.'); }
       if (MD.tower.active()) out.unshift('Climbing the Infinite Tower: floor ' + st.tower.climb.floor + ' (record ' + st.tower.best + ').');
       else if (MD.tower.unlocked() && !st.tower.climbs) out.push('The Infinite Tower has opened (Tower tab).');
       if (MD.dungeons.active()) { const run = MD.dungeons.run(); out.unshift('Dungeon run in progress: ' + MD.dungeons.def(run.id).name + ', floor ' + run.floor + ' (Dungeons tab).'); }
@@ -1136,7 +1149,9 @@
     mindProtection: () => 'Mind protection (immune to fear)',
     playerEvasion: v => '+' + MD.fmtPct(v) + ' chance to dodge attacks', spiritSight: () => 'Spirit Sight: see every telegraph', insightCap: v => '+' + v + ' Insight cap', insightBonus: v => '+' + v + ' Insight against every enemy',
     analysisPct: v => '+' + MD.fmtPct(v) + ' analysis speed', tierBonus: v => '+' + v.toFixed(0) + ' effective magic tier vs immunities',
-    dmgPct: v => '+' + MD.fmtPct(v) + ' all damage',
+    dmgPct: v => '+' + MD.fmtPct(v) + ' all damage', researchPct: v => '+' + MD.fmtPct(v) + ' Research Data', researchSpeedPct: v => '+' + MD.fmtPct(v) + ' research speed',
+    masteryPct: v => 'Mastery ' + MD.fmtPct(v) + ' faster', gearCostPct: v => 'Gear upgrades −' + MD.fmtPct(v), craftQuality: v => 'Crafted quality +' + v.toFixed(3),
+    offlineCapH: v => 'Offline cap +' + v.toFixed(1) + 'h', offlineEffAdd: v => '+' + MD.fmtPct(v) + ' offline efficiency',
     standPowerPct: v => '+' + MD.fmtPct(v) + ' Stand power', timeStopDmg: v => 'Time-stopped enemies take +' + MD.fmtPct(v) + ' more damage',
     manaCostPct: v => v < 0 ? 'Abilities cost ' + MD.fmtPct(-v) + ' more mana' : 'Abilities cost ' + MD.fmtPct(v) + ' less mana'
   };
@@ -1288,6 +1303,55 @@
         '<div class="section-title"><h2>Raids</h2><span class="dim">multi-phase fights · active play only (never progress offline) · HP and mana carry between phases</span></div>' + autoKeys +
         (act ? '<div class="card telegraph" style="animation:none;margin-bottom:12px">Raid in progress: ' + esc(MD.data.raids[act.id].name) + ' — see the Combat tab.</div>' : '') +
         '<div class="grid grid-2">' + cards + '</div>';
+    }
+  };
+
+  /* ---------------- Tempest: town and named allies ---------------- */
+  PANELS.tempest = {
+    assistText(a) {
+      const as = a.assist, bits = [];
+      if (as.mult) bits.push(as.mult + '× ATK ' + (as.element ? MD.data.elements[as.element].name.toLowerCase() : 'physical') + ' damage' + (as.pierce ? ', ignores ' + MD.fmtPct(as.pierce) + ' armour' : ''));
+      for (const sx of as.statuses || []) bits.push(MD.data.statuses[sx.id].name.toLowerCase() + ' ' + sx.dur + 's' + (sx.id === 'stun' ? ' (interrupts)' : ''));
+      if (as.heal) bits.push('heals ' + MD.fmtPct(as.heal) + ' HP');
+      if (as.cleanse) bits.push('removes poison, burn, fear and curse marks');
+      if (as.evade) bits.push('blocks your next incoming attack');
+      return as.name + ' every ' + as.cd + 's: ' + bits.join(', ');
+    },
+    build() {
+      const TP = MD.tempest, st = MD.state, tp = st.tempest;
+      if (!TP.unlocked()) return '<div class="card"><div class="card-head"><h2>🏘 Tempest</h2><span class="chip">Locked</span></div><p class="muted">Name the wolf pack and the goblins — evolve into a <b>Demon Slime</b> — and a town will grow around you: buildings that strengthen you, and named allies who fight at your side.</p></div>';
+      const allyOpts = cur => '<option value="">— nobody —</option>' + Object.keys(tp.allies).map(id => { const where = TP.inParty(id) ? ' (in party)' : TP.postOf(id) && id !== cur ? ' (posted elsewhere)' : ''; return '<option value="' + id + '"' + (cur === id ? ' selected' : '') + '>' + esc(MD.data.allies[id].name) + where + '</option>'; }).join('');
+      const buildings = Object.keys(MD.data.buildings).map(id => {
+        const b = MD.data.buildings[id], l = TP.level(id), max = l >= b.max, post = tp.posts[id], spec = Object.keys(MD.data.allies).filter(a => MD.data.allies[a].post === id).map(a => MD.data.allies[a].name);
+        return '<div class="card tp-building"><div class="row between"><h3>' + b.icon + ' ' + esc(b.name) + '</h3><span class="chip">Lv ' + l + '/' + b.max + '</span></div>' +
+          '<p class="muted" style="font-size:12.5px;margin:4px 0">' + esc(b.desc) + '</p>' +
+          '<div class="ds">' + (l ? 'Now: ' + esc(b.text(l)) + (TP.postMult(id) > 1 ? ' <span class="c-good">×' + TP.postMult(id) + ' (' + esc(MD.data.allies[post].name) + ')</span>' : '') : '<span class="dim">Not built</span>') + '</div>' +
+          (max ? '' : '<div class="ds dim">Next: ' + esc(b.text(l + 1)) + '</div>') +
+          '<label class="row" style="margin-top:6px;font-size:12.5px"><span class="dim">Post an ally:</span><select class="btn sm" data-change="tpPost" data-b="' + id + '">' + allyOpts(post) + '</select></label>' +
+          (spec.length ? '<div class="dim" style="font-size:12px">Specialist: ' + esc(spec.join(', ')) + ' (×' + MD.data.tempestConfig.postSpecialty + '; anyone else ×' + MD.data.tempestConfig.postOther + ')</div>' : '<div class="dim" style="font-size:12px">Any ally here: ×' + MD.data.tempestConfig.postOther + '</div>') +
+          (max ? '<span class="chip weak" style="margin-top:6px">Max level</span>' : '<button class="btn sm" style="margin-top:6px" data-action="tpBuild" data-id="' + id + '" data-can="tpBuild:' + id + '">' + (l ? 'Upgrade' : 'Build') + ' · ' + costText(TP.cost(id)) + '</button>') + '</div>';
+      }).join('');
+      const allies = Object.keys(MD.data.allies).map(id => {
+        const a = MD.data.allies[id], named = TP.named(id), reqOk = MD.evolution.checkAll(a.req).ok;
+        if (!named) {
+          const reqs = '<ul class="reqs">' + a.req.map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
+          return '<div class="card tp-ally' + (reqOk ? '' : ' locked') + '"><div class="row between"><h3>' + (reqOk ? a.icon + ' ' + esc(a.name) : '❔ ???') + '</h3><span class="chip">' + (reqOk ? 'Ready to name' : 'Unnamed') + '</span></div>' +
+            (reqOk ? '<p class="muted" style="font-size:12.5px;margin:4px 0">' + esc(a.desc) + '</p>' : '') + reqs +
+            (reqOk ? '<button class="btn primary sm" data-action="tpName" data-id="' + id + '" data-can="tpName:' + id + '">Name · ◆ ' + fmt(a.cost) + '</button>' : '') + '</div>';
+        }
+        const lvl = TP.allyLevel(id), pw = TP.allyPower(id), inP = TP.inParty(id), post = TP.postOf(id);
+        const aura = Object.keys(a.aura).map(k => { const f = MOD_LABELS[k]; return f ? f(a.aura[k] * pw) : k; }).join(', ');
+        return '<div class="card tp-ally named' + (inP ? ' in-party' : '') + '"><div class="row between"><h3>' + a.icon + ' ' + esc(a.name) + '</h3><span class="chip">Lv ' + lvl + '</span></div><div class="dim" style="font-size:12px">' + esc(a.title) + '</div>' +
+          '<ul class="fx"><li>Aura (in party): ' + esc(aura) + '</li><li>' + esc(PANELS.tempest.assistText(a)) + (pw > 1 ? ' <span class="dim">(power ×' + pw.toFixed(2) + ')</span>' : '') + '</li>' +
+          (a.post ? '<li>Specialist: ' + esc(MD.data.buildings[a.post].name) + '</li>' : '') + '</ul>' +
+          '<div class="row">' + (inP ? '<button class="btn sm on" data-action="tpLeave" data-id="' + id + '">In party · remove</button>' : '<button class="btn sm" data-action="tpJoin" data-id="' + id + '" data-can="tpJoin:' + id + '">Join party</button>') +
+          (post ? '<span class="chip weak">Posted: ' + esc(MD.data.buildings[post].name) + '</span>' : '') + '</div></div>';
+      }).join('');
+      const party = tp.party.map(id => MD.data.allies[id].icon + ' ' + esc(MD.data.allies[id].name)).join(', ') || '<span class="dim">nobody</span>';
+      return '<div class="card"><div class="card-head"><h2>🏘 Jura Tempest Federation</h2><span class="kicker">population ' + fmt(TP.population()) + ' · ' + Object.keys(tp.allies).length + ' named</span></div>' +
+        '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + '. Party members add their aura and use their assist skill on their own in every fight — raids, dungeons and the Tower included — and grow stronger with every kill. An ally can be in the party <i>or</i> posted to a building.</p></div>' +
+        '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>' +
+        '<div class="section-title"><h2>Named allies</h2><span class="dim">naming costs Essence — the magicules transform them</span></div><div class="grid grid-cards">' + allies + '</div>';
     }
   };
 
@@ -1480,8 +1544,8 @@
           '<div class="ds">' + (l ? 'Now: ' + esc(n.text(l)) : '<span class="dim">Not learned</span>') + (max ? '' : ' · <span class="dim">next: ' + esc(n.text(l + 1)) + '</span>') + '</div></div>' +
           (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="soulBuy" data-id="' + id + '" data-can="soulBuy:' + id + '">' + P.cost(id) + ' Souls</button>') + '</div>';
       }).join('');
-      const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Total EP: species and archetype nodes are refunded in full'];
-      const lose = ['Level, Essence, Research Data, upgrades and materials', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels', 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)'];
+      const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Total EP: species and archetype nodes are refunded in full'];
+      const lose = ['Level, Essence, Research Data, upgrades and materials', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels', 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)'];
       return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>☯ Reincarnation</h2><span class="kicker">' + pr.count + ' reincarnation' + (pr.count === 1 ? '' : 's') + ' · ' + fmt(pr.totalSouls) + ' Souls earned</span></div>' +
         '<p class="muted" style="font-size:13px">A True Demon Lord can die and be born again. The souls you gathered in this life become <b>Souls</b> for the Soul Tree; you keep what you <i>are</i> and lose what you <i>have</i>.</p>' +
         '<div class="section-title"><h3>This life would give</h3><b class="c-accent">' + pv.total + ' Souls</b></div>' +
@@ -1547,6 +1611,7 @@
         '<label class="row between"><span>Autosave every</span>' + sel('autosave', se.autosaveSec, [[15, '15 seconds'], [30, '30 seconds'], [60, '1 minute'], [120, '2 minutes']]) + '</label>' +
         toggle(se.showOffline, 'toggleSetting', 'Show “while you were away” summary', 'data-key="showOffline"') +
         toggle(se.reduceMotion, 'toggleSetting', 'Reduce motion', 'data-key="reduceMotion"') +
+        toggle(se.animatedBg !== false, 'toggleSetting', 'Animated background (' + ({ sage: 'Great Sage', raphael: 'Raphael', ciel: 'Ciel' })[MD.background ? MD.background.mode() : 'sage'] + ')', 'data-key="animatedBg"') +
         '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, F Focus Analysis, Esc closes dialogs.</p>' +
         '</div></div>' +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +

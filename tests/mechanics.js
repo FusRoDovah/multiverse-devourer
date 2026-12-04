@@ -505,4 +505,31 @@ MD.state.sage.analysis.grayFly=99.9;MD.sage.analyze('grayFly',10);ok(MD.abilitie
 T.start(1);MD.abilities.acquire('geb');MD.state.player.hp=0;C.step(0.6);MD.state.player.hp=0;if(rt.fight)C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(!T.active()&&!MD.abilities.owned('geb'),'a defeat in the Tower removes them too');
 const bad=JSON.parse(JSON.stringify(MD.state));bad.abilities.hangedMan={level:1,mastery:0,temp:'tower'};bad.stand='hangedMan';const fixed=MD.stateSchema.sanitize(bad);ok(!fixed.abilities.hangedMan&&fixed.stand===null,'a stray borrowed ability without a climb is removed on load');
 }
+// ---- Phase 4c: Tempest + named allies ----
+{
+const TP=MD.tempest;fresh();ok(!TP.unlocked(),'Tempest locked before naming (Demon Slime)');E.ev().species=1;ok(TP.unlocked(),'Tempest opens as a Demon Slime');
+MD.state.resources.essence=1e12;['spiderSilk','magicOre','wolfFang','hipokute','salamanderScale','orcTusk'].forEach(k=>MD.resources.addItem(k,500));
+MD.stats.invalidate();const ep0=MD.stats.get().essencePct;ok(TP.build('residential')&&TP.level('residential')===1,'build the Residential District');MD.stats.invalidate();ok(Math.abs(MD.stats.get().essencePct-ep0-0.05)<1e-9,'Residential: +5% Essence');
+const c1=TP.cost('residential');ok(c1.essence>2000&&c1.spiderSilk===6,'building costs grow per level');
+// allies
+ok(!TP.canName('ranga'),'Ranga needs the Dire Wolf Leader');MD.state.realm.progress.jura.bossesDefeated.wolfTerritory=true;ok(TP.name('ranga')&&TP.inParty('ranga'),'name Ranga: he joins the party');
+MD.stats.invalidate();ok(MD.stats.get().speedPct>=0.1-1e-9,'party aura applies');
+TP.name('rigurd');TP.name('gobta');ok(MD.state.tempest.party.length===2&&!TP.inParty('gobta'),'party size 2 to start');
+ok(TP.post('residential','rigurd')&&!TP.inParty('rigurd')&&TP.postMult('residential')===1.5,'post the specialist: ×1.5');MD.stats.invalidate();ok(Math.abs(MD.stats.get().essencePct-ep0-0.075)<1e-9,'posted building effect applied');
+ok(TP.join('gobta')&&TP.inParty('gobta'),'a free slot can be filled');
+for(let l=0;l<5;l++)TP.build('council');ok(TP.partySize()===3,'Council Hall level 5: +1 party slot');
+// assist in combat
+en=fight('direWolf');en.hp=en.maxHp=1e9;MD.state.player.hp=1e9;TP.cds={};const hp0=en.hp;for(let k=0;k<70;k++)C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(en.hp<hp0&&rt.clog.some(l=>/Shadow Pounce|Lucky Strike/.test(l.text||l)),'party assists fire on their own in combat');
+en.charging={name:'Bite',t:5,total:5,mult:2};TP.cds.ranga=0;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(!en.charging,'Ranga\'s pounce interrupts a charge');
+// allies level up
+MD.state.tempest.allies.ranga.kills=200;ok(TP.allyLevel('ranga')===6&&TP.allyPower('ranga')>1.29,'allies level up from party kills');
+// greenhouse potions
+MD.state.sage.research.done.potion=true;MD.state.items.fullPotion=0;TP.build('greenhouse');TP.tick(600);ok(MD.resources.itemCount('fullPotion')===1,'Greenhouse brews Full Potions');
+// forge
+TP.build('smithy');TP.build('smithy');MD.equipment.gain('magisteelBlade','craft');const uc=MD.equipment.upgradeCost('magisteelBlade').essence;MD.state.tempest.buildings.smithy=0;MD.stats.invalidate();ok(MD.equipment.upgradeCost('magisteelBlade').essence>uc,'Kaijin\'s Forge lowers gear upgrade costs');MD.state.tempest.buildings.smithy=2;MD.stats.invalidate();
+// save/load + reincarnation
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.tempest.allies.ranga&&sv.tempest.posts.residential==='rigurd'&&sv.tempest.party.indexOf('ranga')>=0,'Tempest survives save/load');
+E.ev().species=3;MD.prestige.reincarnate();ok(!Object.keys(MD.state.tempest.buildings).length&&TP.named('ranga')&&MD.state.tempest.allies.ranga.kills===200,'reincarnation rebuilds the town but keeps the named allies');
+ok(Object.values(MD.data.allies).every(a=>a.assist&&a.aura&&a.req.length),'every ally has an aura, an assist and an unlock');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

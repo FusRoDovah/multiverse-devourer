@@ -12,6 +12,7 @@
     MD.equipment.discoverRecipes();
     MD.evolution.claimAll(); // retroactive Evolution Points for milestones already reached (v1 saves)
     MD.ui.init();
+    MD.background.init();
 
     if (res.source !== 'new') {
       const el = MD.offline.elapsedSinceSave(Date.now());

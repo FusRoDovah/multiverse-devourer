@@ -109,6 +109,8 @@
     /* ---------- Re:Zero: insight, hidden telegraphs ---------- */
     insight(enemyId) { const s = MD.stats.get(); return Math.min(s.insightCap, MD.state.insight[enemyId] || 0) + s.insightBonus; },
     /** Can the player see this enemy's charge coming? (Unseen: 75% analysis; Encounter Learning: 50%; Spirit Sight: always.) */
+    addEnemyStatus(id, dur, power) { if (rt.fight) addStatus(rt.fight.enemy.statuses, id, dur, power || 0, MD.stats.get().atk); },
+    addPlayerStatus(id, dur) { addStatus(rt.playerStatuses, id, dur, 0, 0); },
     /** Stand Rules: a Stand user's attacks are invisible to someone without a Stand. */
     standHidden(en) { return !!(en.def.traits.standUser && !MD.state.stand); },
     chargeVisible(en) {
@@ -592,6 +594,9 @@
         }
       }
 
+      // Named allies' assist skills (Tempest)
+      if (en.hp > 0) MD.tempest.combatTick(dt, en);
+
       // Player basic attack
       if (!disabled() && en.hp > 0) {
         rt.pTimer += dt;
@@ -656,6 +661,7 @@
       MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult);
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d);
+      MD.tempest.onKill();
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1;
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
@@ -812,6 +818,7 @@
       if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
       const ins = C.insight(d.id);
       pDps *= 1 + 0.06 * ins;
+      { const ad = MD.tempest.assistDps(d.affinity); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult; } // party assists (ad = Σ mult/cooldown)
       if (tr.standUser && !MD.state.stand) pDps *= 0.5;
       if (tr.charge && tr.charge.timeStop && MD.state.stand !== 'theWorld' && !counters) pDps *= 1 - tr.charge.timeStop / (d.interval * tr.charge.every + tr.charge.windup);
       pDps -= hp * (tr.regen || 0);
