@@ -16,6 +16,15 @@ Double-click `index.html`. No install, no server, no build. Progress saves in yo
 Phase 1 (playable core) is complete. See `CHECKPOINT.md` for what is implemented and what is next,
 and `ARCHITECTURE.md` for how the code is organised.
 
-## Tests (optional, need Node.js)
-- `node tests/sim.js 120` — headless checks + a 2-hour pacing simulation.
-- `node tests/browser.js` — real-browser test (needs the `playwright` package).
+## Tests (optional, need Node.js 18+)
+One-time setup in the project folder:
+```
+npm install
+npm run setup
+```
+(`npm install` fetches Playwright; `npm run setup` downloads the Chromium it drives.)
+
+Then:
+- `npm test` — everything
+- `npm run test:sim` — headless checks + a 2-hour pacing simulation (no Playwright needed)
+- `npm run test:browser` — real-browser test; screenshots land in `tests/shots/`
