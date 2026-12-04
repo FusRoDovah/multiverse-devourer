@@ -84,6 +84,9 @@
       const d = MD.data.abilities[id];
       if (!d || A.owned(id)) return false;
       MD.state.abilities[id] = { level: 1, mastery: 0, uses: 0, acquired: Date.now(), kills: 0, procs: 0, manual: 0 };
+      // Anything learned inside the Infinite Tower is borrowed: it disappears when the climb ends (see MD.tower.endTemp)
+      const temp = MD.tower && MD.tower.active();
+      if (temp) MD.state.abilities[id].temp = 'tower';
       // A first Stand goes straight into the Stand slot
       if (d.stand) { if (!MD.state.stand) MD.state.stand = id; if (!(id in MD.state.autoCast)) MD.state.autoCast[id] = true; }
       // Auto-equip into a free slot so a new active is immediately usable
@@ -93,7 +96,7 @@
         if (!(id in MD.state.autoCast)) MD.state.autoCast[id] = true;
       }
       MD.stats.invalidate();
-      MD.log('Great Sage: Analysis complete. Acquired ' + d.name + '!' + (via ? ' (' + via + ')' : ''), 'absorb');
+      MD.log('Great Sage: Analysis complete. Acquired ' + d.name + '!' + (via ? ' (' + via + ')' : '') + (temp ? ' — temporary: it only lasts while you are in the Tower.' : ''), 'absorb');
       MD.bus.emit('ability:acquired', { id });
       return true;
     },

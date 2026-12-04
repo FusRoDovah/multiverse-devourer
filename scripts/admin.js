@@ -78,7 +78,7 @@
       MD.bus.emit('raid:changed');
       return AD.done(r.name + ' marked cleared');
     },
-    setSpecies(i) { AD.guard(); i = Math.floor(+i); if (!(i >= 0 && i < MD.data.species.length)) return false; MD.state.evolution.species = i; const slots = i >= 2 ? 4 : 3; while (MD.state.loadout.length < slots) MD.state.loadout.push(null); MD.state.loadout.length = slots; MD.bus.emit('loadout:changed'); return AD.done('species set to ' + MD.data.species[i].name); },
+    setSpecies(i) { AD.guard(); i = Math.floor(+i); if (!(i >= 0 && i < MD.data.species.length)) return false; MD.state.evolution.species = i; const slots = MD.evolution.slotCount(); while (MD.state.loadout.length < slots) MD.state.loadout.push(null); MD.state.loadout.length = slots; MD.bus.emit('loadout:changed'); return AD.done('species set to ' + MD.data.species[i].name); },
     setUnique(skill, i) {
       AD.guard(); i = Math.floor(+i); const chain = MD.data.uniques[skill]; if (!chain || !(i >= 0 && i < chain.length)) return false;
       MD.state.evolution.uniques[skill] = i;

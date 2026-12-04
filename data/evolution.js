@@ -29,9 +29,11 @@
       bonus: { hpPct: 1, atkPct: 1, manaPct: 0.5 },
       desc: 'Twenty thousand souls from the Battle of Falmuth. The Harvest Festival begins, and you awaken as a true Demon Lord.',
       unlocks: ['+100% HP and ATK, +50% max mana', 'Great Sage can merge with Degenerate and become Raphael', 'Beelzebuth (Phase 4)'] },
-    { id: 'spiritLifeform', name: 'Spiritual Lifeform', cost: 50,
-      req: [{ type: 'locked', text: 'Requires prestige systems (Phase 4)' }],
-      bonus: {}, desc: 'Transcend the material body entirely.', unlocks: ['Planned'] }
+    { id: 'spiritLifeform', name: 'Spiritual Lifeform', cost: 30,
+      req: [{ type: 'prestige', value: 1 }, { type: 'level', value: 60 }, { type: 'absorbs', value: 8000 }],
+      bonus: { hpPct: 1.5, atkPct: 1.5, manaPct: 1 },
+      desc: 'A soul that has already died once no longer needs a body. You become a being of pure magicules.',
+      unlocks: ['+150% HP and ATK, +100% max mana', 'Needs at least one reincarnation'] }
   ];
 
   MD.data.uniques = {
@@ -43,8 +45,9 @@
           'Fully analysed enemies take +20% damage (was +10%)', 'Discovers synergies without mastery requirements', '+10% attack speed (Thought Acceleration)',
           'Owns both evolution branches of every evolved ability, and switches modes for you per enemy'] },
       { name: 'Ciel', title: 'Manas · Wisdom given form', cls: 'manas', cost: 20,
-        req: [{ type: 'uniqueTier', skill: 'greatSage', tier: 1 }, { type: 'locked', text: 'Requires prestige (Phase 4)' }],
-        effects: ['Planned: fuses evolution branches (even contradictory ones) and merges abilities'] }
+        req: [{ type: 'uniqueTier', skill: 'greatSage', tier: 1 }, { type: 'prestige', value: 1 }, { type: 'sageLevel', value: 12 }, { type: 'analysedFull', value: 40 }],
+        effects: ['Raphael gains a name and a self: analysis ×3 and research speed ×2 (Raphael: ×2 / ×1.5)', 'Three research projects at once',
+          'Fuses both evolved forms of every ability: no more modes, both always apply', '+15% all damage'] }
     ],
     predator: [
       { name: 'Predator', title: 'Unique Skill', cls: 'unique', cost: 0, req: [], effects: ['Absorb defeated targets for materials and abilities'] },
@@ -54,11 +57,11 @@
           'Devour: enemies below 10% HP (bosses 5%) that you could absorb are devoured instantly',
           'Not for enemies that must be finished with a specific element'] },
       { name: 'Beelzebuth', title: 'Ultimate Skill · Lord of Gluttony', cls: 'ultimate', cost: 15,
-        req: [{ type: 'uniqueTier', skill: 'predator', tier: 1 }, { type: 'species', value: 3 }, { type: 'locked', text: 'Its powers arrive in Phase 4' }],
-        effects: ['Planned: devour abilities and souls mid-fight'] },
+        req: [{ type: 'uniqueTier', skill: 'predator', tier: 1 }, { type: 'species', value: 3 }, { type: 'predatorLevel', value: 25 }, { type: 'absorbs', value: 10000 }],
+        effects: ['Devour triggers at twice the HP (20%, bosses 10%)', 'Every absorption counts double (decoding and materials)', '+100% materials', '+20% Souls when you reincarnate'] },
       { name: 'Azathoth', title: 'Ultimate Skill · Void God', cls: 'ultimate', cost: 40,
-        req: [{ type: 'uniqueTier', skill: 'predator', tier: 2 }, { type: 'uniqueTier', skill: 'greatSage', tier: 2 }, { type: 'locked', text: 'Requires Beelzebuth, Ciel and prestige (Phase 4)' }],
-        effects: ['Planned: the void that swallows everything'] }
+        req: [{ type: 'uniqueTier', skill: 'predator', tier: 2 }, { type: 'uniqueTier', skill: 'greatSage', tier: 2 }, { type: 'prestige', value: 3 }],
+        effects: ['Devour anything below 25% HP (bosses 12%) — element and finishing requirements no longer matter', '+25% all damage', '+50% Souls when you reincarnate'] }
     ]
   };
 
@@ -271,7 +274,7 @@
   };
 
   MD.data.epSources = {
-    zoneClear: 1, boss: { direWolfLeader: 4, flameSpirit: 5 }, levelEvery: 5, masteryAt: [10],
+    zoneClear: 1, boss: { direWolfLeader: 4, flameSpirit: 5, headlessKnight: 6, charybdis: 6, thanatos: 8, shogo: 8, archbishopSloth: 10, darby: 12 }, levelEvery: 5, masteryAt: [10],
     predatorEvery: 5, sageEvery: 3, synergy: 1
   };
 })(window.MD);

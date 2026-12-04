@@ -1,0 +1,111 @@
+/* prestige.js — Reincarnation (Phase 4b).
+   A True Demon Lord can reincarnate: the current life's progress becomes Souls (resources.prestige), spent in the
+   Soul Tree for permanent upgrades. Abilities, unique skills, gear, analysis and records are kept; the world resets.
+   state.prestige = { count, totalSouls, tree:{ [nodeId]: level }, lifeEssence0: stats.essenceEarned at life start, best:{ souls } } */
+(function (MD) {
+  'use strict';
+
+  /* Soul Tree. cost(level) = base × growth^level. `max` caps the level. Effects are read by stats.js and below. */
+  MD.data.soulTree = {
+    soulResonance: { name: 'Soul Resonance', icon: '◆', max: 20, base: 2, growth: 1.35, text: l => '+' + (25 * l) + '% Essence income', mods: l => ({ essencePct: 0.25 * l }) },
+    magiculeDensity: { name: 'Magicule Density', icon: '⚔', max: 20, base: 3, growth: 1.4, text: l => '+' + (10 * l) + '% ATK and max HP', mods: l => ({ atkPct: 0.1 * l, hpPct: 0.1 * l }) },
+    sageMemory: { name: 'Great Sage\'s Memory', icon: '◉', max: 10, base: 3, growth: 1.45, text: l => '+' + (20 * l) + '% research speed and Research Data', mods: l => ({ researchPct: 0.2 * l, researchSpeedPct: 0.2 * l }) },
+    predatorHunger: { name: 'Predator\'s Hunger', icon: '🍖', max: 10, base: 3, growth: 1.45, text: l => '+' + (15 * l) + '% materials', mods: l => ({ materialPct: 0.15 * l }) },
+    swiftAscent: { name: 'Swift Ascent', icon: '⬆', max: 5, base: 5, growth: 1.8, text: l => 'Start each life at level ' + (1 + 5 * l), mods: () => ({}) },
+    headStart: { name: 'Head Start', icon: '💰', max: 5, base: 4, growth: 1.8, text: l => 'Start each life with ' + MD.fmt(Math.pow(10, 3 + l)) + ' Essence', mods: () => ({}) },
+    akashicRecords: { name: 'Akashic Records', icon: '📚', max: 2, base: 15, growth: 3, text: l => l >= 2 ? 'Keep all research (repeatables included)' : l === 1 ? 'Keep automation research' : '', mods: () => ({}) },
+    realmMemory: { name: 'Realm Memory', icon: '◎', max: 1, base: 20, growth: 1, text: () => 'Keep realm unlocks (zones and raids still reset)', mods: () => ({}) },
+    extraSlot: { name: 'Expanded Soul', icon: '✦', max: 1, base: 40, growth: 1, text: () => '+1 ability slot (permanent)', mods: () => ({}) }
+  };
+  const AUTOMATION_RESEARCH = ['autocast', 'autoAdvance', 'autoBuy', 'autoSynth', 'researchQueue', 'autoKeys', 'towerAutomation'];
+
+  const P = MD.prestige = {
+    st() { return MD.state.prestige; },
+    souls() { return MD.state.resources.prestige; },
+    level(id) { return P.st().tree[id] || 0; },
+    count() { return P.st().count; },
+
+    /* ---------- Souls from this life ---------- */
+    canReincarnate() { return MD.evolution.ev().species >= 3 && !MD.raids.active() && !MD.dungeons.active() && !MD.tower.active(); },
+    lifeEssence() { return Math.max(0, MD.state.stats.essenceEarned - P.st().lifeEssence0); },
+    /** Breakdown of the Souls a reincarnation would give now. */
+    preview() {
+      const st = MD.state, parts = [];
+      const bosses = Object.values(st.realm.progress).reduce((n, p) => n + Object.keys(p.bossesDefeated || {}).length, 0);
+      const raids = Object.keys(st.raids.cleared).filter(k => st.raids.cleared[k] > 0).length;
+      const dsum = Object.values(st.dungeons.best).reduce((a, b) => a + b, 0);
+      parts.push({ label: 'Level ' + st.player.level, n: Math.floor(st.player.level / 5) });
+      parts.push({ label: bosses + ' zone bosses defeated', n: 2 * bosses });
+      parts.push({ label: raids + ' raids cleared', n: 5 * raids });
+      parts.push({ label: MD.fmt(P.lifeEssence()) + ' Essence earned this life', n: Math.floor(2 * Math.max(0, Math.log10(Math.max(1, P.lifeEssence())) - 6)) });
+      parts.push({ label: 'Tower record: floor ' + st.tower.best, n: Math.floor(st.tower.best / 5) });
+      parts.push({ label: 'Dungeon depths (sum ' + dsum + ')', n: Math.floor(dsum / 5) });
+      const base = parts.reduce((a, b) => a + b.n, 0);
+      const mult = 1 + (MD.evolution.tier('predator') >= 2 ? 0.2 : 0) + (MD.evolution.tier('predator') >= 3 ? 0.5 : 0);
+      return { parts, base, mult, total: Math.floor(base * mult) };
+    },
+
+    reincarnate() {
+      if (!P.canReincarnate()) return false;
+      const st = MD.state, pr = P.st(), gain = P.preview().total, ev = st.evolution;
+      // Souls
+      st.resources.prestige += gain; pr.totalSouls += gain; pr.count++;
+      pr.best.souls = Math.max(pr.best.souls || 0, gain);
+      // Evolution: species and archetype nodes reset, every EP spent on them is refunded
+      let refund = 0;
+      for (let i = 1; i <= ev.species; i++) refund += MD.data.species[i].cost;
+      for (const t in ev.nodes) for (let i = 0; i < ev.nodes[t]; i++) refund += MD.data.archetypes[t].nodes[i].cost;
+      ev.species = 0; ev.nodes = {};
+      st.resources.evoPoints += refund;
+      // The world resets
+      const sw = P.level('swiftAscent'), hs = P.level('headStart');
+      st.player.level = 1 + 5 * sw; st.player.xp = 0;
+      st.resources.essence = hs ? Math.pow(10, 3 + hs) : 0; st.resources.research = 0;
+      st.upgrades = {}; st.items = {};
+      st.predator.level = 1; st.predator.xp = 0;
+      st.sage.level = 1; st.sage.xp = 0;
+      const R = st.sage.research, ak = P.level('akashicRecords');
+      R.slots = []; R.queue = [];
+      if (ak < 2) {
+        const keep = {}; if (ak >= 1) for (const id of AUTOMATION_RESEARCH) if (R.done[id]) keep[id] = true;
+        R.done = keep; R.levels = {};
+      }
+      const unlocked = P.level('realmMemory') ? st.realm.unlocked : { jura: true };
+      st.realm = { current: 'jura', zone: 'sealedCave', unlocked: Object.assign({}, unlocked, { jura: true }), progress: { jura: { frontier: 'sealedCave', zoneKills: {}, bossesDefeated: {}, lastZone: 'sealedCave' } } };
+      st.raids.cleared = {}; st.raids.best = {}; st.raids.inProgress = null;
+      st.expeditions.slots = [];
+      st.guild.quests = [];
+      st.dungeons.run = null; st.tower.climb = null;
+      pr.lifeEssence0 = st.stats.essenceEarned;
+      // Loadout fits the new slot count
+      const slots = MD.evolution.slotCount();
+      st.loadout = st.loadout.filter(Boolean).slice(0, slots); while (st.loadout.length < slots) st.loadout.push(null);
+      MD.combat.reset(); MD.stats.invalidate();
+      const s = MD.stats.get(); st.player.hp = s.maxHp; st.player.mana = s.maxMana;
+      MD.log('REINCARNATION ' + pr.count + ': +' + gain + ' Souls. You wake up in a sealed cave… again. Everything you learned is still with you.', 'level');
+      MD.bus.emit('prestige:done', { gain, count: pr.count });
+      MD.bus.emit('state:loaded', { source: 'prestige' });
+      MD.saveManager.save();
+      return gain;
+    },
+
+    /* ---------- Soul Tree ---------- */
+    cost(id) { const n = MD.data.soulTree[id]; return Math.ceil(n.base * Math.pow(n.growth, P.level(id))); },
+    canBuy(id) { const n = MD.data.soulTree[id]; return !!n && P.level(id) < n.max && P.souls() >= P.cost(id); },
+    buy(id) {
+      if (!P.canBuy(id)) return false;
+      MD.state.resources.prestige -= P.cost(id);
+      P.st().tree[id] = P.level(id) + 1;
+      if (id === 'extraSlot') while (MD.state.loadout.length < MD.evolution.slotCount()) MD.state.loadout.push(null);
+      MD.stats.invalidate();
+      MD.bus.emit('prestige:changed');
+      return true;
+    },
+    /** Summed Soul Tree modifiers (read by stats.js). */
+    mods() {
+      const out = {};
+      for (const id in P.st().tree) { const l = P.st().tree[id], n = MD.data.soulTree[id]; if (!n || !l) continue; const m = n.mods(l); for (const k in m) out[k] = (out[k] || 0) + m[k]; }
+      return out;
+    }
+  };
+})(window.MD);

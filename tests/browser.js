@@ -397,6 +397,17 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="adminRevoke"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !MD.admin.on() && document.querySelector('.tabs [data-tab="admin"]').hidden && !MD.admin.god()), 'remove admin access via UI');
 
+  // ---- Phase 4b: reincarnation ----
+  await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.player.level = 50; MD.state.resources.prestige = 100; MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="prestige"]'); await page.waitForTimeout(300);
+  await page.click('[data-action="soulBuy"][data-id="extraSlot"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.state.prestige.tree.extraSlot === 1 && MD.state.loadout.length === MD.evolution.slotCount()), 'buy a Soul Tree node via UI');
+  await page.screenshot({ path: path.join(out, '32-reincarnation.png'), fullPage: true });
+  await page.click('[data-action="reincarnate"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.state.prestige.count === 0 && !!document.querySelector('.modal')), 'reincarnation refuses without the confirmation word');
+  await page.fill('#reborn-word', 'reborn'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => MD.state.prestige.count === 1 && MD.state.player.level === 1 && MD.state.evolution.species === 0 && MD.ui.tab === 'combat'), 'reincarnate via UI');
+  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
   await page.click('[data-action="resetGame"]');
   await page.click('.modal footer .btn.danger');
   ok(await page.$('.modal') !== null && (await page.textContent('#reset-err')).includes('DEVOUR'), 'reset refuses without confirmation word');

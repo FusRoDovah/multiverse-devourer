@@ -447,4 +447,62 @@ MD.state.sage.research.done.expeditionLogistics=true;MD.stats.invalidate();ok(MD
 MD.state.sage.research.levels.standResonance=2;MD.stats.invalidate();ok(Math.abs(MD.stats.get().standPowerPct-0.1)<1e-9,'Stand Resonance: +5% per level');
 ok(MD.evolution.check({type:'towerFloor',value:5}).ok===false&&MD.evolution.check({type:'raidsCleared',value:1}).ok===false,'new requirement types');
 }
+// ---- Phase 4b: reincarnation, Ciel/Beelzebuth/Azathoth, boss EP ----
+{
+const P=MD.prestige;
+// boss EP (retroactive via claimAll)
+fresh();E.claimAll();const ep0=MD.state.resources.evoPoints;MD.state.realm.progress.konosuba={frontier:'abandonedCastle',zoneKills:{},bossesDefeated:{abandonedCastle:true},lastZone:'abandonedCastle'};MD.state.realm.progress.rezero={frontier:'cultCave',zoneKills:{},bossesDefeated:{cultCave:true},lastZone:'cultCave'};
+E.claimAll();ok(MD.state.resources.evoPoints-ep0===16,'boss EP: Headless Knight 6 + Archbishop 10 (retroactive)');E.claimAll();ok(MD.state.resources.evoPoints-ep0===16,'boss EP is claimed once');
+ok(['headlessKnight','charybdis','thanatos','shogo','archbishopSloth','darby'].every(b=>MD.data.epSources.boss[b]>0),'every zone boss gives EP');
+// reincarnation
+fresh();ok(!P.canReincarnate(),'reincarnation needs True Demon Lord');
+const S=MD.state;S.player.level=60;E.ev().species=3;E.ev().nodes={devourer:3};S.resources.essence=1e12;S.stats.essenceEarned=1e12;S.upgrades.condensation=50;S.items.magicOre=99;S.raids.cleared={orcDisaster:1,destroyer:1,falmuth:1};
+S.realm.unlocked.konosuba=true;S.realm.progress.jura.bossesDefeated={wolfTerritory:true,burningRuins:true};S.tower.best=25;S.dungeons.best={labyrinth:12};S.sage.research.done.autocast=true;S.sage.research.done.potion=true;S.sage.analysis.direWolf=100;
+MD.abilities.acquire('waterBlade');E.ev().uniques.predator=1;MD.equipment.gain('magisteelBlade','craft');S.predator.level=20;S.sage.level=9;
+const pv=P.preview();ok(pv.total===12+4+15+12+5+2&&P.canReincarnate(),'Souls preview: level 12, bosses 4, raids 15, essence 12, tower 5, dungeons 2 = '+pv.total);
+const epBefore=S.resources.evoPoints,refund=5+10+25+1+2+2;const g=P.reincarnate();
+ok(g===pv.total&&S.resources.prestige===pv.total&&S.prestige.count===1,'reincarnate: Souls gained');
+ok(S.player.level===1&&S.resources.essence===0&&!S.upgrades.condensation&&!S.items.magicOre&&S.predator.level===1&&S.sage.level===1,'level, Essence, upgrades, materials, Predator/Sage levels reset');
+ok(S.realm.current==='jura'&&!S.realm.unlocked.konosuba&&!Object.keys(S.realm.progress.jura.bossesDefeated).length&&!Object.keys(S.raids.cleared).length,'realm, zone and raid progress reset');
+ok(E.ev().species===0&&!Object.keys(E.ev().nodes).length&&S.resources.evoPoints===epBefore+refund,'species and nodes reset, their EP refunded ('+refund+')');
+ok(!S.sage.research.done.autocast&&!S.sage.research.done.potion,'research resets (no Akashic Records)');
+ok(MD.abilities.owned('waterBlade')&&E.tier('predator')===1&&MD.equipment.owned('magisteelBlade')&&S.sage.analysis.direWolf===100&&S.tower.best===25&&S.dungeons.best.labyrinth===12,'abilities, unique tiers, gear, analysis and records kept');
+ok(P.lifeEssence()===0,'Essence earned this life restarts');
+// Soul tree
+S.resources.prestige=1000;ok(P.buy('magiculeDensity')&&P.level('magiculeDensity')===1,'buy a Soul Tree node');MD.stats.invalidate();const atk1=MD.stats.get().atk;S.prestige.tree.magiculeDensity=0;MD.stats.invalidate();ok(atk1>MD.stats.get().atk,'Magicule Density raises ATK');S.prestige.tree.magiculeDensity=1;
+ok(P.buy('extraSlot')&&S.loadout.length===4&&E.slotCount()===4,'Expanded Soul: +1 ability slot');ok(!P.canBuy('extraSlot'),'capped at max level');
+P.buy('akashicRecords');P.buy('swiftAscent');P.buy('headStart');P.buy('realmMemory');S.sage.research.done.autocast=true;S.sage.research.done.potion=true;S.realm.unlocked.overlord=true;E.ev().species=3;
+P.reincarnate();ok(S.sage.research.done.autocast&&!S.sage.research.done.potion,'Akashic Records I keeps automation research');
+ok(S.player.level===6&&S.resources.essence===1e4&&S.realm.unlocked.overlord,'Swift Ascent, Head Start and Realm Memory apply');
+ok(S.loadout.length===4,'extra slot survives reincarnation');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(S)));ok(sv.prestige.count===2&&sv.loadout.length===4&&sv.prestige.tree.extraSlot===1,'reincarnation state survives save/load');
+// Spiritual Lifeform
+E.ev().species=3;S.player.level=60;S.stats.absorbs=8000;S.resources.evoPoints=100;ok(E.canEvolveSpecies()&&E.evolveSpecies()&&E.ev().species===4,'Spiritual Lifeform reachable after reincarnating');
+// Ciel
+fresh();E.ev().uniques.greatSage=1;MD.state.sage.level=12;for(const id of Object.keys(MD.data.enemies).slice(0,40))MD.state.sage.analysis[id]=100;MD.state.resources.evoPoints=50;
+ok(!E.canEvolveUnique('greatSage'),'Ciel needs a reincarnation');MD.state.prestige.count=1;ok(E.evolveUnique('greatSage')&&MD.sage.slotCount()===3&&MD.abilities.skillClass('greatSage')==='manas','Ciel: 3 research slots, Manas class');
+MD.abilities.acquire('waterBlade');MD.state.abilities.waterBlade.mastery=1200;MD.state.evolution.branchOwned.waterBlade=['current','lance'];MD.state.evolution.branches.waterBlade='current';
+ok(E.stacks('waterBlade')&&!E.hasModes('waterBlade')&&MD.abilities.effective('waterBlade').branches.length===2,'Ciel fuses both forms of an ability');
+// Beelzebuth / Azathoth
+fresh();E.ev().uniques.predator=1;E.ev().species=3;MD.state.predator.level=25;MD.state.stats.absorbs=10000;MD.state.resources.evoPoints=100;ok(E.evolveUnique('predator')&&E.beelzebuth(),'Beelzebuth reachable after True Demon Lord');
+const ab0=MD.state.predator.absorbed.salamander||0;MD.predator.absorb('salamander',1);ok((MD.state.predator.absorbed.salamander||0)-ab0>=2,'Beelzebuth: absorptions count double');
+en=fight('direWolf');MD.state.sage.analysis.direWolf=100;MD.state.predator.level=25;en.hp=en.maxHp*0.15;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(!rt.fight||rt.fight.enemy!==en||en.hp<=0,'Beelzebuth devours at 20%');
+ok(!E.canEvolveUnique('predator'),'Azathoth needs Ciel and 3 reincarnations');E.ev().uniques.greatSage=2;MD.state.prestige.count=3;ok(E.evolveUnique('predator')&&E.azathoth(),'Azathoth reachable');
+en=fight('flameSpirit');en.hp=en.maxHp*0.1;C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(en.hp<=0||!rt.fight||rt.fight.enemy!==en,'Azathoth devours even Ifrit (no water needed)');
+ok(Math.abs(MD.prestige.preview().mult-1.7)<1e-9,'Beelzebuth + Azathoth: Souls ×1.7');
+}
+// ---- Tower: borrowed abilities ----
+{
+const T=MD.tower;fresh();MD.state.raids.cleared.destroyer=1;MD.state.realm.unlocked.overlord=true;MD.abilities.acquire('waterBlade');
+MD.state.sage.analysis.grayFly=40;MD.state.predator.absorbed.salamander=2;T.start(1);
+MD.state.sage.analysis.grayFly=99.9;MD.sage.analyze('grayFly',10);MD.abilities.acquire('heatResist');MD.state.predator.absorbed.salamander=9;
+ok(MD.abilities.owned('towerOfGray')&&MD.state.abilities.towerOfGray.temp==='tower'&&MD.state.stand==='towerOfGray'&&MD.state.abilities.heatResist.temp==='tower','abilities learned in the Tower are marked temporary (Stands included)');
+ok(!MD.state.abilities.waterBlade.temp,'abilities you already had are untouched');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.abilities.towerOfGray&&sv.abilities.towerOfGray.temp==='tower','mid-climb saves keep them until the climb ends');
+T.leave();ok(!MD.abilities.owned('towerOfGray')&&!MD.abilities.owned('heatResist')&&MD.state.stand===null&&MD.abilities.owned('waterBlade'),'leaving the Tower removes borrowed abilities');
+ok(MD.state.sage.analysis.grayFly===40&&MD.state.predator.absorbed.salamander===2,'…and rolls back the progress towards them');
+MD.state.sage.analysis.grayFly=99.9;MD.sage.analyze('grayFly',10);ok(MD.abilities.owned('towerOfGray')&&!MD.state.abilities.towerOfGray.temp,'they can still be earned for real outside the Tower');
+T.start(1);MD.abilities.acquire('geb');MD.state.player.hp=0;C.step(0.6);MD.state.player.hp=0;if(rt.fight)C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(!T.active()&&!MD.abilities.owned('geb'),'a defeat in the Tower removes them too');
+const bad=JSON.parse(JSON.stringify(MD.state));bad.abilities.hangedMan={level:1,mastery:0,temp:'tower'};bad.stand='hangedMan';const fixed=MD.stateSchema.sanitize(bad);ok(!fixed.abilities.hangedMan&&fixed.stand===null,'a stray borrowed ability without a climb is removed on load');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

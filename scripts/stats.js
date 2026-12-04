@@ -40,7 +40,9 @@
       // Phase 3d
       standPowerPct: 0, timeStopDmg: 0,
       // Phase 4a
-      duplicateLoot: 0
+      duplicateLoot: 0,
+      // Phase 4b
+      researchSpeedPct: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -74,6 +76,13 @@
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'lootPct') continue;
       else if (k in s) s[k] += v;
     }
+
+    // Soul Tree (reincarnation) and the highest unique-skill tiers
+    const pm = MD.prestige.mods();
+    for (const k in pm) { if (k === 'hpPct') hpPct += pm[k]; else if (k === 'atkPct') atkPct += pm[k]; else if (k in s) s[k] += pm[k]; }
+    if (E.ciel()) s.dmgPct += 0.15;
+    if (E.beelzebuth()) s.materialPct += 1;
+    if (E.azathoth()) s.dmgPct += 0.25;
 
     // Axel guild rank
     const gb = MD.guild.bonus(); s.luck += gb.luck; s.essencePct += gb.essencePct;

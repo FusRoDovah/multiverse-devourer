@@ -64,7 +64,9 @@
       from = from || 1;
       if (!T.canStart(from)) return false;
       const st = MD.state;
-      st.tower.climb = { floor: from, start: from };
+      // Snapshot of analysis and decoding progress: abilities learned in the Tower are temporary, and so is the
+      // progress towards them (otherwise they would be re-acquired instantly after the climb)
+      st.tower.climb = { floor: from, start: from, snapshot: { analysis: Object.assign({}, st.sage.analysis), absorbed: Object.assign({}, st.predator.absorbed) } };
       st.tower.climbs++;
       const s = MD.stats.get(); st.player.hp = s.maxHp; st.player.mana = s.maxMana;
       MD.combat.reset(true); MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.5;
@@ -75,6 +77,7 @@
     leave(reason) {
       const c = T.st().climb; if (!c) return false;
       MD.log('Tower climb ended on floor ' + c.floor + (reason ? ' — ' + reason : '') + '. Record: floor ' + T.st().best + '.', reason ? 'warn' : 'info');
+      T.endTemp(c);
       T.st().climb = null;
       MD.combat.reset(true);
       MD.stats.invalidate();
@@ -146,6 +149,23 @@
       const from = starts.find(f => { const fl = T.floor(f); return MD.combat.estimate(MD.data.enemies[fl.enemy], fl.mult).win; });
       if (!from) { MD.log('Climbing Routine: Great Sage sees no checkpoint you can win right now. Grow stronger first.', 'sage'); return; }
       if (T.canStart(from)) { T.start(from); MD.log('Climbing Routine: starting again from floor ' + from + '.', 'sage'); }
+    },
+    /** Remove abilities learned during the climb, and roll back their sources' analysis/decoding to before the climb. */
+    endTemp(c) {
+      const st = MD.state, snap = (c && c.snapshot) || { analysis: {}, absorbed: {} }, gone = [];
+      for (const id in st.abilities) {
+        if (st.abilities[id].temp !== 'tower') continue;
+        delete st.abilities[id]; delete st.autoCast[id]; gone.push(MD.data.abilities[id].name);
+        st.loadout = st.loadout.map(x => x === id ? null : x);
+        if (st.stand === id) st.stand = null;
+        for (const e of Object.values(MD.data.enemies)) {
+          const src = (e.absorb && e.absorb.grants && e.absorb.grants.some(g => g.ability === id)) || (e.copy && e.copy.ability === id) || e.grantOnDefeat === id;
+          if (!src) continue;
+          if (snap.analysis[e.id] != null) st.sage.analysis[e.id] = snap.analysis[e.id]; else delete st.sage.analysis[e.id];
+          if (snap.absorbed[e.id] != null) st.predator.absorbed[e.id] = snap.absorbed[e.id]; else delete st.predator.absorbed[e.id];
+        }
+      }
+      if (gone.length) { MD.log('Leaving the Tower, the borrowed abilities fade: ' + gone.join(', ') + '.', 'warn'); MD.stats.invalidate(); MD.bus.emit('loadout:changed'); }
     },
     pause() {
       if (!T.active()) return;

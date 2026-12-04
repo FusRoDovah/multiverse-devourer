@@ -18,7 +18,7 @@
 
     analysis(enemyId) { return MD.state.sage.analysis[enemyId] || 0; },
     tier(enemyId) { const a = S.analysis(enemyId); let t = 0; while (t < 4 && a >= S.TIERS[t + 1]) t++; return t; },
-    analysisMult() { const s = MD.stats.get(); return (1 + 0.2 * (MD.state.sage.level - 1)) * (1 + s.analysisPct) * (MD.evolution.raphael() ? 2 : 1); },
+    analysisMult() { const s = MD.stats.get(); return (1 + 0.2 * (MD.state.sage.level - 1)) * (1 + s.analysisPct) * (MD.evolution.ciel() ? 3 : MD.evolution.raphael() ? 2 : 1); },
 
     /** Add analysis to an enemy. base is in percentage points before multipliers. */
     analyze(enemyId, base) {
@@ -53,8 +53,8 @@
     },
 
     /* ---------- Research ---------- */
-    researchSpeed() { return (1 + 0.1 * (MD.state.sage.level - 1)) * (MD.evolution.raphael() ? 1.5 : 1); },
-    slotCount() { return MD.evolution.raphael() ? 2 : 1; },
+    researchSpeed() { return (1 + 0.1 * (MD.state.sage.level - 1)) * (MD.evolution.ciel() ? 2 : MD.evolution.raphael() ? 1.5 : 1) * (1 + MD.stats.get().researchSpeedPct); },
+    slotCount() { return MD.evolution.ciel() ? 3 : MD.evolution.raphael() ? 2 : 1; },
     queueMax() { return S.has('researchQueue') ? 3 : 0; },
     researchState(id) {
       const r = MD.data.research[id], R = MD.state.sage.research, sg = MD.state.sage;
