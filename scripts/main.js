@@ -1,0 +1,53 @@
+/* main.js — boot sequence. Load save → apply offline progress → start UI and the single loop. */
+(function (MD) {
+  'use strict';
+
+  function boot() {
+    const res = MD.saveManager.load();
+    MD.combat.reset();
+    MD.bus.emit('state:loaded', { source: res.source });
+    MD.ui.init();
+
+    if (res.source !== 'new') {
+      const el = MD.offline.elapsedSinceSave(Date.now());
+      if (el.problem && el.problem !== 'missing timestamp') MD.log(el.problem, 'warn');
+      else if (el.seconds > 0) {
+        const sum = MD.offline.apply(el.seconds);
+        if (sum && sum.seconds >= 60) MD.ui.showOfflineSummary(sum);
+      }
+    } else {
+      MD.log('You awaken in a dark cave… as a slime. Two voices stir within you: Predator and Great Sage.', 'sage');
+      MD.ui.modal({
+        title: 'Reincarnated as a slime',
+        html: '<p>You have no eyes, no mouth and no idea where you are. You do have two unique skills.</p>' +
+          '<p><b>Predator</b> absorbs what you defeat. Absorb a creature enough times and its abilities become yours.</p>' +
+          '<p><b>Great Sage</b> analyses every enemy, tells you what it learns, and researches upgrades — including automation.</p>' +
+          '<p>Combat runs on its own. Cast abilities with the slot buttons or keys 1–3, and use <b>Focus Analysis</b> (F) to study enemies faster. Progress continues while you are away.</p>',
+        buttons: [{ label: 'Begin', cls: 'primary' }]
+      });
+    }
+    if (res.warning) MD.ui.modal({ title: 'Save recovery', html: '<p>' + MD.esc(res.warning) + '</p>' });
+
+    MD.saveManager.save();
+    MD.loop.start();
+    MD.ui.setTab('combat');
+
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') MD.saveManager.save(); });
+    window.addEventListener('pagehide', () => MD.saveManager.save());
+    window.addEventListener('beforeunload', () => MD.saveManager.save());
+  }
+
+  try { boot(); }
+  catch (e) {
+    console.error(e);
+    MD.loop && MD.loop.stop();
+    const main = document.getElementById('main');
+    if (main) main.innerHTML = '<div class="card" style="max-width:640px;margin:24px auto"><h2>Something went wrong while starting</h2>' +
+      '<p class="muted">' + MD.esc(String(e && e.message || e)) + '</p>' +
+      '<p class="muted">Your save has not been deleted. You can copy the raw save below for safekeeping, then reset.</p>' +
+      '<textarea readonly style="width:100%;min-height:120px;background:#0f0f1c;color:#ccc;border:1px solid #333;border-radius:8px;padding:8px">' + MD.esc((function () { try { return localStorage.getItem('md_save') || ''; } catch (x) { return ''; } })()) + '</textarea>' +
+      '<p><button class="btn danger" id="fatal-reset">Reset and start a new game</button></p></div>';
+    const b = document.getElementById('fatal-reset');
+    if (b) b.onclick = () => { if (confirm('Delete the save and start over?')) { try { localStorage.removeItem('md_save'); localStorage.removeItem('md_save_backup'); } catch (x) { /* ignore */ } location.reload(); } };
+  }
+})(window.MD);

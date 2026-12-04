@@ -1,0 +1,165 @@
+/* tests/browser.js — real-browser test with Playwright. Run: node tests/browser.js [screenshotDir] */
+'use strict';
+const { chromium } = require('playwright');
+const path = require('path');
+const url = 'file://' + path.join(__dirname, '..', 'index.html');
+const out = process.argv[2] || path.join(__dirname, 'shots');
+require('fs').mkdirSync(out, { recursive: true });
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|net::/.test(m.text())) errors.push('console: ' + m.text()); });
+  await page.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
+
+  await page.goto(url);
+  await page.waitForSelector('.modal');
+  ok(await page.textContent('.modal h2') === 'Reincarnated as a slime', 'intro modal on new game');
+  await page.click('.modal footer .btn');
+  await page.waitForTimeout(4000);
+  const ess = await page.evaluate(() => MD.state.resources.essence);
+  ok(ess > 0, 'essence generates in real time (' + ess.toFixed(1) + ')');
+  ok(await page.evaluate(() => MD.combat.rt.clog.length) > 0, 'combat log populated');
+  ok(await page.evaluate(() => MD.loop.start()) === false, 'second loop start refused (no duplicate timers)');
+  await page.screenshot({ path: path.join(out, '01-combat-start.png') });
+
+  // Fast-forward with the real simulation to get abilities and research
+  await page.evaluate(() => {
+    for (let i = 0; i < 6000; i++) {
+      MD.loop.simulate(0.1);
+      if (MD.combat.rt.phase === 'fighting') for (const id of MD.state.loadout) if (id && MD.combat.canCast(id)) MD.combat.cast(id, true);
+      if (i % 10 === 0) { for (const id in MD.data.research) if (MD.sage.canStart(id)) MD.sage.start(id); const p = MD.combat.progress(); if (MD.combat.zoneCleared(MD.state.realm.zone) && MD.state.realm.zone < p.maxZone) MD.combat.selectZone(p.maxZone); }
+    }
+    MD.state.resources.essence += 500;
+  });
+  await page.waitForTimeout(500);
+  const owned = await page.evaluate(() => Object.keys(MD.state.abilities).length);
+  ok(owned > 2, 'abilities acquired through absorption (' + owned + ')');
+
+  // Buy an upgrade through the UI
+  await page.click('.tabs [data-tab="upgrades"]');
+  await page.waitForTimeout(300);
+  const lvl0 = await page.evaluate(() => MD.resources.upgradeLevel('condensation'));
+  const e0 = await page.evaluate(() => MD.state.resources.essence);
+  await page.click('[data-action="buyUpgrade"][data-id="condensation"]');
+  const lvl1 = await page.evaluate(() => MD.resources.upgradeLevel('condensation'));
+  const e1 = await page.evaluate(() => MD.state.resources.essence);
+  ok(lvl1 === lvl0 + 1 && e1 < e0, 'upgrade button buys and deducts');
+  await page.screenshot({ path: path.join(out, '03-upgrades.png') });
+
+  // Abilities tab: equip / unequip / level
+  await page.click('.tabs [data-tab="abilities"]');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(out, '04-abilities.png'), fullPage: true });
+  const firstEq = await page.evaluate(() => MD.state.loadout.find(Boolean));
+  if (firstEq) {
+    await page.click('.loadout-row [data-action="unequip"][data-id="' + firstEq + '"]');
+    ok(await page.evaluate(id => MD.state.loadout.indexOf(id) < 0, firstEq), 'unequip works');
+    await page.waitForTimeout(250);
+    await page.click('.ability [data-action="equip"][data-id="' + firstEq + '"]');
+    ok(await page.evaluate(id => MD.state.loadout.indexOf(id) >= 0, firstEq), 'equip works');
+    await page.waitForTimeout(250);
+    await page.evaluate(() => { MD.state.resources.essence += 1e5; });
+    await page.waitForTimeout(250);
+    const l0 = await page.evaluate(id => MD.state.abilities[id].level, firstEq);
+    await page.click('[data-action="levelAbility"][data-id="' + firstEq + '"]');
+    ok(await page.evaluate(id => MD.state.abilities[id].level, firstEq) === l0 + 1, 'ability level up works');
+  }
+
+  // Great Sage tab and research
+  await page.click('.tabs [data-tab="sage"]');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(out, '05-sage.png'), fullPage: true });
+
+  // Other tabs render without errors
+  for (const t of ['overview', 'inventory', 'realms', 'evolution', 'tower', 'prestige', 'settings']) {
+    await page.click('.tabs [data-tab="' + t + '"]');
+    await page.waitForTimeout(250);
+    if (['overview', 'inventory', 'realms', 'settings'].includes(t)) await page.screenshot({ path: path.join(out, '06-' + t + '.png'), fullPage: true });
+  }
+
+  // Combat interactions
+  await page.click('.tabs [data-tab="combat"]');
+  await page.waitForFunction(() => MD.combat.rt.phase === 'fighting' && MD.combat.rt.fight.enemy.def.atk > 0, null, { timeout: 20000 }).catch(() => {});
+  const absorb0 = await page.evaluate(() => MD.state.predator.autoAbsorb);
+  await page.click('[data-action="toggleAbsorb"]');
+  ok(await page.evaluate(() => MD.state.predator.autoAbsorb) === !absorb0, 'auto-absorb toggle');
+  await page.click('[data-action="toggleAbsorb"]');
+  await page.evaluate(() => { MD.state.player.mana = MD.stats.get().maxMana; });
+  await page.waitForTimeout(300);
+  const focusable = await page.evaluate(() => MD.combat.rt.phase === 'fighting' && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100);
+  if (focusable) {
+    const m0 = await page.evaluate(() => MD.state.player.mana);
+    await page.keyboard.press('f');
+    ok(await page.evaluate(() => MD.combat.rt.focusCd) > 0, 'Focus Analysis via keyboard');
+  } else console.log('  skip  focus (enemy fully analysed)');
+  await page.screenshot({ path: path.join(out, '02-combat-mid.png') });
+
+  // Save, reload, persistence
+  await page.click('#save-ind');
+  const before = await page.evaluate(() => ({ e: MD.state.resources.essence, k: MD.state.stats.kills, ab: Object.keys(MD.state.abilities).length }));
+  await page.reload();
+  await page.waitForTimeout(800);
+  const after = await page.evaluate(() => ({ e: MD.state.resources.essence, k: MD.state.stats.kills, ab: Object.keys(MD.state.abilities).length }));
+  ok(after.k >= before.k && after.ab === before.ab && after.e >= before.e * 0.99, 'state persists across reload');
+  ok(await page.$('.modal') === null || (await page.textContent('.modal h2')) !== 'Reincarnated as a slime', 'no intro modal on returning');
+
+  // Offline progress: rewind the saved timestamp 2 hours
+  await page.evaluate(() => { MD.loop.stop(); const s = JSON.parse(localStorage.getItem('md_save')); s.data.meta.lastSave -= 2 * 3600 * 1000; localStorage.setItem('md_save', JSON.stringify(s)); window.onbeforeunload = null; });
+  await page.evaluate(() => { window.MD.saveManager.save = () => true; }); // stop the unload save from overwriting the rewind
+  await page.reload();
+  await page.waitForSelector('.modal');
+  const title = await page.textContent('.modal h2');
+  ok(title === 'While you were away', 'offline summary shown after 2h away');
+  await page.screenshot({ path: path.join(out, '07-offline.png') });
+  await page.click('.modal footer .btn');
+
+  // Export / import round trip through the UI
+  await page.click('.tabs [data-tab="settings"]');
+  await page.waitForTimeout(250);
+  await page.click('[data-action="exportSave"]');
+  const exported = await page.inputValue('#export-text');
+  ok(exported.length > 100, 'export produces text');
+  await page.click('.modal footer .btn.primary');
+  await page.evaluate(() => { MD.state.resources.essence = 7; });
+  await page.click('[data-action="importSave"]');
+  await page.fill('#import-text', 'garbage');
+  await page.click('.modal footer .btn.primary');
+  ok((await page.textContent('#import-err')).length > 0, 'invalid import shows an error');
+  await page.fill('#import-text', exported);
+  await page.click('.modal footer .btn.primary');
+  ok(await page.evaluate(() => MD.state.resources.essence) > 7, 'import restores exported state');
+
+  // Reset requires the confirmation word
+  await page.waitForTimeout(300);
+  await page.click('[data-action="resetGame"]');
+  await page.click('.modal footer .btn.danger');
+  ok(await page.$('.modal') !== null && (await page.textContent('#reset-err')).includes('DEVOUR'), 'reset refuses without confirmation word');
+  await page.fill('#reset-word', 'devour');
+  await page.click('.modal footer .btn.danger');
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.state.stats.kills < 5 && Object.keys(MD.state.abilities).length === 2), 'reset starts a new game');
+
+  // Mobile layout
+  const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const mp = await m.newPage();
+  mp.on('pageerror', e => errors.push('mobile pageerror: ' + e.message));
+  await mp.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
+  await mp.goto(url);
+  await mp.waitForSelector('.modal'); await mp.click('.modal footer .btn');
+  await mp.waitForTimeout(1500);
+  const overflow = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  ok(overflow <= 1, 'no horizontal scroll on phone (' + overflow + 'px)');
+  await mp.screenshot({ path: path.join(out, '08-mobile.png'), fullPage: true });
+
+  ok(errors.length === 0, 'no runtime errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await browser.close();
+  console.log(fails ? fails + ' FAILURES' : 'All browser checks passed');
+  process.exitCode = fails ? 1 : 0;
+})();

@@ -1,0 +1,204 @@
+/* data/abilities.js — ability definitions (pure data).
+   Shape is documented in ARCHITECTURE.md §6. Runtime state lives in state.abilities. */
+(function (MD) {
+  'use strict';
+
+  MD.data.rarities = {
+    common: { name: 'Common', order: 0 },
+    uncommon: { name: 'Uncommon', order: 1 },
+    rare: { name: 'Rare', order: 2 },
+    epic: { name: 'Epic', order: 3 },
+    unique: { name: 'Unique', order: 4 },
+    legendary: { name: 'Legendary', order: 5 }
+  };
+
+  MD.data.elements = {
+    physical: { name: 'Physical', icon: '⚔' },
+    water: { name: 'Water', icon: '💧' },
+    poison: { name: 'Poison', icon: '☠' },
+    fire: { name: 'Fire', icon: '🔥' },
+    sonic: { name: 'Sonic', icon: '〰' }
+  };
+
+  // Status definitions used by abilities and enemies.
+  // target: who it sits on. power meaning is per status (documented inline).
+  MD.data.statuses = {
+    poison: { name: 'Poison', icon: '☠', desc: 'Takes damage every second that ignores defence. power = fraction of the source\'s attack per second.' },
+    burn: { name: 'Burn', icon: '🔥', desc: 'Takes fire damage every second. power = fraction of the source\'s attack per second.' },
+    stun: { name: 'Stun', icon: '✦', desc: 'Cannot act. Stunning a charging enemy cancels its charged attack.' },
+    slow: { name: 'Slow', icon: '🕸', desc: 'Acts 60% slower.' },
+    weaken: { name: 'Weaken', icon: '▼', desc: 'Deals 30% less damage and cannot enrage.' },
+    armorBreak: { name: 'Armor Break', icon: '⛨', desc: 'Defence halved.' },
+    evade: { name: 'Evade', icon: '↯', desc: 'Dodges the next incoming attack, including charged attacks.' }
+  };
+
+  MD.data.abilities = {
+    predator: {
+      id: 'predator', name: 'Predator', rarity: 'unique', category: 'absorption', element: null,
+      description: 'Devour defeated foes and objects. Absorbed targets yield materials, and repeated absorption lets Great Sage decode their abilities.',
+      source: { type: 'start' },
+      active: null, passive: null, slottable: false,
+      notes: ['Absorption costs mana. Toggle auto-absorb in Combat.', 'Levels up through absorption: lower mana cost, fewer absorptions needed, more materials.'],
+      counters: [], synergies: ['greatSage'], restrictions: ['Target must be defeated', 'Some targets need analysis, Predator level or special conditions', 'Sapient beings cannot be absorbed'],
+      evolutionBranches: ['Gluttony', 'Beelzebuth', 'Azathoth'], upgrade: null
+    },
+    greatSage: {
+      id: 'greatSage', name: 'Great Sage', rarity: 'unique', category: 'information', element: null,
+      description: 'Analyses every enemy you fight, decodes absorbed abilities, runs research and advises you in combat.',
+      source: { type: 'start' },
+      active: null, passive: null, slottable: false,
+      notes: ['Focus Analysis (Combat tab) spends mana for a burst of analysis.', 'Levels up from analysis and research: faster analysis, faster research, more Research Data.'],
+      counters: [], synergies: ['predator'], restrictions: [],
+      evolutionBranches: ['Raphael', 'Ciel'], upgrade: null
+    },
+
+    waterBlade: {
+      id: 'waterBlade', name: 'Water Blade', rarity: 'common', category: 'offensive', element: 'water',
+      description: 'Fires a pressurised blade of water. Your first elemental attack.',
+      source: { type: 'absorb', enemy: 'caveSpring' },
+      active: { kind: 'damage', cost: 6, cooldown: 5, mult: 2.0, element: 'water', statuses: [], tags: ['finisher'] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.12, perMastery: 0.05 },
+      upgrade: { base: 40, growth: 1.55, maxLevel: 10 },
+      counters: ['Fire creatures (weak to water)', 'Flame Spirit (must be finished with water)'], synergies: ['blackFlame'], restrictions: [],
+      evolutionBranches: ['Water Current Control (Phase 2)']
+    },
+    ultrasonic: {
+      id: 'ultrasonic', name: 'Ultrasonic Waves', rarity: 'uncommon', category: 'utility', element: 'sonic',
+      description: 'A piercing sonic burst. Weak damage, but it stuns — and a stun cancels a charging attack.',
+      source: { type: 'absorb', enemy: 'giantBat' },
+      active: { kind: 'damage', cost: 8, cooldown: 14, mult: 0.5, element: 'sonic', statuses: [{ id: 'stun', dur: 1.5 }], tags: ['interrupt'] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.08, perMastery: 0.04 },
+      upgrade: { base: 60, growth: 1.6, maxLevel: 10 },
+      counters: ['Telegraphed charge attacks'], synergies: [], restrictions: ['Long cooldown: wasted if used when nothing is charging'],
+      evolutionBranches: []
+    },
+    bloodDrain: {
+      id: 'bloodDrain', name: 'Blood Drain', rarity: 'uncommon', category: 'passive', element: null,
+      description: 'Heal for part of the damage your basic attacks deal.',
+      source: { type: 'absorb', enemy: 'giantBat' },
+      active: null, passive: { lifesteal: 0.06 }, slottable: false,
+      scaling: { perLevel: 0.15, perMastery: 0.05 },
+      upgrade: { base: 80, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: ['Basic attacks only'],
+      evolutionBranches: []
+    },
+    poisonBreath: {
+      id: 'poisonBreath', name: 'Poisonous Breath', rarity: 'uncommon', category: 'offensive', element: 'poison',
+      description: 'Exhale a toxic cloud. Poison damage ignores defence, making it the answer to armoured foes.',
+      source: { type: 'absorb', enemy: 'blackSerpent' },
+      active: { kind: 'damage', cost: 7, cooldown: 10, mult: 0.4, element: 'poison', statuses: [{ id: 'poison', dur: 6, power: 0.35 }], tags: ['dot'] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.12, perMastery: 0.05 },
+      upgrade: { base: 70, growth: 1.55, maxLevel: 10 },
+      counters: ['High-defence enemies (Armorsaurus)'], synergies: [], restrictions: ['Useless against poison-immune enemies'],
+      evolutionBranches: ['Corrosive Breath (Phase 2)']
+    },
+    senseHeat: {
+      id: 'senseHeat', name: 'Sense Heat', rarity: 'uncommon', category: 'information', element: null,
+      description: 'Perceive body heat. Improves accuracy against evasive foes and finds weak points.',
+      source: { type: 'absorb', enemy: 'blackSerpent' },
+      active: null, passive: { accuracy: 0.15, crit: 0.05 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.04 },
+      upgrade: { base: 80, growth: 1.6, maxLevel: 10 },
+      counters: ['Evasive enemies (Giant Bat)'], synergies: [], restrictions: [],
+      evolutionBranches: ['Magic Sense (Phase 2)']
+    },
+    stickyThread: {
+      id: 'stickyThread', name: 'Sticky Thread', rarity: 'common', category: 'utility', element: null,
+      description: 'Entangle the enemy, slowing its attacks and charge build-up.',
+      source: { type: 'absorb', enemy: 'blackSpider' },
+      active: { kind: 'status', cost: 5, cooldown: 12, mult: 0, element: null, statuses: [{ id: 'slow', dur: 5 }], tags: ['control'] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.08, perMastery: 0.04 },
+      upgrade: { base: 50, growth: 1.55, maxLevel: 10 },
+      counters: ['Fast attackers (Dire Wolf)'], synergies: [], restrictions: [],
+      evolutionBranches: []
+    },
+    steelThread: {
+      id: 'steelThread', name: 'Steel Thread', rarity: 'rare', category: 'offensive', element: 'physical',
+      description: 'A razor-thin thread that slices through armour, ignoring 60% of defence.',
+      source: { type: 'absorb', enemy: 'blackSpider' },
+      active: { kind: 'damage', cost: 6, cooldown: 7, mult: 1.6, element: 'physical', pierce: 0.6, statuses: [], tags: [] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.12, perMastery: 0.05 },
+      upgrade: { base: 90, growth: 1.6, maxLevel: 10 },
+      counters: ['Armoured enemies'], synergies: [], restrictions: ['Physical: resisted by spirits'],
+      evolutionBranches: []
+    },
+    bodyArmor: {
+      id: 'bodyArmor', name: 'Body Armor', rarity: 'rare', category: 'defensive', element: null,
+      description: 'Grow armoured scales. Much tougher, slightly slower.',
+      source: { type: 'absorb', enemy: 'armorsaurus' },
+      active: null, passive: { def: 3, defPct: 0.25, speedPct: -0.05 }, slottable: false,
+      scaling: { perLevel: 0.12, perMastery: 0.04 },
+      upgrade: { base: 120, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: ['−5% attack speed'],
+      evolutionBranches: []
+    },
+    regeneration: {
+      id: 'regeneration', name: 'Self-Regeneration', rarity: 'uncommon', category: 'defensive', element: null,
+      description: 'Decoded from the restorative Hipokute herb. Recover a little health every second.',
+      source: { type: 'absorb', enemy: 'hipokute' },
+      active: null, passive: { regenPct: 0.006 }, slottable: false,
+      scaling: { perLevel: 0.15, perMastery: 0.05 },
+      upgrade: { base: 80, growth: 1.6, maxLevel: 10 },
+      counters: ['Damage-over-time'], synergies: [], restrictions: [],
+      evolutionBranches: ['Ultraspeed Regeneration (Phase 2)']
+    },
+    oreSynthesis: {
+      id: 'oreSynthesis', name: 'Magic Ore Synthesis', rarity: 'rare', category: 'resource', element: null,
+      description: 'Your body learns to refine magicules like magic ore. Increases all Essence income.',
+      source: { type: 'absorb', enemy: 'magicOre' },
+      active: null, passive: { essencePct: 0.15 }, slottable: false,
+      scaling: { perLevel: 0.2, perMastery: 0.05 },
+      upgrade: { base: 150, growth: 1.65, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: [],
+      evolutionBranches: []
+    },
+    shadowMotion: {
+      id: 'shadowMotion', name: 'Shadow Motion', rarity: 'rare', category: 'mobility', element: null,
+      description: 'Slip into shadow and dodge the next attack within 3 seconds — charged attacks included.',
+      source: { type: 'absorb', enemy: 'direWolf' },
+      active: { kind: 'defend', cost: 6, cooldown: 10, mult: 0, element: null, selfStatuses: [{ id: 'evade', dur: 3 }], statuses: [], tags: ['dodge'] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.08, perMastery: 0.04 },
+      upgrade: { base: 120, growth: 1.6, maxLevel: 10 },
+      counters: ['Telegraphed charge attacks'], synergies: [], restrictions: ['Only the next hit within 3s'],
+      evolutionBranches: []
+    },
+    coercion: {
+      id: 'coercion', name: 'Coercion', rarity: 'epic', category: 'utility', element: null,
+      description: 'The pack leader\'s overwhelming aura. Weakens the enemy and suppresses enrage.',
+      source: { type: 'absorb', enemy: 'direWolfLeader' },
+      active: { kind: 'status', cost: 10, cooldown: 18, mult: 0, element: null, statuses: [{ id: 'weaken', dur: 8 }], tags: ['control'] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.08, perMastery: 0.04 },
+      upgrade: { base: 200, growth: 1.65, maxLevel: 10 },
+      counters: ['Enraging enemies'], synergies: [], restrictions: [],
+      evolutionBranches: []
+    },
+    heatResist: {
+      id: 'heatResist', name: 'Thermal Resistance', rarity: 'rare', category: 'defensive', element: null,
+      description: 'Adapted from salamander hide. Halves fire damage, including burning auras.',
+      source: { type: 'absorb', enemy: 'salamander' },
+      active: null, passive: { resist: { fire: 0.5 } }, slottable: false,
+      scaling: { perLevel: 0.05, perMastery: 0.02 },
+      upgrade: { base: 200, growth: 1.7, maxLevel: 5 },
+      counters: ['Fire auras', 'Flame Spirit'], synergies: [], restrictions: ['Fire resistance caps at 80%'],
+      evolutionBranches: ['Thermal Fluctuation Nullification (Phase 2)']
+    },
+    blackFlame: {
+      id: 'blackFlame', name: 'Black Flame', rarity: 'epic', category: 'magical', element: 'fire',
+      description: 'The Flame Spirit\'s dark fire. Massive damage and a lingering burn, at a steep mana cost.',
+      source: { type: 'absorb', enemy: 'flameSpirit' },
+      active: { kind: 'damage', cost: 14, cooldown: 9, mult: 2.8, element: 'fire', statuses: [{ id: 'burn', dur: 4, power: 0.3 }], tags: [] },
+      passive: null, slottable: true,
+      scaling: { perLevel: 0.12, perMastery: 0.05 },
+      upgrade: { base: 400, growth: 1.7, maxLevel: 10 },
+      counters: ['Beasts and insects (weak to fire)'], synergies: ['waterBlade'], restrictions: ['Useless against fire-immune foes', 'High mana cost'],
+      evolutionBranches: ['Hellflare (Phase 2)']
+    }
+  };
+})(window.MD);

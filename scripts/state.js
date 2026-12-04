@@ -1,0 +1,114 @@
+/* state.js — the game-state schema, defaults, sanitising and migrations.
+   MD.state is the only live game state. Schema documented in ARCHITECTURE.md §2. */
+(function (MD) {
+  'use strict';
+
+  const SAVE_VERSION = 1;
+
+  function createState() {
+    const now = Date.now();
+    return {
+      version: SAVE_VERSION,
+      meta: { created: now, lastSave: now, lastTick: now, playtime: 0 },
+      settings: { autosaveSec: 30, numberFormat: 'suffix', showOffline: true, reduceMotion: false },
+      player: { name: 'Nameless Slime', species: 'slime', level: 1, xp: 0, hp: 50, mana: 20 },
+      resources: { essence: 0, research: 0, evoPoints: 0, fragments: 0, prestige: 0 },
+      items: {},
+      upgrades: {},
+      abilities: {
+        predator: { level: 1, mastery: 0, uses: 0, acquired: now },
+        greatSage: { level: 1, mastery: 0, uses: 0, acquired: now }
+      },
+      loadout: [null, null, null],
+      autoCast: {},
+      predator: { level: 1, xp: 0, autoAbsorb: true, absorbed: {} },
+      sage: { level: 1, xp: 0, analysis: {}, research: { active: null, done: {} } },
+      realm: {
+        current: 'jura', zone: 0, unlocked: { jura: true },
+        progress: { jura: { maxZone: 0, zoneKills: {}, bossesDefeated: {} } }
+      },
+      combat: { autoAdvance: true, autoBoss: true },
+      stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {} },
+      log: []
+    };
+  }
+
+  /** Fill missing keys from defaults (recursively for plain objects). Keeps extra keys in maps. */
+  function fillDefaults(target, defaults) {
+    for (const k in defaults) {
+      const d = defaults[k];
+      if (!(k in target) || target[k] === undefined || target[k] === null && d !== null) {
+        target[k] = MD.deepClone(d === undefined ? null : d);
+      } else if (d && typeof d === 'object' && !Array.isArray(d) && typeof target[k] === 'object' && !Array.isArray(target[k])) {
+        fillDefaults(target[k], d);
+      }
+    }
+    return target;
+  }
+
+  /** Replace every non-finite or negative number in the tree with 0. Returns count of fixes. */
+  function scrubNumbers(obj) {
+    let fixes = 0;
+    (function walk(o) {
+      for (const k in o) {
+        const v = o[k];
+        if (typeof v === 'number') {
+          if (!isFinite(v) || v < 0) { o[k] = 0; fixes++; }
+        } else if (v && typeof v === 'object') walk(v);
+      }
+    })(obj);
+    return fixes;
+  }
+
+  /** Bring any (possibly old or damaged) state object up to the current schema. */
+  function sanitize(raw) {
+    if (!raw || typeof raw !== 'object') throw new Error('Save data is not an object');
+    const st = migrate(raw);
+    fillDefaults(st, createState());
+    scrubNumbers(st);
+
+    // Structural guards
+    if (!Array.isArray(st.loadout)) st.loadout = [null, null, null];
+    while (st.loadout.length < 3) st.loadout.push(null);
+    st.loadout = st.loadout.map(id => (id && st.abilities[id] && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
+    if (!Array.isArray(st.log)) st.log = [];
+    st.log = st.log.filter(e => e && typeof e.text === 'string').slice(-60);
+
+    for (const id in st.abilities) if (!MD.data.abilities[id]) delete st.abilities[id];
+    st.abilities.predator = st.abilities.predator || { level: 1, mastery: 0, uses: 0, acquired: Date.now() };
+    st.abilities.greatSage = st.abilities.greatSage || { level: 1, mastery: 0, uses: 0, acquired: Date.now() };
+    for (const id in st.abilities) fillDefaults(st.abilities[id], { level: 1, mastery: 0, uses: 0, acquired: Date.now() });
+    for (const id in st.upgrades) if (!MD.data.upgrades[id]) delete st.upgrades[id];
+
+    const realm = MD.data.realms[st.realm.current];
+    if (!realm || !realm.implemented) st.realm.current = 'jura';
+    const prog = st.realm.progress[st.realm.current] || (st.realm.progress[st.realm.current] = { maxZone: 0, zoneKills: {}, bossesDefeated: {} });
+    const zones = MD.data.realms[st.realm.current].zones;
+    prog.maxZone = Math.min(Math.floor(prog.maxZone), zones.length - 1);
+    st.realm.zone = MD.num.clamp(Math.floor(st.realm.zone), 0, prog.maxZone);
+
+    const act = st.sage.research.active;
+    if (act && (!MD.data.research[act.id] || st.sage.research.done[act.id])) st.sage.research.active = null;
+
+    st.player.level = Math.max(1, Math.floor(st.player.level));
+    st.predator.level = Math.max(1, Math.floor(st.predator.level));
+    st.sage.level = Math.max(1, Math.floor(st.sage.level));
+    for (const k in st.sage.analysis) st.sage.analysis[k] = MD.num.clamp(st.sage.analysis[k], 0, 100);
+    if (['suffix', 'sci'].indexOf(st.settings.numberFormat) < 0) st.settings.numberFormat = 'suffix';
+    st.settings.autosaveSec = MD.num.clamp(st.settings.autosaveSec || 30, 10, 300);
+    st.version = SAVE_VERSION;
+    return st;
+  }
+
+  /** Version migrations. Each step upgrades version n to n+1. */
+  function migrate(st) {
+    if (typeof st.version !== 'number') st.version = 1;
+    if (st.version > SAVE_VERSION) throw new Error('Save is from a newer version (' + st.version + ')');
+    // while (st.version < SAVE_VERSION) { MIGRATIONS[st.version](st); st.version++; }
+    return st;
+  }
+
+  MD.SAVE_VERSION = SAVE_VERSION;
+  MD.stateSchema = { createState, sanitize, fillDefaults };
+  MD.newGame = function () { MD.state = createState(); return MD.state; };
+})(window.MD);

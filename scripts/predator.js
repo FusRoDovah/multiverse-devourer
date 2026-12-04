@@ -1,0 +1,105 @@
+/* predator.js — absorption: eligibility, costs, materials, ability decoding, Predator levelling. */
+(function (MD) {
+  'use strict';
+
+  const P = MD.predator = {
+    xpToLevel(l) { return Math.floor(30 * Math.pow(1.7, l - 1)); },
+
+    /** Absorptions needed to decode a granted ability, reduced by Predator level. */
+    required(grant) {
+      const lvl = MD.state.predator.level;
+      return Math.max(1, Math.ceil(grant.req * Math.max(0.4, 1 - 0.08 * (lvl - 1))));
+    },
+    manaCost(enemyId) {
+      const e = MD.data.enemies[enemyId]; if (!e || !e.absorb) return 0;
+      const s = MD.stats.get(), lvl = MD.state.predator.level;
+      return Math.max(0, e.absorb.mana * (1 + s.absorbCostPct) * Math.pow(0.95, lvl - 1));
+    },
+
+    /** Check conditions. ctx (optional) = { killingElement } from the finished fight. */
+    eligibility(enemyId, ctx) {
+      const e = MD.data.enemies[enemyId], st = MD.state, reasons = [];
+      if (!e || !e.absorb) return { ok: false, reasons: ['Cannot be absorbed.'], hard: true };
+      let hard = false;
+      for (const c of e.absorb.conditions) {
+        if (c.type === 'never') { reasons.push(c.text); hard = true; }
+        else if (c.type === 'analysis' && (st.sage.analysis[enemyId] || 0) < c.value) reasons.push('Needs ' + c.value + '% analysis (have ' + Math.floor(st.sage.analysis[enemyId] || 0) + '%).');
+        else if (c.type === 'predatorLevel' && st.predator.level < c.value) reasons.push('Needs Predator level ' + c.value + '.');
+        else if (c.type === 'killingBlow' && ctx && ctx.killingElement !== c.element) reasons.push('Must be finished with ' + MD.data.elements[c.element].name + ' damage.');
+      }
+      return { ok: reasons.length === 0, reasons, hard };
+    },
+
+    /** Attempt absorption after a victory. Returns a result object for logging. */
+    tryAbsorb(enemyId, zoneMult, ctx) {
+      const st = MD.state, e = MD.data.enemies[enemyId];
+      if (!st.predator.autoAbsorb) return { done: false, reason: 'off' };
+      const el = P.eligibility(enemyId, ctx);
+      if (!el.ok) return { done: false, reason: el.reasons[0], hard: el.hard };
+      const cost = P.manaCost(enemyId);
+      if (!MD.resources.spendMana(cost)) return { done: false, reason: 'Not enough mana to absorb (' + MD.fmt(cost, 1) + ').' };
+      return P.absorb(enemyId, zoneMult);
+    },
+
+    absorb(enemyId, zoneMult) {
+      const st = MD.state, e = MD.data.enemies[enemyId], s = MD.stats.get();
+      st.predator.absorbed[enemyId] = (st.predator.absorbed[enemyId] || 0) + 1;
+      st.stats.absorbs++;
+      MD.abilities.gainMastery('predator', 1);
+      st.abilities.predator.uses++;
+
+      // Materials
+      const gained = [];
+      for (const id in e.absorb.items) {
+        const [lo, hi] = e.absorb.items[id];
+        let n = lo + Math.floor(Math.random() * (hi - lo + 1));
+        const bonus = (s.materialPct + 0.1 * (st.predator.level - 1)) * n;
+        n += Math.floor(bonus) + (Math.random() < bonus % 1 ? 1 : 0);
+        if (n > 0) { MD.resources.addItem(id, n); gained.push(n + '× ' + MD.data.items[id].name); }
+      }
+      // Predator XP
+      const xp = (4 + e.xp) * (zoneMult || 1) * (st.sage.research.done.digestion ? 1.5 : 1);
+      P.addXp(xp);
+
+      MD.log('Predator absorbed ' + e.name + (gained.length ? ': ' + gained.join(', ') : '') + '.', 'absorb');
+
+      // Ability decoding
+      const count = st.predator.absorbed[enemyId], acquired = [];
+      for (const g of e.absorb.grants) {
+        if (!MD.abilities.owned(g.ability) && count >= P.required(g)) {
+          if (MD.abilities.acquire(g.ability, 'absorbed ' + e.name)) acquired.push(g.ability);
+        }
+      }
+      MD.bus.emit('predator:absorbed', { enemyId, acquired });
+      return { done: true, acquired };
+    },
+
+    addXp(amount) {
+      const pr = MD.state.predator; pr.xp += amount;
+      while (pr.xp >= P.xpToLevel(pr.level)) {
+        pr.xp -= P.xpToLevel(pr.level); pr.level++;
+        MD.log('Predator reached level ' + pr.level + '. Absorption is cheaper and decodes faster.', 'level');
+        MD.bus.emit('predator:level', { level: pr.level });
+        // A lower requirement may already be met by past absorptions
+        P.recheckAll();
+      }
+    },
+
+    /** After Predator levels up, decode anything whose requirement is now satisfied. */
+    recheckAll() {
+      const st = MD.state;
+      for (const enemyId in st.predator.absorbed) {
+        const e = MD.data.enemies[enemyId]; if (!e || !e.absorb) continue;
+        for (const g of e.absorb.grants) {
+          if (!MD.abilities.owned(g.ability) && st.predator.absorbed[enemyId] >= P.required(g)) MD.abilities.acquire(g.ability, 'stored absorption data');
+        }
+      }
+    },
+
+    toggleAuto() {
+      MD.state.predator.autoAbsorb = !MD.state.predator.autoAbsorb;
+      MD.log('Auto-absorb ' + (MD.state.predator.autoAbsorb ? 'enabled' : 'disabled — mana is saved for abilities') + '.', 'info');
+      MD.bus.emit('predator:toggle');
+    }
+  };
+})(window.MD);

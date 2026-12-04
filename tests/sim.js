@@ -1,0 +1,137 @@
+/* tests/sim.js — headless checks + pacing simulation. Run: node tests/sim.js [minutes]
+   Loads the real game scripts (no DOM), plays with a simple bot, and asserts invariants. */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const files = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(f => !/ui\.js|main\.js/.test(f));
+
+const ctx = { console, Date, Math, JSON, setInterval, clearInterval, TextEncoder, TextDecoder, btoa: s => Buffer.from(s, 'binary').toString('base64'), atob: s => Buffer.from(s, 'base64').toString('binary') };
+ctx.window = ctx; ctx.globalThis = ctx;
+vm.createContext(ctx);
+for (const f of files) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
+const MD = ctx.MD;
+
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) { fails++; console.log('  FAIL', msg); } else console.log('  ok  ', msg); };
+
+// ---------- Unit-ish checks ----------
+console.log('Static checks');
+MD.newGame();
+ok(MD.fmt(1234) === '1.23K' && MD.fmt(1e15) === '1.00Qa' && MD.fmt(1e300).length < 12, 'number formatting ' + MD.fmt(1e300));
+ok(MD.fmt(NaN) === '0', 'NaN formats as 0');
+for (const id in MD.data.enemies) {
+  const e = MD.data.enemies[id];
+  for (const g of (e.absorb ? e.absorb.grants : [])) ok(!!MD.data.abilities[g.ability], 'grant ' + g.ability + ' exists');
+  for (const it in (e.absorb ? e.absorb.items : {})) ok(!!MD.data.items[it], 'item ' + it + ' exists');
+}
+for (const r of Object.values(MD.data.realms)) for (const z of r.zones) {
+  for (const p of z.pool) ok(!!MD.data.enemies[p.enemy], 'zone ' + z.id + ' enemy ' + p.enemy);
+  if (z.boss) ok(!!MD.data.enemies[z.boss], 'boss ' + z.boss);
+}
+for (const u of Object.values(MD.data.upgrades)) if (u.cost.item) ok(!!MD.data.items[u.cost.item], 'upgrade item ' + u.cost.item);
+for (const r of Object.values(MD.data.research)) for (const q of r.req) ok(!!MD.data.research[q], 'research req ' + q);
+
+// Costs deducted
+MD.state.resources.essence = 100;
+const c0 = MD.resources.upgradeCost('condensation');
+ok(MD.resources.buyUpgrade('condensation') && Math.abs(MD.state.resources.essence - (100 - c0)) < 1e-9, 'upgrade deducts cost');
+ok(MD.stats.get().essenceRate > 1, 'upgrade raises production');
+MD.state.resources.essence = 0;
+ok(!MD.resources.buyUpgrade('condensation'), 'cannot buy when broke');
+
+// Save round trip
+MD.state.resources.essence = 12345.5; MD.state.items.magicOre = 3;
+const exp = MD.saveManager.exportString();
+MD.newGame();
+MD.saveManager.importString(exp);
+ok(MD.state.resources.essence === 12345.5 && MD.state.items.magicOre === 3, 'export/import round trip');
+ok(MD.saveManager.save(), 'save to storage');
+MD.state.resources.essence = 1;
+MD.saveManager.load();
+ok(Math.abs(MD.state.resources.essence - 12345.5) < 1e-6, 'load restores state');
+let threw = false; try { MD.saveManager.importString('not base64!!'); } catch (e) { threw = true; }
+ok(threw, 'bad import rejected');
+// Corrupt data sanitised
+const bad = MD.stateSchema.sanitize({ player: { level: -3, hp: NaN }, resources: { essence: Infinity }, loadout: 'x', realm: { zone: 99 } });
+ok(bad.player.level === 1 && bad.resources.essence === 0 && Array.isArray(bad.loadout) && bad.realm.zone === 0, 'sanitize repairs broken values');
+
+// Offline
+MD.newGame(); MD.combat.reset();
+MD.state.meta.lastSave = Date.now() + 100000;
+ok(MD.offline.elapsedSinceSave(Date.now()).seconds === 0, 'future timestamp gives no offline time');
+MD.state.meta.lastSave = Date.now() - 3600 * 1000;
+const el = MD.offline.elapsedSinceSave(Date.now()).seconds;
+const sum = MD.offline.apply(el, {});
+ok(sum && sum.essence > 3000 && sum.kills > 0, 'offline hour: +' + MD.fmt(sum.essence) + ' essence, ' + sum.kills + ' kills');
+const sum2 = MD.offline.apply(100 * 3600, {});
+ok(sum2.capped && sum2.applied === 8 * 3600, 'offline capped at 8h');
+
+// Absorb requirements
+MD.newGame(); MD.combat.reset();
+ok(!MD.predator.eligibility('goblin').ok && MD.predator.eligibility('goblin').hard, 'goblin not absorbable');
+ok(!MD.predator.eligibility('armorsaurus').ok, 'armorsaurus needs analysis/level');
+MD.state.sage.analysis.flameSpirit = 100; MD.state.predator.level = 3;
+ok(!MD.predator.eligibility('flameSpirit', { killingElement: 'physical' }).ok, 'flame spirit needs water finish');
+ok(MD.predator.eligibility('flameSpirit', { killingElement: 'water' }).ok, 'flame spirit absorbable with water finish');
+
+// ---------- Pacing simulation ----------
+const minutes = +(process.argv[2] || 120);
+console.log('\nPacing simulation: ' + minutes + ' min of game time with a simple bot');
+MD.newGame(); MD.combat.reset();
+const st = () => MD.state;
+const seen = {}; const t0 = 0; let t = 0;
+const mark = (k, msg) => { if (!seen[k]) { seen[k] = true; console.log('  ' + (t / 60).toFixed(1).padStart(6) + ' min  ' + msg); } };
+MD.bus.on('ability:acquired', p => mark('ab:' + p.id, 'acquired ' + MD.data.abilities[p.id].name));
+MD.bus.on('zone:unlocked', p => mark('z:' + p.zone, 'zone unlocked: ' + MD.combat.zone(p.zone).name));
+MD.bus.on('research:done', p => mark('r:' + p.id, 'research ' + p.id));
+MD.bus.on('combat:victory', p => { if (p.boss) mark('boss:' + p.id, 'BOSS defeated: ' + p.id); });
+const deathsBy = {}; MD.bus.on('combat:defeat', p => { deathsBy[p.id] = (deathsBy[p.id] || 0) + 1; });
+process.on('exit', () => console.log('  deathsBy', JSON.stringify(deathsBy)));
+MD.state.combat.autoAdvance = true;
+let lastBot = 0;
+function bot() {
+  const S = st();
+  // move to frontier zone manually until auto-advance exists
+  const prog = MD.combat.progress();
+  if (!MD.combat.automation() && S.realm.zone < prog.maxZone && MD.combat.zoneCleared(S.realm.zone)) MD.combat.selectZone(prog.maxZone);
+  if (MD.combat.bossAvailable() && !prog.bossesDefeated[S.realm.zone] && MD.combat.rt.phase === 'resting' && MD.combat.rt.bossRetry <= 0) {
+    const odds = MD.combat.estimate(MD.data.enemies[MD.combat.zone().boss], MD.combat.zone().mult);
+    if (odds.win && odds.margin > 1.1) MD.combat.challengeBoss();
+  }
+  for (const id of Object.keys(MD.data.research)) if (MD.sage.canStart(id)) MD.sage.start(id);
+  while (MD.resources.canCraftPotion()) MD.resources.craftPotion();
+  // spend: cheapest essence upgrade or ability level
+  for (let i = 0; i < 20; i++) {
+    const opts = [];
+    for (const id in MD.data.upgrades) if (MD.resources.canBuyUpgrade(id)) opts.push({ c: MD.data.upgrades[id].cost.item ? 0 : MD.resources.upgradeCost(id), f: () => MD.resources.buyUpgrade(id) });
+    for (const id in S.abilities) if (MD.abilities.canLevel(id)) opts.push({ c: MD.abilities.levelCost(id) * 1.5, f: () => MD.abilities.levelUp(id) });
+    if (!opts.length) break;
+    opts.sort((a, b) => a.c - b.c); opts[0].f();
+  }
+}
+// manual casting before auto-cast research (an active player would cast)
+const end = minutes * 60;
+let manualCasts = 0;
+while (t < end) {
+  MD.loop.simulate(0.1); t += 0.1;
+  if (!MD.sage.has('autocast') && MD.combat.rt.phase === 'fighting') {
+    if (MD.combat.rt.fight && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100 && MD.state.player.mana > 30) MD.combat.focus();
+    for (const id of st().loadout) if (id && MD.combat.canCast(id) && MD.combat.shouldAutoCast(id)) { MD.combat.cast(id, true); manualCasts++; }
+  }
+  if (t - lastBot >= 1) { lastBot = t; bot(); }
+  // invariants
+  const S = st();
+  if (!isFinite(S.resources.essence) || !isFinite(S.player.hp) || S.player.mana < -1e-6) { console.log('  FAIL invariant broken at', t); fails++; break; }
+}
+const S = st();
+console.log('  --- after ' + minutes + ' min ---');
+console.log('  level', S.player.level, '| predator', S.predator.level, '| sage', S.sage.level, '| zone', MD.combat.zone().name, '(max ' + MD.combat.progress().maxZone + ')');
+console.log('  kills', S.stats.kills, 'deaths', S.stats.deaths, 'absorbs', S.stats.absorbs, '| essence', MD.fmt(S.resources.essence), '/s', MD.fmt(MD.stats.get().essenceRate, 1));
+console.log('  abilities', Object.keys(S.abilities).length, '| research', Object.keys(S.sage.research.done).join(','));
+console.log('  stats', JSON.stringify(Object.fromEntries(Object.entries(MD.stats.get()).filter(([k, v]) => typeof v === 'number').map(([k, v]) => [k, +v.toFixed(2)]))));
+console.log('  upgrades', JSON.stringify(S.upgrades), 'manualCasts', manualCasts);
+console.log('  analysis', JSON.stringify(Object.fromEntries(Object.entries(S.sage.analysis).map(([k, v]) => [k, Math.round(v)]))));
+console.log('  absorbed', JSON.stringify(S.predator.absorbed));
+console.log(fails ? '\n' + fails + ' FAILURES' : '\nAll checks passed');
+process.exitCode = fails ? 1 : 0;

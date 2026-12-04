@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multiverse Devourer</title>
+  <meta name="description" content="A multiverse idle RPG: start as a slime with Predator and Great Sage and devour your way across worlds.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <h1>Multiverse Devourer</h1>
+          <div class="brand-sub" id="hdr-realm">Jura Forest</div>
+        </div>
+      </div>
+      <div class="hdr-player" id="hdr-player"></div>
+      <div class="hdr-res" id="hdr-res"></div>
+      <button class="save-ind" id="save-ind" data-action="saveNow" data-tip="Click to save now. Autosaves regularly.">Saved</button>
+    </header>
+
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Game sections">
+      <button role="tab" data-action="tab" data-tab="combat" class="active">⚔ Combat</button>
+      <button role="tab" data-action="tab" data-tab="overview">◈ Overview</button>
+      <button role="tab" data-action="tab" data-tab="abilities">✦ Abilities</button>
+      <button role="tab" data-action="tab" data-tab="upgrades">▲ Upgrades</button>
+      <button role="tab" data-action="tab" data-tab="sage">◉ Great Sage</button>
+      <button role="tab" data-action="tab" data-tab="inventory">▣ Inventory</button>
+      <button role="tab" data-action="tab" data-tab="realms">◎ Realms</button>
+      <button role="tab" data-action="tab" data-tab="evolution" class="future">🔒 Evolution</button>
+      <button role="tab" data-action="tab" data-tab="tower" class="future">🔒 Tower</button>
+      <button role="tab" data-action="tab" data-tab="prestige" class="future">🔒 Prestige</button>
+      <button role="tab" data-action="tab" data-tab="settings">⚙ Settings</button>
+    </nav>
+
+    <main id="main">
+      <section class="panel active" data-panel="combat" role="tabpanel"></section>
+      <section class="panel" data-panel="overview" role="tabpanel"></section>
+      <section class="panel" data-panel="abilities" role="tabpanel"></section>
+      <section class="panel" data-panel="upgrades" role="tabpanel"></section>
+      <section class="panel" data-panel="sage" role="tabpanel"></section>
+      <section class="panel" data-panel="inventory" role="tabpanel"></section>
+      <section class="panel" data-panel="realms" role="tabpanel"></section>
+      <section class="panel" data-panel="evolution" role="tabpanel"></section>
+      <section class="panel" data-panel="tower" role="tabpanel"></section>
+      <section class="panel" data-panel="prestige" role="tabpanel"></section>
+      <section class="panel" data-panel="settings" role="tabpanel"></section>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="tooltip" role="tooltip"></div>
+  <noscript>Multiverse Devourer needs JavaScript enabled.</noscript>
+
+  <!-- Load order = dependency order. See ARCHITECTURE.md -->
+  <script src="scripts/core.js"></script>
+  <script src="data/abilities.js"></script>
+  <script src="data/enemies.js"></script>
+  <script src="data/realms.js"></script>
+  <script src="data/upgrades.js"></script>
+  <script src="scripts/state.js"></script>
+  <script src="scripts/stats.js"></script>
+  <script src="scripts/resources.js"></script>
+  <script src="scripts/abilities.js"></script>
+  <script src="scripts/predator.js"></script>
+  <script src="scripts/sage.js"></script>
+  <script src="scripts/combat.js"></script>
+  <script src="scripts/saveManager.js"></script>
+  <script src="scripts/offline.js"></script>
+  <script src="scripts/gameLoop.js"></script>
+  <script src="scripts/ui.js"></script>
+  <script src="scripts/main.js"></script>
+</body>
+</html>

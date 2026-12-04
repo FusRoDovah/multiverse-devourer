@@ -1,0 +1,139 @@
+# Multiverse Devourer — Architecture (Phase 0)
+
+This is the single source of truth for structure. Change it only by the rules in the master prompt §2:
+explain why, update every affected system, and keep old saves loading.
+
+## 1. File structure
+
+```text
+index.html                 shell + script load order (no build step, opens straight from disk)
+styles/main.css            design tokens, base typography, theme
+styles/layout.css          app grid, header, sidebar/tabs, responsive breakpoints
+styles/components.css      cards, bars, buttons, modals, toasts, log, rarity styles
+scripts/core.js            namespace MD, event bus, number formatting, math helpers
+data/abilities.js          ability definitions (pure data)
+data/enemies.js            enemy definitions (pure data)
+data/realms.js             realm + zone definitions (pure data)
+data/upgrades.js           upgrades, research projects, items (pure data)
+scripts/state.js           schema, createState(), sanitize/merge, migrations
+scripts/resources.js       resource add/spend/canAfford, rates, upgrade purchase
+scripts/stats.js           derived player stats (single place stats are computed)
+scripts/abilities.js       acquire, level up, mastery, loadout, passive aggregation
+scripts/predator.js        absorption eligibility, absorb, skill decoding
+scripts/sage.js            analysis, research queue, combat advice, sage levelling
+scripts/combat.js          real-time combat: encounters, timers, statuses, telegraphs, rewards
+scripts/saveManager.js     localStorage, backup slot, export/import, corruption recovery
+scripts/offline.js         offline/away progress simulation + summary
+scripts/gameLoop.js        the one interval; fixed-step simulation, throttled render, autosave
+scripts/ui.js              DOM rendering, delegated input, modals, toasts
+scripts/main.js            boot sequence
+tests/sim.js               headless Node test + pacing simulation (not loaded by the game)
+```
+
+**Deviation from the suggested structure:** scripts are classic `<script>` files sharing one namespace
+(`window.MD`) instead of ES modules. ES modules are blocked by browsers on `file://`, and the game must
+run by double-clicking `index.html`. Load order in `index.html` is the dependency order; no file reads
+another file's internals at load time, only inside functions, so there are no circular-load problems.
+
+Planned for later phases (not yet present): `scripts/evolution.js`, `scripts/realms.js`,
+`scripts/prestige.js`, `scripts/tower.js`.
+
+## 2. Game-state schema (save version 1)
+
+```js
+{
+  version: 1,
+  meta:      { created, lastSave, lastTick, playtime },              // ms timestamps, seconds
+  settings:  { autosaveSec, numberFormat:'suffix'|'sci', showOffline, reduceMotion },
+  player:    { name, species:'slime', level, xp, hp, mana },          // hp/mana are current values
+  resources: { essence, research, evoPoints, fragments, prestige },   // mana lives on player (it is capped)
+  items:     { [itemId]: count },                                     // absorption materials
+  upgrades:  { [upgradeId]: level },
+  abilities: { [abilityId]: { level, mastery, uses, acquired } },     // only owned abilities appear
+  loadout:   [abilityId|null, abilityId|null, abilityId|null],        // active slots
+  autoCast:  { [abilityId]: bool },
+  predator:  { level, xp, autoAbsorb, absorbed:{ [enemyId]: n } },
+  sage:      { level, xp, analysis:{ [enemyId]: 0..100 },
+               research:{ active:{id,progress}|null, done:{ [id]:true } } },
+  realm:     { current, zone, unlocked:{ [realmId]:true },
+               progress:{ [realmId]: { maxZone, zoneKills:{ [zoneIdx]: n }, bossesDefeated:{ [zoneIdx]: true } } } },
+  combat:    { autoAdvance, autoBoss },                               // toggles; live fight is transient, never saved
+  stats:     { kills, deaths, absorbs, essenceEarned, killsBy:{ [enemyId]: n } },
+  log:       [ { t, type, text } ]                                   // last 60 entries
+}
+```
+
+Rules: every number is finite and ≥ 0 after `sanitize()`. Missing fields are filled from the default
+state on load, so adding a field never breaks old saves. Removing or renaming a field requires a
+migration step in `state.js`.
+
+## 3. Numbers
+
+JavaScript doubles (safe to ~1.8e308) with a central formatter (`MD.fmt`) that switches to suffixes
+(K, M, B … then aa, ab …) or scientific notation. All math goes through `MD.num.safe()` to stop
+NaN/Infinity reaching the state. If later prestige layers exceed 1e300, swap in a big-number type
+behind `MD.num` only.
+
+## 4. Update loop
+
+One `setInterval` (100 ms) owned by `gameLoop.js`, started once and guarded against duplicates.
+Each tick measures real elapsed time and runs the simulation in fixed 100 ms steps (max 50 steps per
+tick). Gaps larger than 5 s (sleeping laptop, hidden tab) are handed to `offline.js` instead of being
+simulated step by step. Rendering is throttled to 5 frames/s and only touches bound elements; lists
+re-render only when an event marks them dirty. Autosave runs on its own counter inside the same loop,
+and on `visibilitychange`/`beforeunload`.
+
+## 5. Systems and how they talk
+
+Logic modules never touch the DOM. They change state and emit events on `MD.bus`
+(`ability:acquired`, `combat:victory`, `research:done`, …). The UI listens and marks panels dirty.
+All input goes through one delegated click listener per root using `data-action` attributes, so no
+listener is ever added twice.
+
+Derived player stats are computed only in `stats.js` from level + upgrades + research + ability
+passives + mastery. Nothing else stores computed stats.
+
+## 6. Ability architecture
+
+Definitions in `data/abilities.js` follow one shape:
+
+```js
+{ id, name, description, category, rarity, element,
+  source:{ type:'start'|'absorb', enemy },
+  active:  { cost, cooldown, kind:'damage'|'status'|'defend', mult, element, statuses:[...], tags:[...] } | null,
+  passive: { atk, def, hpPct, crit, accuracy, lifesteal, regen, essencePct, resist:{...}, ... } | null,
+  scaling: { perLevel, perMastery },        // how level and mastery raise power
+  upgrade: { base, growth, maxLevel },      // essence cost to level the ability
+  counters:[], synergies:[], restrictions:[], evolutionBranches:[]   // branches activate in Phase 2
+}
+```
+
+Owned-ability state is separate (`state.abilities`). Effects are resolved by one effect processor in
+`combat.js`; passives by `stats.js`.
+
+## 7. Realm architecture
+
+`data/realms.js` holds realms; each realm has `unlock` conditions, `modifiers`, and an ordered `zones`
+array. A zone lists its enemy pool with weights, a level multiplier, kills needed to clear, and an
+optional boss. Enemies are data with mechanics expressed as trait objects (`evasion`, `charge`,
+`enrage`, `onHit`, `aura`, `resist`, `weak`, `regen`, `reform`) that the combat engine interprets,
+so new realms add data, not code, unless they bring a genuinely new rule.
+
+Realm order (fixed): Jura Forest (start) → KonoSuba → Overlord → Re:Zero → JoJo → further realms.
+
+## 8. Save architecture
+
+`localStorage['md_save']` holds `{v, t, data}` JSON. Before each write, the previous good save is
+copied to `md_save_backup`. Loading tries main → backup → fresh game; a save that fails to parse is
+preserved in `md_save_corrupt` and the player is told. Export is base64 of the JSON; import validates,
+migrates, sanitises, then replaces the state. Reset requires typing a confirmation word.
+
+## 9. Development sequence
+
+0. Architecture (this file)
+1. Playable core: state, resources, idle generation, auto combat, stats, Predator, Great Sage, ability
+   acquisition, save/load, offline progress, UI
+2. Progression: mastery effects, evolution branches, archetypes, synergies, economy, automation
+3. Realm framework + KonoSuba, Overlord, Re:Zero, JoJo
+4. Infinite Tower, prestige, advanced evolution
+5. Polish, accessibility, full review
