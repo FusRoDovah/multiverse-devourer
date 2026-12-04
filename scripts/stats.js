@@ -102,6 +102,12 @@
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
       else if (k in s) s[k] += v;
     }
+    // Shion's Kitchen (meal) and the Grail Blessing
+    for (const src of [MD.kitchen.mods(), MD.grailShop.mods()]) for (const k in src) {
+      const v = src[k];
+      if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
+      else if (k in s) s[k] += v;
+    }
     // Soul Tree (reincarnation) and the highest unique-skill tiers
     const pm = MD.prestige.mods();
     for (const k in pm) { if (k === 'hpPct') hpPct += pm[k]; else if (k === 'atkPct') atkPct += pm[k]; else if (k in s) s[k] += pm[k]; }

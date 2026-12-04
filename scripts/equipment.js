@@ -18,9 +18,9 @@
 
     lastResult: null,
     /** Add an item to the collection. source: 'craft' | 'drop' | 'steal' | 'raid'. Sets EQ.lastResult. */
-    gain(id, source) {
+    gain(id, source, forge) {
       const d = EQ.def(id); if (!d) return false;
-      const own = EQ.eq().owned[id], q = EQ.rollQuality(source);
+      const own = EQ.eq().owned[id], q = EQ.rollQuality(source, forge);
       EQ.lastResult = { id, quality: q, isNew: !own, old: own ? own.quality : null, kept: own ? Math.max(own.quality, q) : q, improved: !own || q > own.quality };
       if (own) {
         // Crafting, raids and steals re-roll quality and keep the better roll; random drops become fragments
@@ -40,11 +40,12 @@
       MD.bus.emit('equipment:changed');
       return true;
     },
-    rollQuality(source) {
-      const luck = MD.stats.get().luck;
+    /** forge = { bonus, cap } from Kaijin's Forge (hand forging), added to the roll; three perfect strikes lift the cap. */
+    rollQuality(source, forge) {
+      const luck = MD.stats.get().luck, fb = forge ? forge.bonus || 0 : 0, cap = 1.25 + (forge ? forge.cap || 0 : 0);
       // Raid and stolen gear is always at least Fine: 1.00–1.20, luck pushes it towards 1.25
-      if (source === 'raid' || source === 'steal') return Math.round(Math.min(1.25, 1 + Math.random() * 0.2 + luck * 0.002) * 100) / 100;
-      return Math.round(Math.min(1.25, 0.85 + Math.random() * 0.3 + luck * 0.002 + (MD.sage.has('precisionCrafting') ? 0.05 : 0) + MD.stats.get().craftQuality) * 100) / 100;
+      if (source === 'raid' || source === 'steal') return Math.round(Math.max(1, Math.min(cap, 1 + Math.random() * 0.2 + luck * 0.002 + fb)) * 100) / 100;
+      return Math.round(Math.max(0.8, Math.min(cap, 0.85 + Math.random() * 0.3 + luck * 0.002 + (MD.sage.has('precisionCrafting') ? 0.05 : 0) + MD.stats.get().craftQuality + fb)) * 100) / 100;
     },
     qText(q) { return q >= 1.15 ? 'Masterwork (' + q.toFixed(2) + ')' : q >= 1 ? 'Fine (' + q.toFixed(2) + ')' : 'Crude (' + q.toFixed(2) + ')'; },
 
@@ -94,12 +95,13 @@
       for (const k in c) { if (k === 'fragments') { if (!MD.resources.canAfford(k, c[k])) return false; } else if (MD.resources.itemCount(k) < c[k]) return false; }
       return true;
     },
-    reforge(id) {
+    reforge(id, forge) {
       if (!EQ.canReforge(id)) return null;
       const c = EQ.reforgeCost(id);
       for (const k in c) { if (k === 'fragments') MD.resources.spend(k, c[k]); else MD.resources.spendItem(k, c[k]); }
-      EQ.gain(id, 'raid');
-      return Object.assign({ kind: 'equip' }, EQ.lastResult);
+      EQ.gain(id, 'raid', forge);
+      if (forge) MD.bus.emit('forge:struck', forge);
+      return Object.assign({ kind: 'equip', forge }, EQ.lastResult);
     },
 
     /* ---- Great Sage analysis reveals hidden effects ---- */
@@ -181,13 +183,13 @@
       }
       return true;
     },
-    craft(id) {
+    craft(id, forge) {
       if (!EQ.canCraft(id)) return false;
       const r = MD.data.recipes[id], c = EQ.costOf(id);
       for (const k in c) { if (k === 'essence' || k === 'fragments' || k === 'research') MD.resources.spend(k, c[k]); else MD.resources.spendItem(k, c[k]); }
       MD.bus.emit('equipment:crafted', { id });
       let result;
-      if (r.out.equip) { EQ.gain(r.out.equip, 'craft'); result = Object.assign({ kind: 'equip' }, EQ.lastResult); }
+      if (r.out.equip) { EQ.gain(r.out.equip, 'craft', forge); if (forge) MD.bus.emit('forge:struck', forge); result = Object.assign({ kind: 'equip', forge }, EQ.lastResult); }
       else { MD.resources.addItem(r.out.item, r.out.n || 1); MD.log('Crafted ' + MD.data.items[r.out.item].name + '.', 'loot'); result = { kind: 'item', id: r.out.item, n: r.out.n || 1 }; }
       MD.bus.emit('equipment:changed');
       return result;

@@ -72,10 +72,35 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
     Hierophant Green, Silver Chariot, Justice, Lovers, Sun, Wheel of Fortune, Strength.
   - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
     Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
-- **Planned batch order** (owner agreed): 1) Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
+- **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
+  powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
+- **Planned batch order** (owner agreed): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
   2) Stand batch: Awakening Trials + Tarot Readings (~14 Stands) · 3) D'Arby's Gambling Hall + Terence's Game Room ·
   4) Cabbage Season + Trade Caravans · 5) Ranga's Pups · 6) Walpurgis Banquet · 7) Return by Death Loops ·
   8) Masterwork Servants. Technology research tree separately (≈ size of batches 5–7 together).
+
+## Experimental features (lab code)
+- The research **Constellation** and **Network** views are hidden for now (owner: they need a rework); Research shows the
+  List view. Settings → Code → `GREAT-SAGE-LAB` unlocks a toggle "Experimental features" that shows them again
+  (`settings.labUnlocked`, `settings.experimental`, `MD.admin.labOn()`). Not admin mode: no Admin tab, nothing else changes.
+  Put future work-in-progress features behind `MD.admin.labOn()` too.
+
+## Minigames batch 1: Kaijin's Forge, Shion's Kitchen, Grail Shard shop (save v18)
+- Code: `data/minigames.js` (configs, tastes, ingredients, shop), `scripts/minigames.js` (`MD.forge`, `MD.kitchen`, `MD.grailShop`).
+- **Kaijin's Forge:** crafting or reforging gear opens a timing dialog — a marker sweeps the bar, three strikes. Perfect
+  +0.03 / good +0.01 / miss −0.01 quality (added to the normal roll); three perfect strikes lift the cap 1.25 → 1.30.
+  Higher grades sweep faster; the sweet spot widens with the Forge building (smithy) level, Kaijin named, Kaijin posted at
+  the Forge. Closing the dialog cancels (nothing spent); "Quick craft" skips it; Settings → "Forge gear by hand" turns it
+  off. Keys/items are never forged. `MD.equipment.craft(id, forge)` / `reforge(id, forge)` / `rollQuality(src, forge)`.
+- **Shion's Kitchen** (Tempest tab, needs Shion named): pick 3 ingredients (3 units each) from ~35 cookable materials.
+  Tastes: Hearty (HP), Spicy (ATK), Crunchy (DEF), Arcane (ability dmg), Zesty (speed), Lucky (luck), Savory (Essence),
+  Cursed (×1.5 power, +15% disaster). Three of the same taste ×1.5. Meal lasts 20 min (real time). Disaster chance 50%,
+  −0.8% per meal cooked (min 12%), −15% with Shuna named; a disaster is a 5-min debuff — with Gluttony it is devoured
+  for half the power instead. After 40 meals Shion awakens **Chef**: no more disasters, meals ×1.25. New requirement type `ally`.
+- **Grail Shard shop** (tournament card): Command Seal (3), Re-draw the Bracket once per rotation (5, `grailWar.reroll`),
+  Throne Records +120 mastery to the contracted Servant (4), Grail Blessing +2% ATK/HP per level, max 10, 10 + 5/level
+  (`grailWar.blessing`, kept through reincarnation), Shatter a Shard → 6 Realm Fragments (1).
+- Achievements: Shion Made This, It Moved (secret), Unique Skill: Chef (title), Kaijin Approves, Blessed by the Grail.
 
 ## Polish pass
 - Audit script (every tab and subtab, fresh game and everything unlocked, desktop 1440): no NaN/undefined text, no

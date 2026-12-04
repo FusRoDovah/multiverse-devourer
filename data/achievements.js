@@ -76,6 +76,13 @@
     tower50: { cat: 'depths', name: 'Halfway to Nowhere', desc: 'Clear Infinite Tower floor 50.', pts: 25, check: st => st.tower.best >= 50, progress: st => n(st.tower.best, 50) },
     tower100: { cat: 'depths', name: 'Climber of the Infinite', desc: 'Clear Infinite Tower floor 100.', pts: 25, title: 'Tower Conqueror', check: st => st.tower.best >= 100, progress: st => n(st.tower.best, 100) },
     /* Tempest */
+    kitchen1: { cat: 'tempest', name: 'Shion Made This', desc: 'Eat a meal cooked by Shion.', pts: 5, check: st => st.kitchen.cooked >= 1 },
+    kitchenDisaster: { cat: 'secret', secret: true, name: 'It Moved', desc: 'Survive one of Shion\'s disasters.', pts: 5, check: st => st.kitchen.disasters >= 1 },
+    kitchenChef: { cat: 'tempest', name: 'Unique Skill: Chef', desc: 'Let Shion cook until she awakens Chef.', pts: 15, title: 'Shion\'s Taste Tester',
+      check: st => st.kitchen.cooked >= MD.data.kitchenConfig.chefAt, progress: st => n(st.kitchen.cooked, MD.data.kitchenConfig.chefAt) },
+    flawlessForge: { cat: 'tempest', name: 'Kaijin Approves', desc: 'Forge gear with three perfect strikes.', pts: 10, check: st => (st.flags.flawlessForge || 0) >= 1 },
+    grailBlessing: { cat: 'raids', name: 'Blessed by the Grail', desc: 'Raise the Grail Blessing to its maximum.', pts: 15, check: st => (st.grailWar.blessing || 0) >= MD.data.grailShop.blessing.max,
+      progress: st => n(st.grailWar.blessing || 0, MD.data.grailShop.blessing.max) },
     named1: { cat: 'tempest', name: 'Your Name Is Ranga', desc: 'Name your first ally.', pts: 5, check: st => Object.keys(st.tempest.allies).length >= 1 },
     namedAll: { cat: 'tempest', name: 'The Federation Assembles', desc: 'Name every ally.', pts: 25, title: 'Founder of Tempest', check: st => Object.keys(MD.data.allies).every(id => st.tempest.allies[id]), progress: st => n(Object.keys(st.tempest.allies).length, Object.keys(MD.data.allies).length) },
     town30: { cat: 'tempest', name: 'A Real Town', desc: 'Reach 30 building levels in Tempest.', pts: 10, check: st => lvlsum(st) >= 30, progress: st => n(lvlsum(st), 30) },

@@ -744,7 +744,7 @@ MD.fate.summon('jeanne');const af=MD.fate.affinity(MD.data.enemies.gwArtoria);ok
 ok(GW.enter(),'can enter again');MD.combat.step(1.5);MD.combat.rt.fight.enemy.atk=1e12;MD.state.player.hp=1;for(let i=0;i<200&&GW.active();i++)MD.combat.step(0.1);ok(!GW.active()&&MD.combat.rt.phase==='recovering','a defeat ends the run');
 ok(GW.enter()&&GW.forfeit()&&!GW.active(),'forfeit leaves the bracket');
 GW.enter();MD.offline.apply(3600);ok(GW.active()&&!MD.combat.rt.fight,'offline: the run waits, the fight restarts');
-const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.grailWar.run&&sv.grailWar.titles===1&&MD.SAVE_VERSION===17,'tournament run survives save/load (save v17)');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.grailWar.run&&sv.grailWar.titles===1&&MD.SAVE_VERSION>=17,'tournament run survives save/load (save v17+)');
 const bad=JSON.parse(JSON.stringify(MD.state));bad.grailWar.run.opponents=['nobody'];ok(MD.stateSchema.sanitize(bad).grailWar.run===null,'a damaged run is dropped on load');
 const old=JSON.parse(JSON.stringify(MD.state));delete old.grailWar;old.meta.version=16;ok(MD.stateSchema.sanitize(old).grailWar.titles===0,'v16 saves get an empty tournament record');
 GW.forfeit();}
@@ -756,4 +756,44 @@ const g=id=>MD.state.abilities[id].mastery-m0[id];
 ok(MD.data.abilities.towerOfGray.passive&&g('towerOfGray')===0&&g('hassan')===0,'kills do not train Stands or Servants that are not summoned');
 ok(g('emperor')>0&&g('cuChulainn')>0,'the summoned Stand and Servant still train their passive');
 ok(MD.abilities.passiveActive('emperor')&&!MD.abilities.passiveActive('towerOfGray')&&!MD.abilities.passiveActive('hassan'),'passiveActive: Stands and Servants only in their slot');}
+// ---------- Batch: Kaijin's Forge, Shion's Kitchen, Grail Shard shop ----------
+{const FG=MD.forge,FC=MD.data.forgeConfig;fresh();
+const z0=FG.zone().perfect;MD.state.tempest.buildings.smithy=5;MD.state.tempest.allies.kaijin={kills:0};MD.state.tempest.posts.smithy='kaijin';
+ok(FG.zone().perfect>z0+0.02&&Math.abs(FG.zone().good-FG.zone().perfect*FC.goodMult)<1e-9,'forge: smithy level, Kaijin named and posted widen the sweet spot');
+ok(FG.pos(0,1)===0&&Math.abs(FG.pos(0.5,1)-0.5)<1e-9&&Math.abs(FG.pos(1.5,1)-0.5)<1e-9&&FG.speed('avalon')>FG.speed(Object.keys(MD.data.equipment).find(k=>MD.data.equipment[k].rarity==='rare')),'forge: marker sweeps there and back; higher grades sweep faster');
+ok(FG.judge(0.5,0.5)==='perfect'&&FG.judge(0.5+FG.zone().perfect*1.5,0.5)==='good'&&FG.judge(0.95,0.3)==='miss','forge: strikes are judged by distance to the spot');
+const fr=FG.result(['perfect','perfect','perfect']),fm=FG.result(['miss','good','miss']);ok(Math.abs(fr.bonus-0.09)<1e-9&&fr.cap===FC.perfectCapBonus&&Math.abs(fm.bonus+0.01)<1e-9&&fm.cap===0,'forge: bonus per strike, flawless lifts the cap');
+const R0=Math.random;Math.random=()=>0.999;const qCap=MD.equipment.rollQuality('craft',fr),qNo=MD.equipment.rollQuality('craft',null);Math.random=()=>0.5;const qMid=MD.equipment.rollQuality('craft',{bonus:0.05,cap:0}),qMid0=MD.equipment.rollQuality('craft',null);Math.random=R0;
+const qBig=MD.equipment.rollQuality('craft',{bonus:0.6,cap:0.05}),qBigNoCap=MD.equipment.rollQuality('craft',{bonus:0.6,cap:0});
+ok(qNo<=1.25&&qCap>qNo&&qBig===1.3&&qBigNoCap===1.25&&Math.abs(qMid-qMid0-0.05)<0.011,'forge: the bonus is added to the quality roll; flawless can exceed 1.25');
+const rid=Object.keys(MD.data.recipes).find(k=>MD.data.recipes[k].out.equip);MD.state.equipment.recipes[rid]=true;for(const k in MD.equipment.costOf(rid)){if(MD.data.items[k])MD.state.items[k]=999;else MD.state.resources[k]=1e12;}
+const cr=MD.equipment.craft(rid,fr);ok(cr&&cr.forge===fr&&MD.state.flags.flawlessForge===1,'forge: crafting passes the strikes through (and counts a flawless forging)');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.flags.flawlessForge===1&&sv.settings.handForge===true,'forge: flag and setting survive save/load');}
+{const KI=MD.kitchen,KC=MD.data.kitchenConfig;fresh();
+ok(!KI.unlocked()&&!KI.canCook(['wolfFang','wolfFang','wolfFang']),'kitchen: locked until Shion is named');
+MD.state.tempest.allies.shion={kills:0};MD.state.items.wolfFang=20;MD.state.items.hipokute=20;MD.state.items.hansGel=5;
+ok(KI.unlocked()&&KI.canCook(['wolfFang','wolfFang','wolfFang'])&&!KI.canCook(['wolfFang','wolfFang','hipokute','x'])&&!KI.canCook(['hansGel','hansGel','hansGel']),'kitchen: three ingredients, needs something edible');
+ok(!KI.canCook(['hansGel','hansGel','wolfFang'])||MD.state.items.hansGel>=6,'kitchen: needs 3 units per slot');
+const a0=MD.stats.get().atk;const m1=KI.cook(['wolfFang','wolfFang','wolfFang'],()=>0.99);
+ok(m1&&!m1.disaster&&MD.state.items.wolfFang===11&&Math.abs(m1.mult-KC.focusMult)<1e-9&&MD.stats.get().atk>a0*1.2,'kitchen: a focused Spicy dish spends 9 Wolf Fangs and raises ATK ~27%');
+const m2=KI.cook(['hipokute','hipokute','wolfFang'],()=>0);ok(m2.disaster&&!m2.devoured&&m2.mult<0&&MD.stats.get().atk<a0,'kitchen: a disaster turns the meal into a debuff (replaces the old meal)');
+MD.state.evolution.uniques.predator=1;MD.stats.invalidate();const m3=KI.cook(['hipokute','hipokute','hipokute'],()=>0);ok(m3.disaster&&m3.devoured&&m3.mult>0,'kitchen: Gluttony devours a disaster and keeps half the power');
+const pBase=KI.disasterChance(['hipokute','hipokute','hipokute']);MD.state.tempest.allies.shuna={kills:0};ok(KI.disasterChance(['hipokute','hipokute','hipokute'])<pBase&&KI.disasterChance(['hansGel','hipokute','hipokute'])>KI.disasterChance(['hipokute','hipokute','hipokute']),'kitchen: Shuna lowers the disaster chance, cursed ingredients raise it');
+MD.state.kitchen.cooked=KC.chefAt;ok(KI.chef()&&KI.disasterChance(['hansGel','hipokute','hipokute'])===0,'kitchen: Chef awakens after enough meals — no more disasters');
+MD.state.kitchen.meal.until=Date.now()-1;KI.tick();ok(MD.state.kitchen.meal===null&&!KI.active(),'kitchen: meals wear off');
+MD.state.items.hipokute=9;KI.cook(['hipokute','hipokute','hipokute']);const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.kitchen.meal&&sv.kitchen.meal.name===MD.state.kitchen.meal.name&&sv.kitchen.cooked===KC.chefAt+1,'kitchen: meal survives save/load');
+const old=JSON.parse(JSON.stringify(MD.state));delete old.kitchen;old.meta.version=17;ok(MD.stateSchema.sanitize(old).kitchen.cooked===0&&MD.SAVE_VERSION===18,'kitchen: v17 saves get an empty kitchen (save v18)');}
+{const GS=MD.grailShop,SH=MD.data.grailShop;fresh();
+MD.state.realm.unlocked.fate=true;{const z=MD.data.realms.fate.zones.find(z=>z.boss==='heracles');MD.state.realm.progress.fate={frontier:MD.data.realms.fate.zones[0].id,zoneKills:{},bossesDefeated:{},lastZone:MD.data.realms.fate.zones[0].id};MD.state.realm.progress.fate.bossesDefeated[z.id]=true;}
+ok(!GS.can('fragments'),'shop: needs Grail Shards');MD.state.items.grailShard=200;
+MD.state.fate.seals=1;ok(GS.buy('seal')&&MD.state.fate.seals===2&&MD.state.items.grailShard===200-SH.seal.cost,'shop: Command Seal restored');
+const b1=MD.grailWar.bracket();ok(GS.buy('reroll')&&JSON.stringify(MD.grailWar.bracket())!==JSON.stringify(b1)&&!GS.can('reroll'),'shop: re-draw the bracket once per rotation');
+const a0=MD.stats.get().atk;const c1=GS.cost('blessing');GS.buy('blessing');ok(GS.blessing()===1&&GS.cost('blessing')===c1+SH.blessing.growth&&MD.stats.get().atk>a0,'shop: Grail Blessing raises ATK, gets pricier');
+MD.state.grailWar.blessing=SH.blessing.max;ok(!GS.can('blessing'),'shop: Grail Blessing caps');
+ok(!GS.can('manual'),'shop: Throne Records needs a contracted Servant');MD.abilities.acquire('cuChulainn');MD.fate.summon('cuChulainn');const ms=MD.state.abilities.cuChulainn.mastery;GS.buy('manual');ok(MD.state.abilities.cuChulainn.mastery>=ms+120,'shop: Throne Records trains the Servant');
+const fr0=MD.state.resources.fragments;GS.buy('fragments');ok(MD.state.resources.fragments===fr0+6,'shop: a shard becomes 6 Realm Fragments');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.grailWar.blessing===SH.blessing.max&&sv.grailWar.reroll.period===MD.grailWar.period(),'shop: blessing and re-draw survive save/load');}
+{fresh();ok(!MD.admin.labOn()&&!MD.admin.unlockLab('nope')&&MD.admin.unlockLab(' great sage lab ')&&MD.admin.labOn()&&!MD.admin.on(),'lab code unlocks experimental features (not admin)');
+MD.state.settings.experimental=false;ok(!MD.admin.labOn(),'experimental features can be switched off again');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.settings.labUnlocked===true&&sv.settings.experimental===false,'lab settings survive save/load');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

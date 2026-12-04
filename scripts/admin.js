@@ -3,7 +3,7 @@
    later systems (e.g. achievements) can tell an admin-touched save apart. */
 (function (MD) {
   'use strict';
-  const CODE = 'RIMURU-TEMPEST';
+  const CODE = 'RIMURU-TEMPEST', LAB = 'GREAT-SAGE-LAB';
   const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '-');
 
   const AD = MD.admin = {
@@ -11,6 +11,15 @@
     god() { return AD.on() && !!MD.state.settings.adminGod; },
     speed() { return AD.on() ? Math.max(1, Math.min(10, MD.state.settings.adminSpeed || 1)) : 1; },
 
+    /** Experimental features (e.g. the Constellation and Network research views): unlocked by a code, then a toggle. */
+    labOn() { return !!(MD.state && MD.state.settings.labUnlocked && MD.state.settings.experimental); },
+    unlockLab(code) {
+      if (norm(code) !== LAB) return false;
+      MD.state.settings.labUnlocked = true; MD.state.settings.experimental = true;
+      MD.log('Great Sage opens the laboratory: experimental features are available (Settings → Code).', 'sage');
+      MD.bus.emit('admin:changed');
+      return true;
+    },
     unlock(code) {
       if (norm(code) !== CODE) return false;
       MD.state.settings.admin = true; MD.state.flags.adminUsed = true;
