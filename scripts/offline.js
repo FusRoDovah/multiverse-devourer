@@ -39,7 +39,9 @@
       for (let left = sec; left > 0; left -= 60) researchDone.push(...MD.sage.tickResearch(Math.min(60, left)));
 
       // 3. Combat estimate in the current zone (bosses are never fought while away)
-      const zi = MD.combat.zi(), z = MD.combat.zone(zi), rates = MD.combat.zoneRates(zi);
+      // Dungeon runs never progress while away: the current fight restarts, no zone farming happens.
+      const inDungeon = MD.dungeons.active(); if (inDungeon) MD.dungeons.pause();
+      const zi = MD.combat.zi(), z = MD.combat.zone(zi), rates = inDungeon ? { killRates: {}, essence: 0, xp: 0 } : MD.combat.zoneRates(zi);
       let totalKills = 0;
       const killsBy = {};
       for (const id in rates.killRates) {
@@ -59,9 +61,9 @@
           else if (!z.secret) MD.combat.unlockNext(zi);
         }
       }
-      st.player.hp = MD.stats.get().maxHp;
+      if (!inDungeon) st.player.hp = MD.stats.get().maxHp;
 
-      const summary = {
+      const summary = { inDungeon,
         seconds, applied: sec, capped: seconds > cap, efficiency: eff,
         essence: st.resources.essence - before.essence,
         research: st.resources.research - before.research,

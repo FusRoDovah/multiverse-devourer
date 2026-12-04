@@ -1,0 +1,228 @@
+/* dungeons.js — roguelike delves (Phase 3e).
+   state.dungeons = { best:{ [id]: deepest floor cleared }, milestones:{ [id+':'+floor]: true }, runs, run: null | Run }
+   Run = { id, floor, boons:[boonId], satchel:{ essence, fragments, items:{} }, choices:[Room], room: Room|null,
+           boonChoice: [boonId]|null, event: eventId|null, cleared: rooms cleared }
+   Room = { type:'fight'|'elite'|'boss'|'treasure'|'rest'|'event', enemy?, mult?, event? }
+   The run lives in the save. Fights use the normal combat engine (MD.combat), are active-only, and never progress
+   offline: a fight interrupted by closing the game or a long pause simply restarts when you return. HP carries
+   between rooms (no resting heal inside a dungeon). Leave between rooms to keep the satchel; die and keep half. */
+(function (MD) {
+  'use strict';
+  const RULES = () => MD.data.dungeonRules;
+  const N = MD.num;
+
+  const DG = MD.dungeons = {
+    st() { return MD.state.dungeons; },
+    run() { return MD.state.dungeons.run; },
+    active() { return !!(MD.state && MD.state.dungeons && MD.state.dungeons.run); },
+    def(id) { return MD.data.dungeons[id]; },
+    unlocked(id) { const d = DG.def(id); return MD.realms.unlocked(d.realm) && MD.evolution.checkAll(d.unlock).ok; },
+    canEnter(id) { return DG.unlocked(id) && !DG.active() && !MD.raids.active(); },
+
+    /** Enemies and bosses this dungeon draws from (the realm's own). */
+    pool(id) {
+      const r = MD.data.realms[DG.def(id).realm], seen = {}, out = [];
+      for (const z of r.zones) for (const p of z.pool) if (!seen[p.enemy]) { seen[p.enemy] = 1; out.push(p.enemy); }
+      return out;
+    },
+    bosses(id) { return MD.data.realms[DG.def(id).realm].zones.filter(z => z.boss).map(z => z.boss); },
+    threat(id, floor) { const d = DG.def(id); return Math.round(d.baseMult * Math.pow(d.growth, floor - 1)); },
+    isBossFloor(floor) { return floor % RULES().BOSS_EVERY === 0; },
+
+    /* ---------- Run lifecycle ---------- */
+    enter(id) {
+      if (!DG.canEnter(id)) return false;
+      const d = DG.def(id), st = MD.state;
+      if (st.realm.current !== d.realm && !MD.realms.travel(d.realm)) return false;
+      st.dungeons.run = { id, floor: 1, boons: [], satchel: { essence: 0, fragments: 0, items: {} }, choices: [], room: null, boonChoice: null, event: null, cleared: 0 };
+      st.dungeons.runs++;
+      const s = MD.stats.get(); st.player.hp = s.maxHp; st.player.mana = s.maxMana;
+      MD.combat.reset(true); MD.combat.rt.phase = 'dungeon';
+      DG.rollChoices();
+      MD.log('You enter ' + d.name + '. Choose your path — loot goes into your satchel.', 'boss');
+      MD.bus.emit('dungeon:changed');
+      MD.saveManager.save();
+      return true;
+    },
+    /** Leave between rooms: everything in the satchel is yours. */
+    leave() {
+      const run = DG.run(); if (!run || run.room) return false;
+      DG.payOut(1, 'You leave ' + DG.def(run.id).name + ' with your satchel.');
+      DG.end();
+      return true;
+    },
+    /** Death (or giving up mid-fight): keep half of the satchel. */
+    fail(reason) {
+      const run = DG.run(); if (!run) return;
+      DG.payOut(RULES().DEATH_KEEP, 'Defeated on floor ' + run.floor + (reason ? ' (' + reason + ')' : '') + '. You escape with half of your satchel.');
+      DG.end();
+    },
+    giveUp() { if (!DG.active()) return false; MD.combat.rt.fight = null; DG.fail('gave up'); MD.combat.reset(true); return true; },
+    end() {
+      MD.state.dungeons.run = null;
+      MD.combat.reset(true);
+      MD.stats.invalidate();
+      MD.bus.emit('dungeon:changed');
+      MD.saveManager.save();
+    },
+    payOut(share, msg) {
+      const sa = DG.run().satchel, got = [];
+      const ess = Math.floor(sa.essence * share), fr = Math.floor(sa.fragments * share);
+      if (ess > 0) { MD.resources.add('essence', ess); got.push(MD.fmt(ess) + ' Essence'); }
+      if (fr > 0) { MD.resources.add('fragments', fr); got.push(fr + ' Realm Fragments'); }
+      for (const k in sa.items) { const n = Math.floor(sa.items[k] * share); if (n > 0) { MD.resources.addItem(k, n); got.push(n + '× ' + MD.data.items[k].name); } }
+      MD.log(msg + (got.length ? ' Gained: ' + got.join(', ') + '.' : ''), share >= 1 ? 'level' : 'warn');
+      MD.bus.emit('dungeon:payout', { share, got });
+    },
+
+    /* ---------- Rooms ---------- */
+    rollChoices() {
+      const run = DG.run(), f = run.floor;
+      if (DG.isBossFloor(f)) {
+        const bs = DG.bosses(run.id), boss = bs[(f / RULES().BOSS_EVERY - 1) % bs.length];
+        run.choices = [{ type: 'boss', enemy: boss, mult: Math.round(DG.threat(run.id, f) * RULES().BOSS_MULT) }];
+        return;
+      }
+      const weights = [{ t: 'fight', w: 4 }, { t: 'elite', w: f >= 2 ? 1.5 : 0 }, { t: 'treasure', w: 1.2 }, { t: 'rest', w: run.lastType === 'rest' ? 0 : 1 }, { t: 'event', w: 1.2 }];
+      const n = N.chance(0.5) ? 3 : 2, out = [];
+      for (let i = 0; i < n; i++) {
+        const pick = N.pickWeighted(weights.filter(x => x.w > 0 && !(x.t !== 'fight' && out.some(o => o.type === x.t))));
+        out.push(DG.makeRoom(pick.t));
+      }
+      if (!out.some(r => r.type === 'fight' || r.type === 'elite')) out[0] = DG.makeRoom('fight'); // always at least one way forward through a fight
+      run.choices = out;
+    },
+    makeRoom(type) {
+      const run = DG.run(), pool = DG.pool(run.id), t = DG.threat(run.id, run.floor);
+      if (type === 'fight') return { type, enemy: pool[Math.floor(Math.random() * pool.length)], mult: t };
+      if (type === 'elite') return { type, enemy: pool[Math.floor(Math.random() * pool.length)], mult: Math.round(t * RULES().ELITE_MULT) };
+      if (type === 'event') { const ev = Object.keys(MD.data.dungeonEvents); return { type, event: ev[Math.floor(Math.random() * ev.length)] }; }
+      return { type };
+    },
+    canChoose() { const run = DG.run(); return !!run && !run.room && !run.boonChoice && !run.event; },
+    choose(i) {
+      const run = DG.run(); if (!DG.canChoose()) return false;
+      const room = run.choices[i]; if (!room) return false;
+      run.lastType = room.type;
+      if (room.type === 'fight' || room.type === 'elite' || room.type === 'boss') {
+        run.room = room;
+        MD.combat.rt.fight = null; MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.4; // nextEncounter spawns it
+      } else if (room.type === 'treasure') {
+        DG.addLoot(DG.treasureLoot()); MD.log('Treasure! Loot added to your satchel.', 'loot'); DG.advance();
+      } else if (room.type === 'rest') {
+        const s = MD.stats.get(); MD.combat.healPlayer(s.maxHp * 0.4); MD.state.player.mana = s.maxMana;
+        MD.log('You rest: +40% HP, mana restored.', 'good'); DG.advance();
+      } else if (room.type === 'event') {
+        run.event = room.event;
+      }
+      MD.bus.emit('dungeon:changed');
+      return true;
+    },
+    /** Called by combat when it needs the next enemy during a run. */
+    spawnPending() {
+      const run = DG.run();
+      if (!run || !run.room) { MD.combat.rt.phase = 'dungeon'; return; }
+      const r = run.room, C = MD.combat;
+      C.spawn(r.enemy, r.mult);
+      const en = C.rt.fight.enemy;
+      if (r.type === 'elite') { en.name = 'Elite ' + en.name; en.rewardMult = 1.5; }
+      C.clog('DUNGEON floor ' + run.floor + ' — ' + (r.type === 'boss' ? 'Floor guardian' : r.type === 'elite' ? 'Elite' : 'Fight'), 'boss');
+    },
+    onVictory(en) {
+      const run = DG.run(), r = run.room; if (!r) return;
+      const d = MD.data.enemies[r.enemy], mult = r.mult;
+      const loot = { essence: d.essence * mult * 0.6, fragments: 0, items: {} };
+      if (d.absorb && d.absorb.items) for (const k in d.absorb.items) { const [lo, hi] = d.absorb.items[k]; const n = Math.max(1, Math.round((lo + hi) / 2)); loot.items[k] = (loot.items[k] || 0) + n; }
+      if (r.type === 'elite') { loot.essence *= 2; loot.fragments += 1; }
+      if (r.type === 'boss') { loot.essence *= 3; loot.fragments += 3; }
+      DG.addLoot(loot);
+      run.room = null;
+      if (r.type === 'elite' || r.type === 'boss') DG.offerBoons();
+      DG.advance(r.type === 'boss');
+    },
+    advance(bossFloor) {
+      const run = DG.run(), st = DG.st(), f = run.floor;
+      run.cleared++;
+      // Records and first-time milestones
+      if ((st.best[run.id] || 0) < f) { st.best[run.id] = f; MD.bus.emit('dungeon:record', { id: run.id, floor: f }); }
+      DG.milestone(run.id, f);
+      if (bossFloor && f >= RULES().RELIC_FLOOR && MD.equipment.owned(DG.def(run.id).relic) && Math.random() < RULES().RELIC_REPEAT_CHANCE) MD.equipment.gain(DG.def(run.id).relic, 'raid');
+      run.floor++;
+      DG.rollChoices();
+      MD.combat.rt.fight = null; MD.combat.rt.phase = 'dungeon';
+      MD.bus.emit('dungeon:changed');
+      MD.saveManager.save();
+    },
+    MILESTONES: { 5: { ep: 2 }, 10: { relic: true }, 15: { ep: 3 }, 20: { fragments: 25 }, 25: { ep: 5 }, 30: { fragments: 50 } },
+    milestone(id, f) {
+      const m = DG.MILESTONES[f], key = id + ':' + f, st = DG.st();
+      if (!m || st.milestones[key]) return;
+      st.milestones[key] = true;
+      if (m.ep) MD.evolution.claim('dungeon:' + key, m.ep, DG.def(id).name + ' floor ' + f);
+      if (m.fragments) { MD.resources.add('fragments', m.fragments); MD.log(DG.def(id).name + ' floor ' + f + ': +' + m.fragments + ' Realm Fragments.', 'level'); }
+      if (m.relic && !MD.equipment.owned(DG.def(id).relic)) MD.equipment.gain(DG.def(id).relic, 'raid');
+    },
+    treasureLoot() {
+      const run = DG.run(), t = DG.threat(run.id, run.floor), pool = DG.pool(run.id), items = {};
+      for (let i = 0; i < 3; i++) {
+        const e = MD.data.enemies[pool[Math.floor(Math.random() * pool.length)]];
+        if (e.absorb && e.absorb.items) for (const k in e.absorb.items) items[k] = (items[k] || 0) + Math.max(1, e.absorb.items[k][1]);
+      }
+      return { essence: 60 * t * (1 + run.floor * 0.1), fragments: N.chance(0.35) ? 1 : 0, items };
+    },
+    addLoot(l) {
+      const sa = DG.run().satchel, f = 1 + DG.mods().lootPct;
+      sa.essence += (l.essence || 0) * f;
+      sa.fragments += Math.round((l.fragments || 0) * f);
+      for (const k in l.items || {}) sa.items[k] = (sa.items[k] || 0) + Math.round(l.items[k] * f);
+    },
+
+    /* ---------- Boons ---------- */
+    offerBoons() {
+      const run = DG.run(), ids = Object.keys(MD.data.boons), pick = [];
+      while (pick.length < 3 && pick.length < ids.length) { const b = ids[Math.floor(Math.random() * ids.length)]; if (pick.indexOf(b) < 0) pick.push(b); }
+      run.boonChoice = pick;
+    },
+    takeBoon(id) {
+      const run = DG.run(); if (!run || !run.boonChoice || run.boonChoice.indexOf(id) < 0) return false;
+      run.boons.push(id); run.boonChoice = null;
+      MD.stats.invalidate();
+      MD.log('Boon: ' + MD.data.boons[id].name + ' (' + MD.data.boons[id].text + ').', 'level');
+      MD.bus.emit('dungeon:changed');
+      return true;
+    },
+    /** Summed boon modifiers for the current run (read by stats.js). */
+    mods() {
+      const out = { lootPct: 0 }, run = DG.active() ? DG.run() : null; if (!run) return out;
+      for (const b of run.boons) { const m = MD.data.boons[b].mods; for (const k in m) out[k] = (out[k] || 0) + m[k]; }
+      return out;
+    },
+
+    /* ---------- Events ---------- */
+    resolveEvent(opt) {
+      const run = DG.run(); if (!run || !run.event) return false;
+      const ev = run.event, p = MD.state.player, s = MD.stats.get();
+      if (ev === 'shrine' && opt === 'bleed') { p.hp = Math.max(1, p.hp - s.maxHp * 0.25); DG.offerBoons(); MD.log('The shrine drinks your blood.', 'warn'); }
+      else if (ev === 'gambler' && opt === 'bet') {
+        const stake = run.satchel.essence * 0.5;
+        if (N.chance(0.5)) { run.satchel.essence += stake; MD.log('The coin lands your way: +' + MD.fmt(stake) + ' Essence in the satchel.', 'good'); }
+        else { run.satchel.essence -= stake; MD.log('The coin lands against you: −' + MD.fmt(stake) + ' Essence from the satchel.', 'warn'); }
+      } else if (ev === 'spring' && opt === 'sip') { MD.combat.healPlayer(s.maxHp * 0.35); MD.log('The spring heals you.', 'good'); }
+      else if (ev === 'spring' && opt === 'bottle') {
+        const room = Math.max(0, MD.resources.POTION_MAX - MD.resources.itemCount('fullPotion')), n = Math.min(3, room);
+        if (n > 0) MD.resources.addItem('fullPotion', n);
+        MD.log(n > 0 ? 'You bottle the spring: +' + n + ' Full Potion' + (n > 1 ? 's' : '') + '.' : 'You have no room for more potions.', n > 0 ? 'good' : 'info');
+      }
+      run.event = null;
+      DG.advance();
+      return true;
+    },
+
+    /** A long pause or reload during a fight: the fight restarts when you return (nothing is lost). */
+    pause() {
+      const run = DG.run(); if (!run) return;
+      MD.combat.rt.fight = null;
+      MD.combat.rt.phase = run.room ? 'resting' : 'dungeon'; MD.combat.rt.timer = 0.5;
+    }
+  };
+})(window.MD);

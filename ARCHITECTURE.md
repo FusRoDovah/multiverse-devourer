@@ -18,6 +18,7 @@ data/upgrades.js           upgrades, research projects, items (pure data)
 data/evolution.js          species, unique-skill chains, archetypes, ability branches, synergies, EP sources
 data/equipment.js          equipment & artifacts, realm set bonuses, crafting recipes
 data/raids.js              raids: phases, keys, raid-exclusive rewards
+data/dungeons.js           dungeons, boons, dungeon events, dungeon rules
 scripts/state.js           schema, createState(), sanitize/merge, migrations
 scripts/resources.js       resource add/spend/canAfford, rates, upgrade purchase
 scripts/stats.js           derived player stats (single place stats are computed)
@@ -31,6 +32,7 @@ scripts/realms.js          realm unlocks, travel between realms, realm modifiers
 scripts/equipment.js       gear: equip, upgrade, Great Sage analysis, Predator absorb-for-trait, crafting, drops
 scripts/raids.js           raid flow: entry/keys, phases & waves, rewards, failure, interrupted-raid refund
 scripts/expeditions.js     Duplicate: duplicates farming cleared zones at a share of your power (live + offline)
+scripts/dungeons.js        roguelike delves: run state, rooms, boons, satchel, events, milestones (combat via MD.combat)
 scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties and guild rank bonuses
 scripts/admin.js           admin mode (code in Settings): Admin tab tools, god mode, game speed, raw state editor
 scripts/saveManager.js     localStorage, backup slot, export/import, corruption recovery
@@ -48,7 +50,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/tower.js`, `scripts/allies.js`.
 
-## 2. Game-state schema (save version 9)
+## 2. Game-state schema (save version 10)
 
 ```js
 {
@@ -80,6 +82,7 @@ Planned for later phases (not yet present): `scripts/prestige.js`, `scripts/towe
   guild:{ quests:[…], rank, completed, rerollAt } · flags:{ veldoraFreed, … }                                                                      // v5
   abilities[id].stage (0|1: evolved passive) · abilities[id].mergedInto (fusion result or 'predator'/'greatSage') ·
   settings.admin / adminGod / adminSpeed · flags.adminUsed · expeditions.slots[].earned.items                                                     // v8
+  dungeons:{ best:{ [id]: floor }, milestones:{ [id:floor]: true }, runs, run: null|{ id, floor, boons, satchel, choices, room, boonChoice, event } }  // v10
   stand: abilityId|null      // the Stand slot (JoJo); only abilities with `stand: true`                                                       // v9
   insight:{ [enemyId]: n }   // Re:Zero 'learning': +1 per defeat by that enemy, capped by stats.insightCap                                     // v7
   log:       [ { t, type, text } ]                                   // last 60 entries
@@ -179,6 +182,11 @@ overridden by the evolved form, and every reader (stats, levels, UI) goes throug
 `mergedInto` and keep working. Main zones can have a story `gate: [req]` (checked by `MD.combat.gateOpen`); sanitize
 advances an old save's frontier past already-cleared zones so appended zones appear. Enemies can `grantOnDefeat` an ability
 (Ifrit → Degenerate).
+
+Phase 3e (Dungeons): while `state.dungeons.run` is set, combat's `nextEncounter` asks `MD.dungeons.spawnPending()` for the
+chosen room's enemy, victory/defeat are routed to `MD.dungeons.onVictory/fail`, the resting heal is off, and an idle phase
+`'dungeon'` waits for the next room choice. Boon modifiers enter stats through `MD.dungeons.mods()`. Offline time calls
+`MD.dungeons.pause()` (no progress; the fight restarts).
 
 Phase 3d (JoJo): abilities with `stand: true` live in their own slot (`state.stand`), never in the loadout; their passive
 applies only while summoned, `standPowerPct` scales them. Trait `standUser` halves damage and hides charges unless a Stand is

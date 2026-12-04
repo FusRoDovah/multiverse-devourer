@@ -65,6 +65,14 @@
       else if (k in s) s[k] += v;
     }
 
+    // Dungeon boons (only while a run is active)
+    const dm = MD.dungeons.mods();
+    for (const k in dm) {
+      const v = dm[k];
+      if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'lootPct') continue;
+      else if (k in s) s[k] += v;
+    }
+
     // Axel guild rank
     const gb = MD.guild.bonus(); s.luck += gb.luck; s.essencePct += gb.essencePct;
 

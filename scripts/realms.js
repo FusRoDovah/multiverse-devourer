@@ -26,7 +26,7 @@
     travel(id) {
       const r = MD.data.realms[id];
       if (!r || !r.implemented || !RM.unlocked(id) || MD.state.realm.current === id) return false;
-      if (MD.raids.active()) return false;
+      if (MD.raids.active() || MD.dungeons.active()) return false;
       const st = MD.state;
       RM.ensureProgress(st.realm.current).lastZone = st.realm.zone;
       st.realm.current = id;
