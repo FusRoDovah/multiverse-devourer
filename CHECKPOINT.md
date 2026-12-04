@@ -80,6 +80,9 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   Death Loops. Technology research tree separately.
 
 ## Google Drive cloud save (v1.21.1)
+- **Experimental since v1.21.2:** the owner's first sign-in attempts failed, so the card and `MD.cloud.available()` need
+  `MD.admin.labOn()` (Settings → Code `GREAT-SAGE-LAB` → Experimental features). To debug: check the exact Google error
+  (origin `https://fusrodovah.github.io`, test users, Drive API enabled, consent screen).
 - `scripts/cloud.js` (`MD.cloud`), Settings → ☁ Google Drive. Browser-only: Google Identity Services token client
   (`https://accounts.google.com/gsi/client`, loaded on demand) with scope **drive.appdata** (only files this game
   created, in Drive's hidden app-data folder) + Drive REST (`files.list` in `appDataFolder`, multipart create/update,
@@ -165,6 +168,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.21.2** (2026-12-04) — Google Drive cloud save moved behind Experimental features (sign-in not working yet).
 - **v1.21.1** (2026-12-04) — Google Drive cloud save, load a save file in Import, H in the keyboard hint.
 - **v1.21.0** (2026-12-04) — secret realm To Be Hero X: Trust, Fear Erosion, Hero slot (11 hero powers), Hero Tower, two raids, Glimmer Lab.
 - **v1.20.0** (2026-12-04) — the Gamblers' Den: poker with D'Arby, Terence's game room (8 Stands), Soul Chip counter.
