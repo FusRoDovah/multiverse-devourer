@@ -1,9 +1,9 @@
-# Development Checkpoint — end of Phase 4
+# Development Checkpoint — Phase 5 (all phases complete)
 
 Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
 
 ## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · 3d JoJo + Stand slot ✅ · 3e Dungeons ✅ · 4a Infinite Tower + research ✅ · 4b Reincarnation (prestige) ✅ · **4c Tempest + named allies + animated background ✅** · 5 Polish (+ titles & achievements)
+0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · 3d JoJo + Stand slot ✅ · 3e Dungeons ✅ · 4a Infinite Tower + research ✅ · 4b Reincarnation (prestige) ✅ · 4c Tempest + named allies + animated background ✅ · **5 Polish, accessibility, review, titles & achievements ✅**
 
 ## Phase 2 — what was added
 | System | Where | Notes |
@@ -18,12 +18,28 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 | Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
 | Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
 
+## Phase 5 — polish, accessibility, review, achievements & titles (save v14)
+- **Header income fixed:** the top bar showed only passive production. It now shows everything you earn per second —
+  passive Essence/Research exactly, plus kills, Steal, duplicates and enemy analysis measured over the last minute (game
+  time, so admin speed is fine) — with a breakdown on hover. One-off lumps (dungeon payouts, first clears, refunds, rewards,
+  offline time) are excluded. Verified by a test against real earnings. **Bug fixed:** Research Data from analysing enemies
+  ignored every Research Data bonus (Archive Expansion, Great Sage's Memory, Shuna); it now uses them.
+- **🏆 Achievements** (54 in 11 groups, 4 secret): earned retroactively, kept through reincarnation ("every raid" counts
+  earlier lives). Every 10 points: +1% Essence and +1% damage, permanently. 20 of them grant a **title**, chosen in the tab
+  and shown next to your name. Several at once become one notification.
+- **Accessibility:** secondary text raised to WCAG AA contrast (--dim #6c6990 → #8a87ad); visible keyboard focus on every
+  control; arrow keys move between tabs (roving tabindex); dialogs trap Tab and return focus where you were; a "Skip to the
+  game" link; Reduce motion defaults to the system setting for new games; at most 2 toasts at once on phones.
+- **Review:** removed outdated "Phase 3/4" texts and the unused placeholder-panel code; every script passes `node --check`;
+  every tab checked at phone width with everything unlocked (no horizontal overflow); a 2-minute ×10-speed soak test runs
+  without errors and a full panel rebuild takes ~1 ms. Tests: 305 mechanics checks, 96 browser checks, 31 sim checks.
+
 ## Phase 4c — Tempest, named allies, animated Great Sage background (save v13)
 - **🏘 Tempest** (opens as a Demon Slime): 7 buildings, level 10 each, Essence + Jura materials — Residential District
   (+5% Essence/lvl), Kaijin's Forge (gear upgrades −4%/lvl, crafted quality +0.005/lvl), Research Institute (+6% research
   speed/lvl), Training Grounds (+6% XP, +4% mastery speed/lvl), Hipokute Greenhouse (a Full Potion every 600/lvl s, +regen),
   Walls & Watchtowers (offline cap +0.5h, offline efficiency +2%/lvl), Council Hall (+2% ATK/HP/lvl, +1 party slot at lvl 5).
-- **12 named allies** (Essence to name, unlocked by story moments): Ranga, Rigurd, Gobta, Kaijin, Benimaru, Shion, Shuna,
+- **13 named allies** (Essence to name, unlocked by story moments): Ranga, Rigurd, Gobta, Kaijin, Benimaru, Shion, Shuna,
   Souei, Hakurou, Geld (needs Starved), Gabiru (Charybdis), Veldora (seal broken), Diablo (True Demon Lord). Each ally is
   either in the **party** (2 slots, 3 with Council Hall 5): an aura plus an assist skill on its own cooldown in every fight —
   raids, dungeons and the Tower included (damage, stuns that interrupt, heals, cleanse, a block) — or **posted** to a
@@ -211,7 +227,7 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 - Passive abilities all apply at once — intended, no passive slot cap.
 - Offline combat estimate ignores branch/synergy special effects (uses base damage model).
 
-## Next: Phase 5 — polish, accessibility, full review, titles & achievements
+## Next: balance from real play. Every system is in; numbers past Re:Zero were tuned with Great Sage's odds model, not long play sessions.
 
 ## Phase 4a — Infinite Tower + research expansion (save v11)
 - **♜ Infinite Tower** (opens after the Destroyer raid + reaching Overlord): one opponent per floor from every realm, every

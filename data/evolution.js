@@ -28,7 +28,7 @@
       req: [{ type: 'raid', raid: 'falmuth' }, { type: 'level', value: 40 }, { type: 'absorbs', value: 4000 }],
       bonus: { hpPct: 1, atkPct: 1, manaPct: 0.5 },
       desc: 'Twenty thousand souls from the Battle of Falmuth. The Harvest Festival begins, and you awaken as a true Demon Lord.',
-      unlocks: ['+100% HP and ATK, +50% max mana', 'Great Sage can merge with Degenerate and become Raphael', 'Beelzebuth (Phase 4)'] },
+      unlocks: ['+100% HP and ATK, +50% max mana', 'Great Sage can merge with Degenerate and become Raphael', 'Predator can become Beelzebuth', 'Diablo answers your summons (Tempest)'] },
     { id: 'spiritLifeform', name: 'Spiritual Lifeform', cost: 30,
       req: [{ type: 'prestige', value: 1 }, { type: 'level', value: 60 }, { type: 'absorbs', value: 8000 }],
       bonus: { hpPct: 1.5, atkPct: 1.5, manaPct: 1 },

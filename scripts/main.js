@@ -11,6 +11,7 @@
     MD.realms.checkUnlocks();
     MD.equipment.discoverRecipes();
     MD.evolution.claimAll(); // retroactive Evolution Points for milestones already reached (v1 saves)
+    MD.achievements.check(true); // retroactive achievements, quietly
     MD.ui.init();
     MD.background.init();
 

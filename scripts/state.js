@@ -3,14 +3,15 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 13;
+  const SAVE_VERSION = 14;
 
   function createState() {
     const now = Date.now();
     return {
       version: SAVE_VERSION,
       meta: { created: now, lastSave: now, lastTick: now, playtime: 0 },
-      settings: { autosaveSec: 30, numberFormat: 'suffix', showOffline: true, reduceMotion: false, animatedBg: true },
+      // Reduce motion follows the system setting for new games
+      settings: { autosaveSec: 30, numberFormat: 'suffix', showOffline: true, reduceMotion: typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, animatedBg: true },
       player: { name: 'Nameless Slime', species: 'slime', level: 1, xp: 0, hp: 50, mana: 20 },
       resources: { essence: 0, research: 0, evoPoints: 0, fragments: 0, prestige: 0 },
       items: {},
@@ -40,6 +41,7 @@
       insight: {},
       dungeons: { best: {}, milestones: {}, runs: 0, run: null },  // v10
       tower: { best: 0, climbs: 0, climb: null, autoRetry: true },  // v11
+      achievements: { done: {}, title: null, raidsEver: {} },  // v14
       tempest: { buildings: {}, allies: {}, party: [], posts: {}, potionT: 0 },  // v13: the town of Tempest and named allies
       prestige: { count: 0, totalSouls: 0, tree: {}, lifeEssence0: 0, best: {} },  // v12: reincarnation (souls live in resources.prestige)
       log: []
@@ -116,6 +118,7 @@
       if (!Array.isArray(tp.party)) tp.party = [];
       tp.party = tp.party.filter((id, i, a) => tp.allies[id] && a.indexOf(id) === i);
       for (const b in tp.posts) if (!MD.data.buildings[b] || !tp.allies[tp.posts[b]] || tp.party.indexOf(tp.posts[b]) >= 0) delete tp.posts[b]; }
+    { const ac = st.achievements; for (const k in ac.done) if (!MD.data.achievements[k]) delete ac.done[k]; if (ac.title && !(ac.done[ac.title] && MD.data.achievements[ac.title].title)) ac.title = null; for (const k in ac.raidsEver) if (!MD.data.raids[k]) delete ac.raidsEver[k]; }
     for (const k in st.prestige.tree) if (!MD.data.soulTree[k]) delete st.prestige.tree[k]; else st.prestige.tree[k] = MD.num.clamp(Math.floor(st.prestige.tree[k]), 0, MD.data.soulTree[k].max);
     { const tw = st.tower; tw.best = Math.max(0, Math.floor(tw.best)); if (tw.climb && !(tw.climb.floor >= 1)) tw.climb = null; else if (tw.climb) tw.climb.floor = Math.floor(tw.climb.floor);
       // Tower-borrowed abilities never outlive the climb (e.g. a save from mid-climb that lost its climb)
@@ -212,6 +215,8 @@
     11(st) {},
     // v12 → v13 (Phase 4c): Tempest — filled by defaults.
     12(st) {},
+    // v13 → v14 (Phase 5): achievements; raids already cleared count towards "every raid".
+    13(st) { st.achievements = { done: {}, title: null, raidsEver: {} }; for (const k in (st.raids && st.raids.cleared) || {}) if (st.raids.cleared[k] > 0) st.achievements.raidsEver[k] = true; },
     // v10 → v11 (Phase 4a): the Infinite Tower — filled by defaults.
     10(st) {},
     // v9 → v10 (Phase 3e): dungeons — filled by defaults.

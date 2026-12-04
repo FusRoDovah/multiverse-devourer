@@ -420,6 +420,29 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => document.getElementById('bg-canvas').style.display === 'none'), 'animated background can be turned off');
   await page.click('[data-action="toggleSetting"][data-key="animatedBg"]');
 
+  // ---- Phase 5: achievements, titles, accessibility ----
+  await page.evaluate(() => { MD.state.achievements.done.lv100 = Date.now(); MD.ui.markDirty('*'); });
+  await page.click('.tabs [data-tab="achievements"]'); await page.waitForTimeout(300);
+  ok((await page.textContent('.panel.active')).includes('points'), 'Achievements tab lists achievements and points');
+  await page.selectOption('select[data-change="setTitle"]', 'lv100'); await page.waitForTimeout(400);
+  ok((await page.textContent('#hdr-player')).includes('Calamity'), 'chosen title appears next to your name');
+  await page.screenshot({ path: path.join(out, '35-achievements.png'), fullPage: true });
+  await page.focus('.tabs [data-tab="achievements"]'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.ui.tab === 'settings' && document.activeElement.dataset.tab === 'settings'), 'arrow keys move between tabs');
+  await page.focus('[data-action="exportSave"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
+  ok(await page.evaluate(() => !!document.activeElement.closest('#modal-root')), 'Tab stays inside an open dialog');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.activeElement && document.activeElement.dataset.action === 'exportSave'), 'closing a dialog returns focus to where you were');
+  const dimOk = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--dim').trim() === '#8a87ad');
+  ok(dimOk, 'secondary text meets AA contrast');
+  // Soak: two minutes of game time at ×10 speed must not throw or stall rendering
+  await page.evaluate(() => { MD.state.settings.admin = true; MD.state.settings.adminSpeed = 10; MD.ui.setTab('combat'); });
+  const t0 = Date.now(); await page.waitForTimeout(12000);
+  const perf = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) { MD.ui.markDirty('*'); MD.ui.render(); } return (performance.now() - t) / 20; });
+  await page.evaluate(() => { MD.state.settings.adminSpeed = 1; MD.state.settings.admin = false; MD.ui.applySettings(); });
+  ok(perf < 60, 'a full panel rebuild takes ' + perf.toFixed(1) + 'ms');
+
   // ---- Phase 4b: reincarnation ----
   await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.player.level = 50; MD.state.resources.prestige = 100; MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="prestige"]'); await page.waitForTimeout(300);

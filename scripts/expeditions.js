@@ -90,7 +90,7 @@
           continue;
         }
         const ess = r.essence * dt * 0.5; // half goes to sustaining the duplicate's body
-        MD.resources.add('essence', ess); x.earned.essence += ess; out.essence += ess;
+        MD.resources.add('essence', ess, 'duplicates'); x.earned.essence += ess; out.essence += ess;
         MD.resources.addXp(r.xp * dt * 0.25);
         for (const id in r.killRates) {
           x.carry[id] = (x.carry[id] || 0) + r.killRates[id] * dt;

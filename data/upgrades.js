@@ -10,7 +10,7 @@
     magicOre: { id: 'magicOre', name: 'Magic Ore', icon: '💎', desc: 'Crystallised magicules. Used for Ore Reinforcement.' },
     spiderSilk: { id: 'spiderSilk', name: 'Spider Silk', icon: '🕸', desc: 'Tough silk. Used for Silk Weave.' },
     wolfFang: { id: 'wolfFang', name: 'Wolf Fang', icon: '🦷', desc: 'A dire wolf\'s fang. Used for Fang Edge.' },
-    spiritCore: { id: 'spiritCore', name: 'Spirit Core', icon: '🔮', desc: 'The heart of a fire spirit. Used for Spirit Resonance. Will be the key to the next realm (Phase 3).' },
+    spiritCore: { id: 'spiritCore', name: 'Spirit Core', icon: '🔮', desc: 'The heart of a fire spirit. Used for Spirit Resonance. Together with Ifrit\'s defeat, it opens the way to the KonoSuba realm.' },
     salamanderScale: { id: 'salamanderScale', name: 'Salamander Scale', icon: '🔶', desc: 'Heat-proof scale. Used for fire-resistant armour.' },
     toadHide: { id: 'toadHide', name: 'Toad Hide', icon: '🟢', desc: 'Rubbery, smelly, surprisingly tough. Armour material.' },
     cursedSteel: { id: 'cursedSteel', name: 'Cursed Steel', icon: '⚙', desc: 'Steel from undead knights. Forges excellent weapons.' },

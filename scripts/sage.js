@@ -27,7 +27,7 @@
       const gain = Math.min(100 - before, base * S.analysisMult());
       st.sage.analysis[enemyId] = before + gain;
       const tb = S.tierOf(before), ta = S.tier(enemyId);
-      MD.resources.add('research', gain * 0.1);
+      MD.resources.add('research', gain * 0.1 * (1 + MD.stats.get().researchPct), 'analysis'); // Research Data bonuses apply to analysis too
       // Great Sage replicates skills of sapient beings it has fully understood
       const cp = MD.data.enemies[enemyId] && MD.data.enemies[enemyId].copy;
       if (cp && st.sage.analysis[enemyId] >= cp.analysis && !MD.abilities.owned(cp.ability)) MD.abilities.acquire(cp.ability, 'replicated by analysing ' + MD.data.enemies[enemyId].name);
