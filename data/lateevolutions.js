@@ -75,6 +75,11 @@
       description: 'Ordinary Offensive Magic, the way Fern casts it: fast, many, and every one aimed. Eighty years of study in each bolt.',
       active: { kind: 'damage', cost: 18, cooldown: 3, mult: 1.1, hits: 4, pierce: 0.6, element: 'arcane', statuses: [], tags: [] },
       passive: { abilityDmgPct: 0.08, manaCostPct: 0.03 }, scaling: S(0.12, 0.05), upgrade: { base: 1e19, growth: 1.6, maxLevel: 10 } },
+    // The Disastrous Life of Saiki K.
+    teleportation: { name: 'Apportation', rarity: 'unique', ep: 6,
+      description: 'Swap two things of the same size, anywhere you can see. Saiki uses it to fix problems quietly. The enemy\'s weapon becomes a stick of celery.',
+      active: { kind: 'defend', cost: 16, cooldown: 9, mult: 0, element: null, statuses: [{ id: 'disarmed', dur: 6 }, { id: 'stun', dur: 0.6 }], selfStatuses: [{ id: 'evade', dur: 4 }, { id: 'ambush', dur: 8 }], tags: ['dodge', 'interrupt'] },
+      passive: { playerEvasion: 0.06, attentionGainPct: -0.15 }, scaling: S(0.1, 0.04), upgrade: { base: 6e19, growth: 1.6, maxLevel: 10 } },
     // My Deer Friend Nokotan
     wannabeDeer: { name: 'Actual Deer (Probably)', rarity: 'extra', ep: 3,
       description: 'Great Sage is no longer sure you are a slime. Neither are you. The deer accept you anyway.',

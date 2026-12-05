@@ -784,6 +784,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.raids.cleared.sukuna = 1; MD.realms.checkUnlocks(); MD.realms.travel('frieren'); MD.ui.setTab('realms'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'frieren' && /Mana Suppression/.test(document.body.textContent)), 'Frieren: travel there; Mana Suppression is explained');
+  await page.evaluate(() => { MD.state.items.coffeeJelly = 1; MD.state.stats.killsBy.aura = 1; MD.state.realm.progress.frieren = MD.state.realm.progress.frieren || { frontier: 'granat', zoneKills: {}, bossesDefeated: {}, lastZone: 'granat' }; MD.state.realm.progress.frieren.bossesDefeated.granat = true; MD.realms.checkUnlocks(); MD.realms.travel('saiki'); MD.state.saiki.attention = 42; MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.realm.current === 'saiki' && /Attention \(Saiki K\.\)/.test(document.querySelector('.panel.active').textContent) && /42%/.test(document.querySelector('.panel.active').textContent)), 'Saiki K. (secret): opens with Coffee Jelly; the Overview shows attention');
   await page.evaluate(() => { MD.realms.travel('eminence'); });
   // Regression: a copy-skill source analysed to 75–99% used to crash the Abilities tab
   await page.evaluate(() => { const st = MD.state; delete st.abilities.roundsBlade; st.sage.analysis.mordred = 80; st.stats.killsBy.mordred = 1; MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });

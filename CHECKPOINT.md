@@ -4,12 +4,12 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 standing rules → version history → tests → feature log (newest first) → early phases.
 
 ## Status and what is next
-- **All phases done** (0 architecture … 5 polish) plus every content batch since: 20 realms (3 secret), minigames, Technology
+- **All phases done** (0 architecture … 5 polish) plus every content batch since: 22 realms (4 secret), minigames, Technology
   tree, Pups, Loops, Walpurgis, Gamblers' Den, Holy Grail War, Tower, dungeons with F40/F100 secrets.
 - **Realm queue** (owner, Dec 5, in order): ✅ **Solo Leveling** (Shadow Extraction: a shadow army) · ✅ **Delicious in Dungeon**
   (cooking monsters, tied to Shion's Kitchen) · ✅ **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · ✅ **Mashle: Magic and
   Muscles** as a *secret* silly realm (muscles beat magic).
-- **Realm queue (Dec 5, later):** ✅ **Frieren: Beyond Journey's End** · **The Disastrous Life of Saiki K.** (secret: Keep a Low
+- **Realm queue (Dec 5, later):** ✅ **Frieren: Beyond Journey's End** · ✅ **The Disastrous Life of Saiki K.** (secret: Keep a Low
   Profile — an attention gauge; Coffee Jelly unlock).
 - **Realm ideas for later** (owner noted them, not scheduled): **Mob Psycho 100** (the ???% emotion gauge) · **Hunter × Hunter** (Nen vows:
   self-imposed restrictions for power) · **Made in Abyss** (Curse of the Abyss: descending is easy, ascending hurts) ·
@@ -49,6 +49,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.45.0** (2026-12-05) — secret realm The Disastrous Life of Saiki K.: Keep a Low Profile (attention gauge), Kusuke, the Dark Reunion, Mount Fuji, Saiki's Daily Disasters.
 - **v1.44.0** (2026-12-05) — realm Frieren: Mana Suppression (demons misjudge you until your first spell), Aura, Qual and Zoltraak, the Replica of Serie, the Northern Ruins.
 - **v1.43.1** (2026-12-05) — polish after the four new realms: enemy card shows an open domain (and the countdown), Drops of Diablos; Great Sage advice for wands, named shadows and Senshi's tastes; small wording fixes.
 - **v1.43.0** (2026-12-05) — secret realm Mashle: Magic and Muscles (basic ×3, skills ×0.5, wand snapping), Abel Walker, Domina, Innocent Zero, Easton's Underground.
@@ -99,6 +100,28 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Secret realm: The Disastrous Life of Saiki K. (v1.45.0, save v29)
+- `data/saiki.js`, `scripts/saiki.js` (`MD.saiki`, `state.saiki = { attention, noticed, quietWins }`, default-filled). Lore: Shūichi
+  Asō's manga (Kusuo Saiki and his powers, the limiter antennae, the green glasses against petrification, coffee jelly, PK
+  Academy, Nendou's unreadable mind, Kaidou and the Dark Reunion, Kuboyasu, Teruhashi's "Oh?", Toritsuka the medium, Hairo,
+  Akechi, Kusuke's robots, the Mount Fuji finale). **Secret** (order 21, out of the Tower). Opens after Aura **and** carrying a
+  Coffee Jelly (recipe after Aura: 3 per craft).
+- **Realm rule Keep a Low Profile (`lowProfile`):** Attention 0–100. Wins in the realm add 6 (< 4 s), 3 (< 8 s) or 1 (bosses ×2);
+  casting a `burst` skill adds 3; × (1 + `attentionGainPct`, new stat, negative is good). In the realm: damage +200% and Essence
+  +100% at 0 attention, falling linearly (steps of 5) to 0 at 100, where everyone has noticed (−50% damage). Calms down by 0.25/s
+  while in the realm. Shown on the enemy card, in Great Sage's advice and the Overview. Attention persists (harmless) through
+  reincarnation. Tuned at attention 50.
+- Zones: PK Academy: Class 2-1 (4300), The Shopping Street (4380), The School Festival (4450), The Saiki Household (4600, boss
+  **Kusuke Saiki**, 42 EP); secret **The Transfer Student** (4520; fully analyse Kaidou): Akechi, Hairo. Raids **The Dark Reunion**
+  (4750; Teleportation + Limiter Antennae) and **Mount Fuji** (4950, 150 s deadline; Psychokinesis: No Limiters + Saiki's Green
+  Glasses). Dungeon **Saiki's Daily Disasters** (×4350; relic The Ultimate Coffee Jelly; F40 Astral Projection; F100 Kusuke's
+  Limiter Mk. II).
+- Skills Kusuke's Robot Plating (absorb), Unreadable Mind, Jet-Black Wings, Spirit Medium, Deduction, Genius Inventions (copies);
+  evolution Teleportation → Apportation; synergy Two Psychics (Psychokinesis: No Limiters + Momo's Psychokinesis); materials Coffee
+  Jelly, Limiter Fragment, Festival Ticket, Dark Reunion Badge; craft PK Academy Uniform, Festival Happi Coat; upgrades Limiter
+  Tuning, Blending In; research Psychic Camouflage + Coffee Jelly Appreciation; technology Limiter Lab; caravan route PK Academy;
+  5 achievements (title Psychic).
 
 ## Realm: Frieren: Beyond Journey's End (v1.44.0, save v29)
 - `data/frieren.js`. Lore: Yamada & Abe's manga (Frieren, Fern, Stark, Himmel's memory, Flamme, Serie; demons who speak to hunt
