@@ -49,7 +49,7 @@
       // Phase 4c
       masteryPct: 0, gearCostPct: 0, craftQuality: 0,
       // Fate
-      npGainPct: 0, fearResist: 0
+      npGainPct: 0, fearResist: 0, heroPowerPct: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -238,6 +238,11 @@
     // Research with plain stat effects (minor nodes)
     for (const id in R) { const rs = MD.data.research[id]; if (!rs || !rs.mods) continue;
       for (const k in rs.mods) { const v = rs.mods[k];
+        if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
+        else if (k === 'manaRegenPct') manaRegenPct += v; else if (k in s) s[k] += v; } }
+    // Repeatable research with per-level stat effects (`modsPer`, e.g. the realm repeatables)
+    for (const id in MD.data.research) { const rs = MD.data.research[id]; if (!rs.modsPer) continue; const lv = RL(id); if (!lv) continue;
+      for (const k in rs.modsPer) { const v = rs.modsPer[k] * lv;
         if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
         else if (k === 'manaRegenPct') manaRegenPct += v; else if (k in s) s[k] += v; } }
     // Synergies with plain stat effects

@@ -49,7 +49,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, abView: 'abilities', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, abView: 'abilities', upView: 'essence', upRealm: 'all', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -314,15 +314,17 @@
 
     /* ---------- Tooltip ---------- */
     onTipOver(e) {
-      const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) return;
-      const tip = $('#tooltip'); tip.innerHTML = esc(t.dataset.tip); tip.classList.add('show'); U.tipAnchor = t;
+      const t = e.target.closest && e.target.closest('[data-tip],[data-can]'); if (!t) return;
+      const lack = U.lackText(t), base = t.dataset.tip || '';
+      if (!base && !lack) return;
+      const tip = $('#tooltip'); tip.innerHTML = esc(base) + (lack ? (base ? '<br>' : '') + '<span class="tip-lack">' + esc(lack) + '</span>' : ''); tip.classList.add('show'); U.tipAnchor = t;
       const r = t.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
       let x = r.left + r.width / 2 - tw / 2, y = r.bottom + 8;
       if (y + th > innerHeight - 8) y = r.top - th - 8;
       x = N.clamp(x, 8, innerWidth - tw - 8);
       tip.style.left = x + 'px'; tip.style.top = y + 'px';
     },
-    onTipOut(e) { if (e.target.closest && e.target.closest('[data-tip]')) $('#tooltip').classList.remove('show'); },
+    onTipOut(e) { if (e.target.closest && e.target.closest('[data-tip],[data-can]')) $('#tooltip').classList.remove('show'); },
 
     /* ---------- Toasts ---------- */
     toast(html, type) {
@@ -501,6 +503,76 @@
     boss: () => !MD.combat.rt.raid && MD.combat.bossAvailable() && !(MD.combat.rt.fight && MD.combat.rt.fight.enemy.boss)
   };
 
+  /* What is missing for a `data-can` button (shown in its tooltip while it is disabled). Each returns a short text or ''. */
+  const lackCost = cost => {
+    const R = MD.resources, out = [];
+    for (const k in cost || {}) { const need = cost[k]; if (!need) continue;
+      if (k === 'essence' || k === 'research' || k === 'fragments') { const have = MD.state.resources[k] || 0; if (have < need - 1e-9) out.push((k === 'essence' ? '◆ ' : k === 'research' ? '◉ ' : '✦ ') + fmt(need - have) + (k === 'essence' ? ' Essence' : k === 'research' ? ' Research Data' : ' Realm Fragments')); }
+      else if (k === 'ep') { const have = MD.evolution.ep(); if (have < need) out.push((need - have) + ' EP'); }
+      else if (k === 'souls') { const have = MD.prestige.souls(); if (have < need) out.push(fmt(need - have) + ' Souls'); }
+      else if (k === 'mana') { const have = MD.state.player.mana; if (have < need) out.push(fmt(need - have) + ' mana'); }
+      else if (MD.data.items[k]) { const have = R.itemCount(k); if (have < need) out.push((need - have) + ' ' + MD.data.items[k].name + ' (have ' + fmt(have) + ')'); }
+    }
+    return out;
+  };
+  const busyWhy = () => MD.raids.active() ? 'a raid is in progress' : MD.dungeons.active() ? 'a dungeon run is in progress' : MD.tower.active() ? 'you are climbing the Infinite Tower' : MD.grailWar.active() ? 'you are in the Holy Grail War' : '';
+  const reqsWhy = reqs => (reqs || []).map(q => MD.evolution.check(q)).filter(c => !c.ok).map(c => c.text);
+  const LACK = {
+    upgrade: id => { const u = MD.data.upgrades[id]; if (MD.resources.upgradeMaxed(id)) return ['maxed']; const c = MD.resources.upgradeCost(id); return lackCost(u.cost.item ? { [u.cost.item]: c } : { [u.cost.res]: c }); },
+    ablevel: id => { const d = MD.abilities.view(id), a = MD.state.abilities[id]; if (d && d.upgrade && a && a.level >= d.upgrade.maxLevel) return ['max level']; return lackCost({ essence: MD.abilities.levelCost(id) }); },
+    research: id => { const r = MD.data.research[id], S = MD.sage, st = S.researchState(id);
+      if (st === 'done') return ['already researched']; if (st === 'active' || st === 'queued') return ['already ' + st];
+      const out = lackCost({ research: S.cost(id) });
+      if (st !== 'available') { (r.req || []).filter(q => !MD.state.sage.research.done[q]).forEach(q => out.push('research ' + MD.data.research[q].name)); if (r.sage && MD.state.sage.level < r.sage) out.push('Great Sage level ' + r.sage); if (r.needs) out.push.apply(out, reqsWhy(r.needs)); }
+      else if (!S.freeSlot() && MD.state.sage.research.queue.length >= S.queueMax()) out.push('a free research slot or queue space');
+      return out; },
+    craft: () => !MD.sage.has('potion') ? ['research Full Potion Synthesis'] : MD.resources.itemCount('fullPotion') >= MD.resources.POTION_MAX ? ['potion bag full (' + MD.resources.POTION_MAX + ')'] : lackCost({ hipokute: MD.resources.POTION_HERBS }),
+    craft2: id => lackCost(MD.equipment.costOf(id)),
+    gearUp: id => { const o = MD.equipment.eq().owned[id]; if (o && o.level >= MD.equipment.maxLevel()) return ['max level']; return lackCost(MD.equipment.upgradeCost(id)); },
+    gearAnalyse: id => lackCost({ research: MD.equipment.analyseCost(id) }),
+    reforge: id => lackCost(MD.equipment.reforgeCost(id)),
+    raid: id => { const r = MD.data.raids[id], out = reqsWhy(r.unlock); if (!MD.realms.unlocked(r.realm)) out.push('reach ' + MD.data.realms[r.realm].name); const b = busyWhy(); if (b) out.push('not while ' + b); return out.concat(lackCost({ [r.key]: 1 })); },
+    dgEnter: id => { const b = busyWhy(); return b ? ['not while ' + b] : reqsWhy(MD.dungeons.def(id).unlock); },
+    towerStart: () => { const b = busyWhy(); return b ? ['not while ' + b] : []; },
+    grailwar: () => { const b = busyWhy(); return b ? ['not while ' + b] : MD.grailWar.unlocked() ? [] : ['defeat Heracles']; },
+    gshop: id => { const GS = MD.grailShop, it = MD.data.grailShop[id], gw = MD.state.grailWar, out = lackCost({ grailShard: GS.cost(id) });
+      if (id === 'seal' && MD.state.fate.seals >= MD.data.fateConfig.seals) out.push('Command Seals already full');
+      if (id === 'reroll' && gw.reroll && gw.reroll.period === MD.grailWar.period()) out.push('already re-drawn this rotation');
+      if (id === 'reroll' && MD.grailWar.active()) out.push('not during a tournament run');
+      if (id === 'manual' && !MD.fate.servant()) out.push('a summoned Servant');
+      if (id === 'blessing' && GS.blessing() >= it.max) out.push('maxed'); return out; },
+    pierce: i => MD.arrow.rejected() ? ['the Arrow rejected you — wait ' + MD.fmtTime((MD.arrow.st().rejectedUntil - Date.now()) / 1000)] : lackCost(MD.arrow.cost(+i)),
+    tarot: () => lackCost(MD.data.tarotConfig.cost),
+    deal: i => MD.den.st().hand ? ['finish the current hand'] : MD.den.patience() < 1 ? ['D\'Arby\'s patience (one returns every few minutes)'] : lackCost({ essence: MD.data.denConfig.stakes[+i] * 2 }),
+    dollGo: id => { const D = MD.data.soulDolls, i = MD.den.dollIndex(id), prev = D.slice(0, i).filter(d => !MD.den.freed(d.id)); return (MD.den.st().match ? ['finish the current match'] : []).concat(prev.length ? ['free ' + prev[0].name + ' first'] : [], lackCost({ essence: MD.data.denConfig.entry })); },
+    denBuy: id => { const it = MD.data.denShop[id]; return it.give.equip && MD.equipment.owned(it.give.equip) ? ['already owned'] : lackCost({ soulChip: it.cost }); },
+    ascend: id => MD.fate.ascendCheck(id).why,
+    deploy: x => { const [r, z] = x.split('|'), X = MD.expeditions; if (X.slots().length >= X.slotCount()) return ['a free duplicate slot (' + X.slotCount() + ' in use)']; return lackCost(X.deployCost(r, +z)); },
+    tpBuild: id => { const b = MD.data.buildings[id]; return MD.tempest.level(id) >= b.max ? ['max level'] : lackCost(MD.tempest.cost(id)); },
+    tpName: id => { const a = MD.data.allies[id]; return reqsWhy(a.req).concat(lackCost({ essence: a.cost })); },
+    tpJoin: () => ['party full (' + MD.tempest.partySize() + ')'],
+    soulBuy: id => { const n = MD.data.soulTree[id]; return MD.prestige.level(id) >= n.max ? ['maxed'] : lackCost({ souls: MD.prestige.cost(id) }); },
+    skillEvo: id => MD.abilities.canEvolveSkill(id).why,
+    fuse: id => MD.abilities.canFuse(id).why,
+    node: tr => { const s = MD.evolution.nodeStatus(tr, MD.evolution.nodes(tr)); return s.why ? [s.why] : []; },
+    branch: x => { const [a, b] = x.split('|'); const br = MD.data.branches[a].find(y => y.id === b); return MD.evolution.branchStatus(a, br).why || []; },
+    species: () => { const n = MD.evolution.nextSpecies(); return n ? reqsWhy(n.req).concat(lackCost({ ep: n.cost })) : []; },
+    unique: sk => { const n = MD.evolution.nextUnique(sk); return n ? reqsWhy(n.req).concat(lackCost({ ep: n.cost })) : []; },
+    respec: () => lackCost({ essence: MD.evolution.respecCost() }),
+    resetBranch: () => lackCost({ essence: MD.evolution.branchRespecCost() }),
+    cook: () => { const sel = U.kitchen.sel || [], need = {}; if (sel.length < MD.data.kitchenConfig.slots) return ['pick ' + MD.data.kitchenConfig.slots + ' ingredients']; sel.forEach(id => need[id] = (need[id] || 0) + MD.data.kitchenConfig.units); return lackCost(need); },
+    cvSend: () => { const CV = MD.caravans, o = PANELS.tempest.cvOrder(), out = []; if (CV.st().list.length >= CV.slots()) out.push('a free caravan slot (' + CV.slots() + ' on the road)'); if (o && o.cargo) { const q = Math.floor(o.qty); if (q > CV.capacity(o.escort)) out.push('at most ' + CV.capacity(o.escort) + ' per caravan'); out.push.apply(out, lackCost({ [o.cargo]: q })); } return out; },
+    reroll: () => ['a swap is ready every 30 minutes of play']
+  };
+  /** Text for a disabled `data-can` button: "Missing: …" (or ''). */
+  U.lackText = el => {
+    if (!el || !el.dataset.can || !el.disabled) return '';
+    const i = el.dataset.can.indexOf(':'), kind = i < 0 ? el.dataset.can : el.dataset.can.slice(0, i), id = i < 0 ? '' : el.dataset.can.slice(i + 1);
+    const fn = LACK[kind]; if (!fn) return '';
+    let w; try { w = fn(id) || []; } catch (e) { return ''; }
+    return w.length ? 'Missing: ' + w.join(' · ') : '';
+  };
+
   /* ======================================================================
      Actions (click) and changes (select/input)
      ====================================================================== */
@@ -624,6 +696,9 @@
       U.czoom = Math.max(0.3, Math.min(1.4, d.v === 'fit' ? fit : U.czoom + (d.v === 'in' ? 0.15 : -0.15))); U.markDirty('sage'); },
     resFilter: d => { U.rf = d.v; U.markDirty('sage'); },
     abView: d => { U.abView = d.v; U.markDirty('abilities'); },
+    gwAuto: d => { const a = MD.grailWar.auto(); a[d.k] = !a[d.k]; if (d.k === 'enter') a.warned = -1; U.markDirty('raids'); },
+    upView: d => { U.upView = d.v; U.markDirty('upgrades'); },
+    upRealm: d => { U.upRealm = d.v; U.markDirty('upgrades'); },
     invView: d => { U.inv.view = d.v; U.inv.slot = 'all'; U.markDirty('inventory'); },
     invSlot: d => { U.inv.slot = d.v; U.markDirty('inventory'); },
     invCraftable: () => { U.inv.craftable = !U.inv.craftable; U.markDirty('inventory'); },
@@ -859,6 +934,7 @@
     })
   };
   const CHANGES = {
+    gwReserve: v => { MD.grailWar.auto().reserve = Math.max(0, Math.floor(+v || 0)); U.markDirty('raids'); },
     cvDest: v => { U.caravan.dest = v; U.markDirty('tempest'); },
     cvCargo: v => { U.caravan.cargo = v; U.caravan.qty = 0; U.markDirty('tempest'); },
     cvQty: v => { U.caravan.qty = Math.max(0, Math.floor(+v || 0)); U.markDirty('tempest'); },
@@ -1225,37 +1301,82 @@
       const craftable = Object.keys(MD.data.recipes).filter(id => MD.equipment.canCraft(id) && MD.data.recipes[id].out.equip && !MD.equipment.owned(MD.data.recipes[id].out.equip));
       if (craftable.length) out.push('New gear can be crafted: ' + craftable.map(id => MD.data.equipment[MD.data.recipes[id].out.equip].name).join(', ') + '.');
       if (MD.resources.canCraftPotion()) out.push('You have enough Hipokute Herbs to craft a Full Potion (Inventory).');
-      return out.slice(0, 8);
+      // Newer systems
+      if (MD.walpurgis.canConvene()) out.push('The Walpurgis Banquet is convening — attend it (Raids & Quests).');
+      if (MD.grailWar.unlocked() && !MD.grailWar.active() && !MD.abilities.owned(MD.grailWar.prize())) out.push('Holy Grail War: this rotation\'s grand prize is ' + MD.data.abilities[MD.grailWar.prize()].name + ', a Servant you do not have (Raids & Quests).');
+      const asc = Object.keys(st.abilities).filter(id => MD.fate.isServant(id) && MD.fate.ascendCheck(id).ok);
+      if (asc.length) out.push('Servant ascension ready: ' + asc.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities → Servants).');
+      if (MD.cabbage.unlocked() && MD.cabbage.active() && st.realm.current !== 'konosuba') out.push('Cabbage Season is on in KonoSuba for ' + MD.fmtTime((MD.cabbage.endsAt() - Date.now()) / 1000) + '!');
+      if (MD.caravans.unlocked() && st.caravans.list.length < MD.caravans.slots()) out.push('A caravan is free in Tempest — send goods to another realm\'s market.');
+      if (MD.kitchen.unlocked() && !MD.kitchen.active()) out.push('Shion\'s Kitchen: no meal active (Tempest).');
+      if (MD.guild.unlocked() && st.guild.quests.some(q => q.progress >= q.need)) out.push('A guild bounty is ready to claim (Raids & Quests).');
+      if (MD.tarot.unlocked() && MD.tarot.can()) out.push('Avdol can read your Tarot Cards (Abilities → Stands).');
+      return out.slice(0, 10);
+    },
+    /** Live timers and running activities: [{ icon, name, text, until? }] for everything unlocked. */
+    activities() {
+      const st = MD.state, out = [], now = Date.now();
+      const R = st.sage.research;
+      if (R.slots.length) out.push({ icon: '◉', name: 'Research', text: R.slots.map(x => MD.data.research[x.id].name + ' ' + Math.floor(100 * x.progress / (x.time || MD.sage.time(x.id))) + '%').join(', ') + (R.queue.length ? ' · ' + R.queue.length + ' queued' : '') });
+      else out.push({ icon: '◉', name: 'Research', text: '<span class="c-warn">idle</span>' });
+      const dup = st.expeditions.slots.length; if (MD.expeditions.unlocked()) out.push({ icon: '⧉', name: 'Duplicates', text: dup + '/' + MD.expeditions.slotCount() + ' deployed' });
+      if (MD.cabbage.unlocked()) out.push(MD.cabbage.active() ? { icon: '🥬', name: 'Cabbage Season', text: '<b class="c-good">on now</b> · ends in', until: MD.cabbage.endsAt() } : { icon: '🥬', name: 'Cabbage Season', text: 'next in', until: MD.cabbage.nextStart() });
+      if (MD.walpurgis.unlocked()) out.push(MD.walpurgis.canConvene() || st.walpurgis.current ? { icon: '🌙', name: 'Walpurgis', text: '<b class="c-good">the council awaits you</b>' } : { icon: '🌙', name: 'Walpurgis', text: 'next banquet in', until: MD.walpurgis.nextPeriod() });
+      if (MD.grailWar.unlocked()) out.push({ icon: '🏆', name: 'Grail War', text: (MD.grailWar.active() ? '<b class="c-good">in progress</b> · ' : '') + 'prize ' + esc(MD.data.abilities[MD.grailWar.prize()].name) + (MD.abilities.owned(MD.grailWar.prize()) ? ' (owned)' : '') + ' · rotates in', until: MD.grailWar.nextRotation() });
+      if (MD.fate.servant()) out.push({ icon: '⚜', name: 'Command Seals', text: MD.fate.seals() + '/' + MD.data.fateConfig.seals });
+      if (MD.kitchen.unlocked()) { const m = MD.kitchen.active(); out.push(m ? { icon: '🍲', name: 'Meal', text: esc(m.name) + (m.disaster ? ' <span class="c-bad">(disaster)</span>' : '') + ' · ', until: m.until } : { icon: '🍲', name: 'Meal', text: 'none' }); }
+      if (MD.caravans.unlocked()) { const L = st.caravans.list; out.push({ icon: '🐎', name: 'Caravans', text: L.length + '/' + MD.caravans.slots() + ' on the road' + (L.length ? ' · next back in' : ''), until: L.length ? Math.min.apply(null, L.map(c => c.end)) : null }); }
+      if (MD.den.unlocked()) out.push({ icon: '🎲', name: 'Gamblers\' Den', text: 'D\'Arby\'s patience ' + MD.den.patience() + '/' + MD.data.denConfig.handsPerHour });
+      if (MD.arrow.unlocked() && MD.arrow.rejected()) out.push({ icon: '🏹', name: 'Stand Arrow', text: 'rejected for', until: MD.arrow.st().rejectedUntil });
+      if (MD.realms.unlocked('herox')) out.push({ icon: '⭐', name: 'Trust', text: fmt(MD.heroX.value()) + '/' + MD.data.trustConfig.max + (MD.state.hero ? ' · hero: ' + esc(MD.abilities.displayName(MD.state.hero)) : '') });
+      return out;
+    },
+    /** Long-term progress, one line per system. */
+    progress() {
+      const st = MD.state, rows = [];
+      const realms = MD.realms.list().filter(r => r.implemented && MD.realms.unlocked(r.id));
+      rows.push(['Realms', realms.map(r => { const n = r.zones.filter((z, i) => !z.secret && MD.combat.zoneClearedIn(r.id, i)).length, t = r.zones.filter(z => !z.secret).length; return '<span class="' + (n >= t ? 'c-good' : '') + '">' + esc(r.name) + ' ' + n + '/' + t + '</span>'; }).join('<br>')]);
+      const rAll = Object.keys(MD.data.raids).filter(id => MD.raids.unlocked(id) || st.raids.cleared[id]); rows.push(['Raids', Object.keys(st.raids.cleared).length + ' cleared' + (rAll.length ? ' · ' + rAll.filter(id => !st.raids.cleared[id]).length + ' open, not cleared' : '')]);
+      const dg = Object.keys(st.dungeons.best); if (dg.length) rows.push(['Dungeons', dg.map(id => esc(MD.data.dungeons[id].name) + ' F' + st.dungeons.best[id]).join(' · ')]);
+      if (st.tower.best) rows.push(['Infinite Tower', 'record floor ' + st.tower.best]);
+      const own = f => Object.keys(st.abilities).filter(id => f(MD.data.abilities[id] || {})).length, all = f => Object.keys(MD.data.abilities).filter(id => f(MD.data.abilities[id])).length;
+      const kinds = [['abilities', d => !d.stand && !d.servant && !d.hero], ['Stands', d => d.stand], ['Servants', d => d.servant], ['hero powers', d => d.hero]].filter(k => own(k[1]));
+      rows.push(['Collection', kinds.map(k => own(k[1]) + '/' + all(k[1]) + ' ' + k[0]).join(' · ') + ' · gear ' + Object.keys(st.equipment.owned).length + '/' + Object.keys(MD.data.equipment).length]);
+      rows.push(['Achievements', Object.keys(st.achievements.done).length + '/' + Object.keys(MD.data.achievements).length + ' · ' + MD.achievements.points() + ' pts (+' + Math.floor(MD.achievements.points() / 10) + '% Essence and damage)']);
+      if (st.prestige.count || MD.prestige.canReincarnate()) rows.push(['Reincarnation', st.prestige.count + ' times · ' + fmt(MD.prestige.souls()) + ' Souls' + (MD.prestige.canReincarnate() ? ' · now: +' + fmt(MD.prestige.preview().total) : '')]);
+      if (st.grailWar.titles) rows.push(['Holy Grail War', st.grailWar.titles + ' titles · ' + st.grailWar.matches + ' matches']);
+      return rows;
     },
     build() {
-      const st = MD.state, s = MD.stats.get(), pr = st.predator, sg = st.sage;
-      const act = sg.research.slots[0];
-      return '<div class="grid grid-2">' +
-        '<div class="card"><div class="card-head"><h2>' + esc(st.player.name) + '</h2><span class="kicker">' + esc(MD.evolution.species().name) + ' · Lv ' + st.player.level + '</span></div>' +
+      const st = MD.state, s = MD.stats.get(), pr = st.predator, sg = st.sage, OV = PANELS.overview;
+      const acts = OV.activities().map(a => '<li><span class="ic">' + a.icon + '</span><b>' + esc(a.name) + '</b><span>' + a.text + (a.until ? ' <span class="mono" data-until="' + a.until + '">' + MD.fmtTime(Math.max(0, a.until - Date.now()) / 1000) + '</span>' : '') + '</span></li>').join('');
+      const prog = OV.progress().map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
+      const ttl = st.achievements.title && MD.data.achievements[st.achievements.title] ? MD.data.achievements[st.achievements.title].title : '';
+      return '<div class="ov-grid">' +
+        // Column 1: you
+        '<div class="stack"><div class="card"><div class="card-head"><h2>' + esc(st.player.name) + '</h2><span class="kicker">' + esc(MD.evolution.species().name) + ' · Lv ' + st.player.level + '</span></div>' +
+        (ttl ? '<div class="dim" style="margin:-4px 0 6px;font-size:12.5px">“' + esc(ttl) + '” · ' + esc(MD.evolution.title()) + '</div>' : '<div class="dim" style="margin:-4px 0 6px;font-size:12.5px">' + esc(MD.evolution.title()) + '</div>') +
         '<div class="bar-label"><span>Experience</span><b>' + fmt(st.player.xp) + ' / ' + fmt(MD.stats.xpToLevel(st.player.level)) + '</b></div>' + bar('xp', 'xp') +
-        '<dl class="kv" style="margin-top:10px">' +
+        '<dl class="kv kv-2" style="margin-top:10px">' +
         '<dt>Max HP</dt><dd>' + fmt(s.maxHp) + '</dd><dt>Attack</dt><dd>' + fmt(s.atk, 1) + '</dd><dt>Defence</dt><dd>' + fmt(s.def, 1) + '</dd>' +
-        '<dt>Attack interval</dt><dd>' + s.interval.toFixed(2) + 's</dd><dt>Critical</dt><dd>' + MD.fmtPct(s.crit, 1) + ' ×' + s.critMult + '</dd>' +
+        '<dt>Interval</dt><dd>' + s.interval.toFixed(2) + 's</dd><dt>Critical</dt><dd>' + MD.fmtPct(s.crit, 1) + ' ×' + (+s.critMult).toFixed(2) + '</dd>' +
         '<dt>Accuracy</dt><dd>' + MD.fmtPct(s.accuracy, 1) + '</dd><dt>Lifesteal</dt><dd>' + MD.fmtPct(s.lifesteal, 1) + '</dd>' +
-        '<dt>Regeneration</dt><dd>' + fmt(s.regen + s.regenPct * s.maxHp, 2) + '/s</dd>' +
-        '<dt>Max mana</dt><dd>' + fmt(s.maxMana) + ' (+' + fmt(s.manaRegen, 2) + '/s)</dd>' +
-        '<dt>Fire resistance</dt><dd>' + MD.fmtPct(s.resist.fire || 0) + '</dd>' +
-        '<dt>Essence income</dt><dd>' + fmt(s.essenceRate, 2) + '/s passive · kill Essence +' + MD.fmtPct(s.essencePct) + '</dd>' +
-        '</dl><p class="dim" style="margin-top:8px;font-size:12px">Archetype: <b>' + esc(MD.evolution.title()) + '</b> · ' + fmt(st.resources.evoPoints) + ' EP unspent</p></div>' +
-
-        '<div class="stack"><div class="card"><div class="card-head"><h2>Objectives</h2></div><ul class="objectives">' + PANELS.overview.objectives().map(o => '<li>' + esc(o) + '</li>').join('') + '</ul></div>' +
-        '<div class="card"><div class="card-head"><h2>' + esc(MD.evolution.uniqueName('predator')) + '</h2><span class="kicker">Lv ' + pr.level + '</span></div>' +
-        '<div class="bar-label"><span>Absorption mastery</span><b>' + fmt(pr.xp) + ' / ' + fmt(MD.predator.xpToLevel(pr.level)) + '</b></div>' + bar('xp', 'prxp') +
-        '<p class="muted" style="margin-top:8px;font-size:13px">' + st.stats.absorbs + ' absorptions. Absorbs needed reduced ' + MD.fmtPct(Math.min(0.6, 0.08 * (pr.level - 1))) + ' · mana cost ×' + Math.pow(0.95, pr.level - 1).toFixed(2) + ' · +' + MD.fmtPct(s.materialPct + MD.predator.levelMaterialBonus()) + ' materials.</p></div>' +
-        '<div class="card"><div class="card-head"><h2>' + esc(MD.evolution.uniqueName('greatSage')) + '</h2><span class="kicker">Lv ' + sg.level + '</span></div>' +
-        '<div class="bar-label"><span>Computation</span><b>' + fmt(sg.xp) + ' / ' + fmt(MD.sage.xpToLevel(sg.level)) + '</b></div>' + bar('research', 'sgxp') +
-        '<p class="muted" style="margin-top:8px;font-size:13px">Analysis ×' + MD.sage.analysisMult().toFixed(2) + ' · research speed ×' + MD.sage.researchSpeed().toFixed(2) + '. ' + (act ? 'Researching <b>' + esc(sg.research.slots.map(x => MD.data.research[x.id].name).join(', ')) + '</b>.' : 'No active research.') + '</p></div></div>' +
-
-        '<div class="card"><div class="card-head"><h2>Recent Events</h2></div><ul class="log" data-k="events"></ul></div>' +
-        '<div class="card"><div class="card-head"><h2>Records</h2></div><dl class="kv">' +
-        '<dt>Encounters won</dt><dd>' + fmt(st.stats.kills) + '</dd><dt>Defeats</dt><dd>' + fmt(st.stats.deaths) + '</dd><dt>Absorptions</dt><dd>' + fmt(st.stats.absorbs) + '</dd>' +
-        '<dt>Essence earned</dt><dd>' + fmt(st.stats.essenceEarned) + '</dd><dt>Abilities</dt><dd>' + Object.keys(st.abilities).length + ' / ' + Object.keys(MD.data.abilities).length + '</dd>' +
-        '<dt>Playtime</dt><dd>' + MD.fmtTime(st.meta.playtime) + '</dd></dl></div>' +
+        '<dt>Regen</dt><dd>' + fmt(s.regen + s.regenPct * s.maxHp, 2) + '/s</dd><dt>Mana</dt><dd>' + fmt(s.maxMana) + ' (+' + fmt(s.manaRegen, 2) + '/s)</dd>' +
+        '<dt>Luck</dt><dd>' + fmt(s.luck || 0) + '</dd><dt>Evasion</dt><dd>' + MD.fmtPct(s.playerEvasion || 0, 1) + '</dd>' +
+        '</dl><p class="dim" style="margin-top:8px;font-size:12px">Essence ' + fmt(s.essenceRate, 2) + '/s passive · kill Essence +' + MD.fmtPct(s.essencePct) + ' · ' + fmt(st.resources.evoPoints) + ' EP unspent · loadout ' + st.loadout.filter(Boolean).length + '/' + st.loadout.length +
+        (st.stand ? ' · Stand 「' + esc(MD.abilities.displayName(st.stand)) + '」' : '') + (st.servant ? ' · Servant ' + esc(MD.abilities.displayName(st.servant)) : '') + (st.hero ? ' · Hero ' + esc(MD.abilities.displayName(st.hero)) : '') + '</p></div>' +
+        '<div class="card"><div class="card-head"><h2>Unique skills</h2></div>' +
+        '<div class="bar-label"><span>' + esc(MD.evolution.uniqueName('predator')) + ' · Lv ' + pr.level + '</span><b>' + fmt(pr.xp) + ' / ' + fmt(MD.predator.xpToLevel(pr.level)) + '</b></div>' + bar('xp', 'prxp') +
+        '<p class="muted" style="margin:6px 0 10px;font-size:12.5px">' + fmt(st.stats.absorbs) + ' absorptions · absorbs needed −' + MD.fmtPct(Math.min(0.6, 0.08 * (pr.level - 1))) + ' · +' + MD.fmtPct(s.materialPct + MD.predator.levelMaterialBonus()) + ' materials</p>' +
+        '<div class="bar-label"><span>' + esc(MD.evolution.uniqueName('greatSage')) + ' · Lv ' + sg.level + '</span><b>' + fmt(sg.xp) + ' / ' + fmt(MD.sage.xpToLevel(sg.level)) + '</b></div>' + bar('research', 'sgxp') +
+        '<p class="muted" style="margin:6px 0 0;font-size:12.5px">Analysis ×' + MD.sage.analysisMult().toFixed(2) + ' · research speed ×' + MD.sage.researchSpeed().toFixed(2) + ' · ' + MD.sage.slotCount() + ' research slot' + (MD.sage.slotCount() > 1 ? 's' : '') + '</p></div></div>' +
+        // Column 2: what to do, what is running
+        '<div class="stack"><div class="card"><div class="card-head"><h2>Objectives</h2></div><ul class="objectives">' + OV.objectives().map(o => '<li>' + esc(o) + '</li>').join('') + '</ul></div>' +
+        '<div class="card"><div class="card-head"><h2>Running &amp; timers</h2></div><ul class="ov-acts">' + acts + '</ul></div></div>' +
+        // Column 3: progress and history
+        '<div class="stack"><div class="card"><div class="card-head"><h2>Progress</h2></div><dl class="kv ov-prog">' + prog +
+        '<dt>Encounters</dt><dd>' + fmt(st.stats.kills) + ' won · ' + fmt(st.stats.deaths) + ' defeats</dd><dt>Essence earned</dt><dd>' + fmt(st.stats.essenceEarned) + '</dd><dt>Playtime</dt><dd>' + MD.fmtTime(st.meta.playtime) + '</dd></dl></div>' +
+        '<div class="card"><div class="card-head"><h2>Recent Events</h2></div><ul class="log ov-log" data-k="events"></ul></div></div>' +
         '</div>';
     },
     live(k) {
@@ -1263,6 +1384,7 @@
       setW(k.xp, st.player.xp / MD.stats.xpToLevel(st.player.level));
       setW(k.prxp, st.predator.xp / MD.predator.xpToLevel(st.predator.level));
       setW(k.sgxp, st.sage.xp / MD.sage.xpToLevel(st.sage.level));
+      const root = k.events && k.events.closest('.panel'); if (root) root.querySelectorAll('[data-until]').forEach(el => { const t = MD.fmtTime(Math.max(0, +el.dataset.until - Date.now()) / 1000); if (el.textContent !== t) el.textContent = t; });
       setHTML(k.events, st.log.slice().reverse().map(l => '<li class="' + l.type + '"><span class="t">' + new Date(l.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</span>' + esc(l.text) + '</li>').join('') || '<li class="dim">Nothing yet.</li>');
     }
   };
@@ -1555,7 +1677,7 @@
 
   /* ---------------- Upgrades ---------------- */
   PANELS.upgrades = {
-    row(id) {
+    row(id, realmLabel) {
       const u = MD.data.upgrades[id], lvl = MD.resources.upgradeLevel(id), maxed = MD.resources.upgradeMaxed(id);
       const eff = Object.keys(u.perLevel).map(k => STAT_LABELS[k] ? STAT_LABELS[k](u.perLevel[k]) : MOD_LABELS[k] ? MOD_LABELS[k](u.perLevel[k]) : k).join(', ');
       const cost = MD.resources.upgradeCost(id), it = u.cost.item ? MD.data.items[u.cost.item] : null;
@@ -1568,23 +1690,25 @@
       const bulk = n => { const b = MD.resources.upgradeBulk(id, n); return n === Infinity ? 'Buys every level you can afford now: ' + b.afford + ' (' + (it ? fmt(b.total) + ' ' + it.name : '◆ ' + fmt(b.total)) + ')' : 'Buys up to ' + n + ' levels. All ' + Math.min(n, left) + ' cost ' + (it ? fmt(b.total) + ' ' + it.name : '◆ ' + fmt(b.total)) + '; you can afford ' + b.afford + ' now.'; };
       const multi = [10, 100].filter(n => left > n).map(n => '<button class="btn sm ghost" data-action="buyUpgradeN" data-id="' + id + '" data-n="' + n + '" data-can="upgrade:' + id + '" data-tip="' + esc(bulk(n)) + '">×' + n + '</button>').join('') +
         '<button class="btn sm ghost" data-action="buyUpgradeN" data-id="' + id + '" data-n="max" data-can="upgrade:' + id + '" data-tip="' + esc(bulk(Infinity)) + '">Max</button>';
-      return '<div class="item-row up-row"><div class="body"><div class="nm">' + esc(u.name) + ' <span class="lv">Lv ' + lvl + (u.maxLevel ? '/' + u.maxLevel : '') + '</span></div>' +
+      return '<div class="item-row up-row"><div class="body">' + (realmLabel ? '<div class="kicker up-realm">' + esc(realmLabel) + '</div>' : '') + '<div class="nm">' + esc(u.name) + ' <span class="lv">Lv ' + lvl + (u.maxLevel ? '/' + u.maxLevel : '') + '</span></div>' +
         '<div class="ds">' + esc(u.desc) + ' <b>Per level:</b> ' + esc(eff) + '.' + have + msText + '</div>' + auto + '</div>' +
         (maxed ? '<span class="chip">Maxed</span>' : '<div class="up-buy"><button class="btn" data-action="buyUpgrade" data-id="' + id + '" data-can="upgrade:' + id + '"><span class="cost ' + (it ? '' : 'c-essence') + '">' + costLabel + '</span></button><div class="up-bulk">' + multi + '</div></div>') + '</div>';
     },
     build() {
-      const ids = Object.keys(MD.data.upgrades), U2 = MD.data.upgrades;
-      const ess = ids.filter(id => U2[id].group === 'essence'), mat = ids.filter(id => U2[id].group === 'material' && !U2[id].realm);
-      const realmRows = MD.data.realmOrder.filter(r => r !== 'jura' && !(MD.data.realms[r].secret && !MD.realms.unlocked(r))).map(r => {
-        const rs = ids.filter(id => U2[id].realm === r), vis = rs.filter(MD.resources.upgradeVisible);
-        if (!rs.length) return '';
-        const hidden = rs.length - vis.length;
-        return '<div class="section-title" style="margin-top:14px"><h3>' + esc(MD.data.realms[r].name) + '</h3><span class="dim">' + (hidden ? hidden + ' more appear when you first get their material' : '') + '</span></div>' +
-          (vis.length ? '<div class="list">' + vis.map(PANELS.upgrades.row).join('') + '</div>' : '<p class="dim" style="font-size:12.5px">??? — bring home a material from this realm.</p>');
-      }).join('');
-      return '<div class="grid grid-2"><div><div class="section-title"><h2>Essence Upgrades</h2><span class="dim">effects ×' + MD.stats.MILESTONE_MULT + ' at Lv 10, 25, 50, 100…</span></div><div class="list">' + ess.map(PANELS.upgrades.row).join('') + '</div></div>' +
-        '<div><div class="section-title"><h2>Material Upgrades</h2><span class="dim">materials come only from Predator</span></div><div class="list">' + mat.map(PANELS.upgrades.row).join('') + '</div>' +
-        '<p class="dim" style="font-size:12.5px;margin:10px 0 0">Every realm\'s materials unlock upgrades that carry a piece of its rules with them — useful in every world.</p>' + realmRows + '</div></div>';
+      const ids = Object.keys(MD.data.upgrades), U2 = MD.data.upgrades, V = U.upView;
+      const ess = ids.filter(id => U2[id].group === 'essence'), mats = ids.filter(id => U2[id].group === 'material');
+      const ready = list => list.filter(id => MD.resources.upgradeVisible(id) && MD.resources.canBuyUpgrade(id)).length;
+      const nE = ready(ess), nM = ready(mats);
+      const tabs = '<div class="subtabs">' + [['essence', '◆ Essence Upgrades', nE], ['material', '◈ Material Upgrades', nM]].map(t =>
+        '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="upView" data-v="' + t[0] + '">' + t[1] + (t[2] ? ' <span class="badge-dot" title="' + t[2] + ' affordable"></span>' : '') + '</button>').join('') + '</div>';
+      if (V === 'essence') return tabs + '<div class="section-title"><h2>Essence Upgrades</h2><span class="dim">effects ×' + MD.stats.MILESTONE_MULT + ' at Lv 10, 25, 50, 100…</span></div><div class="list cols-3 up-grid">' + ess.map(id => PANELS.upgrades.row(id)).join('') + '</div>';
+      const groups = [['jura', mats.filter(id => !U2[id].realm || U2[id].realm === 'jura')]].concat(MD.data.realmOrder.filter(r => r !== 'jura' && !(MD.data.realms[r].secret && !MD.realms.unlocked(r))).map(r => [r, mats.filter(id => U2[id].realm === r)]));
+      const shown = groups.filter(g => g[1].length), F = shown.some(g => g[0] === U.upRealm) ? U.upRealm : 'all';
+      const chips = '<div class="filter-row"><button class="chip-btn' + (F === 'all' ? ' on' : '') + '" data-action="upRealm" data-v="all">All</button>' + shown.map(([r, rs]) => { const n = ready(rs);
+        return '<button class="chip-btn' + (F === r ? ' on' : '') + '" data-action="upRealm" data-v="' + r + '">' + esc(MD.data.realms[r].name) + ' <span class="dim">' + rs.filter(MD.resources.upgradeVisible).length + '/' + rs.length + '</span>' + (n ? ' <span class="badge-dot" title="' + n + ' affordable"></span>' : '') + '</button>'; }).join('') + '</div>';
+      const cards = shown.filter(g => F === 'all' || g[0] === F).map(([r, rs]) => { const vis = rs.filter(MD.resources.upgradeVisible), hid = rs.length - vis.length;
+        return vis.map(id => PANELS.upgrades.row(id, F === 'all' ? MD.data.realms[r].name : '')).join('') + (hid ? '<div class="item-row dashed up-hidden"><div class="body"><div class="nm dim">' + esc(MD.data.realms[r].name) + ' · ' + hid + ' more</div><div class="ds dim">Appear' + (hid > 1 ? '' : 's') + ' when you first bring home ' + (hid > 1 ? 'their materials' : 'its material') + '.</div></div></div>' : ''); }).join('');
+      return tabs + '<div class="section-title"><h2>Material Upgrades</h2><span class="dim">materials come only from Predator · every realm\'s upgrades carry a piece of its rules into every world</span></div>' + chips + '<div class="list cols-3 up-grid mat-up">' + cards + '</div>';
     },
     // Costs and item counts change through events (upgrade:bought, items:changed); affordability via data-can.
   };
@@ -1882,6 +2006,24 @@
         (d.absorbTrait ? '<li class="c-accent">' + esc(d.absorbTrait.text) + '</li>' : '') + '</ul>' +
         '<div class="foot">' + btns + '</div></div>';
     },
+    /** Where each material comes from: { itemId: realmId } (enemies' absorb/drops, raid rewards, trade goods). Computed once. */
+    itemHome() {
+      if (PANELS.inventory._home) return PANELS.inventory._home;
+      const h = {};
+      for (const r of MD.data.realmOrder) for (const z of MD.data.realms[r].zones) for (const p of z.pool) { const e = MD.data.enemies[p.enemy]; if (!e) continue;
+        for (const it in ((e.absorb || {}).items || {})) if (!h[it]) h[it] = r; for (const d of e.drops || []) if (d.item && !h[d.item]) h[d.item] = r; }
+      for (const id in MD.data.raids) { const r = MD.data.raids[id]; for (const it in r.repeat.items) if (!h[it]) h[it] = r.realm; }
+      for (const it in MD.data.tradeGoods) if (!h[it]) h[it] = MD.data.tradeGoods[it].realm;
+      return (PANELS.inventory._home = h);
+    },
+    /** Short list of what a material is spent on (upgrades, recipes, buildings). */
+    itemUses(id) {
+      const out = [];
+      for (const u in MD.data.upgrades) if (MD.data.upgrades[u].cost.item === id) out.push(MD.data.upgrades[u].name);
+      for (const r in MD.data.recipes) if (MD.data.recipes[r].cost[id] != null && MD.equipment.recipeKnown(r)) { const o = MD.data.recipes[r].out; out.push(o.equip ? MD.data.equipment[o.equip].name : MD.data.items[o.item].name); }
+      for (const b in MD.data.buildings) if (MD.data.buildings[b].cost.mats && MD.data.buildings[b].cost.mats[id]) out.push(MD.data.buildings[b].name);
+      return out.length > 6 ? out.slice(0, 6).join(', ') + ' +' + (out.length - 6) + ' more' : out.join(', ');
+    },
     build() {
       const st = MD.state, EQ = MD.equipment, eqs = st.equipment, view = U.inv.view;
       const tabs = '<div class="subtabs">' + [['gear', '⚔ Gear'], ['craft', '⚒ Crafting'], ['mats', '◈ Materials']].map(t => '<button class="subtab' + (view === t[0] ? ' on' : '') + '" data-action="invView" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
@@ -1917,12 +2059,15 @@
           '<div style="margin:-2px 0 10px">' + toggle(only, 'invCraftable', 'Only show what I can craft now') + '</div>' +
           '<div class="list cols-2">' + (recipes || '<p class="muted">' + (all.length ? 'No recipes match the filter.' : 'No recipes yet. Great Sage works them out from full analyses.') + '</p>') + '</div>';
       } else {
-        const mats = Object.keys(MD.data.items).filter(id => id !== 'fullPotion' && MD.resources.itemCount(id) > 0).map(id => {
-          const it = MD.data.items[id];
-          return '<div class="item-row"><div class="ic">' + it.icon + '</div><div class="body"><div class="nm">' + esc(it.name) + '</div><div class="ds">' + esc(it.desc) + '</div></div><div class="lv mono">×' + fmt(MD.resources.itemCount(id)) + '</div></div>';
-        }).join('') || '<p class="muted">No materials yet. Predator collects them by absorbing.</p>';
+        const have = Object.keys(MD.data.items).filter(id => id !== 'fullPotion' && MD.resources.itemCount(id) > 0), home = PANELS.inventory.itemHome();
+        const keys = new Set(Object.values(MD.data.raids).map(r => r.key));
+        const groups = {}; for (const id of have) { const g = keys.has(id) ? 'keys' : home[id] || 'other'; (groups[g] = groups[g] || []).push(id); }
+        const order = MD.data.realmOrder.concat(['keys', 'other']).filter(g => groups[g]);
+        const tile = id => { const it = MD.data.items[id], uses = PANELS.inventory.itemUses(id);
+          return '<div class="mat-tile" data-tip="' + esc(it.desc + (uses ? ' · Used for: ' + uses : '')) + '"><span class="ic">' + it.icon + '</span><span class="nm">' + esc(it.name) + '</span><b class="mono">×' + fmt(MD.resources.itemCount(id)) + '</b></div>'; };
+        const mats = order.map(g => '<div class="mat-group"><div class="kicker">' + (g === 'keys' ? '🗝 Raid keys' : g === 'other' ? 'Other' : esc(MD.data.realms[g].name)) + ' <span class="dim">' + groups[g].length + '</span></div><div class="mat-grid">' + groups[g].map(tile).join('') + '</div></div>').join('') || '<p class="muted">No materials yet. Predator collects them by absorbing.</p>';
         const potion = MD.sage.has('potion');
-        body = '<div class="grid grid-2" style="margin-top:14px"><div><div class="section-title"><h2>Materials</h2></div><div class="list">' + mats + '</div></div>' +
+        body = '<div class="mat-layout" style="margin-top:14px"><div><div class="section-title"><h2>Materials</h2><span class="dim">' + have.length + ' kinds · hover a material for what it is used for</span></div>' + mats + '</div>' +
           '<div><div class="section-title"><h2>Synthesis</h2></div><div class="card"><h3>🧪 Full Potion</h3><p class="muted" style="margin-top:6px">' + MD.resources.POTION_HERBS + ' Hipokute Herbs → 1 Full Potion (heals 60% below 30% HP). Carry up to ' + MD.resources.POTION_MAX + '. You have ' + MD.resources.itemCount('fullPotion') + '.</p>' +
           (potion ? '<button class="btn primary" data-action="craft" data-can="craft">Synthesise</button>' : '<p class="c-warn">Requires research: Full Potion Synthesis.</p>') +
           (MD.automation.canAutoSynth() ? '<div style="margin-top:10px">' + toggle(MD.state.automation.autoSynth, 'toggleAutoSynth', 'Great Sage synthesises automatically') + '</div>' : '') + '</div></div></div>';
@@ -2057,7 +2202,16 @@
         (gs.titles ? '' : '<div class="ds">First title also brings <b>⚖ ' + esc(MD.data.abilities[cfg.champion].name) + '</b> (Ruler).</div>') + '</div>' + PANELS.raids.grailShop() + '</div>' +
         '<div><div class="kicker">Your path</div><div class="list">' + matches + '</div>' +
         '<p class="dim" style="font-size:12.5px;margin:8px 0">HP carries over within a match; you are fully healed between matches. A defeat ends your run. Titles ' + gs.titles + ' · matches won ' + gs.matches + '.</p>' +
-        '<div class="row" style="gap:8px">' + action + '</div></div></div></div>';
+        '<div class="row" style="gap:8px">' + action + '</div>' + PANELS.raids.grailAuto() + '</div></div></div>';
+    },
+    grailAuto() {
+      const S = MD.sage, a = MD.grailWar.auto(), rows = [];
+      if (S.has('grailProtocol')) { const w = MD.grailWar.autoEnterCheck(), txt = { done: 'entered this rotation', busy: 'waiting until you are idle', unsafe: 'path too dangerous for your risk setting (' + (MD.ciel.RISK[MD.state.ciel.risk] || MD.ciel.RISK.balanced).label + ')', ok: 'ready', off: '' }[w];
+        rows.push(toggle(a.enter, 'gwAuto', 'Enter automatically once per rotation', 'data-k="enter"') + (a.enter && txt ? ' <span class="dim" style="font-size:12px">· ' + esc(txt) + '</span>' : '')); }
+      if (S.has('sealTactics')) rows.push(toggle(a.seals, 'gwAuto', 'Spend a Command Seal when a boss fight starts', 'data-k="seals"'));
+      if (S.has('shardLedger')) rows.push(toggle(a.ledger, 'gwAuto', 'Restock Command Seals and buy Grail Blessing', 'data-k="ledger"') + ' <label class="dim" style="font-size:12px">keep <input type="number" min="0" step="1" class="btn sm" style="width:64px;text-align:left" value="' + (a.reserve || 0) + '" data-change="gwReserve"> shards in reserve</label>');
+      if (!rows.length) return '';
+      return '<div class="gw-auto"><div class="kicker">Great Sage\'s Grail automation</div>' + rows.map(r => '<div style="margin-top:6px">' + r + '</div>').join('') + '</div>';
     },
     build() {
       const st = MD.state, RD = MD.raids, act = RD.active();
@@ -2073,7 +2227,7 @@
         const here = st.realm.current === r.realm;
         let action;
         if (act && act.id === id) action = '<button class="btn danger" data-action="abandonRaid">Abandon raid</button>';
-        else action = '<button class="btn primary" data-action="enterRaid" data-id="' + id + '" data-can="raid:' + id + '">' + (here ? 'Enter raid · ' + keyItem.icon + ' 1 ' + esc(keyItem.name) : 'Travel to ' + esc(MD.data.realms[r.realm].name) + ' first') + '</button>';
+        else action = '<button class="btn primary" data-action="enterRaid" data-id="' + id + '" data-can="raid:' + id + '">' + 'Enter raid · ' + keyItem.icon + ' 1 ' + esc(keyItem.name) + (here ? '' : ' (travels to ' + esc(MD.data.realms[r.realm].name) + ')') + '</button>';
         return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + r.icon + ' ' + esc(r.name) + '</h2><span class="kicker">' + esc(MD.data.realms[r.realm].name) + ' · threat ×' + r.mult + '</span></div>' +
           '<p class="muted">' + esc(r.desc) + '</p>' + (un ? '' : reqs) + phases +
           '<div class="excl"><div class="kicker">Raid-exclusive rewards (first clear) — obtainable nowhere else</div><div>' + excl.map(x => '<span class="chip weak">' + esc(x) + '</span>').join(' ') + '</div>' +
@@ -2381,19 +2535,23 @@
           '</div><button class="btn sm ghost" data-action="recallDup" data-i="' + i + '">Recall</button></div>';
       }).join('') || '<p class="muted">No duplicates deployed.</p>';
       const targets = MD.realms.list().filter(r => r.implemented && MD.realms.unlocked(r.id)).map(r => {
+        let n = 0, safe = 0;
         const rows = r.zones.map((z, i) => {
           if (!MD.combat.zoneClearedIn(r.id, i)) return '';
-          const o = X.odds(r.id, i), c = X.deployCost(r.id, i), busy = slots.some(x => x.realm === r.id && x.zone === z.id);
-          return '<div class="item-row' + (o.lossShare > 0 ? '' : '') + '"><div class="body"><div class="nm">' + esc(z.name) + ' <span class="chip">×' + z.mult + '</span></div><div class="ds">≈ ' + fmt(o.rates.essence * 3600) + ' Essence/h · ' + z.pool.map(p => MD.data.enemies[p.enemy].icon).join(' ') + (function () { const l = itemList(X.materialRates(r.id, i), true), lt = X.lifetime(r.id, i); return l ? '<br>' + (isFinite(lt) ? '<span class="dim">while it lasts (~' + MD.fmtTime(lt) + '):</span> ' : '') + l : ''; })() +
-            (o.lossShare > 0 ? ' · <span class="c-bad">⚠ Great Sage: ' + MD.fmtPct(o.lossShare) + ' of fights here would destroy a duplicate</span>' : ' · <span class="c-good">safe</span>') + '</div></div>' +
+          const o = X.odds(r.id, i), c = X.deployCost(r.id, i), busy = slots.some(x => x.realm === r.id && x.zone === z.id), l = itemList(X.materialRates(r.id, i), true), lt = X.lifetime(r.id, i);
+          n++; if (!(o.lossShare > 0)) safe++;
+          return '<div class="dup-zone' + (busy ? ' busy' : '') + (o.lossShare > 0 ? ' risky' : '') + '"><div class="row between"><b class="nm">' + esc(z.name) + '</b><span class="chip">×' + z.mult + '</span></div>' +
+            '<div class="ds">◆ ' + fmt(o.rates.essence * 3600) + '/h · ' + z.pool.map(p => MD.data.enemies[p.enemy].icon).join('') + ' · ' + (o.lossShare > 0 ? '<span class="c-bad" data-tip="Great Sage: ' + MD.fmtPct(o.lossShare) + ' of fights here would destroy a duplicate' + (isFinite(lt) ? ' (it lasts ~' + MD.fmtTime(lt) + ')' : '') + '.">⚠ ' + MD.fmtPct(o.lossShare) + ' risk</span>' : '<span class="c-good">safe</span>') + '</div>' +
+            (l ? '<div class="ds dup-mats">' + l + '</div>' : '') +
             (busy ? '<span class="chip weak">Deployed</span>' : '<button class="btn sm" data-action="deployDup" data-realm="' + r.id + '" data-zone="' + i + '" data-can="deploy:' + r.id + '|' + i + '">Deploy · ◆ ' + fmt(c.essence) + ' · ' + c.mana + ' MP</button>') + '</div>';
         }).join('');
-        return rows ? '<div class="kicker" style="margin:12px 0 4px">' + esc(r.name) + '</div>' + rows : '';
+        return rows ? '<details class="rgroup"' + (safe || r.id === st.realm.current || slots.some(x => x.realm === r.id) ? ' open' : '') + ' data-dk="dup-' + r.id + '"><summary><span>' + esc(r.name) + '</span><span class="dim">' + n + ' cleared zone' + (n > 1 ? 's' : '') + ' · ' + safe + ' safe</span></summary><div class="dup-grid">' + rows + '</div></details>' : '';
       }).join('') || '<p class="muted">Clear a zone first; duplicates only go where you have already won.</p>';
-      return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>Duplicates</h2><span class="kicker">' + slots.length + '/' + X.slotCount() + ' deployed</span></div>' +
-        '<p class="muted" style="font-size:13px">Duplicates fight at <b>' + MD.fmtPct(pw) + '</b> of your power (Duplicate mastery, research and species raise it). They farm Essence, materials and analysis, absorb on your behalf (counts toward decoding), and keep working offline. They never fight bosses or raids.</p>' +
+      return '<div class="card"><div class="card-head"><h2>Duplicates</h2><span class="kicker">' + slots.length + '/' + X.slotCount() + ' deployed · ' + MD.fmtPct(pw) + ' of your power</span></div>' +
+        '<p class="muted" style="font-size:13px;margin:0 0 6px">Duplicates farm Essence, materials and analysis, absorb on your behalf (counts toward decoding) and keep working offline. They never fight bosses or raids. Duplicate mastery, research and species raise their power.</p>' +
         '<p class="dim" style="font-size:12px;margin:0 0 8px">Slots: ' + X.slotSources().map(x => '<span class="' + (x.ok ? 'c-good' : '') + '">' + (x.ok ? '✓ ' : '○ ') + esc(x.text) + '</span>').join(' · ') + '</p>' +
-        '<div class="list">' + active + '</div></div><div class="card"><div class="card-head"><h2>Send a duplicate</h2></div>' + targets + '</div></div>';
+        '<div class="list cols-2">' + active + '</div></div>' +
+        '<div class="section-title" style="margin-top:14px"><h2>Send a duplicate</h2><span class="dim">realms with a safe zone, your current realm and deployed realms start open · click to fold</span></div>' + targets;
     }
   };
 

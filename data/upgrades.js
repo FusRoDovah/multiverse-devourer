@@ -227,7 +227,7 @@
       desc: 'Duplicates fight at +15% of your power.' },
 
     /* ---- Veldora questline: analysing the Unlimited Imprisonment ---- */
-    seal1: { id: 'seal1', name: 'Unlimited Imprisonment: Analysis I', group: 'veldora', sage: 4, cost: 200, time: 900, req: ['stormEcho'], needs: [{ type: 'analysis', enemy: 'caveSpring', value: 100 }],
+    seal1: { id: 'seal1', realm: 'jura', name: 'Unlimited Imprisonment: Analysis I', group: 'veldora', sage: 4, cost: 200, time: 900, req: ['stormEcho'], needs: [{ type: 'analysis', enemy: 'caveSpring', value: 100 }],
       desc: 'The magicules in the cave spring come from a sealed Storm Dragon. Begin analysing the seal.' },
     seal2: { id: 'seal2', name: 'Unlimited Imprisonment: Analysis II', group: 'veldora', sage: 6, cost: 800, time: 2400, req: ['seal1'],
       desc: 'Map the seal\'s structure. Great Sage receives a fragment of the dragon\'s power: Storm Dragon\'s Blessing.' },
@@ -285,6 +285,16 @@
     towerAutomation: { id: 'towerAutomation', name: 'Climbing Routine', group: 'tower', sage: 10, cost: 15000, time: 1800, req: ['towerCartography'], needs: [{ type: 'research', id: 'autoAdvance' }],
       desc: 'Automation. After a defeat in the tower, start climbing again from your best checkpoint once you have reformed (toggle in the Tower tab).' },
     /* ---- General (Phase 4) ---- */
+    /* ---- Realm one-time research added with the realm checklist ---- */
+    trustDynamics: { id: 'trustDynamics', name: 'Trust Dynamics', group: 'realm', realm: 'herox', sage: 12, cost: 90000, time: 3000, req: ['worldLine5'], needs: [{ type: 'realm', realm: 'herox' }],
+      desc: 'To Be Hero X. Great Sage studies how the public decides whom to believe: +25% Trust gained, Trust lost on a defeat halved.' },
+    /* ---- Holy Grail War automation ---- */
+    grailProtocol: { id: 'grailProtocol', name: 'Grail War Protocol', group: 'realm', realm: 'fate', sage: 11, cost: 70000, time: 3000, req: ['classAnalysis'], needs: [{ type: 'research', id: 'autoAdvance' }],
+      desc: 'Automation. Great Sage enters the Holy Grail War once per rotation when you are idle and every match on your path is safe by your risk setting (toggle on the tournament card).' },
+    sealTactics: { id: 'sealTactics', name: 'Command Seal Tactics', group: 'realm', realm: 'fate', sage: 11, cost: 60000, time: 2400, req: ['manaSupply'],
+      desc: 'Automation. Great Sage spends a Command Seal the moment a boss fight starts — a tournament ace, a raid boss, a zone boss — if your Servant\'s gauge is not full (toggle on the tournament card).' },
+    shardLedger: { id: 'shardLedger', name: 'Grail Shard Ledger', group: 'realm', realm: 'fate', sage: 11, cost: 50000, time: 1800, req: ['grailProtocol'],
+      desc: 'Automation. Great Sage keeps the Command Seals topped up from the Grail Shard shop and buys Grail Blessing levels with shards beyond a reserve you set (toggle on the tournament card).' },
     gearRefinement: { id: 'gearRefinement', name: 'Magisteel Refinement', group: 'advanced', sage: 9, cost: 12000, time: 1800, req: ['precisionCrafting'], needs: [{ type: 'raidsCleared', value: 3 }],
       desc: 'Gear can be upgraded to level 15 instead of 10.' },
     expeditionLogistics: { id: 'expeditionLogistics', name: 'Expedition Logistics', group: 'duplicate', sage: 9, cost: 9000, time: 1500, req: ['parallelBodies', 'cellMemory'],
@@ -295,7 +305,20 @@
       desc: 'Repeatable. +3% to all damage per level.' },
     magiculeTheory: { id: 'magiculeTheory', name: 'Magicule Theory', group: 'repeat', sage: 6, cost: 400, time: 300, req: ['recursion'], repeatable: { growth: 1.6, timeGrowth: 1.2 },
       desc: 'Repeatable. +5% Essence income per level.' },
-    standResonance: { id: 'standResonance', name: 'Stand Resonance', group: 'repeat', sage: 10, cost: 15000, time: 1200, req: ['standTheory'], repeatable: { growth: 1.6, timeGrowth: 1.2 },
+    /* Realm repeatables (`realm` tag; `modsPer` = stat bonus per level, applied generically in stats.js). Every realm has one. */
+    forestEcology: { id: 'forestEcology', name: 'Forest Ecology', group: 'repeat', realm: 'jura', sage: 6, cost: 600, time: 300, req: ['recursion'], repeatable: { growth: 1.6, timeGrowth: 1.2 }, modsPer: { materialPct: 0.05 },
+      desc: 'Repeatable (Jura). Great Sage maps what the Forest of Jura feeds on: +5% materials per level.' },
+    fortuneCalculus: { id: 'fortuneCalculus', name: 'Fortune Calculus', group: 'repeat', realm: 'konosuba', sage: 7, cost: 2500, time: 600, req: ['probability'], repeatable: { growth: 1.6, timeGrowth: 1.2 }, modsPer: { luck: 1 },
+      desc: 'Repeatable (KonoSuba). Luck is a stat; Great Sage keeps proving it: +1 luck per level.' },
+    tierCompendium: { id: 'tierCompendium', name: 'Tier Compendium', group: 'repeat', realm: 'overlord', sage: 8, cost: 5000, time: 900, req: ['tierTheory'], repeatable: { growth: 1.6, timeGrowth: 1.2 }, modsPer: { tieredDmgPct: 0.04 },
+      desc: 'Repeatable (Overlord). Another page of the Great Tomb\'s spellbooks: +4% damage with tiered magic per level.' },
+    loopArchive: { id: 'loopArchive', name: 'Loop Archive', group: 'repeat', realm: 'rezero', sage: 9, cost: 12000, time: 1200, req: ['adaptiveMemory'], repeatable: { growth: 1.6, timeGrowth: 1.2 }, modsPer: { analysedBonus: 0.03 },
+      desc: 'Repeatable (Re:Zero). Every death leaves a memory: +3% damage against fully analysed enemies per level.' },
+    throneRecords: { id: 'throneRecords', name: 'Throne of Heroes Records', group: 'repeat', realm: 'fate', sage: 11, cost: 50000, time: 1800, req: ['manaSupply'], repeatable: { growth: 1.6, timeGrowth: 1.2 }, modsPer: { npGainPct: 0.04 },
+      desc: 'Repeatable (Fate). Great Sage reads the legends behind each Servant: +4% Noble Phantasm gain per level.' },
+    trustNetwork: { id: 'trustNetwork', name: 'Trust Network', group: 'repeat', realm: 'herox', sage: 12, cost: 120000, time: 2400, req: ['trustDynamics'], repeatable: { growth: 1.6, timeGrowth: 1.2 }, modsPer: { heroPowerPct: 0.03 },
+      desc: 'Repeatable (To Be Hero X). Fans, polls and posters, modelled: +3% Hero slot power per level.' },
+    standResonance: { id: 'standResonance', name: 'Stand Resonance', group: 'repeat', realm: 'jojo', sage: 10, cost: 15000, time: 1200, req: ['standTheory'], repeatable: { growth: 1.6, timeGrowth: 1.2 },
       desc: 'Repeatable. +5% Stand power per level.' },
     archiveExpansion: { id: 'archiveExpansion', name: 'Archive Expansion', group: 'repeat', sage: 6, cost: 400, time: 300, req: ['recursion'], repeatable: { growth: 1.6, timeGrowth: 1.2 },
       desc: 'Repeatable. +3% Research Data per level.' }
