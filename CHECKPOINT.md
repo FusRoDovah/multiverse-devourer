@@ -53,6 +53,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.53.3** (2026-12-05) — dungeons of secret realms stay ??? in the Dungeons tab until their realm opens (or you have been inside in an earlier life).
 - **v1.53.2** (2026-12-05) — IRONMAN is real permadeath: one defeat deletes the game in the save slot (preferences and codes stay); a warning with the word PERMADEATH before switching it on, a reminder on the Combat tab, a summary of the fallen run.
 - **v1.53.1** (2026-12-05) — polish: the Tower tab opens with the Rift; Overview rows and objectives for the Rift and Ascension; Reincarnation lists, Statistics and save slots know the new systems; preset "in use" no longer depends on gear order; Cycle of Rebirth never reincarnates a life that could ascend; achievement group renamed Dungeons, Tower & Rift.
 - **v1.53.0** (2026-12-05) — the Multiverse Rift: weekly endless mixed-realm floors, Rift Shards and the Rift shop.

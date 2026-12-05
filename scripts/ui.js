@@ -2853,6 +2853,8 @@
       }
       const cards = Object.keys(MD.data.dungeons).map(id => {
         const d = MD.data.dungeons[id], un = DG.unlocked(id), best = st.dungeons.best[id] || 0, relic = MD.data.equipment[d.relic];
+        if (DG.hidden(id)) { const R0 = MD.data.realms[d.realm]; // a secret realm's dungeon stays secret until the realm opens (or you have been inside before)
+          return '<div class="card raid-card locked dashed"><div class="card-head"><h2>✧ ???</h2><span class="kicker">hidden dungeon</span></div><p class="muted">A dungeon in a realm you have not found yet.</p>' + (R0.secretHint ? '<p class="dim" style="font-size:12.5px;margin:0">' + esc(R0.secretHint) + '</p>' : '') + '</div>'; }
         const ms = Object.keys(DG.MILESTONES).map(f => { const m = DG.MILESTONES[f], done = st.dungeons.milestones[id + ':' + f]; return '<span class="chip' + (done ? ' weak' : '') + '">' + (done ? '✓ ' : '') + 'F' + f + ': ' + (m.ep ? '+' + m.ep + ' EP' : m.relic ? esc(relic.name) : '+' + m.fragments + ' ✦') + '</span>'; }).join(' ');
         // The deep-floor secret: ??? (with a hint) until claimed
         const secretChip = ['secret', 'deep'].map(w => { const sc = d[w]; if (!sc) return ''; return DG.secretClaimed(id, w) ? ' <span class="chip weak secret-chip">✓ F' + sc.floor + ': ' + esc(DG.secretName(sc)) + '</span>' : ' <span class="chip secret-chip" data-tip="' + esc(sc.hint) + '">✧ F' + sc.floor + ': ???</span>'; }).join('');

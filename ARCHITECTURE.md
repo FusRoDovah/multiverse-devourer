@@ -172,7 +172,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   dragon:{ count, factors, totalFactors, tree, souls0, lives0, auto:{ on, target }, best }   // v1.52.0 True Dragon Ascension (not `ascension`: that is Servant ascension)
   stats.{ deathsBy, bossKills, crits, raidClears, bestHit, realmTime } · presets:[{ name, loadout, stand, hero, servant, gear }] · settings.notify   // v1.51.0 (default-filled)
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
-Realms may be `secret` (hidden until unlocked, excluded from the Tower) or carry `towerFrom` (Tower floors from which their enemies appear); dungeons may carry their own `pool`.
+Realms may be `secret` (hidden until unlocked, excluded from the Tower and the Rift; their dungeons show as ??? until then, `MD.dungeons.hidden`) or carry `towerFrom` (Tower floors from which their enemies appear); dungeons may carry their own `pool`.
 Dungeons carry `secret` (F40/50) and `deep` (F100) rewards (`ability` | `equip` | `evolve`); threat growth halves past `dungeonRules.DEEP_FROM`.
 Research may carry `realm` (classification) and, if repeatable, `modsPer` (stat bonus × level, generic in stats.js). Every realm must pass the
 realm checklist test (2 raids, dungeon, secret zone, 2 material upgrades, realm repeatable + one-time research, gear recipe).
