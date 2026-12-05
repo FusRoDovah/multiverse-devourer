@@ -3157,7 +3157,7 @@
       let body;
       if (!CL.hosted()) body = '<p class="muted">Cloud saves work on the website version of the game (<a href="https://fusrodovah.github.io/multiverse-devourer/" target="_blank" rel="noopener">fusrodovah.github.io/multiverse-devourer</a>), not from a downloaded file. Use Export/Import to move this save there.</p>';
       else if (!CL.configured()) body = '<p class="muted">Cloud saving to Google Drive is not set up yet on this site. Export and Import still work.</p>';
-      else if (!CL.connected()) body = '<p class="muted">Keep a copy of your save in your own Google Drive and continue on any device. The game can only see its own save file, in a hidden app folder of your Drive — nothing else.</p>' +
+      else if (!CL.connected()) body = '<p class="muted">Keep your save slots in your own Google Drive and continue on any device. The game can only see its own save files, in a hidden app folder of your Drive — nothing else. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' +
         (c.email ? '<p class="dim" style="font-size:12.5px">Last used with ' + esc(c.email) + (c.last ? ' · last cloud save ' + new Date(c.last).toLocaleString() : '') + '. Sign-in lasts about an hour; connect again when it runs out.</p>' : '') +
         '<div class="row"><button class="btn primary" data-action="cloudConnect">Connect Google account</button></div>';
       else { const files = CL.cache || {}, act = MD.saveManager.active();
@@ -3215,7 +3215,8 @@
         '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, H your Hero power, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs' + (MD.codes.on('photoMode') ? ', P photo mode' : '') + '.</p>' +
         '<div class="section-title" style="margin-top:10px"><h3>About</h3><span class="dim">Multiverse Devourer v' + MD.VERSION + '</span></div>' +
         '<div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="' + MD.REPO_URL + '" target="_blank" rel="noopener noreferrer" data-tip="Source code, changes and the project\'s history on GitHub (opens in a new tab)">View the game on GitHub ↗</a>' +
-        '<a class="btn ghost" href="' + MD.REPO_URL + '/issues" target="_blank" rel="noopener noreferrer" data-tip="Found a bug or have an idea? Open an issue on GitHub.">Report a bug or idea ↗</a></div>' +
+        '<a class="btn ghost" href="' + MD.REPO_URL + '/issues" target="_blank" rel="noopener noreferrer" data-tip="Found a bug or have an idea? Open an issue on GitHub.">Report a bug or idea ↗</a>' +
+        '<a class="btn ghost" href="privacy.html" target="_blank" rel="noopener" data-tip="What the game stores, where, and how to delete it.">Privacy</a></div>' +
         '</div></div>' +
         (MD.admin.labOn() ? PANELS.settings.cloud() : '') +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +

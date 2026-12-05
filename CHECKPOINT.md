@@ -26,6 +26,12 @@ standing rules → version history → tests → feature log (newest first) → 
     best floor (same floors for everyone, resets Monday); also Tower record, SPEEDRUN splits, achievement points. Opt-in with a
     nickname and a random player id only, plus a short privacy note (owner is in Germany). Cheating cannot be fully prevented
     (client-side game): reject admin-used saves, implausible values (floor vs playtime) and rate-limit submissions.
+- **Cloud save publishing (owner, Dec 6):** Google app still in **Testing** → cloud save stays behind the lab switch. When the
+  owner clicks **Publish app** (scope `drive.appdata` is non-sensitive → basic verification only), use
+  `https://fusrodovah.github.io/multiverse-devourer/` as home page and `…/privacy.html` as privacy policy; then make cloud save a
+  normal feature (drop `MD.admin.labOn()` from `MD.cloud.available()`).
+- **No third-party requests:** fonts are local (`fonts/*.woff`, subset with pyftsubset to Latin + symbols, from google/fonts on
+  GitHub; brotli was unavailable, so WOFF not WOFF2). Tested: index.html and privacy.html load nothing from other sites.
 - **Open loose ends:** Google Drive cloud save is experimental (owner's sign-in failed with "no registered origin" → add `https://fusrodovah.github.io` as Authorized JavaScript origin and the owner's address as test user; waiting for the next test) · the
   research Constellation/Network views are hidden pending a rework · balance past Re:Zero is odds-model tuned and **needs
   real-play feedback** (curve smoothed in v1.39.0); the Rift curve and Dragon Factor amounts are odds-model estimates too.
@@ -65,6 +71,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.54.3** (2026-12-06) — privacy page (privacy.html, linked in Settings and the Google Drive card); fonts ship with the game (fonts/, subset WOFF, OFL) instead of Google Fonts, so playing sends nothing to third parties.
 - **v1.54.2** (2026-12-05) — "Reset all progress" is now "Reset this slot (slot N)" and says the other slots stay; deleting or resetting a slot can also delete its Google Drive copy (checkbox, only when connected and there is one).
 - **v1.54.1** (2026-12-05) — Google Drive cloud save covers all three save slots: one file per slot, "Save all slots", a load dialog per slot, automatic saves only for slots that changed; the old single file becomes slot 1.
 - **v1.54.0** (2026-12-05) — Hunt: the research Scent Tracking lets you pick an enemy of a zone; about 70% of encounters become it (85% with Ranga or a Keen Nose pup), live and offline.
