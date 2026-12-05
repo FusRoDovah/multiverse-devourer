@@ -58,7 +58,7 @@ Youjo Senki, Saiki K., My Deer Friend Nokotan, Chainsaw Man and Delicious in Dun
 | Code | Effect |
 |---|---|
 | `RIMURU-TEMPEST` | **Admin mode.** Adds the 🛠 Admin tab: resources, items, abilities, gear, research, realms, raids, species and unique tiers, heal/kill, god mode, game speed ×1–×10, time skip and a raw save editor. The save is marked as admin-used (it stays marked). Settings has a button to remove access again. |
-| `GREAT-SAGE-LAB` | **Experimental features.** Unlocks a switch in Settings → Code that shows work-in-progress features: the research **Constellation** and **Network** views, and the **Google Drive cloud save**. |
+| `GREAT-SAGE-LAB` | **Experimental features.** Unlocks a switch in Settings → Code that shows work-in-progress features: the research **Constellation** and **Network** views. |
 
 ## For developers
 

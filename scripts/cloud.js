@@ -19,7 +19,7 @@
     clientId() { return CL._clientId != null ? CL._clientId : CLIENT_ID; },
     hosted() { return typeof location !== 'undefined' && /^https?:$/.test(location.protocol); },
     configured() { return !!CL.clientId(); },
-    available() { return CL.hosted() && CL.configured() && MD.admin.labOn(); }, // experimental until sign-in works reliably
+    available() { return CL.hosted() && CL.configured(); }, // a normal feature since v1.54.5 (Google app published)
     connected() { return !!token && Date.now() < tokenExp - 30000; },
     busy() { return busy; },
     st() { const se = MD.state.settings; if (!se.cloud || typeof se.cloud !== 'object') se.cloud = { auto: false, last: 0, email: '' }; return se.cloud; },
