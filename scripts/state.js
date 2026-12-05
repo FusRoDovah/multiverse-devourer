@@ -54,7 +54,9 @@
         progress: { jura: { frontier: 'sealedCave', zoneKills: {}, bossesDefeated: {}, lastZone: 'sealedCave' } }
       },
       combat: { autoAdvance: true, autoBoss: true, calib: {} },
-      stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0 },
+      stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0,
+        deathsBy: {}, bossKills: 0, crits: 0, raidClears: 0, bestHit: { dmg: 0, source: '', enemy: '', t: 0 }, realmTime: {} }, // v1.51.0 Statistics page (default-filled)
+      presets: [],   // loadout presets (presets.js)
       evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, branches: {}, branchOwned: {}, branchSpent: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
       automation: { autoBuy: {}, autoSynth: true, autoModes: true, autoKeys: true },
       equipment: { owned: {}, equipped: {}, traits: {}, recipes: {} },
@@ -205,6 +207,11 @@
     if (st.stand && !(st.abilities[st.stand] && MD.data.abilities[st.stand] && MD.data.abilities[st.stand].stand)) st.stand = null;
     st.loadout = st.loadout.map(id => (id && st.abilities[id] && !st.abilities[id].mergedInto && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
     if (!Array.isArray(st.log)) st.log = [];
+    if (!Array.isArray(st.presets)) st.presets = [];
+    st.presets = st.presets.filter(p => p && typeof p === 'object' && Array.isArray(p.loadout)).slice(0, 5).map(p => ({ name: String(p.name || 'Preset').slice(0, 24),
+      loadout: p.loadout.map(x => (typeof x === 'string' ? x : null)), stand: typeof p.stand === 'string' ? p.stand : null, hero: typeof p.hero === 'string' ? p.hero : null,
+      servant: typeof p.servant === 'string' ? p.servant : null, gear: p.gear && typeof p.gear === 'object' ? p.gear : {} }));
+    { const b = st.stats.bestHit; if (!b || typeof b !== 'object') st.stats.bestHit = { dmg: 0, source: '', enemy: '', t: 0 }; }
     st.log = st.log.filter(e => e && typeof e.text === 'string').slice(-60);
 
     for (const id in st.abilities) if (!MD.data.abilities[id]) delete st.abilities[id];
