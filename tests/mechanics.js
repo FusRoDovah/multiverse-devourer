@@ -1372,10 +1372,18 @@ ok(st2.player.hp<MD.stats.get().maxHp,'… a cast in Jura costs HP');NC.toggle('
 NC.redeem('BEING-X-TRIAL');NC.toggle('beingXTrial');C.spawn('direWolf',1);const tr=C.rt.fight.enemy.trial;ok(!!tr&&!!MD.data.towerRules[tr],'BEING-X-TRIAL: every fight gets a Tower rule ('+tr+')');
 C.spawn('direWolf',1,);let giant=0;const rnd=Math.random;Math.random=()=>Object.keys(MD.data.towerRules).indexOf('giant')/Object.keys(MD.data.towerRules).length+1e-6;C.spawn('direWolf',1);Math.random=rnd;
 ok(C.rt.fight.enemy.trial==='giant'&&C.rt.fight.enemy.maxHp>MD.data.enemies.direWolf.hp*1.5,'… Giant really makes it bigger');NC.toggle('beingXTrial');
-NC.redeem('IRONMAN');NC.toggle('ironman');const pc=st2.prestige.count;C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st2.challenge.streak.ironman===1,'IRONMAN: boss wins in a row are counted');
-st2.player.level=20;C.spawn('direWolf',1);C.rt.phase='fighting';st2.player.hp=0;C.defeat();NC.tick();ok(MD.state.prestige.count===pc+1&&MD.state.player.level===1&&MD.state.challenge.streak.ironman===0,'… one defeat ends the life: reincarnated at once, even before it is normally open');
-ok(NC.on('ironman')&&!MD.state.flags.ironmanDeath,'… the challenge stays on');NC.toggle('ironman');
-st2.challenge.best={ironman:25};MD.achievements.check(true);ok(['ironmanWin'].every(MD.achievements.has),'… 25 in a row: Iron Slime');}
+const mem={};ctx.localStorage={getItem:k=>(k in mem?mem[k]:null),setItem:(k,v)=>{mem[k]=String(v);},removeItem:k=>{delete mem[k];}};
+mem.md_save_s2='{"other":"slot"}';st2.settings.numberFormat='sci';st2.player.name='Veldora Fan';MD.saveManager.save();
+NC.redeem('IRONMAN');NC.toggle('ironman');ok(MD.data.codes.ironman.permadeath,'IRONMAN is a permadeath challenge');C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st2.challenge.best.ironman===1,'… boss wins in the run are counted');
+st2.challenge.best={ironman:25};MD.achievements.check(true);ok(MD.achievements.has('ironmanWin'),'… 25 bosses in a living run: Iron Slime');
+st2.player.level=80;st2.prestige.count=3;MD.abilities.acquire('waterBlade');C.spawn('direWolf',1);C.rt.phase='fighting';st2.player.hp=0;C.defeat();
+ok(st2.flags.ironmanDeath&&JSON.parse(mem.md_save).data.flags.ironmanDeath===true,'… a defeat is saved at once (closing the tab does not undo it)');
+let fallen=null;const off=MD.bus.on('codes:ironman',f=>fallen=f);NC.tick();off();const s5=MD.state;
+ok(s5!==st2&&s5.player.level===1&&s5.prestige.count===0&&!s5.abilities.waterBlade&&!MD.achievements.has('ironmanWin'),'… permadeath: the game in this slot is gone, a new slime starts from nothing');
+ok(s5.settings.numberFormat==='sci'&&s5.player.name==='Veldora Fan'&&NC.on('ironman'),'… preferences, name and codes stay; Ironman stays on');
+ok(fallen&&fallen.level===80&&fallen.reincarnations===3,'… the fallen run is summarised');
+ok(mem.md_save_s2==='{"other":"slot"}'&&!JSON.parse(mem.md_save).data.flags.ironmanDeath&&(!mem.md_save_backup||JSON.parse(mem.md_save_backup).data.player.level===1),'… other slots are untouched, and no backup of the old run is left');
+delete ctx.localStorage;NC.toggle('ironman');}
 // ---------- Lore codes ----------
 {fresh();const st=MD.state,NC=MD.codes,LC=MD.data.loreCodes,nm=s=>String(s).toUpperCase().replace(/[\s_]+/g,'-');
 const all=Object.values(MD.data.codes).map(c=>NC.hash(c.code)).concat(Object.values(LC).map(c=>c.hash));ok(new Set(all).size===all.length&&Object.keys(LC).length===20,'Lore codes: twenty, none clashes with another code');

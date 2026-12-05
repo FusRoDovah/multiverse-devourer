@@ -877,6 +877,17 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => /Biggest hit/.test(document.querySelector('.panel.active').textContent) && /Most hunted/.test(document.querySelector('.panel.active').textContent)), 'Statistics: the page shows records and the most hunted enemies');
   await page.screenshot({ path: path.join(out, '61-statistics.png'), fullPage: true });
   await page.evaluate(() => { MD.ui.achView = 'list'; });
+  // IRONMAN: switching it on warns and needs the word PERMADEATH
+  await page.evaluate(() => { MD.codes.redeem('IRONMAN'); MD.ui.setTab('settings'); MD.ui.markDirty('*'); });
+  await page.waitForSelector('[data-action="codeSwitch"][data-id="ironman"]', { timeout: 5000 });
+  await page.click('[data-action="codeSwitch"][data-id="ironman"]'); await page.waitForTimeout(200);
+  await page.click('.modal footer .btn.danger'); await page.waitForTimeout(150);
+  const ironBlocked = await page.evaluate(() => !MD.codes.on('ironman') && /PERMADEATH/.test(document.querySelector('#iron-err').textContent) && /deletes the game/.test(document.querySelector('.modal').textContent));
+  await page.fill('#iron-word', 'permadeath'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(200);
+  ok(ironBlocked && await page.evaluate(() => MD.codes.on('ironman')), 'IRONMAN: a permadeath warning; it only switches on after typing PERMADEATH');
+  await page.evaluate(() => { MD.ui.setTab('combat'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !!document.querySelector('.iron-strip')), 'IRONMAN: the Combat tab shows the permadeath warning while it is on');
+  await page.evaluate(() => MD.codes.toggle('ironman'));
   // Visual fun codes: RETRO, PHOTO-MODE, DPS-METER, MENACING, TO-BE-CONTINUED
   await page.evaluate(() => { for (const c of ['RETRO', 'PHOTO-MODE', 'DPS-METER', 'MENACING', 'TO-BE-CONTINUED']) MD.codes.redeem(c); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);

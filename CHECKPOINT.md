@@ -17,7 +17,7 @@ standing rules → version history → tests → feature log (newest first) → 
 - ✅ **Multiple save slots** (owner idea, Dec 5) — done in v1.49.0.
 - ✅ **Four systems** (owner, Dec 5): Statistics + loadout presets + notifications + ability search (v1.51.0) · **True Dragon
   Ascension** (v1.52.0) · **Multiverse Rift** (v1.53.0). Codes: 15 fun, 8 challenges, 20 lore (v1.50.0).
-- **Open decision:** IRONMAN currently forces a reincarnation even before reincarnation is normally open (owner not asked yet).
+- **IRONMAN = real permadeath** (owner, Dec 5, v1.53.2): a defeat deletes the slot's game and backup; settings, name and codes carry over.
 - **Open loose ends:** Google Drive cloud save is experimental (owner's sign-in failed; needs the exact Google error) · the
   research Constellation/Network views are hidden pending a rework · balance past Re:Zero is odds-model tuned and **needs
   real-play feedback** (curve smoothed in v1.39.0); the Rift curve and Dragon Factor amounts are odds-model estimates too.
@@ -53,6 +53,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.53.2** (2026-12-05) — IRONMAN is real permadeath: one defeat deletes the game in the save slot (preferences and codes stay); a warning with the word PERMADEATH before switching it on, a reminder on the Combat tab, a summary of the fallen run.
 - **v1.53.1** (2026-12-05) — polish: the Tower tab opens with the Rift; Overview rows and objectives for the Rift and Ascension; Reincarnation lists, Statistics and save slots know the new systems; preset "in use" no longer depends on gear order; Cycle of Rebirth never reincarnates a life that could ascend; achievement group renamed Dungeons, Tower & Rift.
 - **v1.53.0** (2026-12-05) — the Multiverse Rift: weekly endless mixed-realm floors, Rift Shards and the Rift shop.
 - **v1.52.0** (2026-12-05) — True Dragon Ascension: a second prestige layer above reincarnation (Dragon Factors, Dragon Tree, automatic reincarnation).
@@ -188,8 +189,9 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   (`MD.codes.castCostsHp()` replaces the Youjo check; +30% ability damage only outside Youjo's own rule) · BEING-X-TRIAL
   (`MD.codes.onSpawn` from `combat.spawn` outside the Tower: one random `towerRules` id via `MD.tower.applyRules` at full
   strength, `en.trial`; Magic Seal / Glass Cannon player sides in `MD.codes.mods()`; not in the odds model) · IRONMAN
-  (`onDefeat` sets `flags.ironmanDeath`; `MD.codes.tick()` from the loop reincarnates with `MD.prestige.reincarnate(true)` once
-  raid/dungeon/Tower/Grail War failure handling is done; `challenge.streak/best.ironman` = boss wins in a row).
+  (since v1.53.2 **permadeath**: `onDefeat` sets `flags.ironmanDeath` and saves at once; `MD.codes.tick()` → `MD.codes.permadeath()`
+  once raid/dungeon/Tower/Grail War failure handling is done: `saveManager.reset()` deletes the slot's save and backup, the new game
+  gets the old `settings` and name back; `codes:ironman` shows the fallen run. `challenge.best.ironman` = bosses in the living run).
   Achievements: Sageless, Glass Slime, Devil of the Rhine, Unbeliever (10 bosses each), Iron Slime (25 in a row).
 - **Lore codes:** 10 more (20 in total), neutral ids gi, staff, blindfold, signet, orb, jelly, puffBox, cracker, cord, pot;
   plain list in the private project doc `claude/lore-codes.md`. Lorekeeper now needs all 20 (already earned stays earned).
