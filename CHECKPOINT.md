@@ -55,6 +55,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.53.5** (2026-12-05) — Settings → Preferences → About: buttons to the game's GitHub repository and its issues (`MD.REPO_URL`).
 - **v1.53.4** (2026-12-05) — every achievement of a secret realm is secret (??? until earned, no progress bar), in its usual category.
 - **v1.53.3** (2026-12-05) — dungeons of secret realms stay ??? in the Dungeons tab until their realm opens (or you have been inside in an earlier life).
 - **v1.53.2** (2026-12-05) — IRONMAN is real permadeath: one defeat deletes the game in the save slot (preferences and codes stay); a warning with the word PERMADEATH before switching it on, a reminder on the Combat tab, a summary of the fallen run.
