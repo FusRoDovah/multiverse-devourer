@@ -370,8 +370,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '02-combat-mid.png') });
 
   // Save, reload, persistence
-  await page.click('#save-ind');
-  const before = await page.evaluate(() => ({ e: MD.state.resources.essence, k: MD.state.stats.kills, ab: Object.keys(MD.state.abilities).length }));
+  // snapshot and save in one step (an absorption between them made this flaky)
+  const before = await page.evaluate(() => { MD.saveManager.save(); return { e: MD.state.resources.essence, k: MD.state.stats.kills, ab: Object.keys(MD.state.abilities).length }; });
   await page.reload();
   await page.waitForTimeout(800);
   const after = await page.evaluate(() => ({ e: MD.state.resources.essence, k: MD.state.stats.kills, ab: Object.keys(MD.state.abilities).length }));
@@ -742,7 +742,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   for (let i = 0; i < 3; i++) { const gi = await page.evaluate(i => MD.data.loopScenarios.lootHouse.steps[i].options.findIndex(o => o.ok), i);
     await page.evaluate(() => { MD.ui.rqView = 'events'; if (MD.ui.tab !== 'raids') MD.ui.setTab('raids'); });
     await page.waitForSelector('[data-action="loopChoose"][data-i="' + gi + '"]', { timeout: 5000 }).catch(() => {});
-    await page.click('[data-action="loopChoose"][data-i="' + gi + '"]');
+    // click in the page in one step: a re-render between locating and clicking could land the click on "Leave"
+    await page.evaluate(gi => document.querySelector('[data-action="loopChoose"][data-i="' + gi + '"]').click(), gi);
     await page.waitForFunction(i => !MD.state.loops.run || MD.state.loops.run.step > i, i, { timeout: 3000 }).catch(() => {}); }
   ok(await page.evaluate(() => MD.state.loops.best.lootHouse === 3 && !!document.querySelector('#modal-root .modal')), 'Loops: solved via the UI (★★★)');
   await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
@@ -823,6 +824,19 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.codes.toggle('speedrun'); MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);
   ok(await page.evaluate(() => !/⏱ Speedrun/.test(document.querySelector('.panel.active').textContent)), 'Codes: switching it off hides the card');
+  // Challenge codes: redeemed switched off; switching on asks first
+  await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  await page.fill('#admin-code', 'hardcore-slime'); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.codes.redeemed('hardcore') && !MD.codes.on('hardcore')), 'Challenge: HARDCORE-SLIME is redeemed switched off');
+  await page.click('[data-action="codeSwitch"][data-id="hardcore"]'); await page.waitForTimeout(300);
+  await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.codes.on('hardcore')), 'Challenge: switching it on asks first, then applies');
+  await page.evaluate(() => { MD.codes.toggle('hardcore'); MD.stats.invalidate(); });
+  // Lore codes: redeem one in Settings
+  const loreCode = await page.evaluate(() => MD.codes.capsPhrases(MD.data.enemies.crimsonDemon.desc).find(c => MD.codes.hash(c) === MD.data.loreCodes.crimson.hash));
+  await page.fill('#admin-code', loreCode.toLowerCase()); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.codes.loreFound('crimson') && MD.achievements.has('loreCrimson') && /Lore secrets · 1/.test(document.querySelector('.panel.active').textContent)), 'Lore code: one found from its text, achievement earned, counted in Settings');
   // Regression: a copy-skill source analysed to 75–99% used to crash the Abilities tab
   await page.evaluate(() => { const st = MD.state; delete st.abilities.roundsBlade; st.sage.analysis.mordred = 80; st.stats.killsBy.mordred = 1; MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);

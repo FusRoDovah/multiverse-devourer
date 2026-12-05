@@ -56,7 +56,7 @@
     familiarFeather: { id: 'familiarFeather', name: 'Wire Feather', icon: '🪶', desc: 'Silver wire and hair, still humming with Einzbern alchemy.' },
     jewelGem: { id: 'jewelGem', name: 'Charged Jewel', icon: '💎', desc: 'A gem that has stored mana for years. Tohsaka magecraft would spend it in one shot.' },
     projectedSword: { id: 'projectedSword', name: 'Projected Sword', icon: '🗡', desc: 'A copy of a Noble Phantasm, slowly fading. Good enough to work with.' },
-    grailShard: { id: 'grailShard', name: 'Grail Shard', icon: '🏆', desc: 'A splinter of the Lesser Grail. Raid material from the Grail Wars.' },
+    grailShard: { id: 'grailShard', name: 'Grail Shard', icon: '🏆', desc: 'A splinter of the Lesser Grail. Raid material from the Grail Wars. Held to the ear, it hums a chant that ends in UNLIMITED BLADE WORKS.' },
     blackMud: { id: 'blackMud', name: 'Black Mud', icon: '🖤', desc: 'Raid material from the Corrupted Grail. Do not touch it with bare hands.' },
     summoningCatalyst: { id: 'summoningCatalyst', name: 'Summoning Catalyst', icon: '📜', desc: 'Raid key: a relic that calls Heroic Spirits from the Fourth War. Consumed on entry.' },
     blackMudSample: { id: 'blackMudSample', name: 'Sealed Black Mud', icon: '🏺', desc: 'Raid key: a jar of the Grail\'s mud, pointing the way to the cavern. Consumed on entry.' },

@@ -66,7 +66,7 @@
       const d = MD.data.enemies[enemyId];
       const en = {
         def: d, id: d.id, name: d.name, boss: !!d.boss,
-        maxHp: d.hp * mult, hp: d.hp * mult, atk: d.atk * mult, armor: d.def * mult,
+        maxHp: d.hp * mult * MD.codes.enemyMult(), hp: d.hp * mult * MD.codes.enemyMult(), atk: d.atk * mult * MD.codes.enemyMult(), armor: d.def * mult, // HARDCORE-SLIME
         timer: d.traits.firstStrike ? d.interval : 0, attacks: 0, statuses: [], charging: null,
         enraged: false, reforms: 0, killingElement: null, barrierUp: !!d.traits.barrier, stolen: 0, stealDone: false, atkStacks: 0, rewardMult: 1
       };
@@ -175,6 +175,7 @@
         if (en.def.traits.wand && MD.realms.has('muscles') && !MD.tower.active() && !has(en.statuses, 'disarmed') && N.chance(MD.data.musclesConfig.wandSnap)) { // Mashle: snap the wand
           addStatus(en.statuses, 'disarmed', MD.data.musclesConfig.disarm, 0, 0); clog('💪 You snap ' + en.name + '\'s wand in half.', 'good');
           if (N.chance(0.5)) MD.resources.addItem('brokenWand', 1); }
+        const sp = MD.codes.seriousBasic(); if (sp > 1) { mult *= sp; opts.pierce = 1; opts.name = '👊 Serious punch! You hit'; } // ONE-PUNCH
         const amb = rt.playerStatuses.find(x => x.id === 'ambush');
         if (amb) { mult *= 2.5; rt.playerStatuses.splice(rt.playerStatuses.indexOf(amb), 1); opts.name = 'Ambush! You strike'; }
       }
@@ -346,6 +347,7 @@
     canCast(id) {
       const d = MD.data.abilities[id];
       if (!d || !d.active || !MD.abilities.owned(id)) return false;
+      if (MD.codes.sealed()) return false; // ONE-PUNCH: skills are sealed
       if (rt.phase !== 'fighting' || !rt.fight) return false;
       if ((rt.cooldowns[id] || 0) > 0) return false;
       if (disabled()) return false;
@@ -933,12 +935,14 @@
     /** Great Sage's odds model. power < 1 models a duplicate (damage and HP scaled). abilities=false ignores the loadout. */
     estimate(d, mult, power, opts) {
       const s = MD.stats.get(); power = power || 1; opts = opts || {};
-      const hp = d.hp * mult, atk = d.atk * mult * (1 - s.enemyAtkReduce), armor = d.def * mult, tr = d.traits;
+      const hc = MD.codes.enemyMult(), hp = d.hp * mult * hc, atk = d.atk * mult * hc * (1 - s.enemyAtkReduce), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
+      if (MD.codes.sealed()) { opts = Object.assign({}, opts, { abilities: false }); } // ONE-PUNCH: no skills
       const pRaw = s.atk * power;
       const affPhys = d.affinity.physical == null ? 1 : d.affinity.physical;
       const hitChance = 1 - Math.max(0, (tr.evasion || 0) - s.accuracy);
       const dmgMult = (1 + s.dmgPct + ((d.boss || opts.boss) ? s.bossDmgPct : 0)) * (MD.sage.analysis(d.id) >= 100 ? 1 + s.analysedBonus : 1);
       let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval * (tr.counter ? 1 - tr.counter.chance : 1) * (tr.trashBeast ? 0.5 : 1);
+      if (MD.codes.sealed()) pDps *= 1 + (MD.data.challengeConfig.onePunch.mult * (pRaw + armor) / pRaw - 1) / MD.data.challengeConfig.onePunch.every; // every Nth basic: serious, ignores armour
       let counters = false;
       // Equipped damage abilities, assuming they are cast on cooldown at 70% uptime
       if (opts.abilities !== false) for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero])) {

@@ -102,7 +102,7 @@
   };
   /** Finish all four at ★★★: Witch's Blessing. */
   MD.data.abilities.witchBlessing = { id: 'witchBlessing', name: 'Witch\'s Scent', rarity: 'unique', category: 'passive', element: null,
-    description: 'Every loop leaves its mark. You learn from every death — and something out there knows your scent.',
+    description: 'Every loop leaves its mark. You learn from every death — and something out there knows your scent. A boy in a tracksuit, somewhere, shouts it at the sky: EMILIA TAN MAJI TENSHI!',
     source: { type: 'loops' }, active: null, passive: { insightCap: 2, analysisPct: 0.1, defeatAnalysis: 1, analysedBonus: 0.05 }, slottable: false,
     scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 2e6, growth: 1.6, maxLevel: 10 }, counters: [], synergies: [], restrictions: ['Return by Death Loops: every scenario at ★★★'], evolutionBranches: [] };
 })(window.MD);

@@ -85,7 +85,7 @@ scripts/background.js      animated backdrop (Great Sage / Raphael / Ciel), pres
 scripts/achievements.js    achievements, points bonus, titles
 scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties and guild rank bonuses
 scripts/admin.js           admin mode (code in Settings): Admin tab tools, god mode, game speed, raw state editor
-scripts/codes.js           fun codes (Settings → Code; see CODES.md): cosmetic/info effects, switches, speedrun splits
+scripts/codes.js           fun, challenge and lore codes (Settings → Code; see CODES.md): effects, switches, splits, challenge rules, flags.lore
 scripts/saveManager.js     localStorage, backup slot, export/import, corruption recovery
 scripts/cloud.js           optional Google Drive cloud save (app-data folder, browser-only OAuth token)
 scripts/offline.js         offline/away progress simulation + summary

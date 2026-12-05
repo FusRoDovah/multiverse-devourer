@@ -6,6 +6,7 @@
   const own = (st, ids) => ids.filter(id => st.abilities[id]).length;
   const boss = (st, realm, zone) => !!(st.realm.progress[realm] && st.realm.progress[realm].bossesDefeated[zone]);
   const raid = (st, id) => (st.raids.cleared[id] || 0) > 0 || (st.achievements && st.achievements.raidsEver && st.achievements.raidsEver[id]);
+  const lore = (st, id) => !!(st.flags && st.flags.lore && st.flags.lore[id]);
   const full = st => Object.values(st.sage.analysis).filter(v => v >= 100).length;
   const stands = st => Object.keys(st.abilities).filter(id => MD.data.abilities[id] && MD.data.abilities[id].stand && !st.abilities[id].temp).length;
   const lvlsum = st => Object.values(st.tempest.buildings).reduce((a, b) => a + b, 0);
@@ -125,7 +126,7 @@
       check: st => MD.data.realmOrder.every(r => MD.data.realms[r].zones.every(z => !z.secret || MD.evolution.checkAll(z.secret).ok)) },
     grandTown: { cat: 'tempest', name: 'Jura Tempest Federation', desc: 'Raise every building in Tempest to level 5.', pts: 15, check: st => Object.keys(MD.data.buildings).every(b => (st.tempest.buildings[b] || 0) >= 5),
       progress: st => n(Object.keys(MD.data.buildings).filter(b => (st.tempest.buildings[b] || 0) >= 5).length, Object.keys(MD.data.buildings).length) },
-    luckyThief: { cat: 'secret', secret: true, name: 'Steal Is a Perfectly Normal Skill', desc: 'Steal the Luck Goddess\' Panties.', pts: 10, title: 'Kazuma the Unrepentant', check: st => !!st.abilities.goddessPanties },
+    luckyThief: { cat: 'secret', secret: true, name: 'Steal Is a Perfectly Normal Skill', desc: 'Steal the Luck Goddess\' Panties. Chris calls them STOLEN GOODS. You call them a blessing.', pts: 10, title: 'Kazuma the Unrepentant', check: st => !!st.abilities.goddessPanties },
     dungeonSecrets: { cat: 'secret', secret: true, name: 'Bottom of Every Labyrinth', desc: 'Find the secret at the bottom of every dungeon.', pts: 25, title: 'Lord of the Labyrinths',
       check: st => Object.keys(MD.data.dungeons).every(d => !MD.data.dungeons[d].secret || st.dungeons.milestones[d + ':secret']) },
     deepSecret1: { cat: 'secret', secret: true, name: 'The Hundredth Floor', desc: 'Find a floor-100 secret in a dungeon.', pts: 15,
@@ -203,6 +204,21 @@
     akechiZone: { cat: 'secret', secret: true, name: 'He Noticed', desc: 'Win a fight against the transfer student\'s suspicions.', pts: 10, check: st => !!(st.realm.progress.saiki && (st.realm.progress.saiki.zoneKills || {}).transferStudent > 0) },
     fujiRaid: { cat: 'raids', name: 'Held It Shut', desc: 'Stop Mount Fuji\'s eruption.', pts: 30, title: 'Psychic', check: st => !!(st.achievements.raidsEver.mountFuji || st.raids.cleared.mountFuji) },
     normalLife: { cat: 'secret', secret: true, name: 'A Perfectly Normal Life', desc: 'Win 200 fights in Saiki\'s world while hardly anyone notices you.', pts: 15, check: st => !!(st.saiki && st.saiki.quietWins >= 200) },
+    hardcoreSlime: { cat: 'secret', secret: true, name: 'Hardcore Slime', desc: 'Defeat 10 bosses with the HARDCORE-SLIME challenge on.', pts: 20, title: 'Hardcore Slime', check: st => !!(st.challenge && (st.challenge.bosses.hardcore || 0) >= 10) },
+    sageAlone: { cat: 'secret', secret: true, name: 'Great Sage, Alone', desc: 'Defeat 5 bosses with the NO-PREDATOR challenge on.', pts: 20, title: 'Sage\'s Pupil', check: st => !!(st.challenge && (st.challenge.bosses.noPredator || 0) >= 5) },
+    // Lore codes (scripts/codes.js: MD.data.loreCodes) — each hidden in a text; redeeming it earns its achievement
+    loreThief: { cat: 'secret', secret: true, lore: 'thief', name: 'Stolen Goods', desc: 'Find the code hidden in an achievement about a certain Steal.', pts: 5, title: 'Kasuma', check: st => lore(st, 'thief') },
+    loreVeldora: { cat: 'secret', secret: true, lore: 'veldora', name: 'Proper Respect', desc: 'Address Veldora the way he likes.', pts: 5, title: 'Veldora\'s Sworn Friend', check: st => lore(st, 'veldora') },
+    loreCrimson: { cat: 'secret', secret: true, lore: 'crimson', name: 'A Friend at Last', desc: 'Accept a shy Crimson Demon\'s friendship.', pts: 5, title: 'Yunyun\'s Friend', check: st => lore(st, 'crimson') },
+    loreTomb: { cat: 'secret', secret: true, lore: 'tomb', name: 'Hail to the Supreme One', desc: 'Speak the name the Great Tomb bows to.', pts: 5, title: 'Supreme One', check: st => lore(st, 'tomb') },
+    loreLoop: { cat: 'secret', secret: true, lore: 'loop', name: 'Maji Tenshi', desc: 'Shout it at the sky, like he does.', pts: 5, title: 'Emilia\'s Knight', check: st => lore(st, 'loop') },
+    loreDio: { cat: 'secret', secret: true, lore: 'dio', name: 'It Was Me, DIO!', desc: 'Say the words that stop time.', pts: 5, title: 'Time Stopper', check: st => lore(st, 'dio') },
+    loreGrail: { cat: 'secret', secret: true, lore: 'grail', name: 'I Am the Bone of My Sword', desc: 'Finish the chant a Grail Shard hums.', pts: 5, title: 'Faker', check: st => lore(st, 'grail') },
+    loreScouter: { cat: 'secret', secret: true, lore: 'scouter', name: 'It\'s Over Nine Thousand!', desc: 'Read what makes a Scouter explode.', pts: 5, title: 'Power Level: Unreadable', check: st => lore(st, 'scouter') },
+    loreCreamPuff: { cat: 'secret', secret: true, lore: 'creamPuff', name: 'Mash\'s Note', desc: 'Read the note on a box of cream puffs.', pts: 5, title: 'Cream Puff Enthusiast', check: st => lore(st, 'creamPuff') },
+    loreLotus: { cat: 'secret', secret: true, lore: 'lotus', name: 'What Himmel Would Do', desc: 'Remember the hero, the way Frieren does.', pts: 5, title: 'Himmel the Hero', check: st => lore(st, 'lotus') },
+    loreKeeper: { cat: 'secret', secret: true, name: 'Lorekeeper', desc: 'Find every lore code hidden in the game\'s texts.', pts: 25, title: 'Lorekeeper', check: st => !!MD.data.loreCodes && Object.keys(MD.data.loreCodes).every(id => lore(st, id)) },
+    heroForFun: { cat: 'secret', secret: true, name: 'Hero for Fun', desc: 'Defeat a raid boss with the ONE-PUNCH challenge on.', pts: 25, title: 'Hero for Fun', check: st => !!(st.challenge && (st.challenge.raids.onePunch || 0) >= 1) },
     astolfoFound: { cat: 'secret', secret: true, name: 'Hippogriff Racing', desc: 'Contract with Astolfo.', pts: 10, check: st => !!st.abilities.astolfo && !st.abilities.astolfo.temp },
     sevenClasses: { cat: 'secret', secret: true, name: 'Seven Classes', desc: 'Have a Servant of every class: Saber, Archer, Lancer, Rider, Caster, Assassin and Berserker.', pts: 20, title: 'Master of the Holy Grail',
       check: st => Object.keys(MD.data.servantClasses).filter(c => !MD.data.servantClasses[c].ruler).every(c => Object.keys(st.abilities).some(id => MD.data.abilities[id] && MD.data.abilities[id].servant === c)) },

@@ -635,7 +635,7 @@
     /* ======================= Secret zones (content batch) ======================= */
     crimsonDemon: {
       id: 'crimsonDemon', name: 'Crimson Demon Villager', kind: 'sapient', icon: '🧣',
-      desc: 'Every Crimson Demon introduces themselves with a pose. Then the Light of Saber cuts you in half.',
+      desc: 'Every Crimson Demon introduces themselves with a pose. Then the Light of Saber cuts you in half. One shy girl only whispers her name — YUNYUN — and asks if you would like to be friends.',
       hp: 110, atk: 15, def: 3, interval: 2.0, element: 'arcane', xp: 90, essence: 110,
       affinity: {}, traits: { charge: { name: 'Light of Saber', every: 3, windup: 1.8, mult: 3.2 } }, analysisRate: 10,
       absorb: { mana: 0, conditions: [{ type: 'never', text: 'A person. Great Sage studies their magic instead.' }], grants: [], items: {} },
