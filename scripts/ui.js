@@ -130,6 +130,8 @@
       B.on('pups:changed', () => U.markDirty('tempest', 'overview', 'combat'));
       B.on('pups:born', p => U.toast('🐺 A litter is born: ' + p.born.map(x => esc(x.name)).join(', '), 'level'));
       B.on('loops:changed', () => U.markDirty('raids', 'overview'));
+      B.on('codes:atomic', p => U.modal({ title: '☢ I am… atomic.', html: '<p style="font-size:15px">Violet light swallows the battlefield. When it fades, <b>' + esc(p.name) + '</b> is gone — and so is everything behind it, the clouds, and some of the sky.</p><p class="dim">Shadow Garden will be talking about this for weeks.</p>', buttons: [{ label: 'Adjust the long coat', cls: 'primary' }] }));
+      B.on('codes:changed', () => U.markDirty('settings', 'overview', 'combat'));
       B.on('ability:rareDrop', p => { U.markDirty('abilities'); U.modal({ title: '‼ Serious drop', html: '<p>Against all odds, you picked up <b>' + esc(MD.data.abilities[p.id].name) + '</b>.</p>', buttons: [{ label: 'OK', cls: 'primary' }] }); });
       B.on('tech:changed', () => U.markDirty('sage', 'overview', 'inventory', 'abilities'));
       B.on('tech:done', p => U.toast('⚙ Technology complete: <b>' + esc(MD.data.techNodes[p.id].name) + '</b>', 'level'));
@@ -836,7 +838,9 @@
     travel: d => { MD.combat.selectZone(+d.zone); U.setTab('combat'); },
     adminUnlock: () => {
       const inp = document.getElementById('admin-code');
-      if (MD.admin.unlockLab(inp ? inp.value : '')) { U.toast('Experimental features unlocked — toggle them in Settings → Code.', 'level'); U.markDirty('settings', 'sage'); if (inp) inp.value = ''; }
+      const cid = MD.codes.redeem(inp ? inp.value : '');
+      if (cid) { const c = MD.data.codes[cid]; U.toast(c.icon + ' ' + c.name + ' — ' + c.desc, 'level'); U.markDirty('settings'); if (inp) inp.value = ''; }
+      else if (MD.admin.unlockLab(inp ? inp.value : '')) { U.toast('Experimental features unlocked — toggle them in Settings → Code.', 'level'); U.markDirty('settings', 'sage'); if (inp) inp.value = ''; }
       else if (MD.admin.unlock(inp ? inp.value : '')) { U.toast('Admin access granted. The Admin tab is now available.', 'level'); U.setTab('admin'); }
       else { U.toast('Wrong code.', 'warn'); if (inp) inp.value = ''; }
     },
@@ -875,6 +879,7 @@
         U.markDirty('*');
       } catch (e) { U.toast(esc(e.message || String(e)), 'warn'); }
     },
+    codeSwitch: d => MD.codes.toggle(d.id),
     toggleSetting: d => { MD.state.settings[d.key] = !MD.state.settings[d.key]; U.applySettings(); U.markDirty('settings', 'sage'); },
     exportSave: () => {
       const str = MD.saveManager.exportString();
@@ -1187,7 +1192,7 @@
         const en = f.enemy, tier = tierOf(en.id), key = en.id + '|' + en.boss + '|' + tier;
         if (k.ebody._key !== key) {
           k.ebody._key = key;
-          k.ebody.innerHTML = '<div class="who"><div class="avatar">' + en.def.icon + '</div><div><div class="nm">' + (en.boss ? '★ ' : '') + esc(en.name) + '</div><div class="sub">' + esc(en.def.kind) + ' · ' + (tier >= 1 ? 'ATK ' + approx(en.atk, tier) + ' · DEF ' + approx(en.armor, tier) : 'stats unknown') + '</div></div></div>' +
+          k.ebody.innerHTML = '<div class="who"><div class="avatar">' + MD.codes.icon(en.def) + '</div><div><div class="nm">' + (en.boss ? '★ ' : '') + esc(en.name) + '</div><div class="sub">' + esc(en.def.kind) + ' · ' + (tier >= 1 ? 'ATK ' + approx(en.atk, tier) + ' · DEF ' + approx(en.armor, tier) : 'stats unknown') + '</div></div></div>' +
             '<div><div class="bar-label"><span>HP</span><b data-e="hp"></b></div><div class="bar hp thick"><i data-e="hpb"></i></div></div>' +
             '<div class="dim" style="font-size:12.5px" data-e="tm"></div><div data-e="tele"></div><div class="statuses" data-e="st"></div>';
           k.ebody._e = {}; k.ebody.querySelectorAll('[data-e]').forEach(n => { k.ebody._e[n.dataset.e] = n; });
@@ -1213,6 +1218,7 @@
         if (MD.saiki.active()) bits.push('👀 Attention ' + Math.round(MD.saiki.attention()) + '%' + (MD.saiki.noticed() ? ' — everyone noticed' : ''));
         if (tr.domain && !MD.jujutsu.domainOn(en)) bits.push('🌀 Domain in ' + Math.max(0, tr.domain.every - (en.domainT || 0)).toFixed(0) + 's');
         if (tr.diablosDrop && !en.dropped) bits.push('🩸 Drop of Diablos below ' + MD.fmtPct(tr.diablosDrop.below));
+        const nerd = MD.codes.nerd(en); if (nerd) bits.push(nerd);
         setText(E.tm, bits.join(' · '));
         setHTML(E.st, statusChips(en.statuses, false) + (en.enraged ? '<span class="chip status bad">⚡ Enraged' + (en.statuses.some(x => x.id === 'weaken') ? ' (suppressed)' : '') + '</span>' : '') + (en.reforms ? '<span class="chip status bad">Reformed ' + en.reforms + '×</span>' : '') +
           (MD.jujutsu.domainOn(en) ? '<span class="chip status bad">🌀 ' + esc(tr.domain.name) + ' · sure-hit ×' + MD.jujutsu.domainMult(en, s2).toFixed(1) + ' · ' + Math.max(0, en.domainUntil - f.elapsed).toFixed(1) + 's</span>' : ''));
@@ -1406,6 +1412,12 @@
       return out;
     },
     /** Long-term progress, one line per system. */
+    speedrun() {
+      const sp = MD.codes.splits(), t = s => s.t === 0 && s.key !== 'realm:jura' ? '<span class="dim">before tracking</span>' : '<span class="mono">' + MD.fmtTime(s.t) + '</span>';
+      return '<div class="card"><div class="card-head"><h2>⏱ Speedrun</h2><span class="mono">' + MD.fmtTime(MD.state.meta.playtime) + '</span></div>' +
+        '<ul class="ov-acts">' + sp.slice(-12).reverse().map(s => '<li><span>' + esc(s.text) + '</span> ' + t(s) + '</li>').join('') + '</ul>' +
+        '<p class="dim" style="font-size:12px;margin:6px 0 0">' + sp.length + ' splits · playtime counts only while the game runs (offline time excluded).</p></div>';
+    },
     progress() {
       const st = MD.state, rows = [];
       const realms = MD.realms.list().filter(r => r.implemented && MD.realms.unlocked(r.id));
@@ -1450,6 +1462,7 @@
         // Column 3: progress and history
         '<div class="stack"><div class="card"><div class="card-head"><h2>Progress</h2></div><dl class="kv ov-prog">' + prog +
         '<dt>Encounters</dt><dd>' + fmt(st.stats.kills) + ' won · ' + fmt(st.stats.deaths) + ' defeats</dd><dt>Essence earned</dt><dd>' + fmt(st.stats.essenceEarned) + '</dd><dt>Playtime</dt><dd>' + MD.fmtTime(st.meta.playtime) + '</dd></dl></div>' +
+        (MD.codes.on('speedrun') ? PANELS.overview.speedrun() : '') +
         '<div class="card"><div class="card-head"><h2>Recent Events</h2></div><ul class="log ov-log" data-k="events"></ul></div></div>' +
         '</div>';
     },
@@ -2932,6 +2945,8 @@
         (MD.admin.on() ? '<p class="muted">Admin access is active. The 🛠 Admin tab gives full control over this save.</p><div class="row"><button class="btn" data-action="tab" data-tab="admin">Open Admin tab</button><button class="btn danger" data-action="adminRevoke">Remove admin access</button></div>'
           : '') +
         (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views, Google Drive cloud save)', 'data-key="experimental"') : '') +
+        (MD.codes.count() ? '<div class="kicker" style="margin-top:6px">Your codes · ' + MD.codes.count() + ' / ' + Object.keys(MD.data.codes).length + ' found</div><div class="list code-list">' +
+          Object.keys(MD.data.codes).filter(MD.codes.redeemed).map(id => { const c = MD.data.codes[id]; return '<div class="item-row"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span></div><div class="ds">' + esc(c.desc) + '</div></div>' + toggle(MD.codes.on(id), 'codeSwitch', MD.codes.on(id) ? 'On' : 'Off', 'data-id="' + id + '"') + '</div>'; }).join('') + '</div>' : '') +
         ('<p class="muted">Enter a code.</p><div class="row"><input class="btn" style="text-align:left" id="admin-code" autocomplete="off" spellcheck="false" placeholder="Code"><button class="btn primary" data-action="adminUnlock">Redeem</button></div>') +
         '</div></div>';
     }

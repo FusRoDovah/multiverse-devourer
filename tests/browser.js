@@ -739,7 +739,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="loopChoose"][data-i="' + badI + '"]'); await page.waitForTimeout(250);
   ok(await page.waitForFunction(() => MD.state.loops.run && MD.state.loops.run.deaths === 1 && !!document.querySelector('.loop-death'), null, { timeout: 3000 }).then(() => true, () => false), 'Loops: a wrong choice shows how you died');
   await page.screenshot({ path: path.join(out, '58-loops.png'), fullPage: true });
-  for (let i = 0; i < 3; i++) { const gi = await page.evaluate(i => MD.data.loopScenarios.lootHouse.steps[i].options.findIndex(o => o.ok), i); await page.click('[data-action="loopChoose"][data-i="' + gi + '"]'); await page.waitForTimeout(200); }
+  for (let i = 0; i < 3; i++) { const gi = await page.evaluate(i => MD.data.loopScenarios.lootHouse.steps[i].options.findIndex(o => o.ok), i);
+    await page.evaluate(() => { MD.ui.rqView = 'events'; if (MD.ui.tab !== 'raids') MD.ui.setTab('raids'); });
+    await page.waitForSelector('[data-action="loopChoose"][data-i="' + gi + '"]', { timeout: 5000 }).catch(() => {});
+    await page.click('[data-action="loopChoose"][data-i="' + gi + '"]');
+    await page.waitForFunction(i => !MD.state.loops.run || MD.state.loops.run.step > i, i, { timeout: 3000 }).catch(() => {}); }
   ok(await page.evaluate(() => MD.state.loops.best.lootHouse === 3 && !!document.querySelector('#modal-root .modal')), 'Loops: solved via the UI (★★★)');
   await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
   // Mushoku Tensei
@@ -808,6 +812,17 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.ui.abf.realm = 'all'; MD.ui.rqView = 'raids'; MD.ui.raidRealm = 'here'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);
   ok(await page.evaluate(() => { const cur = MD.state.realm.current, cards = [...document.querySelectorAll('.panel.active .raid-card')]; return cards.length > 0 && cards.length === Object.values(MD.data.raids).filter(r => r.realm === cur).length; }), 'Raids: "This realm" shows only the current realm\'s raids');
+  // Codes: redeem in Settings, switch, speedrun card
+  await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  await page.fill('#admin-code', 'speedrun'); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.codes.on('speedrun') && /Your codes/.test(document.querySelector('.panel.active').textContent)), 'Codes: SPEEDRUN redeemed in Settings and listed with a switch');
+  await page.evaluate(() => { MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /⏱ Speedrun/.test(document.querySelector('.panel.active').textContent)), 'Codes: the Speedrun card shows on the Overview');
+  await page.evaluate(() => { MD.codes.toggle('speedrun'); MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !/⏱ Speedrun/.test(document.querySelector('.panel.active').textContent)), 'Codes: switching it off hides the card');
   // Regression: a copy-skill source analysed to 75–99% used to crash the Abilities tab
   await page.evaluate(() => { const st = MD.state; delete st.abilities.roundsBlade; st.sage.analysis.mordred = 80; st.stats.killsBy.mordred = 1; MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
