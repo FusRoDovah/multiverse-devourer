@@ -4,6 +4,9 @@
   const N = MD.num;
 
   const S = MD.sage = {
+    /** Research about a secret realm you have not found yet (its realm tag or a realm requirement): shown as ???. */
+    spoiler(id) { const r = MD.data.research[id]; if (!r || MD.sage.has(id)) return false;
+      if (r.realm && MD.realms.secretHidden(r.realm)) return true; return (r.needs || []).some(q => q.type === 'realm' && MD.realms.secretHidden(q.realm)); },
     TIERS: [0, 25, 50, 75, 100],
     TIER_TEXT: ['Unknown', 'Basic stats (approximate)', 'Exact stats, weaknesses & resistances', 'Mechanics & absorption requirements', 'Complete: hidden insight, bonus damage'],
     FOCUS_COST: 5, FOCUS_CD: 8, FOCUS_AMOUNT: 15,

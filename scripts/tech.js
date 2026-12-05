@@ -4,6 +4,8 @@
   'use strict';
   const C = () => MD.data.techConfig, N = () => MD.data.techNodes;
   const TE = MD.tech = {
+    /** A project that needs a secret realm you have not found yet: shown as ???. */
+    spoiler(id) { const n = MD.data.techNodes[id]; return !!(n && !(MD.state.tech && MD.state.tech.done[id]) && n.realms.some(r => MD.realms.secretHidden(r))); },
     st() { return MD.state.tech; },
     level() { return MD.tempest.level(C().building); },
     unlocked() { return MD.evolution.checkAll(C().unlock).ok && TE.level() >= C().buildingLevel; },

@@ -5,6 +5,8 @@
   const RM = MD.realms = {
     list() { return MD.data.realmOrder.map(id => MD.data.realms[id]); },
     unlocked(id) { return !!MD.state.realm.unlocked[id]; },
+    /** A secret realm the player has not found yet: anything that belongs to it is shown as ??? (no spoilers). */
+    secretHidden(id) { const r = MD.data.realms[id]; return !!(r && r.secret && !MD.state.realm.unlocked[id]); },
     reqStatus(id) { return MD.evolution.checkAll(MD.data.realms[id].unlock || []); },
     /** Unlock any implemented realm whose requirements are met. */
     checkUnlocks() {
