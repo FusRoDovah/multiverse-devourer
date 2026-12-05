@@ -35,6 +35,7 @@
       tech: { done: {}, active: [] },                                         // v26: Technology tree
       shadows: { soldiers: 0, named: {}, extracted: 0, failed: 0 },          // Solo Leveling: the Shadow Army (default-filled)
       senshi: { eaten: {}, wins: 0, meal: null, meals: 0 },                  // Delicious in Dungeon: Senshi's cooking (default-filled)
+      jujutsu: { fingers: 0 },                                                // Jujutsu Kaisen: Sukuna's fingers eaten (default-filled)
       zenkai: { stacks: 0, best: 0 },                                         // v27: Dragon Ball's Zenkai
       heroAssoc: { points: 0, best: 0 },                                      // v28: One Punch Man's Hero Association
       walpurgis: { period: -1, sessions: 0, favour: {}, current: null, log: [] },  // v23: Walpurgis Banquet

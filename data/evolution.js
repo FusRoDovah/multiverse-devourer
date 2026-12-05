@@ -315,6 +315,8 @@
       desc: 'Igris kneels to the Sword Saint\'s blessing: +5% critical chance and +12% damage to bosses.', mods: { crit: 0.05, bossDmgPct: 0.12 } },
     twoStomachs: { name: 'Two Bottomless Stomachs', pair: ['devourDemon', 'predator'], need: 8,
       desc: 'Laios ate a demon. Predator eats everything. Together: +25% materials, +5% lifesteal.', mods: { materialPct: 0.25, lifesteal: 0.05 } },
+    bestFriends: { name: 'Brothers in Swapping', pair: ['boogieWoogie', 'shadowExchange'], need: 8,
+      desc: 'Todo claps, a shadow swaps: nobody knows where you are any more. +6% evasion and +5% critical chance.', mods: { playerEvasion: 0.06, crit: 0.05 } },
     deerThoughts: { name: 'Deep Deer Thoughts', pair: ['overthinking', 'greatSage'], need: 6,
       desc: 'Great Sage, overthinking: +15% analysis speed and +10% XP. Nobody knows why.', mods: { analysisPct: 0.15, xpPct: 0.1 } }
   };

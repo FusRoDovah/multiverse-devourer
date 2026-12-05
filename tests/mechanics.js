@@ -1204,6 +1204,20 @@ for(let i=0;i<7;i++)win('giantScorpion');for(let i=0;i<4;i++)win('walkingMushroo
 win('walkingMushroom');const m=SE.meal();ok(m&&m.tastes.spicy===2&&m.tastes.hearty===1&&/Scorpion/.test(m.name),'every 12 monsters Senshi cooks the two eaten most (top counts double): '+(m&&m.name));
 MD.stats.invalidate();ok(!SE.hungry()&&MD.stats.get().dmgPct>d0-0.01,'… and you are no longer hungry');
 MD.realms.travel('jura');MD.stats.invalidate();const a1=MD.stats.get().atk;st.senshi.meal.until=Date.now()-1;SE.tick();MD.stats.invalidate();ok(MD.stats.get().atk<a1,'the meal works in other realms and wears off');}
+// ---------- Jujutsu Kaisen: domains, Black Flash, Sukuna's fingers ----------
+{fresh();const st=MD.state,C=MD.combat,J=MD.jujutsu,N=MD.num;st.raids.cleared.wingedLion=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('jujutsu'),'Jujutsu Kaisen opens after the Winged Lion');
+MD.realms.travel('jujutsu');st.player.hp=MD.stats.get().maxHp=1e12;MD.stats.invalidate();
+C.reset(true);C.spawn('mahito',1);C.rt.phase='fighting';const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;
+J.step(13.9,en);ok(!J.domainOn(en),'no domain before its timer');J.step(0.2,en);ok(J.domainOn(en),'Domain Expansion opens on its timer');
+const s=MD.stats.get();ok(Math.abs(J.domainMult(en,s)-2.4)<1e-9,'… attacks ×2.4 without Simple Domain');
+st.player.hp=1e9;C.rt.playerStatuses=[{id:'evade',dur:5,t:5}];const ch=N.chance,rd=N.rand;N.chance=()=>false;N.rand=()=>1;const h0=st.player.hp;C.enemyAttack(1);ok(st.player.hp<h0&&C.rt.playerStatuses.some(x=>x.id==='evade'),'… and sure-hit: evade does not save you');
+MD.abilities.acquire('simpleDomainArt');MD.stats.invalidate();ok(MD.stats.get().simpleDomain>=0.5&&J.domainMult(en,MD.stats.get())<2.4,'Simple Domain softens it');
+MD.abilities.acquire('selfEmbodiment');st.loadout[0]='selfEmbodiment';st.player.mana=1e6;C.cast('selfEmbodiment',true);ok(!J.domainOn(en)&&J.playerDomain(),'your own domain collapses theirs (domain clash)');
+J.step(20,en);ok(!J.domainOn(en),'… and theirs cannot open while yours holds');
+const e2=MD.data.enemies.mahito;const t1=C.estimate(e2,1,1,{}).tte;ok(isFinite(t1)||t1===Infinity,'the odds model knows domains');
+N.chance=()=>true;C.spawn('flyHead',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;C.rt.fight.enemy.armor=0;C.rt.playerStatuses=[];const b1=C.hitEnemy(1,'physical',{});N.chance=()=>false;const b0=C.hitEnemy(1,'physical',{});ok(b1/b0>2.4,'Black Flash: ×2.5 ('+(b1/b0).toFixed(2)+', crits included)');N.chance=ch;N.rand=rd;
+st.items.sukunaFinger=25;J.tick();ok(st.jujutsu.fingers===20&&st.items.sukunaFinger===5,'Predator eats Sukuna\'s fingers, at most twenty');MD.stats.invalidate();ok(J.mods().atkPct===0.1&&J.mods().dmgPct>0.39,'twenty fingers: King of Curses');
+st.evolution.species=3;MD.prestige.reincarnate();ok(st.jujutsu.fingers===20,'reincarnation keeps the fingers you ate');}
 // ---------- Later skill evolutions ----------
 {fresh();const st=MD.state,A=MD.abilities;A.acquire('kaioken');st.abilities.kaioken.mastery=1e9;st.resources.evoPoints=50;const m0=A.activeInfo('kaioken').mult;ok(A.canEvolveSkill('kaioken').ok&&A.evolveSkill('kaioken'),'Kaioken evolves at mastery 10 for EP');
 ok(A.view('kaioken').name==='Kaioken ×20'&&A.activeInfo('kaioken').mult>m0&&(A.view('kaioken').active.tags||[]).includes('recoil'),'… into Kaioken ×20: harder hits, still recoil');

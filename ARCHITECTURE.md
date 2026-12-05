@@ -28,6 +28,7 @@ data/gachiakuta.js         realm Gachiakuta (Vital Instruments: mastery → powe
 data/eminence.js           realm The Eminence in Shadow (Shadow Garden: opening ambush, boss damage; diablosDrop trait)
 data/sololeveling.js       realm Solo Leveling (Arise: shadow extraction; named shadows; scripts/shadows.js)
 data/delicious.js          realm Delicious in Dungeon (Dungeon Hunger; Senshi's cooking: scripts/senshi.js)
+data/jujutsu.js            realm Jujutsu Kaisen (Cursed Energy: Black Flash; domain trait; Sukuna's fingers: scripts/jujutsu.js)
 data/lateevolutions.js     evolved forms for later-realm signature skills (loaded after the realm files)
 data/dandadan.js           realm Dan Da Dan (Turbo Granny's Curse)
 data/chainsaw.js           realm Chainsaw Man (Blood rule; contract skills with a price)
@@ -69,6 +70,7 @@ scripts/stands.js          Stand Arrow (Awakening Trials) and Avdol's tarot read
 scripts/pups.js            Ranga's Pups: breeding, pack mods, bites, growth
 scripts/shadows.js         Solo Leveling's Shadow Army: extraction (Arise), soldier volleys, named shadows, mods
 scripts/senshi.js          Delicious in Dungeon: Senshi's pot (monsters eaten → meals), hunger
+scripts/jujutsu.js         Jujutsu Kaisen: enemy/player domains, Simple Domain, Black Flash, Sukuna's fingers
 scripts/loops.js           Return by Death Loops: runs, deaths, stars, rewards
 scripts/tech.js            Technology tree: workshops, real-time projects, outputs, permanent mods
 scripts/minigames.js       Kaijin's Forge (timing strikes for crafting), Shion's Kitchen (meals), Grail Shard shop
@@ -152,6 +154,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   heroAssoc:{ points, best }   // v28 One Punch Man
   shadows:{ soldiers, named:{ id: true }, extracted, failed }   // Solo Leveling Shadow Army (default-filled, kept on reincarnation)
   senshi:{ eaten:{ enemyId: n }, wins, meal: null|{ name, tastes, mult, until }, meals }   // Delicious in Dungeon (default-filled)
+  jujutsu:{ fingers }   // Jujutsu Kaisen: Sukuna's fingers eaten (default-filled, kept on reincarnation)
   combat.calib:{ 'realm:zone': ratio }   // offline calibration from live play
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
 Realms may be `secret` (hidden until unlocked, excluded from the Tower) or carry `towerFrom` (Tower floors from which their enemies appear); dungeons may carry their own `pool`.
