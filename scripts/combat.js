@@ -655,6 +655,7 @@
       // Named allies' assist skills (Tempest)
       if (en.hp > 0) MD.tempest.combatTick(dt, en);
       if (en.hp > 0) MD.pups.combatTick(dt, en);
+      if (en.hp > 0) MD.shadows.combatTick(dt, en); // Solo Leveling: the Shadow Army
 
       // Player basic attack
       if (!disabled() && en.hp > 0) {
@@ -728,10 +729,10 @@
       if (rt.cal && !en.boss) rt.cal.k++;
       if (MD.realms.has('blood') && !MD.tower.active()) C.healPlayer(s.maxHp * 0.1); // Chainsaw Man: Blood
       const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult, 'combat');
-      MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult);
+      MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult * (MD.shadows.active() ? 1 + MD.data.shadowConfig.xpBonus : 1)); // Solo Leveling: the System
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d);
-      MD.tempest.onKill(); MD.pups.onKill();
+      MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en);
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1;
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
@@ -937,7 +938,7 @@
       if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
       const ins = C.insight(d.id);
       pDps *= 1 + 0.06 * ins;
-      { const ad = MD.tempest.assistDps(d.affinity) + MD.pups.assistDps(d.affinity); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult; } // party assists (ad = Σ mult/cooldown)
+      { const ad = MD.tempest.assistDps(d.affinity) + MD.pups.assistDps(d.affinity) + MD.shadows.assistDps(d.affinity); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult; } // party assists (ad = Σ mult/cooldown)
       if (opts.abilities !== false && MD.fate.servant()) { const ad = MD.data.abilities[MD.fate.servant()], raw = pRaw * MD.abilities.activeInfo(ad.id).mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element]; pDps += MD.fate.npRate(s.interval) / Math.max(1e-9, MD.abilities.activeInfo(ad.id).mult) * raw * raw / (raw + armor * (1 - (ad.active.pierce || 0))) * aff * dmgMult; }
       if (tr.standUser && !MD.state.stand) pDps *= 0.5;
       const fa = tr.servantClass ? MD.fate.affinity(d) : null; if (fa) pDps *= fa.deal;

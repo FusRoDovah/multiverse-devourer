@@ -216,6 +216,8 @@
       desc: '+5% mastery gain.' },
     worldLine13: { id: 'worldLine13', name: 'Worldline Theory XIII', group: 'realm', kind: 'minor', sage: 20, cost: 2e8, time: 4000, req: ['worldLine12'], needs: [{ type: 'realm', realm: 'eminence' }], mods: { essencePct: 0.05, materialPct: 0.05 },
       desc: '+5% Essence, +5% materials.' },
+    worldLine14: { id: 'worldLine14', name: 'Worldline Theory XIV', group: 'realm', kind: 'minor', sage: 21, cost: 5e8, time: 4200, req: ['worldLine13'], needs: [{ type: 'realm', realm: 'sololeveling' }], mods: { shadowPowerPct: 0.05, xpPct: 0.05 },
+      desc: '+5% Shadow Army power, +5% XP.' },
     depthSense: { id: 'depthSense', name: 'Depth Sense', group: 'dungeon', kind: 'minor', sage: 8, cost: 3000, time: 600, req: ['worldLine1'], mods: { materialPct: 0.05 },
       desc: '+5% materials.' },
     battlePlanning: { id: 'battlePlanning', name: 'Battle Planning', group: 'raid', kind: 'minor', sage: 8, cost: 3000, time: 600, req: ['worldLine1'], mods: { raidDmgPct: 0.05 },

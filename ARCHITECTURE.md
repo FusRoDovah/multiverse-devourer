@@ -26,6 +26,7 @@ data/trade.js              Cabbage Season config, Season's Cabbage, trade routes
 data/youjo.js              realm Youjo Senki (Elinium Type 95: cast costs HP)
 data/gachiakuta.js         realm Gachiakuta (Vital Instruments: mastery → power; trashBeast trait)
 data/eminence.js           realm The Eminence in Shadow (Shadow Garden: opening ambush, boss damage; diablosDrop trait)
+data/sololeveling.js       realm Solo Leveling (Arise: shadow extraction; named shadows; scripts/shadows.js)
 data/lateevolutions.js     evolved forms for later-realm signature skills (loaded after the realm files)
 data/dandadan.js           realm Dan Da Dan (Turbo Granny's Curse)
 data/chainsaw.js           realm Chainsaw Man (Blood rule; contract skills with a price)
@@ -65,6 +66,7 @@ scripts/herox.js           To Be Hero X: Trust, Fear Erosion, the Hero slot
 scripts/den.js             Gamblers' Den: poker with D'Arby, Terence's game room, Soul Chip counter
 scripts/stands.js          Stand Arrow (Awakening Trials) and Avdol's tarot readings (fated encounters)
 scripts/pups.js            Ranga's Pups: breeding, pack mods, bites, growth
+scripts/shadows.js         Solo Leveling's Shadow Army: extraction (Arise), soldier volleys, named shadows, mods
 scripts/loops.js           Return by Death Loops: runs, deaths, stars, rewards
 scripts/tech.js            Technology tree: workshops, real-time projects, outputs, permanent mods
 scripts/minigames.js       Kaijin's Forge (timing strikes for crafting), Shion's Kitchen (meals), Grail Shard shop
@@ -146,6 +148,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   tech:{ done:{ id: true }, active:[{ id, end }] }   // v26 Technology tree
   zenkai:{ stacks, best }   // v27 Dragon Ball
   heroAssoc:{ points, best }   // v28 One Punch Man
+  shadows:{ soldiers, named:{ id: true }, extracted, failed }   // Solo Leveling Shadow Army (default-filled, kept on reincarnation)
   combat.calib:{ 'realm:zone': ratio }   // offline calibration from live play
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
 Realms may be `secret` (hidden until unlocked, excluded from the Tower) or carry `towerFrom` (Tower floors from which their enemies appear); dungeons may carry their own `pool`.

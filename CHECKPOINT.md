@@ -6,7 +6,7 @@ standing rules → version history → tests → feature log (newest first) → 
 ## Status and what is next
 - **All phases done** (0 architecture … 5 polish) plus every content batch since: 16 realms (2 secret), minigames, Technology
   tree, Pups, Loops, Walpurgis, Gamblers' Den, Holy Grail War, Tower, dungeons with F40/F100 secrets.
-- **Realm queue** (owner, Dec 5, in order): **Solo Leveling** (Shadow Extraction: a shadow army) · **Delicious in Dungeon**
+- **Realm queue** (owner, Dec 5, in order): ✅ **Solo Leveling** (Shadow Extraction: a shadow army) · **Delicious in Dungeon**
   (cooking monsters, tied to Shion's Kitchen) · **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · **Mashle: Magic and
   Muscles** as a *secret* silly realm (muscles beat magic).
 - **Realm ideas for later** (owner noted them, not scheduled): **Frieren: Beyond Journey's End** (Mana Suppression — demons
@@ -48,6 +48,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.40.0** (2026-12-05) — realm Solo Leveling: Arise and the Shadow Army (named shadows Igris, Tank, Tusk, Kaisel, Beru), the Demon Castle, Jeju Island, the Gate Rush.
 - **v1.39.0** (2026-12-05) — balance pass for the late realms (smooth curve, −6…−19% from One Punch Man on), Great Sage's Echo (Soul Tree), honest heavy-armour advice, 11 evolved forms for later-realm skills.
 - **v1.38.0** (2026-12-05) — the shared systems catch up with the later realms: 9 cross-realm synergies (Mushoku Tensei → The Eminence in Shadow, Nokotan), Worldline Theory VI–XIII, Reincarnation lists/confirm dialog cover every newer system.
 - **v1.37.1** (2026-12-05) — polish after the realm batch: Abilities-tab crash fix (copy skills at 75–99% analysis), Great Sage advice for the new traits, shorter counter advice, Overview rows for Zenkai / Hero Association / Deer Crackers, realm count in Realms, Dragon God Scale gets a use, two flaky tests fixed.
@@ -92,6 +93,30 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Realm: Solo Leveling (v1.40.0, save v29)
+- `data/sololeveling.js`, `scripts/shadows.js` (`MD.shadows`, `state.shadows = { soldiers, named, extracted, failed }`,
+  default-filled). Lore: Chugong's web novel / manhwa / anime (Gates and Hunter ranks, the Double Dungeon and the Cartenon
+  Temple, the System and its Daily Quest, the Job Change and Igris, Kasaka, High Orcs and Tusk, the Red Gate and its ice elves,
+  Tank, the Demon Castle and Baran with Kaisel, the Jeju Island ants and Beru, Ruler's Authority, Kamish's Wrath, the Orb of
+  Avarice). Order 16, opens after the Knights of the Round; `towerFrom: 180`.
+- **Realm rule Arise (`arise`):** every victory in the realm (zones, raids, its dungeon; never the Tower) may extract a
+  shadow: regulars 8% → a **shadow soldier** (cap 10, +2 per Shadow Legion level); enemies with `arise: id` → a **named
+  shadow**, three tries of 40% per defeat (Igris, Tank from the Ice Bear Chief, Tusk from the High Orc Shaman, Kaisel from
+  Baran, Beru from the Ant King). The System: +50% XP in the realm.
+- **Shadow Army** fights in **every** realm: a volley of soldiers × 0.06 ATK every 3 s, each named shadow its own strike
+  (×1.6–3.2, 5–8 s; Tank stuns) and a flat bonus while commanded. Power = 1 + `shadowPowerPct` (Shadow Legion, research, gear,
+  Ruler's Authority, Shadow Exchange, Orb of Avarice, Mana Crystal Reactor). In the odds model (`assistDps`). Kept through
+  reincarnation. UI: Tempest tab card, Overview row. New stats `shadowCap`, `shadowPowerPct`.
+- Zones: A Low-Rank Gate (2900), Kasaka's Cave (2960), The Double Dungeon (3020), The Job Change: Hall of Knights (3120, boss
+  **Igris**, 36 EP); secret **The Red Gate** (3080; fully analyse a Cartenon statue). Raids **The Demon Castle** (3250 → Baran;
+  Dagger Rush + Demon King's Daggers) and **The Jeju Island Raid** (3400 → the Ant King, devours; Ruler's Authority + Kamish's
+  Wrath). Dungeon **The Gate Rush** (×2950; relic Kasaka's Venom Fang; F40 Shadow Exchange; F100 Orb of Avarice).
+- Skills Kasaka's Venom (absorb), Bloodlust, Stealth, Blood-Red Swordsmanship (copies); evolution Dagger Rush → Mutilation;
+  synergy Knight's Oath (Blood-Red Swordsmanship + Sword Saint); Worldline Theory XIV; materials Mana Crystal, Shadow Essence,
+  Ant Carapace, Demon Soul; craft S-Rank Hunter Gear, Hunter License; upgrades Shadow Legion, Mana Crystal Infusion; research
+  The System Interface + Daily Quest; technology Mana Crystal Reactor; caravan route Seoul; 5 achievements (title Shadow
+  Monarch). Tuned on the curve: regulars ~51, Igris 140, raids 333/430.
 
 ## Balance pass + late skill evolutions (v1.39.0, save v29)
 - **Curve:** odds ratio at the fixed end-of-Fate reference build (regulars median / zone boss / raid final bosses) now

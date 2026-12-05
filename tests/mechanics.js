@@ -1182,6 +1182,20 @@ const noSyn=later.filter(r=>!Object.values(D.synergies).some(s=>s.pair.some(a=>h
 const noEvo=later.filter(r=>!Object.keys(D.skillEvolutions).some(a=>home[a]===r));ok(!noEvo.length,'every later realm has a skill evolution'+(noEvo.length?' (missing: '+noEvo.join(', ')+')':''));
 const noWl=later.filter(r=>!D.realms[r].secret&&!Object.values(D.research).some(x=>/^worldLine/.test(x.id)&&(x.needs||[]).some(n=>n.realm===r)));ok(!noWl.length,'every later main realm has a Worldline Theory step'+(noWl.length?' (missing: '+noWl.join(', ')+')':''));
 fresh();const st=MD.state;MD.abilities.acquire('iAmAtomic');MD.abilities.acquire('explosion');st.evolution.synergies.iAmExplosion=true;MD.stats.invalidate();ok(MD.stats.get().explosionMult>=0.3&&MD.stats.get().bossDmgPct>=0.15,'a later-realm synergy applies its stats');}
+// ---------- Solo Leveling: the Shadow Army ----------
+{fresh();const st=MD.state,C=MD.combat,SH=MD.shadows,N=MD.num;st.raids.cleared.roundsTable=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('sololeveling'),'Solo Leveling opens after the Knights of the Round');
+MD.realms.travel('sololeveling');ok(SH.active(),'Arise is active in the realm');
+const ch=N.chance;N.chance=()=>true;C.reset(true);C.spawn('gateGoblin',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;const x0=st.player.xp,l0=st.player.level;C.victory();
+ok(st.shadows.soldiers===1,'a defeated enemy rises as a shadow soldier');
+C.spawn('igris',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.shadows.named.igris,'Igris rises as a named shadow');
+N.chance=()=>false;C.spawn('iceBearChief',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(!st.shadows.named.tank&&st.shadows.failed===1,'… three failed tries: the shadow refuses');
+N.chance=()=>true;st.shadows.soldiers=SH.cap();C.spawn('gateGoblin',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.shadows.soldiers===SH.cap(),'the army never exceeds its cap ('+SH.cap()+')');
+st.upgrades.shadowLegion=5;MD.stats.invalidate();ok(SH.cap()===MD.data.shadowConfig.baseCap+10,'Shadow Legion: +2 soldiers per level');N.chance=ch;
+MD.stats.invalidate();const crit0=MD.stats.get().crit;delete st.shadows.named.igris;MD.stats.invalidate();ok(crit0>MD.stats.get().crit,'named shadows give their bonus');st.shadows.named.igris=true;
+MD.realms.travel('jura');ok(SH.assistDps({})>0&&C.estimate(MD.data.enemies.direWolf,1,1,{}).ttk<(()=>{const s=st.shadows.soldiers,n=st.shadows.named;st.shadows.soldiers=0;st.shadows.named={};const t=C.estimate(MD.data.enemies.direWolf,1,1,{}).ttk;st.shadows.soldiers=s;st.shadows.named=n;return t;})(),'the army fights in other realms too (odds model)');
+C.reset(true);C.spawn('direWolf',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e12;const h0=C.rt.fight.enemy.hp;for(let i=0;i<80;i++)SH.combatTick(0.1,C.rt.fight.enemy);ok(C.rt.fight.enemy.hp<h0,'… and in live combat');
+const s0=st.shadows.soldiers;N.chance=()=>true;C.spawn('direWolf',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;st.shadows.soldiers=0;C.victory();ok(st.shadows.soldiers===0,'no extraction outside the realm');N.chance=ch;st.shadows.soldiers=s0;
+st.evolution.species=3;MD.prestige.reincarnate();ok(st.shadows.soldiers===s0&&st.shadows.named.igris,'reincarnation keeps the army');}
 // ---------- Later skill evolutions ----------
 {fresh();const st=MD.state,A=MD.abilities;A.acquire('kaioken');st.abilities.kaioken.mastery=1e9;st.resources.evoPoints=50;const m0=A.activeInfo('kaioken').mult;ok(A.canEvolveSkill('kaioken').ok&&A.evolveSkill('kaioken'),'Kaioken evolves at mastery 10 for EP');
 ok(A.view('kaioken').name==='Kaioken ×20'&&A.activeInfo('kaioken').mult>m0&&(A.view('kaioken').active.tags||[]).includes('recoil'),'… into Kaioken ×20: harder hits, still recoil');

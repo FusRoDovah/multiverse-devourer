@@ -1359,6 +1359,7 @@
       if (MD.realms.unlocked('dragonball') && st.zenkai) out.push({ icon: '🐉', name: 'Zenkai', text: st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ' stacks (+' + Math.round(100 * st.zenkai.stacks * MD.data.zenkaiConfig.per) + '% in Dragon Ball)' });
       if (MD.realms.unlocked('onepunch') && st.heroAssoc) { const nx = MD.heroAssoc.next(); out.push({ icon: '👊', name: 'Hero Association', text: 'Class ' + esc(MD.heroAssoc.className()) + ' · ' + fmt(MD.heroAssoc.points()) + ' points' + (nx ? ' · Class ' + esc(nx.id) + ' at ' + fmt(nx.at) : '') }); }
       if (MD.realms.unlocked('nokotan') || MD.resources.itemCount('deerCracker') > 0) out.push({ icon: '🦌', name: 'Deer Crackers', text: fmt(MD.resources.itemCount('deerCracker')) + ' carried' + (MD.resources.itemCount('deerCracker') <= MD.combat.CRACKER_RESERVE ? ' <span class="dim">(zone enemies only get them above ' + MD.combat.CRACKER_RESERVE + ')</span>' : '') });
+      if (MD.shadows.unlocked()) out.push({ icon: '🌑', name: 'Shadow Army', text: MD.shadows.soldiers() + '/' + MD.shadows.cap() + ' soldiers · ' + MD.shadows.named().length + '/' + Object.keys(MD.data.namedShadows).length + ' named' });
       if (MD.realms.unlocked('herox')) out.push({ icon: '⭐', name: 'Trust', text: fmt(MD.heroX.value()) + '/' + MD.data.trustConfig.max + (MD.state.hero ? ' · hero: ' + esc(MD.abilities.displayName(MD.state.hero)) : '') });
       return out;
     },
@@ -2389,6 +2390,19 @@
       return head + '<div class="card"><div class="grid grid-2"><div>' + form + '</div><div>' + board + '</div></div>' +
         (active ? '<div class="kicker" style="margin-top:12px">On the road</div>' + active : '') + (log ? '<div class="kicker" style="margin-top:12px">Recent trips</div><ul class="fx">' + log + '</ul>' : '') + '</div>';
     },
+    shadows() {
+      const SH = MD.shadows, st = MD.state.shadows, N = MD.data.namedShadows, cfg = MD.data.shadowConfig;
+      const head = '<div class="section-title"><h2>🌑 Shadow Army</h2><span class="dim">"Arise." · fights beside you in every realm</span></div>';
+      if (!SH.unlocked()) return head + '<div class="card dashed"><p class="dim" style="margin:0">Somewhere, a Hunter learned to command the dead. Reach his world and the fallen may kneel to you too.</p></div>';
+      const named = Object.keys(N).map(id => { const n = N[id], own = !!st.named[id], src = MD.data.enemies[n.from];
+        const met = src && ((MD.state.stats.killsBy[n.from] || 0) > 0 || MD.sage.analysis(n.from) > 0);
+        return '<div class="pup' + (own ? ' on' : '') + '"><div class="row between"><b>' + n.icon + ' ' + (own ? esc(n.name) : '???') + '</b><span class="chip' + (n.title === 'Marshal' ? ' weak' : '') + '">' + n.title + '</span></div>' +
+          '<div class="ds" style="font-size:12px;margin-top:4px">' + (own ? esc(n.desc) + '<br><span class="dim">Strikes for ×' + (n.mult * SH.power()).toFixed(1) + ' every ' + n.cd + ' s · ' + modText(n.mods).join(', ') + '</span>'
+            : '<span class="dim">Rises from ' + (met ? esc(src.name) : 'a foe you have not met') + ' — ' + cfg.tries + ' tries of ' + Math.round(100 * cfg.namedChance) + '% per defeat.</span>') + '</div></div>'; }).join('');
+      return head + '<div class="card"><div class="row between"><div><b>' + SH.soldiers() + ' / ' + SH.cap() + '</b> shadow soldiers <span class="dim">· volley ×' + SH.volleyMult().toFixed(2) + ' ATK every ' + cfg.army.cd + ' s · power ×' + SH.power().toFixed(2) + '</span></div><span class="dim">' + fmt(st.extracted) + ' shadows extracted</span></div>' +
+        '<p class="dim" style="font-size:12px;margin:6px 0 10px">In Solo Leveling\'s realm, every defeated enemy has a ' + Math.round(100 * cfg.soldierChance) + '% chance to rise as a soldier (not in the Tower). More room: the Shadow Legion upgrade. Shadows are bound to your soul — reincarnation keeps them.</p>' +
+        '<div class="pup-grid">' + named + '</div></div>';
+    },
     pups() {
       const PU = MD.pups, st = MD.state.pups, cfg = MD.data.pupConfig, T = MD.data.pupTraits;
       const head = '<div class="section-title"><h2>🐺 Ranga\'s Pups</h2><span class="dim">breed tempest wolves · up to ' + PU.packSize() + ' run with you</span></div>';
@@ -2479,7 +2493,7 @@
       const party = tp.party.map(id => MD.data.allies[id].icon + ' ' + esc(MD.data.allies[id].name)).join(', ') || '<span class="dim">nobody</span>';
       return '<div class="card"><div class="card-head"><h2>🏘 Jura Tempest Federation</h2><span class="kicker">population ' + fmt(TP.population()) + ' · ' + Object.keys(tp.allies).length + ' named</span></div>' +
         '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + '. Party members add their aura and use their assist skill on their own in every fight — raids, dungeons and the Tower included — and grow stronger with every kill. An ally can be in the party <i>or</i> posted to a building.</p></div>' +
-        PANELS.tempest.kitchen() + PANELS.tempest.pups() + PANELS.tempest.caravans() +
+        PANELS.tempest.kitchen() + PANELS.tempest.pups() + PANELS.tempest.shadows() + PANELS.tempest.caravans() +
         '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>' +
         '<div class="section-title"><h2>Named allies</h2><span class="dim">naming costs Essence — the magicules transform them</span></div><div class="grid grid-cards">' + allies + '</div>';
     }
@@ -2748,7 +2762,7 @@
           (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="soulBuy" data-id="' + id + '" data-can="soulBuy:' + id + '">' + P.cost(id) + ' Souls</button>') + '</div>';
       }).join('');
       const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Servant ascension (Masterwork), hero powers and your best Trust, Zenkai and Hero Association records',
-        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'Return by Death Loop stars and Witch\'s Scent',
+        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'Your Shadow Army (soldiers and named shadows)', 'Return by Death Loop stars and Witch\'s Scent',
         'Finished Technology projects (the workshop reopens with the Research Institute)', 'Total EP: species and archetype nodes are refunded in full'];
       const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels' + (P.level('sageEcho') ? ' — Great Sage keeps up to level ' + (1 + 3 * P.level('sageEcho')) + ' (Great Sage\'s Echo)' : ''), 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)',
         'Realm standing: Trust (To Be Hero X), Zenkai stacks (Dragon Ball) and Hero Association points (One Punch Man) start from zero',
