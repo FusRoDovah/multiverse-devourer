@@ -26,6 +26,8 @@ data/trade.js              Cabbage Season config, Season's Cabbage, trade routes
 data/herox.js              secret realm To Be Hero X: zones, enemies, hero powers, raids, Hero Tower, gear, upgrades
 data/den.js                Den config, soul dolls, Den Stands, Soul Chip item and prizes
 data/stands.js             Arrow/tarot Stands, fated Stand users, Major Arcana, arrow/tarot config
+data/pups.js               Ranga's Pups: config, traits, founder
+data/loops.js              Return by Death Loops: scenarios, Witch's Scent
 data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard shop
 data/fate.js               Servant classes (class skills, affinity) and Fate configuration
 data/achievements.js       achievement definitions (checks are pure functions of state)
@@ -51,6 +53,8 @@ scripts/trade.js           Cabbage Season (timed KonoSuba event) and Tempest Tra
 scripts/herox.js           To Be Hero X: Trust, Fear Erosion, the Hero slot
 scripts/den.js             Gamblers' Den: poker with D'Arby, Terence's game room, Soul Chip counter
 scripts/stands.js          Stand Arrow (Awakening Trials) and Avdol's tarot readings (fated encounters)
+scripts/pups.js            Ranga's Pups: breeding, pack mods, bites, growth
+scripts/loops.js           Return by Death Loops: runs, deaths, stars, rewards
 scripts/minigames.js       Kaijin's Forge (timing strikes for crafting), Shion's Kitchen (meals), Grail Shard shop
 scripts/ciel.js            Raphael's guidance (auto room/boon/event choices) and Ciel's operations (dungeon delves, raid farming)
 scripts/fate.js            Servant slot: Noble Phantasm gauge, Command Seals, class affinity (Fate)
@@ -75,7 +79,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 All planned systems are present; Phase 5 is polish. Content batch: one secret zone per realm, two raids per realm, 3 more Tempest buildings, 5 duplicate slots (`MD.expeditions.slotSources()`), Research tab (panel id `sage`) with filter chips `U.rf` and collapsible `details.rgroup[data-dk]`.
 
-## 2. Game-state schema (save version 23)
+## 2. Game-state schema (save version 25)
 
 ```js
 {
@@ -122,6 +126,9 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   cabbage:{ checked, caught, seasons, lastSeason, consolation } · caravans:{ list:[{ id, dest, cargo, qty, ret, escort, start, end }], log, trips, earned, ambushed, nextId }   // v22
   walpurgis:{ period, sessions, favour:{ lord: favour+100 }, current: null|{ period, topics, idx, picks }, log }   // v23
   ascension:{ servantId: stage 0..4 }   // v24 (Masterwork Servants)
+  pups:{ list:[{ id, name, traits, gen, level, xp, born }], pack:[id], litter: null|{ a, b, end }, bred, nextId, nameI }   // v25
+  loops:{ best:{ scenario: stars }, run: null|{ id, step, deaths, known, last }, solved, deaths }   // v25
+  combat.calib:{ 'realm:zone': ratio }   // offline calibration from live play
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
 Realms may be `secret` (hidden until unlocked, excluded from the Tower); dungeons may carry their own `pool`.
 Dungeons carry `secret` (F40/50) and `deep` (F100) rewards (`ability` | `equip` | `evolve`); threat growth halves past `dungeonRules.DEEP_FROM`.

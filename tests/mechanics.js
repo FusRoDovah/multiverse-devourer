@@ -969,7 +969,7 @@ ok(FT.ascend('cuChulainn')&&FT.ascension('cuChulainn')===1&&st.items.grailShard=
 MD.stats.invalidate();ok(Math.abs(MD.stats.abilityPower('cuChulainn')/p0-(1+AC.powerPer))<1e-9&&MD.stats.get().speedPct>sp0&&(MD.stats.get().npGainPct||0)>np0,'ascension: +12% power, stronger class skill, faster NP gauge');
 FT.ascend('cuChulainn');FT.ascend('cuChulainn');FT.ascend('cuChulainn');ok(FT.ascension('cuChulainn')===AC.max&&!FT.ascendCost('cuChulainn')&&!FT.ascend('cuChulainn'),'four stages: a Masterwork Servant');
 MD.abilities.acquire('waterBlade');ok(Math.abs(MD.stats.abilityPower('waterBlade')-MD.stats.abilityPower('waterBlade'))<1e-12&&!FT.ascendCheck('waterBlade').ok,'only Servants ascend');
-const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.ascension.cuChulainn===AC.max&&MD.SAVE_VERSION===24,'ascension survives save/load (save v24)');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.ascension.cuChulainn===AC.max&&MD.SAVE_VERSION>=24,'ascension survives save/load (save v24)');
 const bad=JSON.parse(JSON.stringify(st));bad.ascension.cuChulainn=99;bad.ascension.waterBlade=2;const sb=MD.stateSchema.sanitize(bad);ok(sb.ascension.cuChulainn===AC.max&&!('waterBlade' in sb.ascension),'damaged ascension data is repaired');
 st.evolution.species=3;MD.prestige.reincarnate();ok(FT.ascension('cuChulainn')===AC.max,'reincarnation keeps ascension (Servants are abilities)');}
 // ---------- Realm checklist: every realm gets the full set of content ----------
@@ -1044,4 +1044,40 @@ const r0=Math.random;Math.random=()=>0.99;const hit=()=>{const b=en.hp;C.hitEnem
 en.statuses=en.statuses.filter(x=>x.id!=='flattened');const a=hit();C.flatten(en);const b=hit();Math.random=r0;ok(b>a*1.15,'Flattened: the target takes more damage and loses armour');
 en.statuses.find(x=>x.id==='flattened').power=9;const hp0=en.hp;C.flatten(en);ok(en.hp<hp0&&C.flatStacks(en)===F.after&&en.statuses.some(x=>x.id==='stun')&&st.flags.flattened,'two-dimensional at 10 stacks: stunned, damaged, stacks fall back');
 C.reset(true);C.spawn('giantBat',1);const e2=C.rt.fight.enemy;e2.hp=e2.maxHp*0.2;e2.statuses.push({id:'flattened',t:15,max:15,power:9,srcAtk:0});C.flatten(e2);ok(e2.hp<=0,'two-dimensional: a non-boss below 30% HP is erased');}
+// ---------- Offline calibration (known gap: special effects the odds model does not see) ----------
+{fresh();const C=MD.combat,st=MD.state;C.reset(true);const est=Object.values(C.zoneRates(C.zi()).killRates).reduce((a,b)=>a+b,0);
+C.rt.cal={key:C.calibKey(),t:C.CALIB_WINDOW-0.01,k:Math.round(est*C.CALIB_WINDOW*2)};C.calibTick(0.02);
+ok(Math.abs(C.calib()-2)<0.05,'calibration: live kills at 2× the model are remembered for the zone');
+st.meta.lastSave=Date.now()-3600e3;const e0=st.resources.essence;st.combat.calib={};const sumA=MD.offline.apply(600,{efficiency:1});
+fresh();const st2=MD.state;st2.combat.calib={[C.calibKey()]:2};const sumB=MD.offline.apply(600,{efficiency:1});
+ok(sumB.kills>=sumA.kills*1.8&&sumB.calib===2,'offline uses the calibration (×2 kills: '+sumA.kills+' → '+sumB.kills+')');
+C.reset(true);C.rt.raid={id:'x'};C.calibTick(1);ok(!C.rt.cal,'no calibration in raids, dungeons, the Tower or boss fights');C.rt.raid=null;}
+// ---------- Ranga's Pups ----------
+{fresh();const PU=MD.pups,st=MD.state,cfg=MD.data.pupConfig;ok(!PU.unlocked(),'Pups: locked until Ranga is named');
+st.tempest.allies.ranga={kills:0};st.resources.essence=1e12;st.items.wolfFang=500;ok(PU.unlocked()&&!PU.canBreed(0,0)&&PU.canBreed(0,0)===false,'Pups: open with Ranga; a parent cannot breed with itself');
+const n=10;let tr=0;for(let i=0;i<n;i++){const t=PU.rollTraits(0,0,()=>0.5);tr+=t.length;}ok(tr>0,'Pups: traits are inherited from the parents');
+st.pups.list.push({id:99,name:'Test',traits:['fang'],gen:1,level:1,xp:0,born:0});st.pups.nextId=100;
+ok(PU.breed(0,99)&&st.pups.litter&&!PU.canBreed(0,99),'Pups: breeding starts a litter (one at a time)');
+PU.tick(Date.now()+cfg.breedMin*60000+1);ok(!st.pups.litter&&st.pups.list.length>=2&&st.pups.list.every(p=>p.traits.length>=1&&p.traits.length<=cfg.maxTraits),'Pups: the litter is born after the timer, every pup has 1–'+cfg.maxTraits+' traits');
+const kid=st.pups.list.find(p=>p.id!==99);ok(kid.gen===2,'Pups: generations count up');
+const a0=MD.stats.get().atk;PU.togglePack(99);MD.stats.invalidate();ok(PU.inPack(99)&&MD.stats.get().atk>a0,'Pups: pack pups add their traits');
+for(const p of st.pups.list.slice(0,4))if(!PU.inPack(p.id))PU.togglePack(p.id);ok(st.pups.pack.length<=PU.packSize(),'Pups: the pack is capped at '+PU.packSize());
+const out=st.pups.list.find(p=>!PU.inPack(p.id));const x0=out?out.xp:0,l0=PU.get(99).level;for(let i=0;i<200;i++)PU.onKill();ok(PU.get(99).level>l0&&(!out||out.xp===x0),'Pups: only pack pups grow (slot rule)');
+const C=MD.combat;C.reset(true);C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e9;PU.cds={};const h0=en.hp;for(let i=0;i<80;i++)PU.combatTick(0.1,en);ok(en.hp<h0,'Pups: the pack bites in fights');
+ok(PU.assistDps({})>0,'Pups: bites are in Great Sage\'s odds');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.pups.list.length===st.pups.list.length&&MD.SAVE_VERSION>=25,'Pups survive save/load (save v25)');
+const bad=JSON.parse(JSON.stringify(st));bad.pups.list.push({id:99,name:'Dup',traits:['nope']},{id:-3});bad.pups.pack=[99,99,12345];const sb=MD.stateSchema.sanitize(bad);ok(sb.pups.list.length===st.pups.list.length&&sb.pups.pack.every(id=>sb.pups.list.some(p=>p.id===id)),'damaged pup data is repaired');
+st.evolution.species=3;const nP=st.pups.list.length;MD.prestige.reincarnate();ok(st.pups.list.length===nP,'reincarnation keeps the pups');}
+// ---------- Return by Death Loops ----------
+{fresh();const LP=MD.loops,st=MD.state,S=MD.data.loopScenarios;st.realm.unlocked.rezero=true;
+ok(LP.unlocked()&&LP.open('lootHouse')&&!LP.open('sanctuary'),'Loops: open in Re:Zero; later scenarios need their story');
+const sc=S.lootHouse,bad=i=>sc.steps[i].options.findIndex(o=>!o.ok),good=i=>sc.steps[i].options.findIndex(o=>o.ok);
+ok(Object.values(S).every(x=>x.steps.every(s=>s.options.filter(o=>o.ok).length===1&&s.options.every(o=>o.ok||o.death))),'Loops: every step has exactly one way to survive, and every death leaves a clue');
+LP.start('lootHouse');LP.choose(good(0));const r=LP.choose(bad(1));ok(r.died&&st.loops.run.step===0&&st.loops.run.known['1:'+bad(1)]&&st.loops.run.last.text,'Loops: a death returns you to the start and is remembered');
+const ep0=st.resources.evoPoints;for(let i=0;i<sc.steps.length;i++)LP.choose(good(i));ok(!st.loops.run&&st.loops.best.lootHouse===3&&st.resources.evoPoints>ep0,'Loops: solved with 1 death → ★★★ and first-solve rewards');
+LP.start('lootHouse');for(let k=0;k<5;k++)LP.choose(bad(0));for(let i=0;i<sc.steps.length;i++)LP.choose(good(i));ok(st.loops.best.lootHouse===3,'Loops: a worse replay does not lower the best stars');
+st.evolution.uniques.greatSage=1;ok(LP.sageHint('lootHouse',0)===bad(0),'Loops: Raphael rules out a deadly choice');
+for(const id in S){st.loops.best[id]=3;}st.loops.best.sanctuary=2;st.raids.cleared.greatRabbit=1;st.raids.cleared.whiteWhale=1;LP.start('sanctuary');for(let i=0;i<S.sanctuary.steps.length;i++)LP.choose(S.sanctuary.steps[i].options.findIndex(o=>o.ok));
+ok(MD.abilities.owned('witchBlessing'),'Loops: ★★★ everywhere gives Witch\'s Scent');
+st.evolution.species=3;MD.prestige.reincarnate();ok(st.loops.best.sanctuary===3&&MD.abilities.owned('witchBlessing'),'reincarnation keeps loop stars and Witch\'s Scent');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

@@ -659,3 +659,15 @@ body.reduce-motion .ct-node.avail .ct-dot, body.reduce-motion .ct-node.run .ct-d
 .up-grid .up-realm { font-size: 10.5px; margin-bottom: 1px; }
 .up-hidden { border-style: dashed; opacity: .8; }
 .gw-auto { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+/* Ranga's Pups */
+.pup-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.pup { padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.pup.on { border-color: var(--accent, #6ee7b7); }
+/* Return by Death Loops */
+.loop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.loop-sc { padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.loop-sc.locked { opacity: .6; }
+.loop-sc .stars { color: #fbbf24; letter-spacing: 1px; }
+.loop-opts { display: flex; flex-direction: column; gap: 6px; }
+.loop-opt { text-align: left; white-space: normal; justify-content: flex-start; }
+.loop-death { margin-top: 8px; padding: 8px 10px; border-left: 3px solid #f87171; background: rgba(248, 113, 113, .08); font-size: 13px; }

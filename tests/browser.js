@@ -532,7 +532,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => !document.querySelector('[data-id="familiarBinding"]')), 'Upgrades: material upgrades live in their own subtab');
   await page.click('[data-action="upView"][data-v="material"]'); await page.waitForTimeout(250);
   await page.click('[data-action="upRealm"][data-v="fate"]'); await page.waitForTimeout(250);
-  ok(await page.evaluate(() => !!document.querySelector('[data-id="familiarBinding"]') && [...document.querySelectorAll('.panel.active .up-row [data-action="buyUpgrade"]')].every(b => MD.data.upgrades[b.dataset.id].realm === 'fate')), 'Material Upgrades: the realm filter shows one realm');
+  ok(await page.waitForFunction(() => !!document.querySelector('[data-id="familiarBinding"]') && [...document.querySelectorAll('.panel.active .up-row [data-action="buyUpgrade"]')].every(b => MD.data.upgrades[b.dataset.id].realm === 'fate'), null, { timeout: 3000 }).then(() => true, () => false), 'Material Upgrades: the realm filter shows one realm');
   await page.click('[data-action="buyUpgradeN"][data-id="familiarBinding"][data-n="max"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.resources.upgradeLevel('familiarBinding') === 15), 'realm upgrade appears with its material; Max buys to the cap');
   await page.screenshot({ path: path.join(out, '41-upgrades.png'), fullPage: true });
@@ -710,6 +710,26 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="ascend"][data-id="cuChulainn"]'); await page.waitForTimeout(250);
   ok(await page.evaluate(() => MD.fate.ascension('cuChulainn') === 1 && /★☆☆☆/.test(document.querySelector('.panel.active').textContent)), 'Masterwork: ascend a Servant from its card');
   await page.screenshot({ path: path.join(out, '56-ascension.png') });
+  // Ranga's Pups
+  await page.evaluate(() => { const st = MD.state; st.evolution.species = Math.max(1, st.evolution.species); st.tempest.allies.ranga = st.tempest.allies.ranga || { kills: 0 }; st.items.wolfFang = 200; st.resources.essence = 1e12; MD.ui.pupSel = { a: 0, b: '' }; st.pups.list.push({ id: 50, name: 'Testpup', traits: ['fang', 'swift'], gen: 1, level: 1, xp: 0, born: 0 }); st.pups.nextId = 51; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
+  await page.waitForSelector('[data-change="pupB"]', { timeout: 5000 });
+  await page.selectOption('[data-change="pupB"]', '50'); await page.waitForTimeout(250);
+  await page.click('[data-action="pupBreed"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => !!MD.state.pups.litter && /litter arrives/.test(document.querySelector('.panel.active').textContent)), 'Pups: breed Ranga with a pup via the UI');
+  await page.click('[data-action="pupPack"][data-id="50"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.pups.inPack(50)), 'Pups: take a pup along');
+  await page.screenshot({ path: path.join(out, '57-pups.png'), fullPage: true });
+  // Return by Death Loops
+  await page.evaluate(() => { MD.state.realm.unlocked.rezero = true; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
+  await page.waitForSelector('[data-action="loopStart"][data-id="lootHouse"]', { timeout: 5000 });
+  await page.click('[data-action="loopStart"][data-id="lootHouse"]'); await page.waitForTimeout(250);
+  const badI = await page.evaluate(() => MD.data.loopScenarios.lootHouse.steps[0].options.findIndex(o => !o.ok));
+  await page.click('[data-action="loopChoose"][data-i="' + badI + '"]'); await page.waitForTimeout(250);
+  ok(await page.waitForFunction(() => MD.state.loops.run && MD.state.loops.run.deaths === 1 && !!document.querySelector('.loop-death'), null, { timeout: 3000 }).then(() => true, () => false), 'Loops: a wrong choice shows how you died');
+  await page.screenshot({ path: path.join(out, '58-loops.png'), fullPage: true });
+  for (let i = 0; i < 3; i++) { const gi = await page.evaluate(i => MD.data.loopScenarios.lootHouse.steps[i].options.findIndex(o => o.ok), i); await page.click('[data-action="loopChoose"][data-i="' + gi + '"]'); await page.waitForTimeout(200); }
+  ok(await page.evaluate(() => MD.state.loops.best.lootHouse === 3 && !!document.querySelector('#modal-root .modal')), 'Loops: solved via the UI (★★★)');
+  await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
 
   // ---- Phase 4b: reincarnation ----
   await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.player.level = 50; MD.state.resources.prestige = 100; MD.ui.markDirty('*'); });

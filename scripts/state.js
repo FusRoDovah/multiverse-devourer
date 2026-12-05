@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 24;
+  const SAVE_VERSION = 25;
 
   function createState() {
     const now = Date.now();
@@ -30,6 +30,8 @@
       tarot: { readings: 0, progress: {}, fated: {}, last: [] },  // v19: Avdol's tarot readings
       trust: { value: 0, best: 0, gained: 0 },  // v21: To Be Hero X
       ascension: {},  // v24: Masterwork Servants { servantId: stage }
+      pups: { list: [], pack: [], litter: null, bred: 0, nextId: 1, nameI: 0 },  // v25: Ranga's Pups
+      loops: { best: {}, run: null, solved: 0, deaths: 0 },                    // v25: Return by Death Loops
       walpurgis: { period: -1, sessions: 0, favour: {}, current: null, log: [] },  // v23: Walpurgis Banquet
       cabbage: { checked: -1, caught: 0, seasons: 0, lastSeason: -1, consolation: 0 },  // v22: Cabbage Season
       caravans: { list: [], log: [], trips: 0, earned: 0, ambushed: 0, nextId: 1 },  // v22: Trade Caravans
@@ -43,7 +45,7 @@
         current: 'jura', zone: 'sealedCave', unlocked: { jura: true },
         progress: { jura: { frontier: 'sealedCave', zoneKills: {}, bossesDefeated: {}, lastZone: 'sealedCave' } }
       },
-      combat: { autoAdvance: true, autoBoss: true },
+      combat: { autoAdvance: true, autoBoss: true, calib: {} },
       stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0 },
       evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, branches: {}, branchOwned: {}, branchSpent: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
       automation: { autoBuy: {}, autoSynth: true, autoModes: true, autoKeys: true },
@@ -140,6 +142,17 @@
     if (st.servant && !(st.abilities[st.servant] && MD.data.abilities[st.servant] && MD.data.abilities[st.servant].servant)) st.servant = null;
     { const c = st.ciel; if (!MD.data.dungeons[c.dungeon.id]) c.dungeon.id = null; if (!MD.data.raids[c.raid.id]) c.raid.id = null; if (!MD.ciel.RISK[c.risk]) c.risk = 'balanced';
       c.dungeon.target = Math.max(0, Math.floor(c.dungeon.target) || 0); if (!Array.isArray(c.log)) c.log = []; c.log = c.log.slice(0, 30); }
+    { const P = st.pups, T = MD.data.pupTraits, seen = new Set();
+      if (!Array.isArray(P.list)) P.list = [];
+      P.list = P.list.filter(p => p && typeof p === 'object' && p.id > 0 && !seen.has(p.id) && seen.add(p.id)).slice(0, MD.data.pupConfig.kennel);
+      for (const p of P.list) { p.id = Math.floor(p.id); p.name = String(p.name || 'Pup').slice(0, 24); p.traits = (Array.isArray(p.traits) ? p.traits : []).filter(t => T[t]).slice(0, MD.data.pupConfig.maxTraits);
+        p.level = MD.num.clamp(Math.floor(+p.level || 1), 1, MD.data.pupConfig.maxLevel); p.xp = Math.max(0, +p.xp || 0); p.gen = Math.max(1, Math.floor(+p.gen || 1)); }
+      P.pack = (Array.isArray(P.pack) ? P.pack : []).map(Number).filter((id, i, a) => P.list.some(p => p.id === id) && a.indexOf(id) === i).slice(0, MD.data.pupConfig.packSizeTempest);
+      P.nextId = Math.max(P.nextId || 1, 1 + P.list.reduce((m, p) => Math.max(m, p.id), 0));
+      if (P.litter && !(typeof P.litter === 'object' && P.litter.end > 0)) P.litter = null; }
+    { const L = st.loops; if (!L.best || typeof L.best !== 'object') L.best = {};
+      for (const k in L.best) if (!MD.data.loopScenarios[k]) delete L.best[k]; else L.best[k] = MD.num.clamp(Math.floor(+L.best[k] || 0), 0, 3);
+      if (L.run && !(typeof L.run === 'object' && MD.data.loopScenarios[L.run.id])) L.run = null; }
     { const a = st.ascension, mx = MD.data.ascensionConfig.max; for (const k in a) if (!(MD.data.abilities[k] && MD.data.abilities[k].servant && st.abilities[k])) delete a[k]; else a[k] = MD.num.clamp(Math.floor(+a[k] || 0), 0, mx); }
     { const w = st.walpurgis, L = MD.data.demonLords, T = MD.data.walpurgisTopics, cfg = MD.data.walpurgisConfig;
       for (const k in w.favour) if (!L[k]) delete w.favour[k]; else w.favour[k] = MD.num.clamp(Math.round(+w.favour[k] || 0), cfg.min + 100, cfg.max + 100);
@@ -278,6 +291,7 @@
     // v22 → v23: the Walpurgis Banquet — filled by defaults.
     22() {},
     // v23 → v24: Servant ascension — filled by defaults.
+    24() {}, // v24 → v25: Ranga's Pups, Return by Death Loops — filled by defaults.
     23() {},
     // v15 → v16: Ciel's operations (state.ciel) — filled by defaults.
     15() {},

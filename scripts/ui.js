@@ -127,6 +127,9 @@
       B.on('den:changed', () => U.markDirty('den'));
       B.on('walpurgis:changed', () => U.markDirty('raids'));
       B.on('caravans:changed', () => U.markDirty('tempest', 'overview'));
+      B.on('pups:changed', () => U.markDirty('tempest', 'overview', 'combat'));
+      B.on('pups:born', p => U.toast('🐺 A litter is born: ' + p.born.map(x => esc(x.name)).join(', '), 'level'));
+      B.on('loops:changed', () => U.markDirty('raids', 'overview'));
       B.on('cabbage:season', () => { U.toast('🥬 <b>Cabbage Season</b> has begun in KonoSuba! ' + MD.data.cabbageConfig.durationMin + ' minutes of flying cabbages.', 'level'); U.markDirty('combat'); });
       B.on('cloud:changed', () => U.markDirty('settings'));
       B.on('tarot:fated', p => U.toast('🃏 The cards have spoken: <b>' + esc(MD.data.enemies[p.enemy].name) + '</b> will find you in the JoJo realm.', 'level'));
@@ -199,6 +202,8 @@
         if (U.dirty['*']) { for (const k in PANELS) if (k !== name) U.dirty[k] = true; U.dirty['*'] = false; }
       }
       if (P.live && U.panelKeys[name]) P.live(U.panelKeys[name], el);
+      // generic live countdowns: <span data-until="ms timestamp">
+      el.querySelectorAll('[data-until]').forEach(n => { const left = +n.dataset.until - Date.now(), t = MD.fmtTime(Math.max(0, left) / 1000); if (n.textContent !== t) n.textContent = t; if (left <= 0 && !n.dataset.fired) { n.dataset.fired = 1; U.markDirty(name); } });
       U.liveCan(el);
     },
 
@@ -401,7 +406,7 @@
           (s.researchDone.length ? '<p style="margin-top:10px">Research completed: <b>' + s.researchDone.map(id => esc(MD.data.research[id].name)).join(', ') + '</b></p>' : '') +
           (kills ? '<p class="dim" style="margin-top:10px">Fought in ' + esc(s.zone) + ': ' + esc(kills) + '</p>' : '') +
           (s.noCombat ? '<p class="c-warn" style="margin-top:10px">Great Sage projected no winnable fights in ' + esc(s.zone) + ', so no combat happened. Choose an easier zone before leaving.</p>' : '') +
-          '<p class="dim" style="margin-top:10px">Away combat runs at ' + MD.fmtPct(s.efficiency) + ' efficiency and does not fight bosses or absorb. Passive production runs at 100%.</p>';
+          '<p class="dim" style="margin-top:10px">Away combat runs at ' + MD.fmtPct(s.efficiency) + ' efficiency and does not fight bosses or absorb. Passive production runs at 100%.' + (s.calib && s.calib !== 1 ? ' Great Sage calibrated this zone from your live play: ×' + s.calib.toFixed(2) + ' (branches, synergies and casting habits included).' : '') + '</p>';
     },
 
     /** Result dialog for crafting/reforging gear: shows the quality rolled, with an "again" button. */
@@ -474,6 +479,7 @@
     raid: id => MD.raids.canEnter(id),
     grailwar: () => MD.grailWar.canEnter(),
     gshop: id => MD.grailShop.can(id),
+    pupBreed: () => { const s = U.pupSel || {}; return s.b !== '' && s.b != null && MD.pups.canBreed(s.a, s.b); },
     pierce: i => MD.arrow.can(+i),
     tarot: () => MD.tarot.can(),
     deal: i => MD.den.canDeal(+i),
@@ -562,7 +568,8 @@
     resetBranch: () => lackCost({ essence: MD.evolution.branchRespecCost() }),
     cook: () => { const sel = U.kitchen.sel || [], need = {}; if (sel.length < MD.data.kitchenConfig.slots) return ['pick ' + MD.data.kitchenConfig.slots + ' ingredients']; sel.forEach(id => need[id] = (need[id] || 0) + MD.data.kitchenConfig.units); return lackCost(need); },
     cvSend: () => { const CV = MD.caravans, o = PANELS.tempest.cvOrder(), out = []; if (CV.st().list.length >= CV.slots()) out.push('a free caravan slot (' + CV.slots() + ' on the road)'); if (o && o.cargo) { const q = Math.floor(o.qty); if (q > CV.capacity(o.escort)) out.push('at most ' + CV.capacity(o.escort) + ' per caravan'); out.push.apply(out, lackCost({ [o.cargo]: q })); } return out; },
-    reroll: () => ['a swap is ready every 30 minutes of play']
+    reroll: () => ['a swap is ready every 30 minutes of play'],
+    pupBreed: () => { const PU = MD.pups, s = U.pupSel || {}, st = MD.state.pups; if (st.litter) return ['a litter is on the way']; if (PU.room() < 1) return ['room in the kennel (' + MD.data.pupConfig.kennel + ')']; if (s.b === '' || s.b == null) return ['pick a partner']; if (+s.a === +s.b) return ['two different parents']; return lackCost(PU.cost()); }
   };
   /** Text for a disabled `data-can` button: "Missing: …" (or ''). */
   U.lackText = el => {
@@ -696,6 +703,12 @@
       U.czoom = Math.max(0.3, Math.min(1.4, d.v === 'fit' ? fit : U.czoom + (d.v === 'in' ? 0.15 : -0.15))); U.markDirty('sage'); },
     resFilter: d => { U.rf = d.v; U.markDirty('sage'); },
     abView: d => { U.abView = d.v; U.markDirty('abilities'); },
+    pupBreed: () => { const s = U.pupSel || {}; if (MD.pups.breed(s.a, s.b)) { U.pupSel.b = ''; U.markDirty('tempest'); } },
+    pupPack: d => { MD.pups.togglePack(d.id); U.markDirty('tempest', 'combat'); },
+    pupRelease: d => { const p = MD.pups.get(d.id); if (!p) return; U.modal({ title: 'Release ' + esc(p.name) + '?', html: '<p>' + esc(p.name) + ' (level ' + p.level + ') will join a wild pack. This cannot be undone.</p>', buttons: [{ label: 'Keep' }, { label: 'Release', cls: 'danger', onClick: () => { MD.pups.release(d.id); U.markDirty('tempest'); } }] }); },
+    loopStart: d => { if (MD.loops.start(d.id)) U.markDirty('raids'); },
+    loopChoose: d => { const r = MD.loops.choose(d.i); if (r && r.solved) U.modal({ title: '⟲ ' + esc(MD.data.loopScenarios[d.sid].name), html: '<p>Solved after <b>' + r.deaths + '</b> death' + (r.deaths === 1 ? '' : 's') + ': <b>' + '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) + '</b>' + (r.first ? ' — first solve rewards collected.' : '.') + '</p>', buttons: [{ label: 'Onward', cls: 'primary' }] }); U.markDirty('raids'); },
+    loopAbandon: () => { MD.loops.abandon(); U.markDirty('raids'); },
     gwAuto: d => { const a = MD.grailWar.auto(); a[d.k] = !a[d.k]; if (d.k === 'enter') a.warned = -1; U.markDirty('raids'); },
     upView: d => { U.upView = d.v; U.markDirty('upgrades'); },
     upRealm: d => { U.upRealm = d.v; U.markDirty('upgrades'); },
@@ -934,6 +947,8 @@
     })
   };
   const CHANGES = {
+    pupA: v => { (U.pupSel = U.pupSel || { a: 0, b: '' }).a = v; U.markDirty('tempest'); },
+    pupB: v => { (U.pupSel = U.pupSel || { a: 0, b: '' }).b = v; U.markDirty('tempest'); },
     gwReserve: v => { MD.grailWar.auto().reserve = Math.max(0, Math.floor(+v || 0)); U.markDirty('raids'); },
     cvDest: v => { U.caravan.dest = v; U.markDirty('tempest'); },
     cvCargo: v => { U.caravan.cargo = v; U.caravan.qty = 0; U.markDirty('tempest'); },
@@ -1329,6 +1344,8 @@
       if (MD.fate.servant()) out.push({ icon: '⚜', name: 'Command Seals', text: MD.fate.seals() + '/' + MD.data.fateConfig.seals });
       if (MD.kitchen.unlocked()) { const m = MD.kitchen.active(); out.push(m ? { icon: '🍲', name: 'Meal', text: esc(m.name) + (m.disaster ? ' <span class="c-bad">(disaster)</span>' : '') + ' · ', until: m.until } : { icon: '🍲', name: 'Meal', text: 'none' }); }
       if (MD.caravans.unlocked()) { const L = st.caravans.list; out.push({ icon: '🐎', name: 'Caravans', text: L.length + '/' + MD.caravans.slots() + ' on the road' + (L.length ? ' · next back in' : ''), until: L.length ? Math.min.apply(null, L.map(c => c.end)) : null }); }
+      if (MD.pups.unlocked()) { const L = st.pups.litter; out.push({ icon: '🐺', name: 'Pups', text: st.pups.pack.length + '/' + MD.pups.packSize() + ' in the pack · ' + st.pups.list.length + ' in the kennel' + (L ? ' · litter in' : ''), until: L ? L.end : null }); }
+      if (MD.loops.unlocked()) { const S = MD.data.loopScenarios, n = Object.keys(S).filter(id => (st.loops.best[id] || 0) >= 3).length; out.push({ icon: '⟲', name: 'Loops', text: st.loops.run ? '<b class="c-warn">a loop is in progress</b>' : n + '/' + Object.keys(S).length + ' at ★★★' }); }
       if (MD.den.unlocked()) out.push({ icon: '🎲', name: 'Gamblers\' Den', text: 'D\'Arby\'s patience ' + MD.den.patience() + '/' + MD.data.denConfig.handsPerHour });
       if (MD.arrow.unlocked() && MD.arrow.rejected()) out.push({ icon: '🏹', name: 'Stand Arrow', text: 'rejected for', until: MD.arrow.st().rejectedUntil });
       if (MD.realms.unlocked('herox')) out.push({ icon: '⭐', name: 'Trust', text: fmt(MD.heroX.value()) + '/' + MD.data.trustConfig.max + (MD.state.hero ? ' · hero: ' + esc(MD.abilities.displayName(MD.state.hero)) : '') });
@@ -1539,6 +1556,7 @@
       }
       if (src.type === 'raid') { const r = MD.data.raids[src.raid]; if (r && MD.data.realms[r.realm].secret && !MD.state.realm.unlocked[r.realm]) return 'Reward of a raid in a realm you have not found yet.'; return 'Reward of the raid ' + (r ? r.name : '???') + '.'; }
       if (src.type === 'dungeon') return 'Hidden somewhere deep in a dungeon.';
+      if (src.type === 'loops') return 'Solve every Return by Death Loop with ★★★ (Raids & Quests, Re:Zero).';
       if (src.type === 'tournament') return id === MD.data.grailWarConfig.champion ? 'Granted with your first Holy Grail War title.' : 'Tournament-exclusive: win a Holy Grail War Tournament where their Master is the headliner.';
       if (src.type === 'quest') return 'Veldora\'s questline (Unlimited Imprisonment research).';
       if (src.type === 'research') return 'Research.';
@@ -2171,6 +2189,25 @@
       if (k.wpNext) { const left = MD.walpurgis.nextPeriod() - Date.now(); if (left <= 0) U.markDirty('raids'); else { const t = MD.fmtTime(left / 1000); if (k.wpNext.textContent !== t) k.wpNext.textContent = t; } }
       if (k.gwTimer) { const left = MD.grailWar.nextRotation() - Date.now(); if (left <= 0) U.markDirty('raids'); else { const t = MD.fmtTime(left / 1000); if (k.gwTimer.textContent !== t) k.gwTimer.textContent = t; } }
     },
+    loops() {
+      const LP = MD.loops, L = MD.state.loops, S = MD.data.loopScenarios;
+      if (!LP.unlocked()) return '';
+      const head = '<div class="section-title"><h2>⟲ Return by Death Loops</h2><span class="dim">Re:Zero · die, return, remember · fewer loops = more stars</span></div>';
+      const run = L.run;
+      if (run) {
+        const sc = S[run.id], step = sc.steps[run.step], hint = LP.sageHint(run.id, run.step);
+        const opts = step.options.map((o, i) => { const known = run.known[run.step + ':' + i], ruled = i === hint;
+          return '<button class="btn' + (known || ruled ? ' ghost' : '') + ' loop-opt" data-action="loopChoose" data-i="' + i + '" data-sid="' + run.id + '"' + (known ? ' data-tip="You died here before."' : ruled ? ' data-tip="Great Sage: this choice leads to death."' : '') + '>' + (known ? '☠ ' : ruled ? '✗ ' : '') + esc(o.text) + '</button>'; }).join('');
+        const died = run.last ? '<div class="loop-death">☠ <b>Return by Death.</b> ' + esc(run.last.text) + '</div>' : '';
+        return head + '<div class="card loop-card"><div class="row between"><b>' + sc.icon + ' ' + esc(sc.name) + ' <span class="dim">(' + sc.arc + ')</span></b><span class="dim">step ' + (run.step + 1) + '/' + sc.steps.length + ' · deaths ' + run.deaths + ' · now ' + '★'.repeat(LP.stars(run.id, run.deaths)) + '</span></div>' +
+          died + '<p style="margin:8px 0">' + esc(step.text) + '</p><div class="loop-opts">' + opts + '</div>' +
+          '<div class="row between" style="margin-top:10px"><span class="dim" style="font-size:12px">' + (LP.sageHint(run.id, 0) >= 0 ? 'Great Sage marks one deadly choice per step.' : 'Raphael would be able to rule out a deadly choice per step.') + '</span><button class="btn sm ghost" data-action="loopAbandon">Leave (progress is lost)</button></div></div>';
+      }
+      const cards = Object.keys(S).map(id => { const sc = S[id], open = LP.open(id), b = L.best[id] || 0;
+        return '<div class="loop-sc' + (open ? '' : ' locked') + '"><div class="row between"><b>' + sc.icon + ' ' + esc(sc.name) + '</b><span class="stars">' + '★'.repeat(b) + '☆'.repeat(3 - b) + '</span></div><div class="dim" style="font-size:12px">' + sc.arc + ' · ' + sc.steps.length + ' choices · first solve: ' + sc.reward.ep + ' EP, Essence' + Object.keys(sc.reward.items).map(it => ', ' + sc.reward.items[it] + '× ' + MD.data.items[it].name).join('') + '</div>' +
+          '<p class="muted" style="font-size:12.5px;margin:4px 0">' + esc(open ? sc.intro : 'Locked: ' + sc.unlock.map(q => MD.evolution.check(q).text).join(', ')) + '</p>' + (open ? '<button class="btn sm' + (b ? '' : ' primary') + '" data-action="loopStart" data-id="' + id + '">' + (b ? 'Loop again' : 'Begin') + '</button>' : '') + '</div>'; }).join('');
+      return head + '<div class="card"><div class="loop-grid">' + cards + '</div><p class="dim" style="font-size:12px;margin:8px 0 0">★★★ with at most one death, ★★ with no more deaths than choices. ★★★ in every scenario: <b>' + esc(MD.data.abilities.witchBlessing.name) + '</b>. Solved ' + L.solved + ' · deaths ' + L.deaths + '.</p></div>';
+    },
     grailShop() {
       const GS = MD.grailShop, SH = MD.data.grailShop;
       const btns = Object.keys(SH).map(id => { const it = SH[id], lv = id === 'blessing' ? ' ' + GS.blessing() + '/' + it.max : '';
@@ -2244,7 +2281,7 @@
         gg.quests.map((q, i) => '<div class="item-row' + (q.progress >= q.need ? ' active' : '') + '"><div class="body"><div class="nm">' + esc(q.text) + ' <span class="lv">' + q.progress + '/' + q.need + '</span></div><div class="bar xp" style="margin:4px 0"><i style="width:' + (100 * q.progress / q.need).toFixed(0) + '%"></i></div><div class="ds">Reward: ' + esc(G.rewardText(q)) + '</div></div>' +
           (q.progress >= q.need ? '<button class="btn primary" data-action="claimQuest" data-i="' + i + '">Claim</button>' : '<button class="btn sm ghost" data-action="rerollQuest" data-i="' + i + '" data-can="reroll" data-tip="Swap this bounty for a new one (once every 30 minutes of play).">Swap</button>') + '</div>').join('') + '</div></div>';
       const autoKeys = MD.sage.has('autoKeys') ? '<div style="margin:-4px 0 12px">' + toggle(st.automation.autoKeys !== false, 'toggleAutoKeys', 'Great Sage crafts raid keys automatically') + '</div>' : '';
-      return PANELS.ciel('raids') + PANELS.raids.walpurgis() + PANELS.raids.grailWar() + '<div class="section-title"><h2>Quests</h2></div>' + guild +
+      return PANELS.ciel('raids') + PANELS.raids.walpurgis() + PANELS.raids.loops() + PANELS.raids.grailWar() + '<div class="section-title"><h2>Quests</h2></div>' + guild +
         '<div class="section-title"><h2>Raids</h2><span class="dim">multi-phase fights · active play only (never progress offline) · HP and mana carry between phases</span></div>' + autoKeys +
         (act ? '<div class="card telegraph" style="animation:none;margin-bottom:12px">Raid in progress: ' + esc(MD.data.raids[act.id].name) + ' — see the Combat tab.</div>' : '') +
         '<div class="grid grid-2">' + cards + '</div>';
@@ -2313,6 +2350,26 @@
       const log = st.log.slice(0, 5).map(e => '<li>' + R[e.dest].icon + ' ' + e.qty + '× ' + I[e.cargo].icon + ' → ' + (e.bought ? e.bought + '× ' + I[e.ret].icon + ' ' : '') + (e.essence > 1 ? '◆ ' + fmt(e.essence) : '') + (e.ambushed ? ' <span class="c-warn">ambushed</span>' : '') + (e.haggled ? ' <span class="c-good">haggled</span>' : '') + '</li>').join('');
       return head + '<div class="card"><div class="grid grid-2"><div>' + form + '</div><div>' + board + '</div></div>' +
         (active ? '<div class="kicker" style="margin-top:12px">On the road</div>' + active : '') + (log ? '<div class="kicker" style="margin-top:12px">Recent trips</div><ul class="fx">' + log + '</ul>' : '') + '</div>';
+    },
+    pups() {
+      const PU = MD.pups, st = MD.state.pups, cfg = MD.data.pupConfig, T = MD.data.pupTraits;
+      const head = '<div class="section-title"><h2>🐺 Ranga\'s Pups</h2><span class="dim">breed tempest wolves · up to ' + PU.packSize() + ' run with you</span></div>';
+      if (!PU.unlocked()) return head + '<div class="card dashed"><p class="dim" style="margin:0">Name <b>Ranga</b> and he will want a family. Wolves of Tempest grow up fast — and they take after their parents.</p></div>';
+      const chip = t => '<span class="chip pup-trait' + (T[t].rare ? ' weak' : '') + '" data-tip="' + esc(T[t].text + ': ' + modText(T[t].mods).join(', ') + ' (at level 1)') + '">' + T[t].icon + ' ' + esc(T[t].name) + '</span>';
+      const pups = st.list.map(p => { const inP = PU.inPack(p.id), busy = st.litter && (st.litter.a === p.id || st.litter.b === p.id);
+        return '<div class="pup' + (inP ? ' on' : '') + '"><div class="row between"><b>' + esc(p.name) + '</b><span class="dim mono">Lv ' + p.level + (p.level < cfg.maxLevel ? ' · ' + Math.floor(p.xp) + '/' + PU.xpToLevel(p.level) : ' · grown') + ' · gen ' + p.gen + '</span></div>' +
+          '<div class="row" style="gap:4px;flex-wrap:wrap;margin:4px 0">' + p.traits.map(chip).join('') + '</div>' +
+          '<div class="row" style="gap:6px"><button class="btn sm' + (inP ? ' on' : '') + '" data-action="pupPack" data-id="' + p.id + '"' + (!inP && st.pack.length >= PU.packSize() ? ' disabled data-tip="The pack is full (' + PU.packSize() + ')."' : '') + '>' + (inP ? 'In the pack · leave' : 'Take along') + '</button>' +
+          '<button class="btn sm ghost" data-action="pupRelease" data-id="' + p.id + '"' + (busy ? ' disabled data-tip="Expecting a litter."' : '') + '>Release</button></div></div>'; }).join('') || '<p class="muted" style="margin:0">No pups yet — Ranga can sire the first litter himself.</p>';
+      const sel = U.pupSel || (U.pupSel = { a: 0, b: '' }), opt = cur => '<option value="0"' + (+cur === 0 && cur !== '' ? ' selected' : '') + '>🐺 Ranga (' + MD.data.pupFounder.traits.map(t => T[t].name).join(', ') + ')</option>' + st.list.map(p => '<option value="' + p.id + '"' + (+cur === p.id ? ' selected' : '') + '>' + esc(p.name) + ' (' + p.traits.map(t => T[t].name).join(', ') + ')</option>').join('');
+      const c = PU.cost(), L = st.litter;
+      const breed = L ? '<p style="margin:0">🐾 ' + esc(PU.parentName(L.a)) + ' × ' + esc(PU.parentName(L.b)) + ': the litter arrives in <b class="mono" data-until="' + L.end + '">' + MD.fmtTime(Math.max(0, L.end - Date.now()) / 1000) + '</b>.</p>'
+        : '<div class="row" style="gap:6px;flex-wrap:wrap"><select class="btn" data-change="pupA">' + opt(sel.a) + '</select><span>×</span><select class="btn" data-change="pupB"><option value="">— pick a partner —</option>' + opt(sel.b) + '</select>' +
+          '<button class="btn primary" data-action="pupBreed" data-can="pupBreed">Breed · ◆ ' + fmt(c.essence) + ' · 🦷 ' + c.wolfFang + '</button></div>' +
+          '<p class="dim" style="font-size:12px;margin:6px 0 0">' + cfg.litter[0] + '–' + cfg.litter[1] + ' pups in ' + cfg.breedMin + ' min (real time, offline too). Each parent trait passes on ' + Math.round(cfg.inherit * 100) + '% of the time; ' + Math.round(cfg.mutate * 100) + '% chance of a new one (Alpha and Star Wolf only this way). Kennel ' + st.list.length + '/' + cfg.kennel + '.</p>';
+      return head + '<div class="card"><div class="grid grid-2"><div><div class="kicker">Breeding</div>' + breed +
+        '<p class="dim" style="font-size:12.5px;margin:10px 0 0">Pack pups add their traits (+' + Math.round(cfg.perLevel * 100) + '% per level, max ' + cfg.maxLevel + ') and bite every ' + cfg.bite.cd + ' s in every fight — raids, dungeons and the Tower too. Only pups in the pack grow. They stay through reincarnation.</p></div>' +
+        '<div><div class="kicker">Kennel · pack ' + st.pack.length + '/' + PU.packSize() + '</div><div class="pup-grid">' + pups + '</div></div></div></div>';
     },
     kitchen() {
       const KI = MD.kitchen, C = MD.data.kitchenConfig, T = MD.data.tastes, k = MD.state.kitchen;
@@ -2384,7 +2441,7 @@
       const party = tp.party.map(id => MD.data.allies[id].icon + ' ' + esc(MD.data.allies[id].name)).join(', ') || '<span class="dim">nobody</span>';
       return '<div class="card"><div class="card-head"><h2>🏘 Jura Tempest Federation</h2><span class="kicker">population ' + fmt(TP.population()) + ' · ' + Object.keys(tp.allies).length + ' named</span></div>' +
         '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + '. Party members add their aura and use their assist skill on their own in every fight — raids, dungeons and the Tower included — and grow stronger with every kill. An ally can be in the party <i>or</i> posted to a building.</p></div>' +
-        PANELS.tempest.kitchen() + PANELS.tempest.caravans() +
+        PANELS.tempest.kitchen() + PANELS.tempest.pups() + PANELS.tempest.caravans() +
         '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>' +
         '<div class="section-title"><h2>Named allies</h2><span class="dim">naming costs Essence — the magicules transform them</span></div><div class="grid grid-cards">' + allies + '</div>';
     }
@@ -2726,7 +2783,7 @@
         '<p class="dim" style="font-size:12.5px;margin-top:0">Each address has its own save: the downloaded <code>index.html</code> and the website do not share one. To move your game, <b>Export</b> here and <b>Import</b> there.</p>' +
         '<div class="row"><button class="btn primary" data-action="saveNow">Save now</button><button class="btn" data-action="exportSave">Export</button><button class="btn" data-action="importSave">Import</button></div>' +
         '<dl class="kv" style="margin-top:12px"><dt>Last saved</dt><dd>' + new Date(st.meta.lastSave).toLocaleString() + '</dd><dt>Started</dt><dd>' + new Date(st.meta.created).toLocaleDateString() + '</dd><dt>Game version</dt><dd>' + MD.VERSION + ' (' + MD.VERSION_DATE + ')</dd><dt>Save version</dt><dd>' + MD.SAVE_VERSION + '</dd>' +
-        '<dt>Offline cap</dt><dd>' + MD.fmtTime(MD.offline.cap()) + ' at ' + MD.fmtPct(MD.offline.efficiency()) + ' combat</dd></dl>' +
+        '<dt>Offline cap</dt><dd>' + MD.fmtTime(MD.offline.cap()) + ' at ' + MD.fmtPct(MD.offline.efficiency()) + ' combat</dd><dt>Offline calibration</dt><dd data-tip="Great Sage compares your live kills per second with its odds model for each zone you farm (about every ' + MD.combat.CALIB_WINDOW + ' s) and uses the ratio offline, so branches, synergies and casting habits count.">' + (MD.state.combat.calib && MD.state.combat.calib[MD.combat.calibKey()] ? '×' + MD.combat.calib().toFixed(2) + ' in this zone' : 'not measured here yet') + '</dd></dl>' +
         (() => { const c = MD.saveManager.corruptSave(); return !c ? '' :
           '<div class="corrupt-box" role="note"><div class="section-title"><h3>⚠ Damaged save stored</h3></div>' +
           '<p class="muted" style="margin:0 0 8px">A save that could not be loaded was kept' + (c.at ? ' on ' + esc(new Date(c.at).toLocaleString()) : '') + ' (' + fmt(c.bytes) + ' characters). <b>Restore it</b> tries to load it again (a loading bug that caused this has been fixed). <b>Show export code</b> gives you the save as text you can share for diagnosis.</p>' +
