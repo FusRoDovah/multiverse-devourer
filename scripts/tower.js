@@ -29,27 +29,31 @@
       return out;
     },
 
-    pool() {
-      if (poolCache) return poolCache;
-      const seen = {}; poolCache = [];
-      for (const rid of MD.data.realmOrder) {
-        const r = MD.data.realms[rid]; if (!r || !r.implemented || r.secret) continue; // secret realms stay out of the Tower (no spoilers, stable floors)
-        for (const z of r.zones) if (!z.secret) for (const p of z.pool) if (!seen[p.enemy]) { seen[p.enemy] = 1; poolCache.push(p.enemy); }
+    /* Realms added after the Tower existed carry `towerFrom`: their enemies only appear from that floor on, so the
+       floors players already know stay exactly the same. */
+    pool(f) {
+      if (!poolCache) {
+        const seen = {}; poolCache = [];
+        for (const rid of MD.data.realmOrder) {
+          const r = MD.data.realms[rid]; if (!r || !r.implemented || r.secret) continue; // secret realms stay out of the Tower (no spoilers, stable floors)
+          for (const z of r.zones) if (!z.secret) for (const p of z.pool) if (!seen[p.enemy]) { seen[p.enemy] = 1; poolCache.push({ id: p.enemy, from: r.towerFrom || 0 }); }
+        }
       }
-      return poolCache;
+      return poolCache.filter(x => !f || x.from <= f).map(x => x.id);
     },
-    bosses() {
-      if (bossCache) return bossCache;
-      bossCache = [];
-      for (const rid of MD.data.realmOrder) { const r = MD.data.realms[rid]; if (r && r.implemented && !r.secret) for (const z of r.zones) if (z.boss && bossCache.indexOf(z.boss) < 0) bossCache.push(z.boss); }
-      for (const id in MD.data.raids) { if (MD.data.realms[MD.data.raids[id].realm].secret) continue; const ph = MD.data.raids[id].phases; const last = ph[ph.length - 1].enemy; if (bossCache.indexOf(last) < 0) bossCache.push(last); }
-      return bossCache;
+    bosses(f) {
+      if (!bossCache) {
+        bossCache = []; const add = (id, from) => { if (!bossCache.some(x => x.id === id)) bossCache.push({ id, from }); };
+        for (const rid of MD.data.realmOrder) { const r = MD.data.realms[rid]; if (r && r.implemented && !r.secret) for (const z of r.zones) if (z.boss) add(z.boss, r.towerFrom || 0); }
+        for (const id in MD.data.raids) { const R = MD.data.realms[MD.data.raids[id].realm]; if (R.secret) continue; const ph = MD.data.raids[id].phases; add(ph[ph.length - 1].enemy, R.towerFrom || 0); }
+      }
+      return bossCache.filter(x => !f || x.from <= f).map(x => x.id);
     },
     isBoss(f) { return f % CFG().BOSS_EVERY === 0; },
     /** Everything about floor f: { floor, enemy, mult, rules:[ruleId], boss } — deterministic. */
     floor(f) {
       const c = CFG(), r = rng(f * 9973 + 17), boss = T.isBoss(f);
-      const list = boss ? T.bosses() : T.pool();
+      const list = boss ? T.bosses(f) : T.pool(f);
       const enemy = list[Math.floor(r() * list.length)];
       const mult = Math.round(c.BASE * Math.pow(c.GROWTH, f - 1) * (boss ? c.BOSS_MULT : 1));
       const n = f >= c.THREE_RULES_FROM ? 3 : f >= c.TWO_RULES_FROM ? 2 : f >= c.RULES_FROM ? 1 : 0;

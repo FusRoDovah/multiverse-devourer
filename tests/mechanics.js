@@ -979,7 +979,8 @@ const mup=Object.values(D.upgrades).filter(u=>u.group==='material'&&(u.realm===r
 const inRealm=x=>x.realm===r||(x.needs||[]).some(n=>n.type==='realm'&&n.realm===r);
 const rep=Object.values(D.research).filter(x=>x.repeatable&&x.realm===r).length,one=Object.values(D.research).filter(x=>!x.repeatable&&inRealm(x)).length;
 const craft=Object.keys(D.recipes).filter(k=>{const o=D.recipes[k].out,e=o.equip&&D.equipment[o.equip];return e&&e.realm===r;}).length;
-ok(raids>=2&&dung>=1&&sec>=1&&mup>=2&&rep>=1&&one>=1&&craft>=1,'realm checklist '+nm+': '+raids+' raids, '+dung+' dungeon, '+sec+' secret zone, '+mup+' material upgrades, '+rep+' repeatable + '+one+' one-time research, '+craft+' gear recipes');}
+const tech=Object.values(D.techNodes).filter(n=>n.realms.indexOf(r)>=0).length,deep=Object.values(D.dungeons).filter(x=>x.realm===r&&x.secret&&x.deep).length;
+ok(raids>=2&&dung>=1&&deep>=1&&sec>=1&&mup>=2&&rep>=1&&one>=1&&craft>=1&&tech>=1,'realm checklist '+nm+': '+raids+' raids, '+dung+' dungeon (both secrets: '+deep+'), '+sec+' secret zone, '+mup+' material upgrades, '+rep+' repeatable + '+one+' one-time research, '+craft+' gear recipes, '+tech+' technology projects');}
 // every slot kind (Stand, Servant, hero power): only the slotted one trains from kills
 fresh();const kinds={stand:['emperor','towerOfGray',id=>MD.abilities.equipStand(id)],servant:['cuChulainn','hassan',id=>MD.fate.summon(id)],hero:['lightningPunch','lifeLick',id=>{MD.state.hero=id;}]};
 for(const k in kinds){const[a,b,eq]=kinds[k];MD.abilities.acquire(a);MD.abilities.acquire(b);eq(a);}
@@ -1080,4 +1081,31 @@ st.evolution.uniques.greatSage=1;ok(LP.sageHint('lootHouse',0)===bad(0),'Loops: 
 for(const id in S){st.loops.best[id]=3;}st.loops.best.sanctuary=2;st.raids.cleared.greatRabbit=1;st.raids.cleared.whiteWhale=1;LP.start('sanctuary');for(let i=0;i<S.sanctuary.steps.length;i++)LP.choose(S.sanctuary.steps[i].options.findIndex(o=>o.ok));
 ok(MD.abilities.owned('witchBlessing'),'Loops: ★★★ everywhere gives Witch\'s Scent');
 st.evolution.species=3;MD.prestige.reincarnate();ok(st.loops.best.sanctuary===3&&MD.abilities.owned('witchBlessing'),'reincarnation keeps loop stars and Witch\'s Scent');}
+// ---------- Technology tree ----------
+{fresh();const TE=MD.tech,st=MD.state,N=MD.data.techNodes;ok(!TE.unlocked(),'Technology: locked at first');
+st.realm.unlocked.konosuba=true;st.tempest.buildings.institute=1;ok(TE.unlocked()&&TE.state('magisteelAlloy')==='available'&&TE.state('manaBattery')==='locked','Technology: opens with a second realm and the Research Institute; projects need their realms');
+ok(Object.keys(N).every(id=>N[id].req.every(q=>N[q]&&N[q].tier<N[id].tier)),'Technology: every prerequisite is an earlier tier');
+ok(Object.keys(N).every(id=>N[id].realms.length>=2),'Technology: every project combines at least two realms');
+ok(!TE.canStart('magisteelAlloy')&&TE.lack('magisteelAlloy').some(x=>/Magic Ore/.test(x)),'Technology: says what is missing');
+st.resources.research=1e9;st.resources.essence=1e15;for(const it in MD.data.items)st.items[it]=500;
+ok(TE.start('magisteelAlloy')&&!TE.canStart('railgun')&&st.tech.active.length===1,'Technology: a project starts (one workshop)');
+TE.tick(Date.now()+N.magisteelAlloy.min*60000+1);ok(TE.done('magisteelAlloy')&&MD.equipment.recipeKnown('magisteelAlloy')&&MD.equipment.canCraft('magisteelAlloy'),'Technology: a finished material project unlocks its recipe');
+for(const r of MD.data.realmOrder)st.realm.unlocked[r]=true;
+const finish=id=>{TE.start(id);TE.tick(Date.now()+1e9);};['manaBattery','spiritThread','alchemy','railgun','soulGem','heroAlloy','tempestEngine'].forEach(finish);
+ok(MD.abilities.owned('magiculeRailgun')&&MD.abilities.owned('alchemicalBody')&&MD.equipment.recipeKnown('heroAlloyPlate'),'Technology: skills and gear recipes come from their projects');
+const e0=MD.stats.get().essencePct;ok(TE.done('tempestEngine')&&TE.mods().essencePct===0.15,'Technology: permanent bonuses apply');
+finish('omniCore');ok(MD.abilities.owned('omniCore'),'Technology: the capstone needs every realm and four projects');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.tech.done.omniCore&&MD.SAVE_VERSION>=26,'Technology survives save/load (save v26)');
+st.tech.active=[{id:'batteryCoat',end:Date.now()+1e6}];st.evolution.species=3;MD.prestige.reincarnate();ok(st.tech.done.omniCore&&st.tech.active.length===1&&MD.abilities.owned('magiculeRailgun'),'reincarnation keeps technology (and a running project)');
+ok(!TE.unlocked(),'… but the workshop needs the Research Institute rebuilt');}
+// ---------- Mushoku Tensei ----------
+{fresh();const st=MD.state,C=MD.combat;ok(!MD.realms.unlocked('mushoku'),'Mushoku Tensei: locked at first');st.raids.cleared.grailCorruption=1;MD.realms.checkUnlocks();
+ok(MD.realms.unlocked('mushoku')&&MD.realms.travel('mushoku')&&st.realm.current==='mushoku','Mushoku Tensei opens after the Corrupted Grail');
+const s1=MD.stats.get();MD.realms.travel('jura');const s0=MD.stats.get();ok(s1.manaCostPct>=s0.manaCostPct+0.29&&s1.manaRegen>s0.manaRegen*1.4,'Chantless Magic: cheaper abilities and faster mana in the realm');
+C.reset(true);C.spawn('waterGodDisciple',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e9;const r0=Math.random;Math.random=()=>0.01;const hp0=st.player.hp;const d=C.hitEnemy(1,'physical',{basic:true});const d2=C.hitEnemy(1,'arcane',{});Math.random=r0;
+ok(d===0&&st.player.hp<hp0&&d2>0,'Water God Style: basic attacks get parried and countered; magic is not');
+const e1=C.estimate(MD.data.enemies.waterGodDisciple,600),save=MD.data.enemies.waterGodDisciple.traits.counter;delete MD.data.enemies.waterGodDisciple.traits.counter;const e2=C.estimate(MD.data.enemies.waterGodDisciple,600);MD.data.enemies.waterGodDisciple.traits.counter=save;
+ok(e1.ttk>e2.ttk&&e1.tte<e2.tte,'the odds model counts the counters');
+const mt=new Set(MD.data.realms.mushoku.zones.flatMap(z=>z.pool.map(p=>p.enemy)));let early=true;for(let f=1;f<100;f++){if(!MD.tower.isBoss(f)&&mt.has(MD.tower.floor(f).enemy))early=false;}
+ok(early&&MD.tower.pool(100).some(e=>mt.has(e))&&!MD.tower.pool(99).some(e=>mt.has(e)),'Infinite Tower: Mushoku Tensei enemies only from floor 100 (earlier floors stay the same)');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
