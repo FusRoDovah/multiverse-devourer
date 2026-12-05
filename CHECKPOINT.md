@@ -79,6 +79,20 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
 
+## Technology tree (v1.28.0, save v26)
+- Research tab subtabs: *Great Sage's Research* · *⚙ Technology* (`data/tech.js`, `scripts/tech.js`, `state.tech = { done,
+  active:[{ id, end }] }`). Opens with a second realm + Research Institute level 1 (Tempest). The dwarves combine materials
+  and knowledge from ≥2 realms; projects cost Research Data, Essence and materials and run in real time (offline too);
+  1 workshop, 2 at Institute level 5; −4% time per Institute level. Kept through reincarnation (the workshop itself needs the
+  Institute rebuilt). 13 projects in 4 tiers:
+  - Materials (their recipe goes to Gear & Crafting): Magisteel Alloy (Jura+KonoSuba), Mana Battery (KonoSuba+Overlord),
+    Spirit Thread (Jura+Re:Zero), Soul Gem (Overlord+Fate), Hero Alloy (To Be Hero X+Jura+KonoSuba).
+  - Skills: Alchemical Body (passive), Magicule Railgun (active, lightning, pierce), Spirit Cannon (active, arcane burst,
+    armour break), Fear Reactor (passive), capstone Omni-Realm Core (passive; needs every realm and four projects).
+  - Gear recipes: Battery-Weave Coat, Hamon Steel Blade, Hero Alloy Plate. Permanent: Tempest Magicule Engine (+15%
+    Essence, +5% offline efficiency, +5% duplicate power).
+- Requirement type `tech`. Ability source `tech`. The realm checklist now also requires ≥1 technology project per realm.
+
 ## Ranga's Pups, Return by Death Loops, offline calibration (v1.27.0, save v25)
 - **Offline calibration** (fixes the known gap): while you farm a zone live (not raids/dungeons/Tower/tournament/bosses),
   Great Sage compares real kills per second with the odds model every 90 s and keeps a per-zone ratio
@@ -120,7 +134,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 ## New-realm checklist (standing rule, enforced by tests/mechanics.js)
 Every realm — existing and future — must ship with **at least**: 2 raids · 1 dungeon · 1 secret zone · 2 material upgrades ·
 1 realm repeatable research (`repeatable` + `realm` tag, effect via `modsPer`) · 1 one-time realm research (`realm` tag or a
-`needs: realm` requirement) · 1 craftable gear recipe. The dungeon has a deep secret (floor 40/50) **and** a floor-100 secret (`deep`). The "realm
+`needs: realm` requirement) · 1 craftable gear recipe. The dungeon has a deep secret (floor 40/50) **and** a floor-100 secret (`deep`); ≥1 technology project uses the realm. The "realm
 checklist" tests fail until all of it exists.
 Also for every new realm/system:
 - **Slots:** a new slot kind (like Stand, Servant, Hero) must only train/level the ability that is *in the slot*: kills train
@@ -296,6 +310,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.28.0** (2026-12-05) — Technology tree: 13 cross-realm projects (materials, skills, gear recipes, a permanent engine) (save v26).
 - **v1.27.0** (2026-12-05) — Ranga's Pups, Return by Death Loops, offline calibration from live play (save v25).
 - **v1.26.0** (2026-12-05) — floor-100 dungeon secrets (7), X's Flattened debuff, gentler threat past floor 50.
 - **v1.25.0** (2026-12-05) — realm checklist + realm repeatables, Holy Grail War automation, Sword Saint buff + crit overflow, "what is missing" tooltips, raids travel for you, reworked Overview/Upgrades/Materials/Duplicates.

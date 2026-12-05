@@ -130,6 +130,8 @@
       B.on('pups:changed', () => U.markDirty('tempest', 'overview', 'combat'));
       B.on('pups:born', p => U.toast('🐺 A litter is born: ' + p.born.map(x => esc(x.name)).join(', '), 'level'));
       B.on('loops:changed', () => U.markDirty('raids', 'overview'));
+      B.on('tech:changed', () => U.markDirty('sage', 'overview', 'inventory', 'abilities'));
+      B.on('tech:done', p => U.toast('⚙ Technology complete: <b>' + esc(MD.data.techNodes[p.id].name) + '</b>', 'level'));
       B.on('cabbage:season', () => { U.toast('🥬 <b>Cabbage Season</b> has begun in KonoSuba! ' + MD.data.cabbageConfig.durationMin + ' minutes of flying cabbages.', 'level'); U.markDirty('combat'); });
       B.on('cloud:changed', () => U.markDirty('settings'));
       B.on('tarot:fated', p => U.toast('🃏 The cards have spoken: <b>' + esc(MD.data.enemies[p.enemy].name) + '</b> will find you in the JoJo realm.', 'level'));
@@ -479,6 +481,7 @@
     raid: id => MD.raids.canEnter(id),
     grailwar: () => MD.grailWar.canEnter(),
     gshop: id => MD.grailShop.can(id),
+    tech: id => MD.tech.canStart(id),
     pupBreed: () => { const s = U.pupSel || {}; return s.b !== '' && s.b != null && MD.pups.canBreed(s.a, s.b); },
     pierce: i => MD.arrow.can(+i),
     tarot: () => MD.tarot.can(),
@@ -569,6 +572,7 @@
     cook: () => { const sel = U.kitchen.sel || [], need = {}; if (sel.length < MD.data.kitchenConfig.slots) return ['pick ' + MD.data.kitchenConfig.slots + ' ingredients']; sel.forEach(id => need[id] = (need[id] || 0) + MD.data.kitchenConfig.units); return lackCost(need); },
     cvSend: () => { const CV = MD.caravans, o = PANELS.tempest.cvOrder(), out = []; if (CV.st().list.length >= CV.slots()) out.push('a free caravan slot (' + CV.slots() + ' on the road)'); if (o && o.cargo) { const q = Math.floor(o.qty); if (q > CV.capacity(o.escort)) out.push('at most ' + CV.capacity(o.escort) + ' per caravan'); out.push.apply(out, lackCost({ [o.cargo]: q })); } return out; },
     reroll: () => ['a swap is ready every 30 minutes of play'],
+    tech: id => MD.tech.lack(id),
     pupBreed: () => { const PU = MD.pups, s = U.pupSel || {}, st = MD.state.pups; if (st.litter) return ['a litter is on the way']; if (PU.room() < 1) return ['room in the kennel (' + MD.data.pupConfig.kennel + ')']; if (s.b === '' || s.b == null) return ['pick a partner']; if (+s.a === +s.b) return ['two different parents']; return lackCost(PU.cost()); }
   };
   /** Text for a disabled `data-can` button: "Missing: …" (or ''). */
@@ -710,6 +714,8 @@
     loopChoose: d => { const r = MD.loops.choose(d.i); if (r && r.solved) U.modal({ title: '⟲ ' + esc(MD.data.loopScenarios[d.sid].name), html: '<p>Solved after <b>' + r.deaths + '</b> death' + (r.deaths === 1 ? '' : 's') + ': <b>' + '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) + '</b>' + (r.first ? ' — first solve rewards collected.' : '.') + '</p>', buttons: [{ label: 'Onward', cls: 'primary' }] }); U.markDirty('raids'); },
     loopAbandon: () => { MD.loops.abandon(); U.markDirty('raids'); },
     gwAuto: d => { const a = MD.grailWar.auto(); a[d.k] = !a[d.k]; if (d.k === 'enter') a.warned = -1; U.markDirty('raids'); },
+    resView: d => { U.resView = d.v; U.markDirty('sage'); },
+    techStart: d => { if (MD.tech.start(d.id)) U.markDirty('sage'); },
     upView: d => { U.upView = d.v; U.markDirty('upgrades'); },
     upRealm: d => { U.upRealm = d.v; U.markDirty('upgrades'); },
     invView: d => { U.inv.view = d.v; U.inv.slot = 'all'; U.markDirty('inventory'); },
@@ -1344,6 +1350,7 @@
       if (MD.fate.servant()) out.push({ icon: '⚜', name: 'Command Seals', text: MD.fate.seals() + '/' + MD.data.fateConfig.seals });
       if (MD.kitchen.unlocked()) { const m = MD.kitchen.active(); out.push(m ? { icon: '🍲', name: 'Meal', text: esc(m.name) + (m.disaster ? ' <span class="c-bad">(disaster)</span>' : '') + ' · ', until: m.until } : { icon: '🍲', name: 'Meal', text: 'none' }); }
       if (MD.caravans.unlocked()) { const L = st.caravans.list; out.push({ icon: '🐎', name: 'Caravans', text: L.length + '/' + MD.caravans.slots() + ' on the road' + (L.length ? ' · next back in' : ''), until: L.length ? Math.min.apply(null, L.map(c => c.end)) : null }); }
+      if (MD.tech.unlocked()) { const A = st.tech.active; out.push({ icon: '⚙', name: 'Technology', text: A.length ? esc(MD.data.techNodes[A[0].id].name) + (A.length > 1 ? ' +' + (A.length - 1) : '') + ' · done in' : Object.keys(MD.data.techNodes).some(MD.tech.canStart) ? '<span class="c-warn">a workshop is idle</span>' : 'idle', until: A.length ? Math.min.apply(null, A.map(a => a.end)) : null }); }
       if (MD.pups.unlocked()) { const L = st.pups.litter; out.push({ icon: '🐺', name: 'Pups', text: st.pups.pack.length + '/' + MD.pups.packSize() + ' in the pack · ' + st.pups.list.length + ' in the kennel' + (L ? ' · litter in' : ''), until: L ? L.end : null }); }
       if (MD.loops.unlocked()) { const S = MD.data.loopScenarios, n = Object.keys(S).filter(id => (st.loops.best[id] || 0) >= 3).length; out.push({ icon: '⟲', name: 'Loops', text: st.loops.run ? '<b class="c-warn">a loop is in progress</b>' : n + '/' + Object.keys(S).length + ' at ★★★' }); }
       if (MD.den.unlocked()) out.push({ icon: '🎲', name: 'Gamblers\' Den', text: 'D\'Arby\'s patience ' + MD.den.patience() + '/' + MD.data.denConfig.handsPerHour });
@@ -1556,6 +1563,7 @@
       }
       if (src.type === 'raid') { const r = MD.data.raids[src.raid]; if (r && MD.data.realms[r.realm].secret && !MD.state.realm.unlocked[r.realm]) return 'Reward of a raid in a realm you have not found yet.'; return 'Reward of the raid ' + (r ? r.name : '???') + '.'; }
       if (src.type === 'dungeon') return 'Hidden somewhere deep in a dungeon.';
+      if (src.type === 'tech') return 'Invented in the Technology workshop (Research → Technology).';
       if (src.type === 'loops') return 'Solve every Return by Death Loop with ★★★ (Raids & Quests, Re:Zero).';
       if (src.type === 'tournament') return id === MD.data.grailWarConfig.champion ? 'Granted with your first Holy Grail War title.' : 'Tournament-exclusive: win a Holy Grail War Tournament where their Master is the headliner.';
       if (src.type === 'quest') return 'Veldora\'s questline (Unlimited Imprisonment research).';
@@ -1736,7 +1744,32 @@
 
   /* ---------------- Research (Great Sage) ---------------- */
   PANELS.sage = {
+    tabs() {
+      const TE = MD.tech, n = Object.keys(MD.data.techNodes).filter(TE.done).length, ready = TE.unlocked() && Object.keys(MD.data.techNodes).some(TE.canStart);
+      return '<div class="subtabs">' + [['sage', '◉ ' + esc(MD.evolution.uniqueName('greatSage')) + '\'s Research', ''], ['tech', '⚙ Technology', n + '/' + Object.keys(MD.data.techNodes).length]].map(t =>
+        '<button class="subtab' + ((U.resView || 'sage') === t[0] ? ' on' : '') + '" data-action="resView" data-v="' + t[0] + '">' + t[1] + (t[2] ? ' <span class="dim">' + t[2] + '</span>' : '') + (t[0] === 'tech' && ready ? ' <span class="badge-dot" title="A project can start"></span>' : '') + '</button>').join('') + '</div>';
+    },
+    tech() {
+      const TE = MD.tech, N = MD.data.techNodes, cfg = MD.data.techConfig, st = MD.state.tech;
+      const head = '<div class="section-title"><h2>⚙ Technology</h2><span class="dim">Kaijin, Vester and the dwarves combine what you bring home from different worlds · real time, offline too</span></div>';
+      if (!TE.unlocked()) return head + '<div class="card dashed"><p class="dim" style="margin:0">Reach a second realm and build the <b>Research Institute</b> in Tempest. Its dwarves want to know what happens when you mix magic ore with steel from another world.</p></div>';
+      const outText = o => [o.item ? '◈ material: ' + MD.data.items[o.item].name : '', o.recipe ? '⚒ recipe: ' + MD.data.equipment[MD.data.recipes[o.recipe].out.equip].name : '', o.ability ? '✦ skill: ' + MD.data.abilities[o.ability].name : '', o.mods ? '★ permanent: ' + modText(o.mods).join(', ') : ''].filter(Boolean).join(' · ');
+      const card = id => { const n = N[id], sti = TE.state(id), a = TE.active(id);
+        const realms = n.realms.map(r => '<span class="chip' + (MD.realms.unlocked(r) ? '' : ' bad') + '">' + esc(MD.realms.unlocked(r) || !MD.data.realms[r].secret ? MD.data.realms[r].name : '???') + '</span>').join(' ');
+        const req = n.req.length ? '<div class="ds">Needs: ' + n.req.map(q => '<span class="' + (TE.done(q) ? 'c-good' : 'c-warn') + '">' + esc(N[q].name) + '</span>').join(', ') + '</div>' : '';
+        const act = sti === 'done' ? '<span class="chip weak">✓ Done</span>' : a ? '<span class="chip">⏳ <span class="mono" data-until="' + a.end + '">' + MD.fmtTime(Math.max(0, a.end - Date.now()) / 1000) + '</span></span>'
+          : '<button class="btn sm' + (sti === 'available' ? ' primary' : '') + '" data-action="techStart" data-id="' + id + '" data-can="tech:' + id + '">Build · ' + MD.fmtTime(TE.minutes(id) * 60) + '</button>';
+        return '<div class="tech-node ' + sti + '"><div class="row between"><b>' + n.icon + ' ' + esc(n.name) + '</b>' + act + '</div><div class="row" style="gap:4px;flex-wrap:wrap;margin:4px 0">' + realms + '</div>' +
+          '<div class="ds">' + esc(n.desc) + '</div><div class="ds c-accent">' + esc(outText(n.out)) + '</div>' + req + (sti === 'done' ? '' : '<div class="ds dim">' + costText(n.cost) + '</div>') + '</div>'; };
+      const tiers = [1, 2, 3, 4].map(t => { const ids = Object.keys(N).filter(id => N[id].tier === t);
+        return '<div class="tech-tier"><div class="kicker">Tier ' + t + '</div>' + ids.map(card).join('') + '</div>'; }).join('');
+      return head + '<p class="dim" style="font-size:12.5px;margin:-4px 0 10px">Workshops: ' + st.active.length + '/' + TE.slots() + ' (a second one at Research Institute level ' + cfg.slotAt + ') · −' + Math.round(cfg.speedPerLevel * 100) + '% time per Institute level (now Lv ' + TE.level() + '). Materials made here are crafted in Gear &amp; Crafting. Finished technology is kept through reincarnation.</p><div class="tech-tiers">' + tiers + '</div>';
+    },
     build() {
+      if ((U.resView || 'sage') === 'tech') return PANELS.sage.tabs() + PANELS.sage.tech();
+      return PANELS.sage.tabs() + PANELS.sage.buildSage();
+    },
+    buildSage() {
       const st = MD.state, sg = st.sage, R = sg.research, name = MD.evolution.uniqueName('greatSage');
       const row = id => {
         const r = MD.data.research[id], state = MD.sage.researchState(id), lvl = MD.sage.rlevel(id);

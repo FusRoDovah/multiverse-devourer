@@ -671,3 +671,13 @@ body.reduce-motion .ct-node.avail .ct-dot, body.reduce-motion .ct-node.run .ct-d
 .loop-opts { display: flex; flex-direction: column; gap: 6px; }
 .loop-opt { text-align: left; white-space: normal; justify-content: flex-start; }
 .loop-death { margin-top: 8px; padding: 8px 10px; border-left: 3px solid #f87171; background: rgba(248, 113, 113, .08); font-size: 13px; }
+/* Technology tree */
+.tech-tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; }
+@media (max-width: 1200px) { .tech-tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .tech-tiers { grid-template-columns: minmax(0, 1fr); } }
+.tech-tier { display: flex; flex-direction: column; gap: 8px; }
+.tech-node { padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 13px; }
+.tech-node .ds { font-size: 12px; margin-top: 3px; }
+.tech-node.locked { opacity: .65; }
+.tech-node.available { border-color: var(--accent, #6ee7b7); }
+.tech-node.done { border-color: rgba(110, 231, 183, .35); }
