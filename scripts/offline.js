@@ -45,6 +45,9 @@
       // Dungeon runs never progress while away: the current fight restarts, no zone farming happens.
       const inDungeon = MD.dungeons.active() || MD.tower.active() || MD.grailWar.active(); if (MD.dungeons.active()) MD.dungeons.pause(); if (MD.tower.active()) MD.tower.pause(); if (MD.grailWar.active()) MD.grailWar.pause();
       const zi = MD.combat.zi(), z = MD.combat.zone(zi), rates = inDungeon ? { killRates: {}, essence: 0, xp: 0 } : MD.combat.zoneRates(zi);
+      // Great Sage's calibration from live play in this zone (branches, synergies, auto-cast…), see combat.calib
+      const cal = inDungeon ? 1 : MD.combat.calib(zi);
+      if (cal !== 1) { for (const id in rates.killRates) rates.killRates[id] *= cal; rates.essence *= cal; rates.xp *= cal; }
       let totalKills = 0;
       const killsBy = {};
       for (const id in rates.killRates) {
@@ -71,7 +74,7 @@
         essence: st.resources.essence - before.essence,
         research: st.resources.research - before.research,
         levels: st.player.level - before.level, sageLevels: st.sage.level - before.sage,
-        kills: totalKills, killsBy, researchDone, zone: z.name,
+        kills: totalKills, killsBy, researchDone, zone: z.name, calib: cal,
         noCombat: Object.keys(rates.killRates).length === 0
       };
       const dup = MD.expeditions.simulate(sec);

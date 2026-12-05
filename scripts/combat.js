@@ -501,8 +501,30 @@
     },
 
     /* ---------- Simulation step ---------- */
+    /* ---------- Offline calibration ----------
+       The odds model only knows plain numbers; branches, synergies, auto-cast timing, X's Flattened and the like are not in
+       it. While you farm a zone live, Great Sage compares real kills per second with the model and remembers the ratio
+       per zone (state.combat.calib); offline time in that zone uses it. */
+    CALIB_WINDOW: 90, CALIB_MIN: 0.3, CALIB_MAX: 3,
+    calibKey(zi, realmId) { const r = realmId || MD.state.realm.current, z = MD.data.realms[r].zones[zi == null ? C.zi() : zi]; return r + ':' + (z ? z.id : '?'); },
+    calibFarming() { return !rt.raid && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active() && !(rt.fight && rt.fight.enemy.boss); },
+    calibTick(dt) {
+      if (!C.calibFarming()) { rt.cal = null; return; }
+      const key = C.calibKey();
+      if (!rt.cal || rt.cal.key !== key) rt.cal = { key, t: 0, k: 0 };
+      rt.cal.t += dt;
+      if (rt.cal.t < C.CALIB_WINDOW) return;
+      const est = C.zoneRates(C.zi()), model = Object.values(est.killRates).reduce((a, b) => a + b, 0);
+      if (model > 0) {
+        const ratio = Math.max(C.CALIB_MIN, Math.min(C.CALIB_MAX, (rt.cal.k / rt.cal.t) / model)), cb = MD.state.combat.calib = MD.state.combat.calib || {};
+        cb[key] = cb[key] ? +(cb[key] * 0.6 + ratio * 0.4).toFixed(3) : +ratio.toFixed(3);
+      }
+      rt.cal = { key, t: 0, k: 0 };
+    },
+    calib(zi, realmId) { const cb = MD.state.combat.calib; return (cb && cb[C.calibKey(zi, realmId)]) || 1; },
     step(dt) {
       const s = MD.stats.get(), p = MD.state.player;
+      C.calibTick(dt);
       for (const id in rt.cooldowns) rt.cooldowns[id] = Math.max(0, rt.cooldowns[id] - dt);
       for (const id in rt.modeCd) rt.modeCd[id] = Math.max(0, rt.modeCd[id] - dt);
       rt.focusCd = Math.max(0, rt.focusCd - dt);
@@ -621,6 +643,7 @@
 
       // Named allies' assist skills (Tempest)
       if (en.hp > 0) MD.tempest.combatTick(dt, en);
+      if (en.hp > 0) MD.pups.combatTick(dt, en);
 
       // Player basic attack
       if (!disabled() && en.hp > 0) {
@@ -683,11 +706,12 @@
     victory() {
       const st = MD.state, en = rt.fight.enemy, d = en.def, mult = rt.fight.zoneMult, s = MD.stats.get();
       const zi = C.zi(), z = C.zone(), prog = C.progress();
+      if (rt.cal && !en.boss) rt.cal.k++;
       const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult, 'combat');
       MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult);
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d);
-      MD.tempest.onKill();
+      MD.tempest.onKill(); MD.pups.onKill();
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1;
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
@@ -877,7 +901,7 @@
       if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
       const ins = C.insight(d.id);
       pDps *= 1 + 0.06 * ins;
-      { const ad = MD.tempest.assistDps(d.affinity); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult; } // party assists (ad = Σ mult/cooldown)
+      { const ad = MD.tempest.assistDps(d.affinity) + MD.pups.assistDps(d.affinity); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult; } // party assists (ad = Σ mult/cooldown)
       if (opts.abilities !== false && MD.fate.servant()) { const ad = MD.data.abilities[MD.fate.servant()], raw = pRaw * MD.abilities.activeInfo(ad.id).mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element]; pDps += MD.fate.npRate(s.interval) / Math.max(1e-9, MD.abilities.activeInfo(ad.id).mult) * raw * raw / (raw + armor * (1 - (ad.active.pierce || 0))) * aff * dmgMult; }
       if (tr.standUser && !MD.state.stand) pDps *= 0.5;
       const fa = tr.servantClass ? MD.fate.affinity(d) : null; if (fa) pDps *= fa.deal;

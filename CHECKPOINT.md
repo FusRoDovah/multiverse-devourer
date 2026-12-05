@@ -79,6 +79,25 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
 
+## Ranga's Pups, Return by Death Loops, offline calibration (v1.27.0, save v25)
+- **Offline calibration** (fixes the known gap): while you farm a zone live (not raids/dungeons/Tower/tournament/bosses),
+  Great Sage compares real kills per second with the odds model every 90 s and keeps a per-zone ratio
+  (`state.combat.calib["realm:zone"]`, EMA, clamped 0.3–3). Offline combat in that zone uses it — branches, synergies,
+  auto-cast habits, Flattened, pups etc. now count. Shown in the away summary and in Settings.
+- **Ranga's Pups** (`data/pups.js`, `scripts/pups.js`, Tempest tab; needs Ranga named). Breed Ranga or a pup with another
+  pup: Essence + Wolf Fangs (×1.35 per litter), 30 min real time (offline too), 1–3 pups. Each parent trait passes on 60%;
+  15% mutation (Alpha and Star Wolf only by mutation); max 3 traits. Traits: Swift, Sharp Fang, Thick Fur, Shadow Step,
+  Keen Nose, Lucky Paw, Black Howl, Storm Blood (lightning bite), Alpha (stronger bite), Star Wolf (rare). Kennel 8, pack 2
+  (3 with Council Hall 5). Pack pups add their traits (+6%/level, max 20) and bite every 6 s in every fight (in the odds
+  model). Only pack pups gain XP (slot rule). Pups are kept through reincarnation. `state.pups`.
+- **Return by Death Loops** (`data/loops.js`, `scripts/loops.js`, Raids & Quests; Re:Zero). Four scenarios (The Loot House,
+  Roswaal Mansion, The Whale and the Cult, The Sanctuary; 3–6 choices). A wrong choice kills you, returns you to the start and
+  shows/marks how you died. ★★★ ≤ 1 death, ★★ ≤ choices. Raphael+ marks one deadly choice per step. First solve: EP,
+  Essence (minutes of income), Re:Zero materials; ★★★ doubles the items once. All ★★★: **Witch's Scent** (passive: +2 Insight
+  cap, analysis, defeat analysis, +5% vs analysed). Stars and the passive are kept through reincarnation. `state.loops`.
+- Achievements: Pack Leader, All Grown Up, Ranga's Heir (secret, title), Return by Death, From Zero (title).
+- Generic live countdowns: any `[data-until]` in a panel counts down and refreshes the panel at zero.
+
 ## Floor-100 secrets and X's Flattened (v1.26.0, save v24)
 - Every dungeon has a second secret, `deep: { floor: 100, ability | equip | evolve, hint }` (claimed once, key
   `<dungeon>:deep`; `DG.claimSecret` handles both, `DG.secretName`). Shown as ✧ F100: ??? with a hint until claimed.
@@ -277,6 +296,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.27.0** (2026-12-05) — Ranga's Pups, Return by Death Loops, offline calibration from live play (save v25).
 - **v1.26.0** (2026-12-05) — floor-100 dungeon secrets (7), X's Flattened debuff, gentler threat past floor 50.
 - **v1.25.0** (2026-12-05) — realm checklist + realm repeatables, Holy Grail War automation, Sword Saint buff + crit overflow, "what is missing" tooltips, raids travel for you, reworked Overview/Upgrades/Materials/Duplicates.
 - **v1.24.0** (2026-12-04) — Masterwork Servants (Servant ascension); Searchlight → Spotlight; hero mastery no longer shared.
@@ -702,7 +722,7 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 
 ## Known issues / limitations
 - Passive abilities all apply at once — intended, no passive slot cap.
-- Offline combat estimate ignores branch/synergy special effects (uses base damage model).
+- ~~Offline combat estimate ignores branch/synergy special effects~~ → fixed in v1.27.0 by live calibration (see below).
 
 ## Next: balance from real play. Every system is in; numbers past Re:Zero were tuned with Great Sage's odds model, not long play sessions.
 

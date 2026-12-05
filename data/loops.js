@@ -1,0 +1,108 @@
+/* data/loops.js — Return by Death Loops (Re:Zero), a puzzle minigame (pure data).
+   A scenario is a chain of decisions. A wrong choice kills you — and you Return by Death to the start of the scenario,
+   remembering how you died (the death text is the clue). Solve it in as few loops as possible: 0–1 deaths ★★★,
+   up to the number of steps ★★, more ★. Great Sage (Raphael and above) can rule out one fatal choice per step.
+   Each option: { text, ok } or { text, death } (the death text is shown and remembered). */
+(function (MD) {
+  'use strict';
+  MD.data.loopConfig = { unlock: [{ type: 'realm', realm: 'rezero' }], stars: [1, null] /* ★★★ ≤ 1 death, ★★ ≤ steps */ };
+  MD.data.loopScenarios = {
+    lootHouse: { name: 'The Loot House', arc: 'Arc 1', icon: '🏚', unlock: [{ type: 'realm', realm: 'rezero' }],
+      intro: 'Felt\'s loot house in the slums. Emilia\'s insignia is here — and so is the woman who collects bowels.',
+      reward: { ep: 2, essenceMin: 30, items: { gospelPage: 2 } },
+      steps: [
+        { text: 'You reach the loot house before Emilia. Old Rom eyes you from behind the counter.',
+          options: [{ text: 'Barge in and demand the insignia', death: 'Rom\'s club was the least of it. Someone else came for the insignia that night — and you were in the way.' },
+            { text: 'Offer Rom a trade for the insignia', ok: true },
+            { text: 'Wait outside until morning', death: 'By morning the loot house was quiet. Elsa had already been — and so had her blade, for you.' }] },
+        { text: 'A woman in black enters, smiling: Elsa Granhiert, the Bowel Hunter. She wants the insignia too.',
+          options: [{ text: 'Tell her the insignia is for Emilia', death: 'She remembered the name — and decided everyone who knew it should be cut open.' },
+            { text: 'Refuse her and stall for time', ok: true },
+            { text: 'Hand it over and run', death: 'She took the insignia — and then took your stomach. Witnesses are untidy.' }] },
+        { text: 'Elsa draws her kukri. Help is coming, if you can last.',
+          options: [{ text: 'Shout for Reinhard in the street', ok: true },
+            { text: 'Fight her alone', death: 'You never saw her move. The Bowel Hunter is not someone you duel.' },
+            { text: 'Hide behind Felt', death: 'Felt is fast. You are not.' }] }
+      ] },
+    mansion: { name: 'Roswaal Mansion', arc: 'Arc 2', icon: '🏰', unlock: [{ type: 'boss', enemy: 'archbishopSloth' }],
+      intro: 'A week of butler work at Roswaal\'s mansion. Somebody is cursing you in your sleep, and the maids do not trust you.',
+      reward: { ep: 3, essenceMin: 45, items: { mabeastHorn: 6 } },
+      steps: [
+        { text: 'You wake on the fifth night with a strange weakness.',
+          options: [{ text: 'Sleep it off', death: 'You never woke up. Something had been draining you for days.' },
+            { text: 'Ask Beatrice to look at you', ok: true },
+            { text: 'Tell Rem you suspect Ram', death: 'Rem listened. Then she came for you with her morning star — no one accuses her sister.' }] },
+        { text: 'Beatrice finds a curse — a mabeast bite you got in the village.',
+          options: [{ text: 'Keep it secret from Emilia', death: 'The curse spread overnight. Beatrice cannot break what she was never asked to.' },
+            { text: 'Ask Beatrice to break it and trace its source', ok: true },
+            { text: 'Go back to the village to play with the children', death: 'The dog in the village bit you again. And again.' }] },
+        { text: 'The children of Arlam village are missing — taken into the woods.',
+          options: [{ text: 'Go alone, now', death: 'The woods belonged to the Ulgarm pack. You made it three steps past the barrier.' },
+            { text: 'Go with Rem', ok: true },
+            { text: 'Wait for Roswaal', death: 'Roswaal was away. So were the children, by morning.' }] },
+        { text: 'The pack\'s master is near. Rem\'s horn is glowing; she is losing herself.',
+          options: [{ text: 'Call her name and hold her back', ok: true },
+            { text: 'Run while she fights', death: 'Rem fought alone and fell. You did not get far either.' },
+            { text: 'Throw yourself at the master', death: 'Brave. Pointless.' }] }
+      ] },
+    whiteWhale: { name: 'The Whale and the Cult', arc: 'Arc 3', icon: '🐋', unlock: [{ type: 'raid', raid: 'whiteWhale' }],
+      intro: 'The Witch Cult will attack Emilia\'s village. Alone you are useless — you need an army, and a reason for one.',
+      reward: { ep: 4, essenceMin: 60, items: { whaleBaleen: 4 } },
+      steps: [
+        { text: 'You are back in the capital, desperate.',
+          options: [{ text: 'Run to the village and warn everyone', death: 'You arrived in time to die with them. The Cult does not negotiate.' },
+            { text: 'Beg Emilia to forgive you', death: 'She would not see you. By the time you left, there was nothing left to save.' },
+            { text: 'Go to Crusch Karsten with a deal', ok: true }] },
+        { text: 'Crusch listens. She wants something worth an army.',
+          options: [{ text: 'Offer her the White Whale', ok: true },
+            { text: 'Offer her Emilia\'s support in the election', death: 'Crusch can see through a lie. The meeting ended — and so did your last chance.' },
+            { text: 'Threaten her', death: 'Wilhelm was standing right behind you.' }] },
+        { text: 'The night of the hunt. The Whale is in the fog.',
+          options: [{ text: 'Charge straight in', death: 'The fog erased you. Nobody even remembers you were there.' },
+            { text: 'Use your Witch\'s scent as bait', ok: true },
+            { text: 'Wait for daylight', death: 'The Whale moved first. It always does.' }] },
+        { text: 'The Archbishop of Sloth hides his fingers among the cultists.',
+          options: [{ text: 'Find them by their Unseen Hands — the ones that move without moving', ok: true },
+            { text: 'Kill every cultist you see', death: 'Petelgeuse simply moved into the next body. And the next.' },
+            { text: 'Confront Petelgeuse in the cave', death: 'His Unseen Hands found you long before you found him.' }] },
+        { text: 'His last finger is inside someone you trust.',
+          options: [{ text: 'Trust Julius and his spirits', ok: true },
+            { text: 'Do it yourself', death: 'You hesitated. He did not.' },
+            { text: 'Hope he leaves on his own', death: 'He never leaves. Sloth is very diligent.' }] }
+      ] },
+    sanctuary: { name: 'The Sanctuary', arc: 'Arc 4', icon: '⛪', unlock: [{ type: 'raid', raid: 'greatRabbit' }],
+      intro: 'The Sanctuary, a mansion on fire, the Great Rabbit, Elsa — and a tea party with the Witch of Greed.',
+      reward: { ep: 5, essenceMin: 90, items: { sanctuaryStone: 4, rabbitFur: 8 } },
+      steps: [
+        { text: 'Echidna invites you to tea in her dream castle.',
+          options: [{ text: 'Drink the tea', ok: true },
+            { text: 'Refuse and leave', death: 'The Trial only lets go of those who face it. You never woke.' },
+            { text: 'Ask her for Return by Death\'s secret', death: 'The Witch of Envy heard you say it. Her shadow is very jealous.' }] },
+        { text: 'The first trial: your past. Your parents\' house.',
+          options: [{ text: 'Run from it', death: 'The trial kept you. Garfiel did not even have to.' },
+            { text: 'Face it and say goodbye', ok: true },
+            { text: 'Stay in the memory forever', death: 'It was warm there. You never left.' }] },
+        { text: 'The mansion is burning. Elsa is back.',
+          options: [{ text: 'Fight Elsa yourself', death: 'Some things never change.' },
+            { text: 'Send Garfiel, and get everyone out', ok: true },
+            { text: 'Hide in the library', death: 'Beatrice\'s door does not open for you. Yet.' }] },
+        { text: 'The Great Rabbit is coming for the Sanctuary.',
+          options: [{ text: 'Out-run it', death: 'Nobody out-runs a swarm that eats everything.' },
+            { text: 'Let Emilia take the trial and break the barrier', ok: true },
+            { text: 'Wall the village in', death: 'The rabbits ate the walls too.' }] },
+        { text: 'Echidna offers a contract: she will help you plan every loop.',
+          options: [{ text: 'Accept her contract', death: 'You became her experiment. Endlessly.' },
+            { text: 'Refuse — you have people to trust instead', ok: true },
+            { text: 'Ask the other Witches', death: 'Satella came. Of course she did.' }] },
+        { text: 'Beatrice waits in the forbidden library for the person she has waited for.',
+          options: [{ text: 'Tell her you choose her', ok: true },
+            { text: 'Leave her to wait', death: 'The library burned with her in it.' },
+            { text: 'Tell her you are not that person', death: 'She agreed. That was the problem.' }] }
+      ] }
+  };
+  /** Finish all four at ★★★: Witch's Blessing. */
+  MD.data.abilities.witchBlessing = { id: 'witchBlessing', name: 'Witch\'s Scent', rarity: 'unique', category: 'passive', element: null,
+    description: 'Every loop leaves its mark. You learn from every death — and something out there knows your scent.',
+    source: { type: 'loops' }, active: null, passive: { insightCap: 2, analysisPct: 0.1, defeatAnalysis: 1, analysedBonus: 0.05 }, slottable: false,
+    scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 2e6, growth: 1.6, maxLevel: 10 }, counters: [], synergies: [], restrictions: ['Return by Death Loops: every scenario at ★★★'], evolutionBranches: [] };
+})(window.MD);
