@@ -158,7 +158,7 @@
       }
       const en = fight.enemy, e = en.def, t = S.tier(e.id), st = MD.state, s = MD.stats.get();
       const owned = id => MD.abilities.owned(id);
-      const equipped = id => st.loadout.indexOf(id) >= 0;
+      const equipped = id => st.loadout.indexOf(id) >= 0 || st.stand === id || st.hero === id;
       const abilityName = id => MD.data.abilities[id].name;
       const ownedActives = Object.keys(st.abilities).filter(id => MD.data.abilities[id].active && !MD.data.abilities[id].stand && !MD.data.abilities[id].servant && !st.abilities[id].mergedInto);
 
@@ -180,10 +180,12 @@
         if (tr.evasion) out.push({ k: s.accuracy > 0 ? 'good' : 'tip', t: 'Evades ' + MD.fmtPct(tr.evasion) + ' of attacks. ' + (s.accuracy > 0 ? 'Your accuracy offsets ' + MD.fmtPct(Math.min(tr.evasion, s.accuracy)) + '.' : 'Accuracy (Sense Heat) counters this.') });
         if (tr.charge) {
           const counters = ownedActives.filter(id => (MD.data.abilities[id].active.tags || []).some(g => g === 'interrupt' || g === 'dodge'));
-          out.push({ k: counters.length ? 'tip' : 'warn', t: 'Telegraphs ' + tr.charge.name + ' (×' + tr.charge.mult + ' damage) every ' + tr.charge.every + ' attacks. ' + (counters.length ? 'Answer it with ' + counters.map(abilityName).join(' or ') + '.' : 'Stun it or dodge it — you have no counter yet.') });
+          const eq = counters.filter(equipped), more = counters.filter(id => !equipped(id));
+          const list = eq.length ? eq.map(abilityName).join(' or ') + ' (equipped)' : more.slice(0, 3).map(abilityName).join(', ') + (more.length > 3 ? ' or ' + (more.length - 3) + ' more' : '');
+          out.push({ k: eq.length ? 'good' : counters.length ? 'tip' : 'warn', t: 'Telegraphs ' + tr.charge.name + ' (×' + tr.charge.mult + ' damage) every ' + tr.charge.every + ' attacks. ' + (counters.length ? 'Answer it with ' + list + '.' : 'Stun it or dodge it — you have no counter yet.') });
         }
         if (tr.enrage) out.push({ k: 'tip', t: 'Frenzies below ' + MD.fmtPct(tr.enrage.below) + ' health. ' + (owned('coercion') ? 'Coercion suppresses it.' : 'Burst it down quickly.') });
-        if (tr.aura) out.push({ k: 'warn', t: 'Burning aura damages you every second. ' + (owned('heatResist') ? 'Thermal Resistance reduces it.' : 'Fire resistance would help.') });
+        if (tr.aura) { const ae = tr.aura.element || 'fire', an = (MD.data.elements[ae] || { name: ae }).name; out.push({ k: (s.resist[ae] || 0) > 0 ? 'tip' : 'warn', t: an + ' aura damages you every second. ' + ((s.resist[ae] || 0) > 0 ? 'Your ' + an.toLowerCase() + ' resistance (' + MD.fmtPct(s.resist[ae]) + ') reduces it.' : an + ' resistance would help.') }); }
         if (tr.onHit) out.push({ k: 'tip', t: 'Its attacks can inflict ' + MD.data.statuses[tr.onHit.status].name + ' (' + MD.fmtPct(tr.onHit.chance) + ').' });
         if (tr.reform) out.push({ k: 'warn', t: 'Reforms unless finished with ' + MD.data.elements[tr.reform.element].name + '. Save a ' + MD.data.elements[tr.reform.element].name.toLowerCase() + ' attack for the final blow.' });
         if (tr.deadline) out.push({ k: 'bad', t: (tr.deadline.curse ? 'Death curse: ' : 'Time limit: ') + tr.deadline.sec + 's. ' + (tr.deadline.curse ? 'Curse Ward and cursed armour extend it.' : 'Burst damage matters.') });
@@ -205,6 +207,12 @@
         if (tr.standUser) out.push(MD.state.stand ? { k: 'good', t: 'A Stand user. Your Stand lets you see and hit theirs at full strength.' } : { k: 'warn', t: 'A Stand user: without a Stand of your own you deal half damage and cannot see its attacks. Fully analyse a Stand user to copy their Stand.' });
         if (tr.charge && tr.charge.timeStop) out.push({ k: 'warn', t: tr.charge.name + ' stops time: interrupt the wind-up, or you are frozen for ' + tr.charge.timeStop + 's.' + (MD.state.stand === 'theWorld' ? ' The World lets you move in stopped time.' : '') });
         if (e.copy) out.push({ k: 'tip', t: 'Its skill can be replicated at ' + e.copy.analysis + '% analysis: ' + MD.data.abilities[e.copy.ability].name + '.' });
+        if (tr.counter) out.push({ k: 'warn', t: 'Parries ' + MD.fmtPct(tr.counter.chance) + ' of your basic attacks and answers with ×' + tr.counter.mult + '. Skills are never parried.' });
+        if (tr.unstoppable) out.push({ k: 'bad', t: 'Unstoppable: stuns, slows, time stops, interrupts and Steal do nothing. Only dodging helps' + (tr.cracker ? ' — or a Deer Cracker.' : '.') });
+        if (tr.cracker) out.push({ k: MD.resources.itemCount('deerCracker') > 0 ? 'good' : 'warn', t: 'Offer a Deer Cracker when it winds up and it is Calmed instead (cannot act, takes ×3 damage). ' + (MD.resources.itemCount('deerCracker') > 0 ? 'You carry ' + MD.resources.itemCount('deerCracker') + '.' : 'You have none.') });
+        if (tr.trashBeast) out.push({ k: 'warn', t: 'Trash Beast: your basic attacks deal half damage. Skills hit it normally.' });
+        if (tr.diablosDrop) out.push({ k: 'tip', t: 'Drinks a Drop of Diablos below ' + MD.fmtPct(tr.diablosDrop.below) + ' health and heals ' + MD.fmtPct(tr.diablosDrop.heal) + '. Have it stunned at that moment and the vial shatters.' });
+        if (tr.fear) out.push({ k: s.fearResist > 0 ? 'tip' : 'warn', t: 'Its hits can inflict Fear Erosion (' + MD.fmtPct(tr.fear.chance) + '): −5% damage per stack.' + (s.fearResist > 0 ? ' Your fear resistance lowers the chance.' : '') });
         if (tr.regen) out.push({ k: 'tip', t: 'Regenerates ' + MD.fmtPct(tr.regen, 0) + ' health per second. Sustained damage beats it.' });
         // Absorption
         const el = MD.predator.eligibility(e.id, null);

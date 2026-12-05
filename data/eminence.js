@@ -57,7 +57,7 @@
       absorb: NEVER('A person.'), drops: [{ item: 'cultInsignia', chance: 0.6 }], hidden: 'Evasive. Interrupt the throat cut.' },
     fakeShadowGarden: { id: 'fakeShadowGarden', name: 'Fake Shadow Garden', kind: 'sapient', icon: '🎭', desc: 'Cult agents in black bodysuits, pretending to be Shadow Garden. Shadow Garden is not amused.',
       hp: 20, atk: 2, def: 9, interval: 1.2, element: 'arcane', xp: 15000, essence: 26000, affinity: {}, traits: {}, analysisRate: 10,
-      absorb: NEVER('A person.'), drops: [{ item: 'cultInsignia', chance: 0.5 }, { item: 'slimeGel', chance: 0.2 }], hidden: '' },
+      absorb: NEVER('A person.'), drops: [{ item: 'cultInsignia', chance: 0.5 }, { item: 'slimeGel', chance: 0.2 }], hidden: 'No tricks. Just bad cosplay.' },
     possessedElf: { id: 'possessedElf', name: 'Possessed', kind: 'beast', icon: '🧝', desc: 'An elf whose body is rotting from the Possession — Diablos\'s curse. The Cult hunts them; Shadow Garden saves them.',
       hp: 20, atk: 2, def: 9, interval: 1.2, element: 'arcane', xp: 15300, essence: 26400, affinity: { holy: 1.3 }, traits: { regen: 0.002, enrage: { below: 0.4, atkMult: 1.5, speedMult: 1.2 } }, analysisRate: 9,
       absorb: { mana: 150, conditions: [{ type: 'analysis', value: 50 }], grants: [{ ability: 'possession', req: 10 }], items: { slimeGel: [0, 1] } }, hidden: 'Regenerates; enrages below 40%.' },

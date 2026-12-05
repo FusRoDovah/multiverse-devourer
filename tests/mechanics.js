@@ -929,7 +929,7 @@ ok(!CV.unlocked()&&!CV.canSend({dest:'jura',cargo:'wolfFang',qty:1}),'caravans: 
 st.evolution.species=1;st.tempest.buildings.market=5;st.realm.unlocked.konosuba=true;st.realm.unlocked.overlord=true;MD.stats.invalidate();
 ok(CV.unlocked()&&CV.slots()===2&&CV.capacity()===KC.capacity+5*KC.capacityPerLevel,'caravans: slots and capacity grow with the Market District');
 ok(CV.routes().join()==='jura,konosuba,overlord'&&CV.goods().indexOf('fearParticle')<0,'caravans: only to realms you have reached, only their goods');
-const t=Date.now();ok(CV.price('wolfFang','jura',t)<CV.price('wolfFang','overlord',t)*0.85,'prices: cheap at home, dearer far away');
+const t=Date.now(),avg=r=>{let s=0;for(let h=0;h<48;h++)s+=CV.price('wolfFang',r,t+h*3600000);return s/48;};ok(avg('jura')<avg('overlord')*0.85,'prices: cheap at home, dearer far away (on average over two days)');
 ok(CV.price('wolfFang','konosuba',t)===CV.price('wolfFang','konosuba',t)&&CV.price('wolfFang','konosuba',t)!==CV.price('wolfFang','konosuba',t+3600000*5),'prices: deterministic, drifting over the hours');
 st.items.wolfFang=100;const o={dest:'overlord',cargo:'wolfFang',qty:60,ret:'boneDust',escort:null};
 ok(!CV.canSend({dest:'rezero',cargo:'wolfFang',qty:5})&&!CV.canSend({dest:'overlord',cargo:'wolfFang',qty:999}),'caravans: no locked routes, no more than capacity or stock');
