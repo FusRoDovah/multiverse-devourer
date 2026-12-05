@@ -23,6 +23,7 @@ data/tower.js              Infinite Tower configuration and floor rules
 data/tempest.js            Tempest buildings and named allies
 data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies, Demon Lord's Haki)
 data/trade.js              Cabbage Season config, Season's Cabbage, trade routes, goods values, escorts
+data/chainsaw.js           realm Chainsaw Man (Blood rule; contract skills with a price)
 data/nokotan.js            secret realm My Deer Friend Nokotan (traits unstoppable, cracker; status calmed; Deer Logic)
 data/onepunch.js           realm One Punch Man (Hero Association: scripts/heroassoc.js)
 data/dragonball.js         realm Dragon Ball: zones, Zenkai, skills (recoil), raids, Gravity Chamber, gear, research, tech

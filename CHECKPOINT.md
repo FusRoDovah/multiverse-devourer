@@ -71,7 +71,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
     Hierophant Green, Silver Chariot, Justice, Lovers, Sun, Wheel of Fortune, Strength.
   - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
     Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
-- **Realm queue** (owner, Dec 5, in order): ✅ **My Deer Friend Nokotan** (secret) · **Chainsaw Man** · **Dan Da Dan** · **Youjo Senki (Saga of
+- **Realm queue** (owner, Dec 5, in order): ✅ **My Deer Friend Nokotan** (secret) · ✅ **Chainsaw Man** · **Dan Da Dan** · **Youjo Senki (Saga of
   Tanya the Evil)** · **Gachiakuta** · **The Eminence in Shadow**.
 - **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
@@ -80,6 +80,21 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## Realm: Chainsaw Man (v1.33.0, save v29)
+- `data/chainsaw.js`. Lore: Fujimoto's manga, Part 1 (devils born of fear, Public Safety, contracts and their price, fiends,
+  hybrids, Reze, the Gun Devil, Makima). Order 11, opens after Garou; `towerFrom: 130`. **Realm rule Blood:** +10% lifesteal in
+  the realm and every win restores 10% HP. Contract skills carry a price (recoil or a negative stat).
+- Zones: Tokyo Back Alleys (1250), The Eighth Floor (1320), Public Safety Division 4 (1400), The Café in the Rain (1480, boss
+  **Reze**, Bomb hybrid, one extra life; 26 EP); secret **Hell** (1450; fully analyse the Eternity Devil): the Darkness Devil.
+- Skills: Quick Draw (Katana Man), Curse Devil Contract (×14, recoil), Shark Dash (Beam), Leech Body (absorb), Primal Fear
+  of Darkness (copy; −5% accuracy price), raid-exclusive Fox Devil: Kon! and **Chainsaw Man**; dungeon secret Blood Hammer
+  (F40, recoil).
+- Raids: **The Gun Devil** (1550: flesh ×4 → the Gun Fiend → the Gun Devil, 120 s; Fox Devil + Aki's Cursed Sword) and
+  **Makima** (1700: her devils ×3 → the Control Devil: two extra lives, counters, "Bang" erases; Chainsaw Man + Starter Cord).
+- Dungeon **The Eternity Hotel** (×1300; relic Public Safety Badge; F40 Blood Hammer, F100 **Pochita**).
+- Materials Devil Flesh, Blood Vial, Fiend Horn, Curse Nail; craft Devil Hunter's Suit, Bread with Jam; upgrades Blood
+  Transfusion, Devil Meat; research Devil Hunting + Fear Theory; technology Chainsaw Modification; caravan route Tokyo; 4 achievements.
 
 ## Secret realm: My Deer Friend Nokotan (v1.32.0, save v29)
 - `data/nokotan.js`. Lore (Oshioshio's manga / 2024 anime): Hino Minami High, the Deer Club, Noko Shikanoko, Torako "Koshitan"
@@ -396,6 +411,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.33.0** (2026-12-05) — realm Chainsaw Man: Blood, contracts with a price, Reze, the Gun Devil, Makima, the Eternity Hotel.
 - **v1.32.0** (2026-12-05) — secret realm My Deer Friend Nokotan (Deer Logic, crackers, an absurd Noko), Serious Punch (0.01% in One Punch Man), Luck Goddess' Panties as a Divine Protection (0.01% Steal) (save v29).
 - **v1.31.0** (2026-12-05) — realm One Punch Man: Hero Association classes, Orochi, Boros, Garou, the Monster Association Lair, Normal Punch (save v28).
 - **v1.30.0** (2026-12-05) — realm Dragon Ball: Zenkai, Kaioken, Cell, Frieza and the Cell Games, the Gravity Chamber (save v27).

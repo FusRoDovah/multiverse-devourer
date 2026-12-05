@@ -1145,4 +1145,9 @@ ok([...regs].every(e=>(D.enemies[e].drops||[]).some(d=>d.ability==='seriousPunch
 ok(D.abilities.seriousPunch.active.mult===1000,'Serious Punch deals 1000× ATK');
 const r0=Math.random;Math.random=()=>0.00005;MD.equipment.rollDrops(D.enemies.subterranean);Math.random=r0;ok(MD.abilities.owned('seriousPunch'),'a lucky roll drops it');
 fresh();MD.state.player.level=1;const ll=MD.stats.get().luck;Math.random=()=>0.00015;MD.state.upgrades.adventurerLuck=500;MD.stats.invalidate();MD.equipment.rollDrops(D.enemies.subterranean);Math.random=r0;ok(!MD.abilities.owned('seriousPunch'),'luck does not raise the 0.01%');}
+// ---------- Chainsaw Man ----------
+{fresh();const st=MD.state,C=MD.combat;st.raids.cleared.cosmicGarou=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('chainsaw')&&MD.realms.travel('chainsaw'),'Chainsaw Man opens after Garou');
+const ls=MD.stats.get().lifesteal;MD.realms.travel('jura');ok(Math.abs(ls-MD.stats.get().lifesteal-0.1)<1e-9,'Blood: +10% lifesteal in the realm');MD.realms.travel('chainsaw');
+C.reset(true);C.spawn('zombieDevilHorde',1);st.player.hp=1;C.rt.fight.enemy.hp=0;C.victory();ok(st.player.hp>=MD.stats.get().maxHp*0.09,'Blood: a win restores 10% HP');
+fresh();MD.abilities.acquire('curseContract');MD.state.player.hp=MD.stats.get().maxHp;C.reset(true);C.spawn('giantBat',1);C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e9;const h0=MD.state.player.hp;C.applyAbility('curseContract',MD.abilities.activeInfo('curseContract'));ok(MD.state.player.hp<h0,'contracts have a price (Curse Devil: recoil)');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
