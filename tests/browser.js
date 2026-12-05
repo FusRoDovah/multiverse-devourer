@@ -162,6 +162,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="travelRealm"][data-id="konosuba"]');
   ok(await page.evaluate(() => MD.state.realm.current) === 'konosuba', 'travel to KonoSuba via UI');
   await page.evaluate(() => MD.realms.travel('jura'));
+  await page.evaluate(() => { MD.ui.rqView = 'raids'; MD.ui.raidRealm = 'all'; });
   await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '13-raids.png'), fullPage: true });
   await page.click('[data-action="enterRaid"][data-id="orcDisaster"]');
@@ -202,6 +203,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="recallDup"][data-i="0"]');
   ok(await page.evaluate(() => MD.state.expeditions.slots.length) === 0, 'recall a duplicate via UI');
   await page.evaluate(() => { MD.state.realm.unlocked.konosuba = true; MD.realms.ensureProgress('konosuba'); MD.guild.fill(); const q = MD.state.guild.quests[0]; q.progress = q.need; MD.ui.markDirty('raids'); });
+  await page.evaluate(() => { MD.ui.rqView = 'quests'; });
   await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
   const comp0 = await page.evaluate(() => MD.state.guild.completed);
   await page.click('[data-action="claimQuest"][data-i="0"]');
@@ -224,6 +226,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(out, '19-rezero-combat.png') });
   await page.evaluate(() => { MD.state.realm.progress.rezero.bossesDefeated.cultCave = true; MD.resources.addItem('expeditionWrit', 1); MD.ui.markDirty('raids'); });
+  await page.evaluate(() => { MD.ui.rqView = 'raids'; MD.ui.raidRealm = 'all'; });
   await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
   await page.click('[data-action="enterRaid"][data-id="whiteWhale"]');
   await page.click('.modal footer .btn.primary'); await page.waitForTimeout(500);
@@ -252,10 +255,15 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.waitForFunction(() => MD.combat.rt.phase === 'fighting', null, { timeout: 15000 });
   await page.evaluate(() => { MD.combat.rt.cooldowns = {}; MD.state.player.mana = MD.stats.get().maxMana; });
   const usesS = await page.evaluate(() => MD.state.abilities.towerOfGray.uses);
-  await page.keyboard.press('s'); await page.waitForTimeout(200);
+  for (let i = 0; i < 5 && await page.evaluate(() => MD.state.abilities.towerOfGray.uses) <= usesS; i++) { // a fight can end between frames: retry
+    await page.waitForFunction(() => MD.combat.rt.phase === 'fighting', null, { timeout: 15000 }).catch(() => {});
+    await page.evaluate(() => { MD.combat.rt.cooldowns = {}; MD.state.player.mana = MD.stats.get().maxMana; });
+    await page.keyboard.press('s'); await page.waitForTimeout(200);
+  }
   ok(await page.evaluate(() => MD.state.abilities.towerOfGray.uses) > usesS, 'S key casts the Stand');
   await page.screenshot({ path: path.join(out, '24-jojo-combat.png') });
   await page.evaluate(() => { MD.state.realm.progress.jojo.bossesDefeated.cairo = true; MD.resources.addItem('mansionKey', 1); MD.ui.markDirty('raids'); });
+  await page.evaluate(() => { MD.ui.rqView = 'raids'; MD.ui.raidRealm = 'all'; });
   await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
   await page.evaluate(() => { MD.state.settings.admin = true; MD.state.settings.adminGod = true; }); // survive Pet Shop's first strike
   await page.click('[data-action="enterRaid"][data-id="dioMansion"]');
@@ -619,6 +627,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 
   // ---- Holy Grail War Tournament ----
   await page.evaluate(() => { const z = MD.data.realms.fate.zones.find(z => z.boss === 'heracles'), p = MD.state.realm.progress.fate || (MD.state.realm.progress.fate = { frontier: MD.data.realms.fate.zones[0].id, zoneKills: {}, bossesDefeated: {}, lastZone: MD.data.realms.fate.zones[0].id }); p.bossesDefeated[z.id] = true; MD.ui.markDirty('*'); });
+  await page.evaluate(() => { MD.ui.rqView = 'events'; });
   await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => document.querySelectorAll('.panel.active .gw-seed').length === 8 && !!document.querySelector('.panel.active .gw-prize')), 'tournament: bracket of 8 and the grand prize');
   await page.screenshot({ path: path.join(out, '42-grail-war.png') });
@@ -627,7 +636,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.grail-banner [data-action="gwForfeit"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !MD.grailWar.active()), 'tournament: forfeit via UI');
   // ---- Grail Shard shop, Kaijin's Forge, Shion's Kitchen ----
-  await page.evaluate(() => { MD.state.items.grailShard = 50; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
+  await page.evaluate(() => { MD.state.items.grailShard = 50; MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);
   const fr0 = await page.evaluate(() => MD.state.resources.fragments);
   await page.click('[data-action="gshopBuy"][data-id="fragments"]'); await page.waitForTimeout(200);
@@ -695,7 +704,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { Date.now = window.__realNow; MD.realms.travel('jura'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400); await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
   // ---- Walpurgis Banquet ----
-  await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.walpurgis.period = -1; MD.state.walpurgis.current = null; MD.stats.invalidate(); MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
+  await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.walpurgis.period = -1; MD.state.walpurgis.current = null; MD.stats.invalidate(); MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
   await page.waitForFunction(() => !!document.querySelector('[data-action="wpConvene"]'), null, { timeout: 5000 });
   await page.click('[data-action="wpConvene"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !!MD.state.walpurgis.current && document.querySelectorAll('[data-action="wpChoose"]').length === 3 && document.querySelectorAll('.wp-lord').length === 7), 'Walpurgis: the banquet opens with a debate, three stances and seven Demon Lords');
@@ -721,7 +730,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.pups.inPack(50)), 'Pups: take a pup along');
   await page.screenshot({ path: path.join(out, '57-pups.png'), fullPage: true });
   // Return by Death Loops
-  await page.evaluate(() => { MD.state.realm.unlocked.rezero = true; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
+  await page.evaluate(() => { MD.state.realm.unlocked.rezero = true; MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
   await page.waitForSelector('[data-action="loopStart"][data-id="lootHouse"]', { timeout: 5000 });
   await page.click('[data-action="loopStart"][data-id="lootHouse"]'); await page.waitForTimeout(250);
   const badI = await page.evaluate(() => MD.data.loopScenarios.lootHouse.steps[0].options.findIndex(o => !o.ok));
@@ -788,6 +797,15 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'saiki' && /Attention \(Saiki K\.\)/.test(document.querySelector('.panel.active').textContent) && /42%/.test(document.querySelector('.panel.active').textContent)), 'Saiki K. (secret): opens with Coffee Jelly; the Overview shows attention');
   await page.evaluate(() => { MD.realms.travel('eminence'); });
+  // "From realm" filters (abilities, gear) and the Raids subtabs
+  await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all', realm: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  const nAll = await page.evaluate(() => document.querySelectorAll('.panel.active .card.ability:not(.locked)').length);
+  await page.selectOption('.panel.active [data-change="abRealm"]', 'jura'); await page.waitForTimeout(300);
+  ok(await page.evaluate(n => { const c = document.querySelectorAll('.panel.active .card.ability:not(.locked)').length; return c > 0 && c < n; }, nAll), 'Abilities: the From-realm filter narrows the list');
+  await page.evaluate(() => { MD.ui.abf.realm = 'all'; MD.ui.rqView = 'raids'; MD.ui.raidRealm = 'here'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => { const cur = MD.state.realm.current, cards = [...document.querySelectorAll('.panel.active .raid-card')]; return cards.length > 0 && cards.length === Object.values(MD.data.raids).filter(r => r.realm === cur).length; }), 'Raids: "This realm" shows only the current realm\'s raids');
   // Regression: a copy-skill source analysed to 75–99% used to crash the Abilities tab
   await page.evaluate(() => { const st = MD.state; delete st.abilities.roundsBlade; st.sage.analysis.mordred = 80; st.stats.killsBy.mordred = 1; MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
