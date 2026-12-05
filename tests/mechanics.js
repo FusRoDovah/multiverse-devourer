@@ -1285,6 +1285,23 @@ SM.switchTo(1);SM.switching=false;SM.load();ok(MD.state.player.name==='Rimuru'&&
 SM.reset();ok(!!mem.md_save_s2&&MD.state.player.level===1,'… reset only clears the active slot');
 mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slot 1');
 delete ctx.localStorage;}
+// ---------- Hunt: Scent Tracking (v1.54.0) ----------
+{fresh();const st=MD.state,C=MD.combat,R=MD.data.realms;C.selectZone(1);const z=C.zone(),ids=[...new Set(z.pool.map(p=>p.enemy))],t=ids[0],o=ids[1];
+ok(!!MD.data.research.scentTracking&&!C.setHunt(t),'Hunt: needs the research Scent Tracking');
+st.sage.research.done.scentTracking=true;ok(!C.setHunt(t),'… and an enemy you have met');
+st.stats.killsBy[t]=1;ok(C.setHunt(t)&&C.huntTarget(z)===t,'… then it can be hunted in its zone');
+const pool=C.poolFor(z),sh=pool.find(p=>p.enemy===t).w/pool.reduce((a,p)=>a+p.w,0);ok(Math.abs(sh-0.7)<1e-9,'… 70% of encounters');
+let n=0;for(let i=0;i<2000;i++){C.spawn();if(C.rt.fight.enemy.id===t)n++;}ok(n/2000>0.62&&n/2000<0.78,'… live encounters follow it ('+(n/20).toFixed(1)+'%)');
+const zr=C.zoneRates(C.zi()),k=zr.killRates,tot=Object.values(k).reduce((a,b)=>a+b,0);ok(!k[t]||Math.abs(k[t]/tot-0.7)<0.15,'… offline estimates follow it too');
+{const dup=C.zoneRates(C.zi(),st.realm.current,0.5),dk=dup.killRates,dt=Object.values(dk).reduce((a,b)=>a+b,0),tw=z.pool.reduce((a,p)=>a+p.w,0),w0=z.pool.filter(p=>p.enemy===t).reduce((a,p)=>a+p.w,0)/tw;
+ ok(!dk[t]||Math.abs(dk[t]/dt-w0)<0.15,'… duplicates keep the normal mix');}
+st.tempest.party=['ranga'];ok(C.huntShare()===0.85,'… Ranga in the party: 85%');st.tempest.party=[];
+{const other=R[st.realm.current].zones.find(x=>x.id!==z.id&&x.pool.some(p=>p.enemy===t))||R[st.realm.current].zones.find(x=>x.id!==z.id);ok(!C.huntTarget(other,st.realm.current)&&C.huntTarget(z)===t,'… each zone remembers its own hunt');}
+const boss=Object.values(R).flatMap(r=>r.zones).find(x=>x.boss),bd=MD.data.enemies[boss.boss];ok(!C.huntable({pool:[{enemy:bd.id,w:1}]},bd.id),'… bosses cannot be hunted');
+const fl=Object.keys(MD.data.enemies).find(id=>MD.data.enemies[id].traits.flee);st.stats.killsBy[fl]=1;ok(!C.huntable({pool:[{enemy:fl,w:1}]},fl),'… nor fleeing enemies');
+const th=Object.keys(MD.data.enemies).find(id=>MD.data.enemies[id].traits.thief&&!MD.data.enemies[id].boss);st.stats.killsBy[th]=1;ok(C.huntable({pool:[{enemy:th,w:1}]},th),'… thieves can');
+st.tower.climb={floor:1,start:1};ok(C.poolFor(z)===z.pool,'… no hunting inside the Tower (or raids, dungeons, the Rift)');st.tower.climb=null;
+ok(C.setHunt(null)&&!C.huntTarget(z),'… stop hunting');}
 // ---------- Research and Technology of secret realms stay ??? (v1.53.6) ----------
 {fresh();const st=MD.state,D=MD.data,secR=Object.keys(D.realms).filter(r=>D.realms[r].secret);
 const names=[];for(const r of secR){names.push(D.realms[r].name);const short=D.realms[r].name.split(/[:.]/)[0].trim();if(short.length>4)names.push(short);}
