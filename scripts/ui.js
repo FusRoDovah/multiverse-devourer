@@ -958,7 +958,7 @@
     return list.map(x => {
       const d = MD.data.statuses[x.id];
       const good = isPlayer ? x.id === 'evade' : x.id !== 'evade';
-      return '<span class="chip status ' + (good ? 'good' : 'bad') + '" data-tip="' + esc(d.desc) + '">' + d.icon + ' ' + d.name + (x.id === 'curseMark' ? ' ×' + x.power : x.t < 999 ? ' ' + x.t.toFixed(1) + 's' : '') + '</span>';
+      return '<span class="chip status ' + (good ? 'good' : 'bad') + '" data-tip="' + esc(d.desc) + '">' + d.icon + ' ' + d.name + (x.id === 'curseMark' || x.id === 'flattened' ? ' ×' + x.power : x.t < 999 ? ' ' + x.t.toFixed(1) + 's' : '') + '</span>';
     }).join('');
   }
   function affinityChips(e) {
@@ -992,6 +992,9 @@
         const sd = MD.data.statuses[sx.id], dur = sx.dur * (1 + 0.5 * (info.power - 1));
         out.push('Inflicts ' + sd.name + ' for ' + dur.toFixed(1) + 's' + (sx.power ? ' (' + MD.fmtPct(sx.power * info.power) + ' ATK per second)' : ''));
       }
+      if ((a.tags || []).indexOf('flatten') >= 0) { const F = MD.data.flattenConfig, g = F.base + Math.floor(MD.heroX.effective() / F.perTrust);
+        out.push('▱ Flattens: +' + g + ' stack' + (g > 1 ? 's' : '') + ' per snap at your Trust (1 + 1 per ' + F.perTrust + ' Trust), up to ' + F.max + '. Per stack: −' + MD.fmtPct(F.armor) + ' armour, −' + MD.fmtPct(F.dmgDealt) + ' damage dealt, +' + MD.fmtPct(F.dmgTaken) + ' damage taken');
+        out.push('At ' + F.max + ' stacks it becomes two-dimensional: wind-up cancelled, stunned ' + F.stun + 's, erased below ' + MD.fmtPct(F.eraseBelow) + ' HP (bosses: ' + MD.fmtPct(F.bossBurst) + ' of max HP as damage)'); }
       for (const sx of a.selfStatuses || []) out.push('Grants ' + MD.data.statuses[sx.id].name + ' for ' + (sx.dur * (1 + 0.5 * (info.power - 1))).toFixed(1) + 's');
     }
     if (eff.passive) {
@@ -2501,10 +2504,9 @@
         const d = MD.data.dungeons[id], un = DG.unlocked(id), best = st.dungeons.best[id] || 0, relic = MD.data.equipment[d.relic];
         const ms = Object.keys(DG.MILESTONES).map(f => { const m = DG.MILESTONES[f], done = st.dungeons.milestones[id + ':' + f]; return '<span class="chip' + (done ? ' weak' : '') + '">' + (done ? '✓ ' : '') + 'F' + f + ': ' + (m.ep ? '+' + m.ep + ' EP' : m.relic ? esc(relic.name) : '+' + m.fragments + ' ✦') + '</span>'; }).join(' ');
         // The deep-floor secret: ??? (with a hint) until claimed
-        const sc = d.secret, scDone = sc && DG.secretClaimed(id), scName = sc && (sc.ability ? MD.data.abilities[sc.ability].name : MD.data.equipment[sc.equip].name);
-        const secretChip = !sc ? '' : scDone ? ' <span class="chip weak secret-chip">✓ F' + sc.floor + ': ' + esc(scName) + '</span>' : ' <span class="chip secret-chip" data-tip="' + esc(sc.hint) + '">✧ F' + sc.floor + ': ???</span>';
+        const secretChip = ['secret', 'deep'].map(w => { const sc = d[w]; if (!sc) return ''; return DG.secretClaimed(id, w) ? ' <span class="chip weak secret-chip">✓ F' + sc.floor + ': ' + esc(DG.secretName(sc)) + '</span>' : ' <span class="chip secret-chip" data-tip="' + esc(sc.hint) + '">✧ F' + sc.floor + ': ???</span>'; }).join('');
         const reqs = un ? '' : '<ul class="reqs">' + d.unlock.concat([{ type: 'realm', realm: d.realm }]).map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
-        return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">' + esc(MD.data.realms[d.realm].name) + ' · threat ×' + d.baseMult + ' +' + Math.round((d.growth - 1) * 100) + '%/floor</span></div>' +
+        return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">' + esc(MD.data.realms[d.realm].name) + ' · threat ×' + d.baseMult + ' +' + +((d.growth - 1) * 100).toFixed(1) + '%/floor, half past F' + R.DEEP_FROM + '</span></div>' +
           '<p class="muted">' + esc(d.desc) + '</p>' + reqs +
           '<div style="margin:6px 0">' + ms + secretChip + '</div>' +
           '<div class="dim" style="font-size:12px">Floor 10 relic (dungeon-exclusive): <b>' + esc(relic.name) + '</b> — ' + esc(modText(relic.mods).join(', ')) + '. Guardian floors past 10 have a ' + Math.round(R.RELIC_REPEAT_CHANCE * 100) + '% chance to drop it again (better quality kept).</div>' +

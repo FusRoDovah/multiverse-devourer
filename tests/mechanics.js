@@ -1016,4 +1016,32 @@ const nb=h();en.boss=true;const yb=h();Math.random=r0;ok(Math.abs(yb/nb-(1+b1.dm
 const R=MD.data.research.cogitation1,had=R.mods;st.sage.research.done.cogitation1=true;MD.stats.invalidate();const a=MD.stats.get();
 R.mods=Object.assign({},had||{});R.mods.crit=(R.mods.crit||0)+(0.85-a.crit);MD.stats.invalidate();const b=MD.stats.get();R.mods=had;MD.stats.invalidate();
 ok(b.crit===0.75&&Math.abs(b.critOverflow-0.10)<1e-9&&Math.abs(b.critMult-(a.critMult+0.2))<1e-9,'crit over the 75% cap turns into crit damage (+0.02 per 1%)');}
+// ---------- Floor-100 secrets ----------
+{const D=MD.data.dungeons,DG=MD.dungeons,other=new Set();
+for(const e of Object.values(MD.data.enemies)){if(e.copy)other.add(e.copy.ability);if(e.absorb)for(const g of e.absorb.grants||[])other.add(g.ability);for(const d of e.drops||[])if(d.equip)other.add(d.equip);if(e.grantOnDefeat)other.add(e.grantOnDefeat);}
+for(const r of Object.values(MD.data.recipes))if(r.out.equip)other.add(r.out.equip);for(const r of Object.values(MD.data.raids)){r.exclusive.abilities.forEach(x=>other.add(x));r.exclusive.equipment.forEach(x=>other.add(x));}
+ok(Object.values(D).every(d=>d.deep&&d.deep.floor===100),'every dungeon has a floor-100 secret');
+ok(Object.values(D).every(d=>!other.has(d.deep.ability||d.deep.equip||d.deep.evolve)),'floor-100 secrets have no other source');
+for(const id in D){fresh();const sc=D[id].deep,has=()=>sc.ability?MD.abilities.owned(sc.ability):sc.equip?MD.equipment.owned(sc.equip):MD.abilities.stage(sc.evolve)===1;
+ DG.claimSecret(id,99);ok(!has()&&!DG.secretClaimed(id,'deep')&&DG.secretClaimed(id,'secret'),D[id].name+': floor 99 gives the floor-'+D[id].secret.floor+' secret but not the deep one');
+ ok(DG.claimSecret(id,100)&&has()&&!DG.claimSecret(id,101),D[id].name+': floor 100 gives '+DG.secretName(sc)+', once');}
+fresh();ok(!MD.abilities.canEvolveSkill('starPlatinum').ok,'Star Platinum: The World cannot be bought with EP');
+ok(Math.abs(DG.threat('labyrinth',51)/DG.threat('labyrinth',50)-1.04)<0.01&&DG.threat('labyrinth',100)<1e4,'past floor 50 threat grows half as fast (labyrinth F100 ≈ '+DG.threat('labyrinth',100)+')');}
+// Resurrection Bracelet
+{fresh();const C=MD.combat,st=MD.state;MD.equipment.gain('resurrectionBracelet','raid');MD.equipment.equip('resurrectionBracelet');MD.stats.invalidate();
+ok(MD.stats.get().revive>=0.5,'Resurrection Bracelet: revive at 50% or more (quality)');
+C.reset(true);C.spawn('giantBat',1);C.rt.phase='fighting';const en=C.rt.fight.enemy;en.atk=1e9;en.hp=en.maxHp=1e9;st.player.hp=1;
+const d0=st.stats.deaths;for(let i=0;i<60&&C.rt.fight;i++)C.fightStep(0.1,MD.stats.get(),st.player);
+ok(st.stats.deaths===d0+1,'… it revives once, then the cooldown lets the next killing blow through');}
+// Number One's Wristband
+{fresh();const st=MD.state;st.trust.value=0;const m0=MD.heroX.heroMult();MD.equipment.gain('numberOneBand','raid');MD.equipment.equip('numberOneBand');MD.stats.invalidate();
+ok(MD.heroX.effective()===600&&MD.heroX.heroMult()>m0*1.5,'Number One\'s Wristband: Trust counts as at least 600 for the Hero slot');}
+// X's Flattened
+{fresh();const C=MD.combat,st=MD.state,F=MD.data.flattenConfig;MD.abilities.acquire('fingertipDimension');st.hero='fingertipDimension';
+C.reset(true);C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;st.trust.value=0;C.flatten(en);ok(C.flatStacks(en)===1,'Flattened: 1 stack per snap at 0 Trust');
+st.trust.value=1000;C.flatten(en);ok(C.flatStacks(en)===6,'Flattened: +5 stacks per snap at 1000 Trust (X\'s power is the public\'s belief)');
+const r0=Math.random;Math.random=()=>0.99;const hit=()=>{const b=en.hp;C.hitEnemy(1,'physical',{});return b-en.hp;};
+en.statuses=en.statuses.filter(x=>x.id!=='flattened');const a=hit();C.flatten(en);const b=hit();Math.random=r0;ok(b>a*1.15,'Flattened: the target takes more damage and loses armour');
+en.statuses.find(x=>x.id==='flattened').power=9;const hp0=en.hp;C.flatten(en);ok(en.hp<hp0&&C.flatStacks(en)===F.after&&en.statuses.some(x=>x.id==='stun')&&st.flags.flattened,'two-dimensional at 10 stacks: stunned, damaged, stacks fall back');
+C.reset(true);C.spawn('giantBat',1);const e2=C.rt.fight.enemy;e2.hp=e2.maxHp*0.2;e2.statuses.push({id:'flattened',t:15,max:15,power:9,srcAtk:0});C.flatten(e2);ok(e2.hp<=0,'two-dimensional: a non-boss below 30% HP is erased');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

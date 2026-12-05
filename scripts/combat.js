@@ -170,7 +170,8 @@
       }
       const feast = rt.playerStatuses.find(x => x.id === 'feast');
       const raw = s.atk * mult * (feast ? 1 + 0.15 * feast.power : 1); if (raw <= 0) return 0;
-      const armor = en.armor * (has(en.statuses, 'armorBreak') ? 0.5 : 1) * (1 - Math.min(1, opts.pierce || 0));
+      const flat = C.flatStacks(en), FC = MD.data.flattenConfig;
+      const armor = en.armor * (has(en.statuses, 'armorBreak') ? 0.5 : 1) * (1 - Math.min(1, opts.pierce || 0)) * Math.max(0, 1 - FC.armor * flat);
       let dmg = raw * raw / (raw + armor);
       let aff = en.def.affinity[element]; aff = aff == null ? 1 : aff;
       if (aff > 1) aff += s.weaknessBonus;
@@ -195,6 +196,7 @@
       if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).deal; // Holy Grail War: class affinity / no Servant
       if (has(en.statuses, 'timeStop')) dmg *= 1.5 + s.timeStopDmg;        // stopped time: free hits
       dmg *= MD.heroX.erosionMult();                                         // Fear Erosion (To Be Hero X)
+      if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
       C.dealEnemy(dmg, element, opts.source || 'basic');
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       const label = opts.name ? opts.name : 'You hit';
@@ -264,6 +266,7 @@
       if (MD.realms.has('prepared') && MD.sage.analysis(en.id) < 50) raw *= 1.25;
       if (has(en.statuses, 'disarmed')) raw *= 0.6;
       if (label) raw *= 1 - Math.min(0.6, s.chargeReduce);
+      { const fl = C.flatStacks(en); if (fl) raw *= Math.max(0, 1 - MD.data.flattenConfig.dmgDealt * fl); } // X's Flattened
       if (has(en.statuses, 'weaken')) raw *= 0.7;
       else if (en.enraged) raw *= en.def.traits.enrage.atkMult;
       const el = en.def.element;
@@ -364,6 +367,7 @@
       } else clog((echo ? 'Echo: ' : 'You use ') + name + '.', 'skill');
       if ((act.tags || []).indexOf('steal') >= 0) C.trySteal(en, s);
       if ((act.tags || []).indexOf('death') >= 0) C.deathSpell(id, en, s, info);
+      if ((act.tags || []).indexOf('flatten') >= 0 && en.hp > 0) C.flatten(en);
       if ((act.tags || []).indexOf('erase') >= 0) {
         if (en.charging) { clog('The fog erases ' + en.charging.name + ' from its mind.', 'good'); en.charging = null; en.timer = 0; }
         en.enraged = false; en.atkStacks = 0; en.statuses = en.statuses.filter(x => x.id !== 'regen');
@@ -661,6 +665,7 @@
       if (en.hp <= 0 && tr.undying && !en.undyingUsed && en.killingElement !== 'steal') { en.undyingUsed = true; en.hp = 1; clog(en.name + ' refuses to die! (Undying)', 'danger'); }
       if (p.hp <= 0 && MD.admin.god()) p.hp = s.maxHp; // admin god mode
       if (p.hp <= 0 && en.hp > 0 && s.undying && !f.undyingUsed) { f.undyingUsed = true; p.hp = 1; clog('Undying: you endure the killing blow at 1 HP!', 'good'); }
+      if (p.hp <= 0 && en.hp > 0 && C.reviveReady()) { rt.reviveAt = MD.state.meta.playtime; p.hp = s.maxHp * Math.min(1, s.revive); clog('💫 The Resurrection Bracelet glows — you get back up!', 'good'); MD.bus.emit('player:revived'); }
       if (en.hp <= 0 && tr.possession && (en.possessions || 0) < tr.possession.times) {
         if (MD.sage.analysis(en.id) >= 100) { if (!en.trueBody) { en.trueBody = true; clog('Great Sage: "That is the true body." There is nowhere left to possess.', 'sage'); } }
         else { en.possessions = (en.possessions || 0) + 1; en.hp = en.maxHp * tr.possession.hpPct; en.charging = null; clog(en.name + ' laughs — and possesses another body! (' + en.possessions + '/' + tr.possession.times + ') Full analysis would reveal the true one.', 'danger'); return; }
@@ -777,6 +782,27 @@
       clog(en.name + ' got away!', 'miss');
       rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME;
     },
+    /** X's Flattened: stacks on the enemy (status power = stacks). */
+    flatStacks(en) { const x = en && en.statuses.find(y => y.id === 'flattened'); return x ? x.power : 0; },
+    flatten(en) {
+      const F = MD.data.flattenConfig, gain = F.base + Math.floor(MD.heroX.effective() / F.perTrust);
+      let x = en.statuses.find(y => y.id === 'flattened');
+      if (!x) { x = { id: 'flattened', t: F.dur, max: F.dur, power: 0, srcAtk: 0 }; en.statuses.push(x); }
+      x.power = Math.min(F.max, x.power + gain); x.t = F.dur;
+      clog('▱ ' + en.name + ' is Flattened (' + x.power + '/' + F.max + ').', 'good');
+      if (x.power < F.max) return;
+      // Two-dimensional
+      if (en.charging) { en.charging = null; en.timer = 0; }
+      addStatus(en.statuses, 'stun', F.stun, 0, 0);
+      if (!en.boss && en.hp < en.maxHp * F.eraseBelow) { clog('✦ ' + en.name + ' is folded into two dimensions — and is gone.', 'crit'); C.dealEnemy(en.hp, 'arcane', 'fingertipDimension'); }
+      else { const d = en.maxHp * F.bossBurst; clog('✦ ' + en.name + ' becomes two-dimensional: ' + MD.fmt(d) + ' damage!', 'crit'); C.dealEnemy(d, 'arcane', 'fingertipDimension'); }
+      x.power = F.after;
+      MD.state.flags.flattened = true;
+      MD.bus.emit('combat:flattened', { enemy: en.id });
+    },
+    /** Resurrection Bracelet: revive once every REVIVE_CD seconds of play. */
+    REVIVE_CD: 180,
+    reviveReady() { const s = MD.stats.get(); return s.revive > 0 && (rt.reviveAt == null || MD.state.meta.playtime - rt.reviveAt >= C.REVIVE_CD || MD.state.meta.playtime < rt.reviveAt); },
     defeat(reason) {
       const st = MD.state, en = rt.fight.enemy;
       st.stats.deaths++;

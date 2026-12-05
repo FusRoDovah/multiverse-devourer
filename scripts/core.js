@@ -44,7 +44,7 @@
   }
   /** Game version shown in the header and Settings. Bump it with every merged change (minor: content, patch: fixes),
       and add a matching line to CHECKPOINT.md's version history (a test checks that). */
-  MD.VERSION = '1.25.0';
+  MD.VERSION = '1.26.0';
   MD.VERSION_DATE = '2026-12-05';
 
   MD.fmt = function (v, decimals) {

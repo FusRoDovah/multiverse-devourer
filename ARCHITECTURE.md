@@ -124,6 +124,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   ascension:{ servantId: stage 0..4 }   // v24 (Masterwork Servants)
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
 Realms may be `secret` (hidden until unlocked, excluded from the Tower); dungeons may carry their own `pool`.
+Dungeons carry `secret` (F40/50) and `deep` (F100) rewards (`ability` | `equip` | `evolve`); threat growth halves past `dungeonRules.DEEP_FROM`.
 Research may carry `realm` (classification) and, if repeatable, `modsPer` (stat bonus × level, generic in stats.js). Every realm must pass the
 realm checklist test (2 raids, dungeon, secret zone, 2 material upgrades, realm repeatable + one-time research, gear recipe).
 UI: disabled `data-can` buttons explain what is missing via the `LACK` map (ui.js) in their tooltip.

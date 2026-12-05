@@ -49,6 +49,7 @@
     blind: { name: 'Shamak', icon: '🌫', desc: 'Engulfed in darkness: half of its attacks miss.' },
     curseMark: { name: 'Curse Marks', icon: '🩸', desc: 'Mabeast curse marks. Enough of them and the curse kills you outright. Curse Ward raises the limit; Curse Cleansing makes them fade.' },
     fear: { name: 'Fear', icon: '😱', desc: 'Paralysed by terror. Cannot act.' },
+    flattened: { name: 'Flattened', icon: '▱', desc: 'X\'s Fingertip Dimension is folding it into two dimensions. Per stack: less armour, less damage dealt, more damage taken. At 10 stacks it becomes two-dimensional.' },
     timeStop: { name: 'Time Stop', icon: '⏱', desc: 'Frozen in stopped time: cannot act. A time-stopped enemy takes 50% more damage.' },
     doom: { name: 'Death Sentence', icon: '☠', desc: 'When this expires the target takes a large share of its max HP as damage.' }
   };
@@ -898,6 +899,31 @@
       passive: { accuracy: 0.15, speedPct: 0.1, atkPct: 0.1 }, slottable: false,
       scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
       counters: ['Charged attacks (interrupts)', 'Evasive enemies'], synergies: [], restrictions: ['Stand: equip it in the Stand slot (one Stand at a time)', 'Dungeon secret'], evolutionBranches: []
+    },
+    fallenDown: {
+      id: 'fallenDown', name: 'Fallen Down', rarity: 'magic', category: 'magical', element: 'holy', tier: 11, dungeonOnly: 'katzeCatacombs',
+      description: 'Dungeon secret (Katze Catacombs, floor 100). Super-tier magic: a pillar of light that burns everything inside it to nothing. No magic immunity stops it, no armour matters — and it takes a long time to cast again.',
+      source: { type: 'dungeon', dungeon: 'katzeCatacombs' },
+      active: { kind: 'damage', cost: 80, cooldown: 90, mult: 16, pierce: 1, element: 'holy', statuses: [{ id: 'burn', dur: 6, power: 0.6 }], tags: ['burst'] },
+      passive: null, slottable: true, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 5e8, growth: 1.7, maxLevel: 10 },
+      counters: ['Everything that can be burned — tier 11 beats every magic immunity'], synergies: [], restrictions: ['Dungeon secret', 'Super-tier magic (tier 11)'], evolutionBranches: []
+    },
+    divineDragonBreath: {
+      id: 'divineDragonBreath', name: 'Divine Dragon\'s Breath', rarity: 'extra', category: 'magical', element: 'fire', dungeonOnly: 'watchtower',
+      description: 'Dungeon secret (Pleiades Watchtower, floor 100). Volcanica, the Divine Dragon at the top of the tower, lends you his breath: it burns away whatever the enemy was preparing, its frenzy and its regeneration.',
+      source: { type: 'dungeon', dungeon: 'watchtower' },
+      active: { kind: 'damage', cost: 45, cooldown: 28, mult: 5, hits: 2, element: 'fire', statuses: [{ id: 'burn', dur: 6, power: 0.5 }], tags: ['interrupt', 'erase'] },
+      passive: { resist: { fire: 0.25 }, hpPct: 0.1 }, slottable: true, scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 3e8, growth: 1.7, maxLevel: 10 },
+      counters: ['Charged attacks', 'Enraged and regenerating enemies'], synergies: [], restrictions: ['Dungeon secret'], evolutionBranches: []
+    },
+    merlin: {
+      id: 'merlin', name: 'Merlin', rarity: 'servant', category: 'servant', element: 'arcane', servant: 'caster', dungeonOnly: 'grailCavern', np: 'Garden of Avalon',
+      description: 'Secret Servant (Ryuudou Great Cavern, floor 100). Caster. The Mage of Flowers, the King-Maker — watching every story from his tower in Avalon. Garden of Avalon: flowers bloom, you heal, and your strikes grow sharper.',
+      source: { type: 'dungeon', dungeon: 'grailCavern' },
+      active: { kind: 'defend', cost: 0, cooldown: 1, mult: 0, heal: 0.35, element: 'arcane', statuses: [], selfStatuses: [{ id: 'evade', dur: 4 }, { id: 'ambush', dur: 8 }], tags: [] },
+      passive: { regenPct: 0.004, npGainPct: 0.2, abilityDmgPct: 0.12, atkPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: { base: 2e8, growth: 1.6, maxLevel: 10 },
+      counters: ['Long fights (healing)', 'Assassins (class advantage)'], synergies: [], restrictions: ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP', 'Dungeon secret'], evolutionBranches: []
     },
     astolfo: {
       id: 'astolfo', name: 'Astolfo', rarity: 'servant', category: 'servant', element: 'physical', servant: 'rider', dungeonOnly: 'grailCavern', np: 'Trap of Argalia: Down With a Touch!',
