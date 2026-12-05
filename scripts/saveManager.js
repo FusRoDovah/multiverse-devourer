@@ -41,7 +41,7 @@
     const D = MD.data, sp = d.evolution && D.species[d.evolution.species], r = d.realm && D.realms[d.realm.current];
     return { name: String((d.player && d.player.name) || 'Slime').slice(0, 24), level: (d.player && d.player.level) || 1,
       species: sp ? sp.name : 'Slime', realm: r ? r.name : '?', playtime: (d.meta && d.meta.playtime) || 0,
-      t: (d.meta && d.meta.lastSave) || 0, reincarnations: (d.prestige && d.prestige.count) || 0, admin: !!(d.flags && d.flags.adminUsed),
+      t: (d.meta && d.meta.lastSave) || 0, reincarnations: (d.prestige && d.prestige.count) || 0, ascensions: (d.dragon && d.dragon.count) || 0, admin: !!(d.flags && d.flags.adminUsed),
       challenges: Object.keys((d.settings && d.settings.codes) || {}).filter(id => d.settings.codes[id] && D.codes && D.codes[id] && D.codes[id].kind === 'challenge') };
   }
   function readMeta(s) { try { const m = JSON.parse(s.getItem(META) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } }

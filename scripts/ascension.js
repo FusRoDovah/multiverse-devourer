@@ -88,6 +88,7 @@
       if (!MD.state || !AS.level('cycleOfRebirth')) return; const au = AS.st().auto; if (!au.on) return;
       AS._acc += dt; if (AS._acc < 5) return; AS._acc = 0;
       if (!MD.prestige.canReincarnate() || MD.prestige.preview().total < Math.max(1, au.target)) return;
+      if (AS.canAscend()) return; // never throw away a life that is ready to ascend
       MD.log('♻ Cycle of Rebirth: this life is worth ' + MD.prestige.preview().total + ' Souls. Time to be born again.', 'sage');
       MD.prestige.reincarnate();
     }

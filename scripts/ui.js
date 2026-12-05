@@ -250,7 +250,7 @@
         duplicates: MD.expeditions.unlocked() ? null : 'Opens with the research Body Double (needs the Demon Slime evolution).',
         dungeons: Object.keys(MD.data.dungeons).some(id => DG.unlocked(id)) ? null : 'The first dungeon opens after you defeat Ifrit in the Jura Forest.',
         tempest: MD.tempest.unlocked() ? null : 'Opens when you evolve into a Demon Slime (Evolution tab).',
-        tower: MD.tower.unlocked() ? null : 'Opens after the Mobile Fortress Destroyer raid, once you reach the Overlord realm.',
+        tower: MD.tower.unlocked() || MD.rift.unlocked() ? null : 'Opens after the Mobile Fortress Destroyer raid, once you reach the Overlord realm.',
         den: MD.den.unlocked() ? null : 'Defeat Daniel J. D\'Arby in Cairo (JoJo realm): his brother\'s game room and his own poker table open.',
         prestige: MD.evolution.ev().species >= 3 || MD.prestige.count() > 0 ? null : 'Reincarnation needs the True Demon Lord evolution.'
       };
@@ -1464,7 +1464,10 @@
       if (MD.ascension.canAscend()) out.push('🐉 You can ascend as a True Dragon for ' + MD.ascension.preview().total + ' Dragon Factors (Reincarnation → Ascension).');
       if (MD.tempest.unlocked()) { const nm = Object.keys(MD.data.allies).filter(id => MD.tempest.canName(id)); if (nm.length) out.push('Ready to be named in Tempest: ' + nm.map(id => MD.data.allies[id].name).join(', ') + '.'); }
       if (MD.grailWar.active()) out.unshift('Fighting in the Holy Grail War: ' + MD.data.grailWarConfig.rounds[MD.grailWar.run().round] + '.');
-      if (MD.tower.active()) out.unshift('Climbing the Infinite Tower: floor ' + st.tower.climb.floor + ' (record ' + st.tower.best + ').');
+      if (MD.rift.active()) out.unshift('In the Multiverse Rift: floor ' + st.tower.climb.floor + ' (this week\'s best ' + st.rift.best + ').');
+      else if (MD.tower.active()) out.unshift('Climbing the Infinite Tower: floor ' + st.tower.climb.floor + ' (record ' + st.tower.best + ').');
+      else if (MD.rift.unlocked() && !st.rift.runs) out.push('🌀 The Multiverse Rift has torn open (Tower tab → Multiverse Rift).');
+      else if (MD.rift.unlocked() && st.rift.best === 0 && st.rift.week === MD.rift.week()) out.push('🌀 A new Rift week: ' + MD.rift.weekly().rules.map(r => MD.data.towerRules[r].name).join(' + ') + ', boon ' + MD.data.riftBoons[MD.rift.weekly().boon].name + '.');
       else if (MD.tower.unlocked() && !st.tower.climbs) out.push('The Infinite Tower has opened (Tower tab).');
       if (MD.dungeons.active()) { const run = MD.dungeons.run(); out.unshift('Dungeon run in progress: ' + MD.dungeons.def(run.id).name + ', floor ' + run.floor + ' (Dungeons tab).'); }
       else for (const id in MD.data.dungeons) if (MD.dungeons.unlocked(id) && !st.dungeons.best[id]) out.push('A dungeon has opened: ' + MD.data.dungeons[id].name + ' (Dungeons tab).');
@@ -1527,11 +1530,13 @@
       const rAll = Object.keys(MD.data.raids).filter(id => MD.raids.unlocked(id) || st.raids.cleared[id]); rows.push(['Raids', Object.keys(st.raids.cleared).length + ' cleared' + (rAll.length ? ' · ' + rAll.filter(id => !st.raids.cleared[id]).length + ' open, not cleared' : '')]);
       const dg = Object.keys(st.dungeons.best); if (dg.length) rows.push(['Dungeons', dg.map(id => esc(MD.data.dungeons[id].name) + ' F' + st.dungeons.best[id]).join(' · ')]);
       if (st.tower.best) rows.push(['Infinite Tower', 'record floor ' + st.tower.best]);
+      if (MD.rift.unlocked()) rows.push(['Multiverse Rift', 'this week floor ' + st.rift.best + ' · best ' + st.rift.bestEver + ' · 💠 ' + fmt(st.rift.shards) + ' shards']);
       const own = f => Object.keys(st.abilities).filter(id => f(MD.data.abilities[id] || {})).length, all = f => Object.keys(MD.data.abilities).filter(id => f(MD.data.abilities[id])).length;
       const kinds = [['abilities', d => !d.stand && !d.servant && !d.hero], ['Stands', d => d.stand], ['Servants', d => d.servant], ['hero powers', d => d.hero]].filter(k => own(k[1]));
       rows.push(['Collection', kinds.map(k => own(k[1]) + '/' + all(k[1]) + ' ' + k[0]).join(' · ') + ' · gear ' + Object.keys(st.equipment.owned).length + '/' + Object.keys(MD.data.equipment).length]);
       rows.push(['Achievements', Object.keys(st.achievements.done).length + '/' + Object.keys(MD.data.achievements).length + ' · ' + MD.achievements.points() + ' pts (+' + Math.floor(MD.achievements.points() / 10) + '% Essence and damage)']);
-      if (st.prestige.count || MD.prestige.canReincarnate()) rows.push(['Reincarnation', st.prestige.count + ' times · ' + fmt(MD.prestige.souls()) + ' Souls' + (MD.prestige.canReincarnate() ? ' · now: +' + fmt(MD.prestige.preview().total) : '')]);
+      if (st.prestige.count || MD.prestige.canReincarnate()) rows.push(['Reincarnation', st.prestige.count + (st.prestige.count === 1 ? ' time · ' : ' times · ') + fmt(MD.prestige.souls()) + ' Souls' + (MD.prestige.canReincarnate() ? ' · now: +' + fmt(MD.prestige.preview().total) : '')]);
+      if (st.dragon.count || MD.ascension.canAscend()) rows.push(['Ascension', st.dragon.count + (st.dragon.count === 1 ? ' time · ' : ' times · ') + fmt(st.dragon.factors) + ' Dragon Factors' + (MD.ascension.canAscend() ? ' · now: +' + fmt(MD.ascension.preview().total) : ' · ' + MD.ascension.livesSince() + '/' + MD.data.ascensionRules.REQ_LIVES + ' lives')]);
       if (st.grailWar.titles) rows.push(['Holy Grail War', st.grailWar.titles + ' titles · ' + st.grailWar.matches + ' matches']);
       return rows;
     },
@@ -2535,7 +2540,7 @@
         st.dragon.count ? ['Ascensions', fmt(st.dragon.count) + ' · ' + fmt(st.dragon.totalFactors) + ' Dragon Factors'] : null]));
       const dmax = Object.keys(st.dungeons.best).reduce((a, k) => Math.max(a, st.dungeons.best[k] || 0), 0);
       const records = card('Records', kv([['Biggest hit', b.dmg > 0 ? '<b>' + fmt(b.dmg) + '</b> with ' + esc(SX.sourceName(b.source)) + (en ? ' on ' + esc(en.name) : '') + (b.t ? '<br><span class="dim">' + esc(new Date(b.t).toLocaleString()) + '</span>' : '') : '<span class="dim">tracked from v1.51.0 on</span>'],
-        ['Infinite Tower', 'floor ' + fmt(st.tower.best)], ['Deepest dungeon floor', dmax ? 'floor ' + fmt(dmax) : '—'], ['Holy Grail War titles', fmt(st.grailWar.titles || 0)],
+        ['Infinite Tower', 'floor ' + fmt(st.tower.best)], st.rift.runs ? ['Multiverse Rift', 'floor ' + fmt(st.rift.bestEver) + ' (best week) · ' + fmt(st.rift.totalShards) + ' shards earned · ' + fmt(st.rift.runs) + ' runs'] : null, ['Deepest dungeon floor', dmax ? 'floor ' + fmt(dmax) : '—'], ['Holy Grail War titles', fmt(st.grailWar.titles || 0)],
         ['Loops solved', fmt(st.loops.solved || 0)], ['Highest player level', fmt(Math.max(st.player.level, (st.prestige.best && st.prestige.best.level) || 0))],
         ['Achievements', Object.keys(st.achievements.done).length + ' / ' + Object.keys(D.achievements).length]]));
       const pr = SX.perRealm(), kmax = Math.max(1, ...pr.map(r => r.kills));
@@ -3029,7 +3034,7 @@
         const n = MD.data.dragonTree[id], l = AS.level(id), max = l >= n.max;
         return '<div class="item-row' + (l ? ' active' : '') + '"><div class="ic">' + n.icon + '</div><div class="body"><div class="nm">' + esc(n.name) + ' <span class="lv">' + l + '/' + n.max + '</span></div>' +
           '<div class="ds">' + (l ? 'Now: ' + esc(n.text(l)) : '<span class="dim">Not learned</span>') + (max ? '' : ' · <span class="dim">next: ' + esc(n.text(l + 1)) + '</span>') + '</div>' +
-          (id === 'cycleOfRebirth' && l ? '<div class="row" style="gap:8px;margin-top:6px">' + toggle(a.auto.on, 'autoRebirth', 'Reincarnate automatically at') + '<input class="btn sm" type="number" min="1" style="width:90px;text-align:left" data-change="rebirthTarget" value="' + a.auto.target + '" aria-label="Souls target"><span class="dim">Souls</span></div>' : '') + '</div>' +
+          (id === 'cycleOfRebirth' && l ? '<div class="row" style="gap:8px;margin-top:6px">' + toggle(a.auto.on, 'autoRebirth', 'Reincarnate automatically at') + '<input class="btn sm" type="number" min="1" style="width:90px;text-align:left" data-change="rebirthTarget" value="' + a.auto.target + '" aria-label="Souls target"><span class="dim">Souls</span></div><div class="dim" style="font-size:12px;margin-top:4px">Live play only, outside raids, dungeons and climbs. It never reincarnates a life that could ascend.</div>' : '') + '</div>' +
           (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="dragonBuy" data-id="' + id + '" data-can="dragonBuy:' + id + '">' + AS.cost(id) + ' DF</button>') + '</div>';
       }).join('');
       const keep = ['Everything reincarnation keeps: abilities, gear, analysis, achievements, records, allies, pups, shadows…', 'The Dragon Tree and your Dragon Factors', 'Lifetime statistics, codes and save slots'];
@@ -3053,7 +3058,7 @@
       }).join('');
       const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Servant ascension (Masterwork), hero powers and your best Trust, Zenkai and Hero Association records',
         'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'Your Shadow Army (soldiers and named shadows)', 'Senshi\'s current meal and what is in his pot', 'Sukuna\'s fingers you have eaten', 'Your attention in Saiki\'s world (it calms down anyway)', 'Return by Death Loop stars and Witch\'s Scent',
-        'Finished Technology projects (the workshop reopens with the Research Institute)', 'Total EP: species and archetype nodes are refunded in full'];
+        'Finished Technology projects (the workshop reopens with the Research Institute)', 'Rift Shards, Rift gear and Rift records', 'Your Dragon Tree and Dragon Factors', 'Loadout presets (abilities and gear you still own)', 'Codes, challenge counters and lore secrets', 'Total EP: species and archetype nodes are refunded in full'];
       const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels' + (P.level('sageEcho') ? ' — Great Sage keeps up to level ' + (1 + 3 * P.level('sageEcho')) + ' (Great Sage\'s Echo)' : ''), 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)',
         'Realm standing: Trust (To Be Hero X), Zenkai stacks (Dragon Ball) and Hero Association points (One Punch Man) start from zero',
         'Secret realms open again by their own requirements — My Deer Friend Nokotan needs a Deer Cracker in your pocket'];
@@ -3131,7 +3136,7 @@
       return '<div class="section-title" style="margin-top:14px"><h3>Save slots</h3><span class="dim" style="font-size:12px">' + SMg.SLOTS + ' games side by side · import and reset affect the active slot</span></div><div class="list save-slots">' +
         SMg.slots().map(sl => { const i = sl.info || {};
           const desc = sl.empty ? '<span class="dim">Empty</span>' : i.damaged ? '<span class="c-bad">Unreadable — switch to it to try the backup</span>' :
-            esc(i.species || '') + ' · level ' + fmt(i.level || 1) + ' · ' + esc(i.realm || '?') + ' · ' + MD.fmtTime(i.playtime || 0) + ' played' + (i.reincarnations ? ' · ' + i.reincarnations + '× reborn' : '') +
+            esc(i.species || '') + ' · level ' + fmt(i.level || 1) + ' · ' + esc(i.realm || '?') + ' · ' + MD.fmtTime(i.playtime || 0) + ' played' + (i.reincarnations ? ' · ' + i.reincarnations + '× reborn' : '') + (i.ascensions ? ' · 🐉 ' + i.ascensions + '× ascended' : '') +
             (i.t && !sl.active ? '<br><span class="dim">Last played ' + esc(new Date(i.t).toLocaleString()) + '</span>' : '') +
             ((i.challenges || []).length ? ' <span class="chip bad">' + i.challenges.map(id => MD.data.codes[id] ? MD.data.codes[id].icon : '').join('') + ' challenge</span>' : '') + (i.admin ? ' <span class="chip">admin</span>' : '');
           return '<div class="item-row' + (sl.active ? ' active' : '') + '"><div class="body"><div class="nm">Slot ' + sl.n + (sl.empty ? '' : ' · ' + esc(i.name || '?')) + (sl.active ? ' <span class="chip weak">playing</span>' : '') + '</div><div class="ds">' + desc + '</div></div>' +
@@ -3164,7 +3169,7 @@
         toggle(se.bgFlash !== false, 'toggleSetting', 'Background lights up on notifications', 'data-key="bgFlash"') +
         PANELS.settings.notifyRow() +
         toggle(se.handForge !== false, 'toggleSetting', 'Forge gear by hand (Kaijin\'s timing strikes)', 'data-key="handForge"') +
-        '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, H your Hero power, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs.</p>' +
+        '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, H your Hero power, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs' + (MD.codes.on('photoMode') ? ', P photo mode' : '') + '.</p>' +
         '</div></div>' +
         (MD.admin.labOn() ? PANELS.settings.cloud() : '') +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +

@@ -15,9 +15,12 @@ standing rules → version history → tests → feature log (newest first) → 
   self-imposed restrictions for power) · **Made in Abyss** (Curse of the Abyss: descending is easy, ascending hurts) ·
   **Demon Slayer** (Breathing styles, dawn deadline).
 - ✅ **Multiple save slots** (owner idea, Dec 5) — done in v1.49.0.
+- ✅ **Four systems** (owner, Dec 5): Statistics + loadout presets + notifications + ability search (v1.51.0) · **True Dragon
+  Ascension** (v1.52.0) · **Multiverse Rift** (v1.53.0). Codes: 15 fun, 8 challenges, 20 lore (v1.50.0).
+- **Open decision:** IRONMAN currently forces a reincarnation even before reincarnation is normally open (owner not asked yet).
 - **Open loose ends:** Google Drive cloud save is experimental (owner's sign-in failed; needs the exact Google error) · the
   research Constellation/Network views are hidden pending a rework · balance past Re:Zero is odds-model tuned and **needs
-  real-play feedback** (curve smoothed in v1.39.0).
+  real-play feedback** (curve smoothed in v1.39.0); the Rift curve and Dragon Factor amounts are odds-model estimates too.
 - **Known limitations:** passives all apply at once (intended, no passive slot cap) · the odds model reads realm rules from
   the realm you are *in*, so a duplicate's estimate for another realm misses that realm's rule (small; live calibration
   covers offline play in your own zone).
@@ -50,6 +53,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.53.1** (2026-12-05) — polish: the Tower tab opens with the Rift; Overview rows and objectives for the Rift and Ascension; Reincarnation lists, Statistics and save slots know the new systems; preset "in use" no longer depends on gear order; Cycle of Rebirth never reincarnates a life that could ascend; achievement group renamed Dungeons, Tower & Rift.
 - **v1.53.0** (2026-12-05) — the Multiverse Rift: weekly endless mixed-realm floors, Rift Shards and the Rift shop.
 - **v1.52.0** (2026-12-05) — True Dragon Ascension: a second prestige layer above reincarnation (Dragon Factors, Dragon Tree, automatic reincarnation).
 - **v1.51.0** (2026-12-05) — Statistics page (Achievements → Statistics), loadout presets (Abilities tab + quick buttons on Combat), desktop notifications for long timers, ability search.
