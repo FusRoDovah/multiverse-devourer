@@ -17,7 +17,7 @@ standing rules → version history → tests → feature log (newest first) → 
 - ✅ **Multiple save slots** (owner idea, Dec 5) — done in v1.49.0.
 - ✅ **Four systems** (owner, Dec 5): Statistics + loadout presets + notifications + ability search (v1.51.0) · **True Dragon
   Ascension** (v1.52.0) · **Multiverse Rift** (v1.53.0). Codes: 15 fun, 8 challenges, 20 lore (v1.50.0).
-- **IRONMAN = real permadeath** (owner, Dec 5, v1.53.2): a defeat deletes the slot's game and backup; settings, name and codes carry over.
+- **IRONMAN = real permadeath** (owner, Dec 5, v1.53.2): a defeat deletes the slot's game and backup; settings, name and codes carry over. It stays switchable off at any time (owner: "leave it like that for now"; locking it once on was offered as an option).
 - **Open loose ends:** Google Drive cloud save is experimental (owner's sign-in failed; needs the exact Google error) · the
   research Constellation/Network views are hidden pending a rework · balance past Re:Zero is odds-model tuned and **needs
   real-play feedback** (curve smoothed in v1.39.0); the Rift curve and Dragon Factor amounts are odds-model estimates too.
