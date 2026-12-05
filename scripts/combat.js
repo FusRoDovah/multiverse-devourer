@@ -717,6 +717,7 @@
       const st = MD.state, en = rt.fight.enemy, d = en.def, mult = rt.fight.zoneMult, s = MD.stats.get();
       const zi = C.zi(), z = C.zone(), prog = C.progress();
       if (rt.cal && !en.boss) rt.cal.k++;
+      if (MD.realms.has('blood') && !MD.tower.active()) C.healPlayer(s.maxHp * 0.1); // Chainsaw Man: Blood
       const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult, 'combat');
       MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult);
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }

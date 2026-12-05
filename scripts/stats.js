@@ -263,6 +263,7 @@
     s.def *= 1 + defPct;
     s.maxMana *= Math.max(0.1, 1 + manaPct);
     if (MD.state.zenkai && MD.state.zenkai.stacks && MD.combat.zenkaiHere() && !MD.tower.active()) { const z = MD.state.zenkai.stacks * MD.data.zenkaiConfig.per; s.dmgPct += z; hpPct += z; } // Dragon Ball: Zenkai
+    if (MD.realms.has('blood') && !MD.tower.active()) s.lifesteal += 0.1; // Chainsaw Man: Blood
     if (MD.realms.has('chantless') && !MD.tower.active()) { s.manaCostPct += 0.3; manaRegenPct += 0.5; } // Mushoku Tensei: Chantless Magic
     s.manaRegen *= 1 + manaRegenPct;
     s.interval = BASE.interval / Math.max(0.2, 1 + s.speedPct);
