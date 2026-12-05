@@ -1023,6 +1023,13 @@
       buttons: [{ label: 'Cancel' }, { label: 'Delete it', cls: 'danger', onClick: () => { MD.saveManager.discardCorrupt(); U.markDirty('settings'); U.toast('Damaged save deleted.'); } }]
     }),
     photoMode: () => U.photo(true),
+    showCredits: () => {
+      const D = MD.data, hidden = D.realmOrder.filter(r => MD.realms.secretHidden(r)).length;
+      const rows = D.realmOrder.filter(r => !MD.realms.secretHidden(r)).map(r => '<li><b>' + esc(D.credits[r].title) + '</b><br><span class="dim">' + esc(D.credits[r].by) + '</span></li>').join('');
+      U.modal({ title: 'Credits', html: '<p class="muted" style="margin-top:0">' + esc(D.disclaimer) + '</p><p>Every realm is a love letter to a series. Thank you to their creators:</p><ul class="fx credits-list">' + rows + '</ul>' +
+        (hidden ? '<p class="dim">…and ' + hidden + ' secret realm' + (hidden === 1 ? '' : 's') + ', credited here once you find ' + (hidden === 1 ? 'it' : 'them') + '.</p>' : '') +
+        '<p class="dim" style="font-size:12.5px">' + D.creditsOther.map(o => esc(o.title) + ': ' + esc(o.by)).join('<br>') + '</p><p class="dim" style="font-size:12.5px">Made by FusRoDovah · <a href="' + MD.REPO_URL + '" target="_blank" rel="noopener noreferrer">GitHub</a></p>', buttons: [{ label: 'Close', cls: 'primary' }] });
+    },
     // Save slots: switching saves this game and reloads the page into the other slot
     slotSwitch: d => { const n = +d.n, sl = MD.saveManager.slots()[n - 1]; if (!sl || sl.active) return;
       U.modal({ title: sl.empty ? 'Start a new game in slot ' + n + '?' : 'Switch to save slot ' + n + '?',
@@ -3214,9 +3221,10 @@
         toggle(se.handForge !== false, 'toggleSetting', 'Forge gear by hand (Kaijin\'s timing strikes)', 'data-key="handForge"') +
         '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, H your Hero power, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs' + (MD.codes.on('photoMode') ? ', P photo mode' : '') + '.</p>' +
         '<div class="section-title" style="margin-top:10px"><h3>About</h3><span class="dim">Multiverse Devourer v' + MD.VERSION + '</span></div>' +
+        '<p class="dim" style="font-size:12.5px;margin:0 0 8px">' + esc(MD.data.disclaimer) + '</p>' +
         '<div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="' + MD.REPO_URL + '" target="_blank" rel="noopener noreferrer" data-tip="Source code, changes and the project\'s history on GitHub (opens in a new tab)">View the game on GitHub ↗</a>' +
         '<a class="btn ghost" href="' + MD.REPO_URL + '/issues" target="_blank" rel="noopener noreferrer" data-tip="Found a bug or have an idea? Open an issue on GitHub.">Report a bug or idea ↗</a>' +
-        '<a class="btn ghost" href="privacy.html" target="_blank" rel="noopener" data-tip="What the game stores, where, and how to delete it.">Privacy</a></div>' +
+        '<button class="btn ghost" data-action="showCredits">Credits</button><a class="btn ghost" href="privacy.html" target="_blank" rel="noopener" data-tip="What the game stores, where, and how to delete it.">Privacy</a></div>' +
         '</div></div>' +
         (MD.admin.labOn() ? PANELS.settings.cloud() : '') +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +

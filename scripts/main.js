@@ -29,7 +29,8 @@
         html: '<p>You have no eyes, no mouth and no idea where you are. You do have two unique skills.</p>' +
           '<p><b>Predator</b> absorbs what you defeat. Absorb a creature enough times and its abilities become yours.</p>' +
           '<p><b>Great Sage</b> analyses every enemy, tells you what it learns, and researches upgrades — including automation.</p>' +
-          '<p>Combat runs on its own. Cast abilities with the slot buttons or keys 1–3, and use <b>Focus Analysis</b> (F) to study enemies faster. Progress continues while you are away.</p>',
+          '<p>Combat runs on its own. Cast abilities with the slot buttons or keys 1–3, and use <b>Focus Analysis</b> (F) to study enemies faster. Progress continues while you are away.</p>' +
+          '<p class="dim" style="font-size:12px">' + MD.esc(MD.data.disclaimer) + '</p>',
         buttons: [{ label: 'Begin', cls: 'primary' }]
       });
     }

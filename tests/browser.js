@@ -915,6 +915,14 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   { const pp = await browser.newPage(); const ext = []; pp.on('request', r => { if (!r.url().startsWith('file:')) ext.push(r.url()); });
     await pp.goto('file://' + path.join(__dirname, '..', 'privacy.html')); await pp.waitForTimeout(400);
     ok(/drive\.appdata/.test(await pp.textContent('body')) && !ext.length, 'Privacy page: loads with no request to another site' + (ext.length ? ' (' + ext.join(', ') + ')' : '')); await pp.close(); }
+  // Credits dialog (Settings → About): the series of found realms, secret ones counted but not named
+  await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => /unofficial, non-commercial fan game/.test(document.querySelector('.panel.active').textContent)), 'Settings: the fan-game disclaimer is shown');
+  await page.evaluate(() => { window._sk2 = MD.state.realm.unlocked.saiki; if (MD.state.realm.current === 'saiki') MD.realms.travel('jura'); delete MD.state.realm.unlocked.saiki; for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
+  await page.click('[data-action="showCredits"]');
+  await page.waitForFunction(() => { const h = document.querySelector('#modal-root .modal h2'); return h && h.textContent === 'Credits'; }, null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => { const t = document.querySelector('#modal-root .modal').textContent; return /That Time I Got Reincarnated as a Slime/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t) && /secret realm/.test(t); }), 'Credits: lists the series and creators; an undiscovered secret realm stays unnamed');
+  await page.evaluate(() => { if (window._sk2) MD.state.realm.unlocked.saiki = window._sk2; MD.ui.closeModal(); });
   // Settings → About: a link to the game's GitHub (new tab)
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => { const a = [...document.querySelectorAll('.panel.active a.btn')].find(x => /GitHub/.test(x.textContent)); return !!a && a.href === MD.REPO_URL && a.target === '_blank' && /noopener/.test(a.rel); }), 'Settings: a button opens the game\'s GitHub in a new tab');

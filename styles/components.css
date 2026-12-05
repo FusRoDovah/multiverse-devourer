@@ -737,3 +737,4 @@ body.retro { --r-common: #8dff8d; --r-intrinsic: #6dff6d; --r-extra: #9dff9d; --
 a.btn { text-decoration: none; }
 a.btn:hover { text-decoration: none; }
 .hunt-list .hunt-opt { justify-content: flex-start; text-align: left; width: 100%; }
+.credits-list li { margin: 6px 0; }
