@@ -340,6 +340,7 @@
     cast(id, manual) {
       if (!C.canCast(id) || (MD.state.loadout.indexOf(id) < 0 && MD.state.stand !== id && MD.state.hero !== id)) return false;
       const info = MD.abilities.activeInfo(id), own = MD.state.abilities[id];
+      if (MD.realms.has('elinium') && !MD.tower.active()) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * 0.01); } // Youjo Senki: mental pollution
       if (id === 'explosion') {
         // Explosion spends everything (min cost) — or a Manatite Crystal pays instead
         if (MD.resources.itemCount('manatite') > 0 && MD.state.player.mana < MD.stats.get().maxMana * 0.9) { if (!(MD.sage.has('manatiteRefine') && N.chance(0.25))) MD.resources.spendItem('manatite', 1); clog('A Manatite Crystal pays for Explosion.', 'skill'); }

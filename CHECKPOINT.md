@@ -71,7 +71,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
     Hierophant Green, Silver Chariot, Justice, Lovers, Sun, Wheel of Fortune, Strength.
   - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
     Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
-- **Realm queue** (owner, Dec 5, in order): ✅ **My Deer Friend Nokotan** (secret) · ✅ **Chainsaw Man** · ✅ **Dan Da Dan** · **Youjo Senki (Saga of
+- **Realm queue** (owner, Dec 5, in order): ✅ **My Deer Friend Nokotan** (secret) · ✅ **Chainsaw Man** · ✅ **Dan Da Dan** · ✅ **Youjo Senki (Saga of
   Tanya the Evil)** · **Gachiakuta** · **The Eminence in Shadow**.
 - **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
@@ -80,6 +80,22 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## Realm: Youjo Senki (v1.35.0, save v29)
+- `data/youjo.js`. Lore: Carlo Zen's light novels (the Empire, aerial mages and computation orbs, the 203rd, Norden, Dacia,
+  the Rhine, the Federation, Anson and Mary Sue, Being X, the Elinium Type 95). Order 13, opens after the Space Kaiju;
+  `towerFrom: 150`. **Realm rule Elinium Type 95:** +30% ability damage in the realm, but every cast costs 1% max HP.
+- Zones: The Norden Front (2200), Dacia (2300), The Rhine Front (2400), Over Moskva (2500, boss **Mary Sue**, Being X's
+  blessing; 30 EP); secret **Between Moments** (2450; fully analyse a Republic mage): Being X's angels.
+- Skills: Optical Camouflage, Defensive Shell (copies), Artillery Barrage (absorb), Being X's Miracle (copy), raid-exclusive
+  Explosion Formula and Deus Lo Vult (×16, recoil); dungeon secret Long-Range Sniping Formula (F40).
+- Raids: **Norden: The Rusted Silver** (2600: mage company ×3 → Anson Sue; Silver Wings Assault Badge) and **Being X's
+  Champion** (2800: Federation division ×3 → Mary Sue empowered: barrier, two extra lives, "Miracle" erases; Elinium Type 95).
+- Dungeon **The Rhine Trenches** (×2300; relic Elinium Type 97; F100 Golden Wings Sword Diamond Badge).
+- Materials Computation Orb Shard, Military Medal, Mana Bullet; craft 203rd Uniform, Real Coffee; upgrades Orb Tuning, Battalion
+  Drill; research Aerial Mage Doctrine + Market Economics; technology Orb Core Synchronisation; caravan route Berun; 4
+  achievements. Tuning: regulars sit at the tuner's floor stats and Mary Sue ≈2× the target — **real-play feedback needed**;
+  later realms may want lower zone multipliers.
 
 ## Realm: Dan Da Dan (v1.34.0, save v29)
 - `data/dandadan.js`. Lore: Tatsu's manga (Momo & Okarun, Turbo Granny and the golden balls, Serpoians, Flatwoods, Acrobatic
@@ -428,6 +444,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.35.0** (2026-12-05) — realm Youjo Senki: Elinium Type 95, Mary Sue, Anson Sue, Being X's champion, the Rhine Trenches.
 - **v1.34.0** (2026-12-05) — realm Dan Da Dan: Turbo Granny's Curse, the Evil Eye, Turbo Granny, the Space Kaiju, the Golden Ball Hunt.
 - **v1.33.0** (2026-12-05) — realm Chainsaw Man: Blood, contracts with a price, Reze, the Gun Devil, Makima, the Eternity Hotel.
 - **v1.32.0** (2026-12-05) — secret realm My Deer Friend Nokotan (Deer Logic, crackers, an absurd Noko), Serious Punch (0.01% in One Punch Man), Luck Goddess' Panties as a Divine Protection (0.01% Steal) (save v29).

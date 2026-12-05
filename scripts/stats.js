@@ -261,6 +261,7 @@
     // Realm rules (before HP is finalised)
     if (MD.state.zenkai && MD.state.zenkai.stacks && MD.combat.zenkaiHere() && !MD.tower.active()) { const z = MD.state.zenkai.stacks * MD.data.zenkaiConfig.per; s.dmgPct += z; hpPct += z; } // Dragon Ball: Zenkai
     if (MD.realms.has('blood') && !MD.tower.active()) s.lifesteal += 0.1;
+    if (MD.realms.has('elinium') && !MD.tower.active()) s.abilityDmgPct += 0.3; // Youjo Senki: Elinium Type 95
     if (MD.realms.has('turboCurse') && !MD.tower.active()) { s.speedPct += 0.2; hpPct -= 0.1; } // Dan Da Dan: Turbo Granny's Curse
     s.maxHp *= Math.max(0.1, 1 + hpPct);
     s.atk *= Math.max(0.1, 1 + atkPct);

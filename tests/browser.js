@@ -752,6 +752,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.raids.cleared.controlDevil = 1; MD.realms.checkUnlocks(); MD.realms.travel('dandadan'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'dandadan' && /Turbo Granny/.test(document.body.textContent)), 'Dan Da Dan: travel there; the curse is explained');
+  await page.evaluate(() => { MD.state.raids.cleared.kitoKaiju = 1; MD.realms.checkUnlocks(); MD.realms.travel('youjo'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.realm.current === 'youjo' && /Elinium/.test(document.body.textContent)), 'Youjo Senki: travel there; the Elinium rule is explained');
   await page.evaluate(() => { MD.realms.travel('jura'); });
   // Technology tree
   await page.evaluate(() => { const st = MD.state; st.realm.unlocked.konosuba = true; st.tempest.buildings.institute = Math.max(1, st.tempest.buildings.institute || 0); st.resources.research = 1e9; st.items.magicOre = 99; st.items.cursedSteel = 99; MD.ui.setTab('sage'); MD.ui.markDirty('*'); });
