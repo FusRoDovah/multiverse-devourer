@@ -27,11 +27,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + 
       if (u.pathname === '/drive/v3/about') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { emailAddress: 'slime@example.com' } }) });
       if (u.pathname === '/drive/v3/files' && req.method() === 'GET') {
         const ok2 = u.searchParams.get('spaces') === 'appDataFolder';
-        return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ files: ok2 ? Object.values(drive.files).map(f => ({ id: f.id, modifiedTime: 'x' })) : [] }) });
+        return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ files: ok2 ? Object.values(drive.files).map(f => ({ id: f.id, name: f.meta.name, modifiedTime: '2026-12-05T10:00:00Z', appProperties: f.meta.appProperties || {} })) : [] }) });
       }
-      const body = req.postData() || '', content = (body.split('\r\n\r\n')[2] || '').replace(/\r\n--mdsave--$/, '');
-      if (u.pathname === '/upload/drive/v3/files' && req.method() === 'POST') { const meta = JSON.parse(body.split('\r\n\r\n')[1].split('\r\n--mdsave')[0]); const id = 'f' + (++drive.seq); drive.files[id] = { id, meta, content }; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); }
-      const m = u.pathname.match(/^\/upload\/drive\/v3\/files\/(\w+)$/); if (m && req.method() === 'PATCH') { drive.files[m[1]].content = content; return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); }
+      const body = req.postData() || '', parts = body.split('\r\n--mdsave'), meta = parts[0] ? JSON.parse(parts[0].split('\r\n\r\n')[1]) : {}, content = parts[1] ? parts[1].split('\r\n\r\n').slice(1).join('\r\n\r\n') : '';
+      if (u.pathname === '/upload/drive/v3/files' && req.method() === 'POST') { const id = 'f' + (++drive.seq); drive.files[id] = { id, meta, content }; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); }
+      const m = u.pathname.match(/^\/upload\/drive\/v3\/files\/(\w+)$/); if (m && req.method() === 'PATCH') { const f = drive.files[m[1]]; f.content = content; f.meta = Object.assign({}, f.meta, meta); return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); }
       const g = u.pathname.match(/^\/drive\/v3\/files\/(\w+)$/); if (g && u.searchParams.get('alt') === 'media') return r.fulfill({ status: 200, contentType: 'application/json', body: drive.files[g[1]].content });
       return r.fulfill({ status: 404, body: '' });
     }
@@ -46,23 +46,31 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await p.evaluate(() => { MD.cloud._clientId = ''; MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await p.waitForTimeout(300);
   ok(await p.evaluate(() => /not set up yet/.test(document.querySelector('.panel.active').textContent) && !document.querySelector('[data-action="cloudConnect"]')), 'without a client ID the card says cloud saving is not set up');
   await p.evaluate(() => { MD.cloud._clientId = 'test-client.apps.googleusercontent.com'; MD.ui.markDirty('*'); }); await p.waitForTimeout(300);
+  drive.files.f0 = { id: 'f0', meta: { name: 'multiverse-devourer-save.json', parents: ['appDataFolder'], appProperties: { level: '5' } }, content: JSON.stringify({ v: 1, t: 1, data: { player: { level: 5 } } }) };
   await p.click('[data-action="cloudConnect"]'); await p.waitForTimeout(600);
   ok(await p.evaluate(() => MD.cloud.connected() && MD.state.settings.cloud.email === 'slime@example.com' && /slime@example\.com/.test(document.querySelector('.panel.active').textContent)), 'connect via UI: signed in, account shown');
-  await p.evaluate(() => { MD.state.player.level = 42; MD.state.resources.essence = 12345; });
-  await p.click('[data-action="cloudSave"]'); await p.waitForTimeout(600);
-  ok(Object.keys(drive.files).length === 1 && Object.values(drive.files)[0].meta.parents[0] === 'appDataFolder' && JSON.parse(Object.values(drive.files)[0].content).data.player.level === 42, 'save via UI: one file in the hidden app-data folder with the game state');
-  await p.evaluate(() => { MD.state.player.level = 43; }); await p.click('[data-action="cloudSave"]'); await p.waitForTimeout(600);
-  ok(Object.keys(drive.files).length === 1 && JSON.parse(Object.values(drive.files)[0].content).data.player.level === 43, 'saving again updates the same file');
-  await p.evaluate(() => { MD.state.player.level = 7; MD.state.resources.essence = 1; });
-  await p.click('[data-action="cloudLoad"]'); await p.waitForTimeout(600);
-  ok(await p.evaluate(() => /level 43/.test(document.querySelector('#modal-root .mbody').textContent)), 'load via UI: compares the cloud save with this game');
-  await p.click('#modal-root footer .btn.danger'); await p.waitForTimeout(500);
-  ok(await p.evaluate(() => MD.state.player.level === 43 && MD.state.resources.essence >= 12345 && MD.state.resources.essence < 20000), 'loading the cloud save replaces the game');
+  const files = () => Object.values(drive.files), byName = n => files().find(f => f.meta.name === n), lvl = f => f && JSON.parse(f.content).data.player.level;
+  ok(await p.evaluate(() => MD.cloud.cache && MD.cloud.cache[1] && MD.cloud.cache[1].legacy), 'the single cloud file from before save slots counts as slot 1');
+  await p.evaluate(() => { MD.state.player.level = 42; MD.state.resources.essence = 12345;
+    const c = JSON.parse(JSON.stringify(MD.state)); c.player.level = 9; c.player.name = 'Second'; MD.saveManager.writeSlot(2, JSON.stringify({ v: MD.SAVE_VERSION, t: Date.now(), data: c })); MD.ui.markDirty('*'); });
+  await p.waitForTimeout(200); await p.click('[data-action="cloudSave"]'); await p.waitForTimeout(900);
+  ok(files().length === 2 && lvl(byName('multiverse-devourer-slot1.json')) === 42 && lvl(byName('multiverse-devourer-slot2.json')) === 9 && !byName('multiverse-devourer-save.json'), 'save via UI: every slot with a game gets its own file (the old file became slot 1, no third file for the empty slot)');
+  ok(files().every(f => f.meta.parents ? f.meta.parents[0] === 'appDataFolder' : true) && byName('multiverse-devourer-slot2.json').meta.appProperties.name === 'Second', '… in the hidden app-data folder, with name and level for the list');
+  await p.evaluate(() => { MD.state.player.level = 43; }); await p.click('[data-action="cloudSave"]'); await p.waitForTimeout(900);
+  ok(files().length === 2 && lvl(byName('multiverse-devourer-slot1.json')) === 43, 'saving again updates the same files');
+  await p.evaluate(() => { MD.state.player.level = 7; MD.state.resources.essence = 1; localStorage.removeItem('md_save_s2'); MD.ui.markDirty('*'); });
+  await p.click('[data-action="cloudLoad"]'); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => /Second/.test(document.querySelector('#modal-root .mbody').textContent) && /level 43/.test(document.querySelector('#modal-root .mbody').textContent)), 'load via UI: lists every cloud slot next to this device');
+  await p.click('[data-action="cloudLoadSlot"][data-n="2"]'); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('md_save_s2')).data.player.name === 'Second' && MD.state.player.level === 7), '… loading slot 2 fills slot 2 and leaves the game you are playing alone');
+  await p.click('[data-action="cloudLoad"]'); await p.waitForTimeout(700);
+  await p.click('[data-action="cloudLoadSlot"][data-n="1"]'); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => MD.state.player.level === 43 && MD.state.resources.essence >= 12345 && MD.state.resources.essence < 20000), '… loading your active slot replaces the game');
   await p.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await p.waitForTimeout(300);
   await p.click('[data-action="cloudAuto"]'); await p.waitForTimeout(200);
-  const before = drive.calls.length;
-  await p.evaluate(() => MD.cloud.tick(MD.cloud.AUTO_MIN * 60 + 1)); await p.waitForTimeout(600);
-  ok(drive.calls.length > before, 'automatic upload after the interval when enabled');
+  const before = drive.calls.filter(c => c.startsWith('PATCH')).length;
+  await p.evaluate(() => MD.cloud.tick(MD.cloud.AUTO_MIN * 60 + 1)); await p.waitForTimeout(900);
+  ok(drive.calls.filter(c => c.startsWith('PATCH')).length - before === 1, 'automatic upload after the interval: only the slots that changed (here: the one you play)');
   await p.evaluate(() => MD.saveManager.save()); await p.reload(); await p.waitForTimeout(1000);
   ok(await p.evaluate(() => MD.state.settings.cloud.auto === true && !MD.cloud.connected() && MD.state.settings.cloud.email === 'slime@example.com'), 'after a reload: preference kept, token not stored (sign in again)');
   await p.evaluate(() => { MD.cloud._clientId = 'x'; return MD.cloud.connect(); }); await p.waitForTimeout(300);

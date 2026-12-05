@@ -93,7 +93,7 @@ scripts/presets.js         loadout presets (abilities, Stand, Hero, Servant, gea
 scripts/notify.js          optional desktop notifications for long timers while the tab is hidden
 scripts/codes.js           fun, challenge and lore codes (Settings → Code; see CODES.md): effects, switches, splits, challenge rules, flags.lore
 scripts/saveManager.js     localStorage, save slots (3) with a backup each, export/import, corruption recovery
-scripts/cloud.js           optional Google Drive cloud save (app-data folder, browser-only OAuth token)
+scripts/cloud.js           optional Google Drive cloud save (app-data folder, one file per save slot, browser-only OAuth token)
 scripts/offline.js         offline/away progress simulation + summary
 scripts/gameLoop.js        the one interval; fixed-step simulation, throttled render, autosave
 scripts/ui.js              DOM rendering, delegated input, modals, toasts

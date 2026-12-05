@@ -2,13 +2,15 @@
    Runs entirely in the browser: Google Identity Services gives a short-lived access token (scope drive.appdata, which
    only reaches files this game created), and the Drive REST API stores one file. No server, no other Drive access.
    Needs the hosted (https) version and an OAuth client ID (CLIENT_ID below). The token lives in memory only;
-   state.settings.cloud = { auto, last, email } remembers the preference. */
+   state.settings.cloud = { auto, last, email, slots: { n: { up, t } } } remembers the preference.
+   Save slots: one Drive file per slot (multiverse-devourer-slot<n>.json, appProperties slot/name/level/t). The older single
+   file (multiverse-devourer-save.json) counts as slot 1 and is renamed on the next upload. */
 (function (MD) {
   'use strict';
   /** OAuth 2.0 Web client ID from Google Cloud Console (Authorized JavaScript origin: https://fusrodovah.github.io). */
   const CLIENT_ID = '440902975911-lj86d4u2gcostlf4i7oqrr4rqei822ga.apps.googleusercontent.com';
   const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
-  const FILE = 'multiverse-devourer-save.json';
+  const LEGACY = 'multiverse-devourer-save.json', FILE = n => 'multiverse-devourer-slot' + n + '.json';
   const API = 'https://www.googleapis.com/drive/v3', UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
   const AUTO_MIN = 10;
   let token = null, tokenExp = 0, tokenClient = null, gisLoading = null, autoAcc = 0, busy = false;
@@ -42,7 +44,7 @@
           callback: r => {
             if (!r || r.error || !r.access_token) { fail(new Error('Google sign-in was cancelled or refused' + (r && r.error ? ' (' + r.error + ')' : '') + '.')); return; }
             token = r.access_token; tokenExp = Date.now() + (+r.expires_in || 3600) * 1000;
-            CL.whoAmI().then(() => { MD.bus.emit('cloud:changed'); ok(true); }, () => { MD.bus.emit('cloud:changed'); ok(true); });
+            CL.whoAmI().then(() => CL.list()).then(() => { MD.bus.emit('cloud:changed'); ok(true); }, () => { MD.bus.emit('cloud:changed'); ok(true); });
           },
           error_callback: e => fail(new Error('Google sign-in failed: ' + ((e && (e.message || e.type)) || 'unknown error') + '.'))
         });
@@ -50,7 +52,7 @@
       }));
     },
     disconnect() {
-      const t = token; token = null; tokenExp = 0;
+      const t = token; token = null; tokenExp = 0; CL.cache = null;
       try { if (t && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(t, () => {}); } catch (e) { /* ignore */ }
       const c = CL.st(); c.auto = false; c.email = '';
       MD.bus.emit('cloud:changed');
@@ -67,42 +69,63 @@
       });
     },
     whoAmI() { return CL.req(API + '/about?fields=user(emailAddress,displayName)').then(r => r.json()).then(j => { CL.st().email = (j.user && (j.user.emailAddress || j.user.displayName)) || ''; return CL.st().email; }); },
-    /** The save file's metadata in the app-data folder, or null. */
-    find() {
-      const q = encodeURIComponent("name = '" + FILE + "' and trashed = false");
-      return CL.req(API + '/files?spaces=appDataFolder&fields=files(id,modifiedTime,size,appProperties)&q=' + q).then(r => r.json()).then(j => (j.files && j.files[0]) || null);
+    /** The cloud files by slot: { 1: file, 2: file, 3: file } (file = { id, name, modifiedTime, appProperties, legacy }). */
+    list() {
+      const q = encodeURIComponent("name contains 'multiverse-devourer' and trashed = false");
+      return CL.req(API + '/files?spaces=appDataFolder&fields=files(id,name,modifiedTime,appProperties)&q=' + q).then(r => r.json()).then(j => {
+        const out = {}; let legacy = null;
+        for (const f of j.files || []) { const m = /-slot(\d+)\.json$/.exec(f.name || ''); if (m) out[+m[1]] = f; else if (f.name === LEGACY) legacy = f; }
+        if (legacy && !out[1]) out[1] = Object.assign({ legacy: true }, legacy); // the single file from before save slots = slot 1
+        CL.cache = out; MD.bus.emit('cloud:changed'); return out;
+      });
     },
     envelope() { const st = MD.state; st.meta.lastSave = Date.now(); return JSON.stringify({ v: MD.SAVE_VERSION, t: st.meta.lastSave, data: st }); },
-    upload(silent) {
-      if (busy) return Promise.resolve(false);
+    /** The local save text of slot n (the active slot from the live game), or null for an empty slot. */
+    localText(n) { return n === MD.saveManager.active() ? CL.envelope() : MD.saveManager.rawSlot(n); },
+    uploadSlot(n, files) {
+      const text = CL.localText(n); if (!text) return Promise.resolve(false);
+      const pk = CL.peek(text) || {}, props = { slot: String(n), level: String(pk.level || ''), name: String(pk.name || '').slice(0, 40), t: String(pk.t || ''), version: String(MD.SAVE_VERSION), game: MD.VERSION || '' };
+      const f = files[n], head = { 'Content-Type': 'multipart/related; boundary=mdsave' };
+      const done = () => { const c = CL.st(); if (!c.slots) c.slots = {}; c.slots[n] = { up: Date.now(), t: pk.t || 0 }; return true; };
+      if (f) return CL.req(UPLOAD + '/files/' + f.id + '?uploadType=multipart', { method: 'PATCH', headers: head, body: CL.multipart(Object.assign({ appProperties: props }, f.legacy ? { name: FILE(n) } : {}), text) }).then(done);
+      return CL.req(UPLOAD + '/files?uploadType=multipart', { method: 'POST', headers: head, body: CL.multipart({ name: FILE(n), parents: ['appDataFolder'], appProperties: props }, text) }).then(done);
+    },
+    /** Upload every save slot that has a game (onlyChanged: skip slots unchanged since their last upload). Resolves to the slots uploaded. */
+    upload(silent, onlyChanged) {
+      if (busy) return Promise.resolve([]);
       busy = true; MD.bus.emit('cloud:changed');
-      const body = CL.envelope(), st = MD.state;
-      const props = { level: String(st.player.level), version: String(MD.SAVE_VERSION), game: MD.VERSION || '' };
-      return CL.find().then(f => {
-        if (f) return CL.req(UPLOAD + '/files/' + f.id + '?uploadType=multipart', { method: 'PATCH', headers: { 'Content-Type': 'multipart/related; boundary=mdsave' }, body: CL.multipart({ appProperties: props }, body) });
-        return CL.req(UPLOAD + '/files?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=mdsave' }, body: CL.multipart({ name: FILE, parents: ['appDataFolder'], appProperties: props }, body) });
-      }).then(() => {
-        CL.st().last = Date.now(); busy = false; MD.bus.emit('cloud:changed');
-        if (!silent) MD.log('☁ Saved to Google Drive.', 'good');
-        return true;
+      const SMg = MD.saveManager, act = SMg.active(), c = CL.st(), up = [];
+      return CL.list().then(files => {
+        let chain = Promise.resolve();
+        for (let n = 1; n <= SMg.SLOTS; n++) chain = chain.then(() => {
+          if (onlyChanged && n !== act) { const raw = SMg.rawSlot(n), pk = raw && CL.peek(raw), prev = c.slots && c.slots[n]; if (!pk || (prev && prev.t >= pk.t && files[n])) return; }
+          return CL.uploadSlot(n, files).then(ok => { if (ok) up.push(n); });
+        });
+        return chain;
+      }).then(() => CL.list()).then(() => {
+        c.last = Date.now(); busy = false; MD.bus.emit('cloud:changed');
+        if (!silent) MD.log('☁ Saved to Google Drive: ' + (up.length ? 'slot' + (up.length === 1 ? ' ' : 's ') + up.join(', ') : 'nothing to save') + '.', 'good');
+        return up;
       }, e => { busy = false; MD.bus.emit('cloud:changed'); throw e; });
     },
     multipart(meta, body) {
       return '--mdsave\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--mdsave\r\nContent-Type: application/json\r\n\r\n' + body + '\r\n--mdsave--';
     },
-    /** { meta, text } of the cloud save, or null when there is none. */
-    download() {
-      return CL.find().then(f => f ? CL.req(API + '/files/' + f.id + '?alt=media').then(r => r.text()).then(text => ({ meta: f, text })) : null);
+    /** { meta, text } of slot n's cloud save, or null when there is none. */
+    download(n) {
+      n = n || 1;
+      return (CL.cache ? Promise.resolve(CL.cache) : CL.list()).then(files => { const f = files[n]; return f ? CL.req(API + '/files/' + f.id + '?alt=media').then(r => r.text()).then(text => ({ meta: f, text })) : null; });
     },
-    /** Short summary of a save text: { level, t, version } (no state change). */
-    peek(text) { try { const o = JSON.parse(text), d = o.data || o; return { level: d.player && d.player.level, t: o.t || (d.meta && d.meta.lastSave) || 0, version: o.v || d.version }; } catch (e) { return null; } },
-    load(text) { return MD.saveManager.importString(text); },
+    /** Short summary of a save text: { level, name, t, version } (no state change). */
+    peek(text) { try { const o = JSON.parse(text), d = o.data || o; return { level: d.player && d.player.level, name: d.player && d.player.name, t: o.t || (d.meta && d.meta.lastSave) || 0, version: o.v || d.version }; } catch (e) { return null; } },
+    /** Load a cloud save text into slot n (the active slot: replaces this game). */
+    load(text, n) { return MD.saveManager.writeSlot(n || MD.saveManager.active(), text); },
 
     /* ---------- Automatic upload (optional) ---------- */
     tick(dt) {
       const c = MD.state.settings.cloud; if (!c || !c.auto || !CL.connected() || busy) return;
       autoAcc += dt; if (autoAcc < AUTO_MIN * 60) return; autoAcc = 0;
-      CL.upload(true).catch(e => MD.log('☁ Automatic cloud save failed: ' + e.message, 'warn'));
+      CL.upload(true, true).catch(e => MD.log('☁ Automatic cloud save failed: ' + e.message, 'warn'));
     },
     AUTO_MIN
   };

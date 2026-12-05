@@ -1042,13 +1042,24 @@
       }]
     }),
     cloudConnect: () => { MD.cloud.connect().then(() => { U.toast('☁ Connected to Google Drive' + (MD.cloud.st().email ? ' as <b>' + esc(MD.cloud.st().email) + '</b>' : '') + '.', 'good'); U.markDirty('settings'); }, e => U.toast(esc(e.message), 'warn')); },
-    cloudSave: () => { MD.cloud.upload().then(() => { U.toast('☁ Saved to Google Drive.', 'good'); U.markDirty('settings'); }, e => U.toast(esc(e.message), 'warn')); },
+    cloudSave: () => { MD.cloud.upload().then(up => { U.toast(up.length ? '☁ Saved to Google Drive: slot' + (up.length === 1 ? ' ' : 's ') + up.join(', ') + '.' : 'Nothing to save yet.', 'good'); U.markDirty('settings'); }, e => U.toast(esc(e.message), 'warn')); },
     cloudLoad: () => {
-      MD.cloud.download().then(r => {
-        if (!r) { U.toast('There is no save in your Google Drive yet — save one first.', 'warn'); return; }
-        const pk = MD.cloud.peek(r.text) || {}, st = MD.state;
-        U.modal({ title: '☁ Load the Google Drive save?', html: '<p>Cloud save: <b>level ' + (pk.level || '?') + '</b>, saved ' + (pk.t ? new Date(pk.t).toLocaleString() : 'unknown') + '.</p><p>This game: <b>level ' + st.player.level + '</b>, saved ' + new Date(st.meta.lastSave).toLocaleString() + '.</p><p><b>Loading replaces this game.</b></p>',
-          buttons: [{ label: 'Cancel' }, { label: 'Load cloud save', cls: 'danger', onClick: () => { try { MD.cloud.load(r.text); U.toast('☁ Cloud save loaded.', 'good'); } catch (e) { U.toast(esc(e.message), 'warn'); } } }] });
+      MD.cloud.list().then(files => {
+        const SMg = MD.saveManager, act = SMg.active(), slots = SMg.slots();
+        if (!Object.keys(files).length) { U.toast('There is nothing in your Google Drive yet — save first.', 'warn'); return; }
+        const when = t => (t ? new Date(+t).toLocaleString() : 'unknown');
+        const rows = slots.map(sl => { const f = files[sl.n], ap = (f && f.appProperties) || {}, li = sl.info || {};
+          return '<div class="item-row"><div class="body"><div class="nm">Slot ' + sl.n + (sl.n === act ? ' <span class="chip weak">playing</span>' : '') + '</div>' +
+            '<div class="ds">☁ ' + (f ? esc(ap.name || 'Save') + ' · level ' + esc(ap.level || '?') + ' · ' + esc(when(ap.t || Date.parse(f.modifiedTime))) : '<span class="dim">nothing in the cloud</span>') + '</div>' +
+            '<div class="ds dim">This device: ' + (sl.empty ? 'empty' : esc(li.name || '?') + ' · level ' + (li.level || '?') + (li.t ? ' · ' + esc(when(li.t)) : '')) + '</div></div>' +
+            (f ? '<button class="btn sm' + (sl.empty ? ' primary' : ' danger') + '" data-action="cloudLoadSlot" data-n="' + sl.n + '">' + (sl.empty ? 'Load' : 'Replace with cloud') + '</button>' : '') + '</div>'; }).join('');
+        U.modal({ title: '☁ Load from Google Drive', html: '<p class="muted" style="margin-top:0">Each slot loads from its own cloud file. <b>Loading replaces the game in that slot on this device</b>' + (files[act] ? ' — for slot ' + act + ', the game you are playing.' : '.') + '</p><div class="list">' + rows + '</div>', buttons: [{ label: 'Close' }] });
+      }, e => U.toast(esc(e.message), 'warn'));
+    },
+    cloudLoadSlot: d => {
+      const n = +d.n; MD.cloud.download(n).then(r => {
+        if (!r) { U.toast('Slot ' + n + ' has no cloud save.', 'warn'); return; }
+        try { MD.cloud.load(r.text, n); U.closeModal(); U.toast('☁ Cloud save loaded into slot ' + n + '.', 'good'); U.markDirty('*'); } catch (e) { U.toast(esc(e.message), 'warn'); }
       }, e => U.toast(esc(e.message), 'warn'));
     },
     cloudAuto: () => { const c = MD.cloud.st(); c.auto = !c.auto; U.markDirty('settings'); },
@@ -3146,9 +3157,13 @@
       else if (!CL.connected()) body = '<p class="muted">Keep a copy of your save in your own Google Drive and continue on any device. The game can only see its own save file, in a hidden app folder of your Drive — nothing else.</p>' +
         (c.email ? '<p class="dim" style="font-size:12.5px">Last used with ' + esc(c.email) + (c.last ? ' · last cloud save ' + new Date(c.last).toLocaleString() : '') + '. Sign-in lasts about an hour; connect again when it runs out.</p>' : '') +
         '<div class="row"><button class="btn primary" data-action="cloudConnect">Connect Google account</button></div>';
-      else body = '<p class="muted">Signed in' + (c.email ? ' as <b>' + esc(c.email) + '</b>' : '') + '. ' + (c.last ? 'Last cloud save: ' + new Date(c.last).toLocaleString() + '.' : 'Nothing saved to the cloud yet.') + '</p>' +
-        '<div class="row"><button class="btn primary" data-action="cloudSave"' + (CL.busy() ? ' disabled' : '') + '>' + (CL.busy() ? 'Saving…' : 'Save to Google Drive') + '</button><button class="btn" data-action="cloudLoad">Load from Google Drive</button><button class="btn ghost" data-action="cloudDisconnect">Disconnect</button></div>' +
-        '<div style="margin-top:8px">' + toggle(!!c.auto, 'cloudAuto', 'Also save to Google Drive every ' + CL.AUTO_MIN + ' minutes while connected') + '</div>';
+      else { const files = CL.cache || {}, act = MD.saveManager.active();
+        const rows = MD.saveManager.slots().map(sl => { const f = files[sl.n], ap = (f && f.appProperties) || {};
+          return '<li>Slot ' + sl.n + (sl.n === act ? ' (playing)' : '') + ': ' + (f ? '☁ ' + esc(ap.name || 'Save') + ', level ' + esc(ap.level || '?') : '<span class="dim">not in the cloud</span>') + (sl.empty ? ' <span class="dim">· empty here</span>' : '') + '</li>'; }).join('');
+        body = '<p class="muted">Signed in' + (c.email ? ' as <b>' + esc(c.email) + '</b>' : '') + '. ' + (c.last ? 'Last cloud save: ' + new Date(c.last).toLocaleString() + '.' : 'Nothing saved to the cloud yet.') + ' Every save slot has its own file.</p>' +
+        '<ul class="fx" style="margin:0 0 8px">' + rows + '</ul>' +
+        '<div class="row"><button class="btn primary" data-action="cloudSave"' + (CL.busy() ? ' disabled' : '') + '>' + (CL.busy() ? 'Saving…' : 'Save all slots to Google Drive') + '</button><button class="btn" data-action="cloudLoad">Load from Google Drive…</button><button class="btn ghost" data-action="cloudDisconnect">Disconnect</button></div>' +
+        '<div style="margin-top:8px">' + toggle(!!c.auto, 'cloudAuto', 'Every ' + CL.AUTO_MIN + ' minutes while connected, also save every slot that changed') + '</div>'; }
       return head + body + '</div>';
     },
     notifyRow() {

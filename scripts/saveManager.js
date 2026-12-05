@@ -181,6 +181,18 @@
       MD.bus.emit('state:loaded', { source: 'reset' });
       SM.save();
     },
+    /** The stored save text of slot n (the active slot is saved first so it is current), or null. */
+    rawSlot(n) { n = n | 0; if (n < 1 || n > SLOTS) return null; if (n === SM.active() && MD.state) SM.save(); try { return store().getItem(keyOf(n)); } catch (e) { return null; } },
+    /** Put a save text into slot n. The active slot is replaced like an import; another slot is checked, then stored. Throws a readable error. */
+    writeSlot(n, text) {
+      n = n | 0; if (n < 1 || n > SLOTS) throw new Error('No such save slot.');
+      if (n === SM.active()) return SM.importString(text);
+      let st; try { st = parse(text); } catch (e) { throw new Error('That save is damaged or from another game: ' + (e.message || e)); }
+      const s = store(), prev = s.getItem(keyOf(n)); if (prev) { try { JSON.parse(prev); s.setItem(backupOf(n), prev); } catch (e) { /* keep older backup */ } }
+      s.setItem(keyOf(n), JSON.stringify({ v: MD.SAVE_VERSION, t: st.meta.lastSave || Date.now(), data: st }));
+      const m = readMeta(s); m[n] = summary(st); s.setItem(META, JSON.stringify(m));
+      MD.bus.emit('save:slots', {}); return true;
+    },
     _encode: encode, _decode: decode, _summary: summary
   };
 })(window.MD);
