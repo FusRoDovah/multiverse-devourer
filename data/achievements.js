@@ -12,7 +12,7 @@
   const lvlsum = st => Object.values(st.tempest.buildings).reduce((a, b) => a + b, 0);
   const n = (have, need) => [Math.min(have, need), need];
 
-  MD.data.achievementCats = { progress: 'Growth', combat: 'Combat', predator: 'Predator', sage: 'Great Sage', evolution: 'Evolution', realms: 'Realms', raids: 'Raids', depths: 'Dungeons & Tower', tempest: 'Tempest', soul: 'Reincarnation', secret: 'Secrets' };
+  MD.data.achievementCats = { progress: 'Growth', combat: 'Combat', predator: 'Predator', sage: 'Great Sage', evolution: 'Evolution', realms: 'Realms', raids: 'Raids', depths: 'Dungeons, Tower & Rift', tempest: 'Tempest', soul: 'Reincarnation', secret: 'Secrets' };
 
   MD.data.achievements = {
     /* Growth */

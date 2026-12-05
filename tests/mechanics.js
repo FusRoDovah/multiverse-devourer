@@ -1325,6 +1325,7 @@ AS.buy('soulForge');s2.evolution.species=3;s2.player.level=50;const base=Math.ro
 AS.buy('trueDragonForm');AS.buy('eternalMemory');AS.buy('eternalMemory');s2.realm.unlocked.konosuba=true;s2.sage.research.done.autocast=true;P.reincarnate();
 ok(MD.state.player.level===11&&MD.state.realm.unlocked.konosuba&&MD.state.sage.research.done.autocast,'… True Dragon Form and Eternal Memory work on reincarnation');
 AS.buy('cycleOfRebirth');const s3=MD.state;s3.dragon.auto={on:true,target:1};s3.evolution.species=3;s3.player.level=60;const c0=s3.prestige.count;AS._acc=10;AS.tick(1);ok(MD.state.prestige.count===c0+1,'… Cycle of Rebirth reincarnates on its own at the target');
+{const s4=MD.state;s4.evolution.species=3;s4.player.level=60;s4.dragon.lives0=s4.prestige.count-5;s4.realm.progress[fb.realm]={frontier:fb.zone,lastZone:fb.zone,zoneKills:{},bossesDefeated:{[fb.zone]:true}};const c1=s4.prestige.count;AS._acc=10;AS.tick(1);ok(AS.canAscend()&&MD.state.prestige.count===c1,'… but never a life that could ascend');}
 {const o=JSON.parse(JSON.stringify(MD.state));delete o.dragon;let r=null,er='';try{r=MD.stateSchema.sanitize(o);}catch(e){er=e.message;}ok(r&&r.dragon&&r.dragon.count===0&&r.dragon.auto.target===100,'… older saves get the ascension state'+(er?' ('+er+')':' '+JSON.stringify(r&&r.dragon)));}}
 // ---------- Statistics, presets, notifications (v1.51.0) ----------
 {fresh();const st=MD.state,C=MD.combat,S=st.stats;
@@ -1340,6 +1341,9 @@ ok(P.save('Farm')&&P.list().length===1&&P.matches(0),'Presets: save the current 
 A.unequip('waterBlade');A.unequip('poisonBreath');A.equip('poisonBreath',0);ok(!P.matches(0),'… a changed setup no longer matches');
 let r=P.apply(0);ok(r.ok&&s2.loadout[0]==='waterBlade'&&s2.loadout[1]==='poisonBreath'&&!r.missing.length&&P.matches(0),'… apply puts every ability back in its slot');
 P.list()[0].loadout[2]='graspHeart';r=P.apply(0);ok(r.missing.length===1&&s2.loadout[2]===null,'… something you do not own is skipped and reported');
+{const eq=s2.equipment.equipped,g=Object.keys(MD.data.equipment).filter(id=>MD.data.equipment[id].slot==='accessory').slice(0,2),w=Object.keys(MD.data.equipment).find(id=>MD.data.equipment[id].slot==='weapon');
+ for(const id of g.concat([w]))MD.equipment.gain(id,'craft');MD.equipment.equip(w);MD.equipment.equip(g[0],'accessory');MD.equipment.equip(g[1],'accessory2');P.save('order');const pi=P.list().length-1;
+ MD.equipment.unequip(w);MD.equipment.equip(w);ok(P.matches(pi),'… "in use" does not depend on the order gear was equipped in');P.remove(pi);}
 for(let i=0;i<4;i++)P.save();ok(P.list().length===5&&!P.save(),'… at most five');ok(P.rename(1,'  Boss  ')&&P.list()[1].name==='Boss'&&P.remove(1)&&P.list().length===4,'… rename and delete');
 ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(Object.assign({},s2,{presets:[{name:'x',loadout:[1,'a']},'junk',{name:'y'}]})))).presets.length===1,'… broken presets are dropped on load');
 // notifications (mocked)

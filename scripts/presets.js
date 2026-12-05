@@ -3,6 +3,7 @@
    apply() uses the normal equip functions, skips what you no longer own (or a slot you do not have) and reports it. */
 (function (MD) {
   'use strict';
+  const trim = lo => { const a = lo.slice(); while (a.length && !a[a.length - 1]) a.pop(); return a; };
   const PR = MD.presets = {
     MAX: 5,
     list() { return MD.state.presets; },
@@ -37,6 +38,11 @@
       return { ok: true, missing };
     },
     /** Does the current setup match preset i? */
-    matches(i) { const p = PR.list()[i]; if (!p) return false; const c = PR.snapshot(p.name); return JSON.stringify([c.loadout, c.stand, c.hero, c.servant, c.gear]) === JSON.stringify([p.loadout, p.stand, p.hero, p.servant, p.gear]); }
+    matches(i) {
+      const p = PR.list()[i]; if (!p) return false; const c = PR.snapshot(p.name);
+      // order-independent: gear by sorted slot, loadout without trailing empty slots
+      const norm = x => JSON.stringify([trim(x.loadout), x.stand || null, x.hero || null, x.servant || null, Object.keys(x.gear).filter(k => x.gear[k]).sort().map(k => k + ':' + x.gear[k])]);
+      return norm(c) === norm(p);
+    }
   };
 })(window.MD);
