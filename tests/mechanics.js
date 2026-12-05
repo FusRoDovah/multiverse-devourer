@@ -1175,4 +1175,10 @@ C.spawn('secondChild',1);C.rt.phase='fighting';let en=C.rt.fight.enemy;en.hp=en.
 const h=en.hp;en.hp=en.maxHp*0.3;C.fightStep(0.1,MD.stats.get(),st.player);ok(en.hp<=en.maxHp*0.31,'… only once');
 C.spawn('secondChild',1);C.rt.phase='fighting';en=C.rt.fight.enemy;en.hp=en.maxHp*0.3;C.addEnemyStatus('stun',3);C.fightStep(0.1,MD.stats.get(),st.player);ok(en.dropped&&en.hp<=en.maxHp*0.31,'… unless stunned: the vial shatters');
 const E=MD.data.enemies.secondChild;ok(C.estimate(E,1,1,{}).ttk>C.estimate(Object.assign({},E,{traits:{evasion:0.1}}),1,1,{}).ttk,'… and the odds model knows it');}
+// ---------- Later realms are wired into the shared systems ----------
+{const D=MD.data,home={};for(const id in D.abilities){const s=D.abilities[id].source||{};let r=null;if(s.enemy){for(const rr in D.realms)if(D.realms[rr].zones.some(z=>z.pool.some(p=>p.enemy===s.enemy)||z.boss===s.enemy))r=rr;for(const rid in D.raids)if(D.raids[rid].phases.some(p=>p.enemy===s.enemy))r=D.raids[rid].realm;}else if(s.raid)r=D.raids[s.raid]&&D.raids[s.raid].realm;else if(s.dungeon)r=D.dungeons[s.dungeon]&&D.dungeons[s.dungeon].realm;if(r)home[id]=r;}
+const later=D.realmOrder.filter(r=>D.realms[r].order>=7&&r!=='herox');
+const noSyn=later.filter(r=>!Object.values(D.synergies).some(s=>s.pair.some(a=>home[a]===r)));ok(!noSyn.length,'every later realm has a cross-realm synergy'+(noSyn.length?' (missing: '+noSyn.join(', ')+')':''));
+const noWl=later.filter(r=>!D.realms[r].secret&&!Object.values(D.research).some(x=>/^worldLine/.test(x.id)&&(x.needs||[]).some(n=>n.realm===r)));ok(!noWl.length,'every later main realm has a Worldline Theory step'+(noWl.length?' (missing: '+noWl.join(', ')+')':''));
+fresh();const st=MD.state;MD.abilities.acquire('iAmAtomic');MD.abilities.acquire('explosion');st.evolution.synergies.iAmExplosion=true;MD.stats.invalidate();ok(MD.stats.get().explosionMult>=0.3&&MD.stats.get().bossDmgPct>=0.15,'a later-realm synergy applies its stats');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
