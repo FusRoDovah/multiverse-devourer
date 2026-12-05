@@ -36,6 +36,7 @@
     tryAbsorb(enemyId, zoneMult, ctx) {
       const st = MD.state, e = MD.data.enemies[enemyId];
       if (!st.predator.autoAbsorb) return { done: false, reason: 'off' };
+      if (MD.codes.gatherInstead(enemyId, 1)) return { done: false, reason: 'NO-PREDATOR: Great Sage gathers instead.' }; // challenge
       const el = P.eligibility(enemyId, ctx);
       if (!el.ok) return { done: false, reason: el.reasons[0], hard: el.hard };
       const cost = P.manaCost(enemyId);
@@ -90,6 +91,7 @@
       const st = MD.state, e = MD.data.enemies[enemyId], s = MD.stats.get();
       const out = {};
       if (!e || !e.absorb || n <= 0) return out;
+      if (MD.codes.gatherInstead(enemyId, n)) return out; // NO-PREDATOR challenge
       st.predator.absorbed[enemyId] = (st.predator.absorbed[enemyId] || 0) + n;
       st.stats.absorbs += n;
       for (const id in e.absorb.items) {

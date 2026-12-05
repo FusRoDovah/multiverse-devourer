@@ -82,7 +82,7 @@
     onBasic() { FT.gain(CFG().npPerBasic); },
     onCast() { FT.gain(CFG().npPerCast); },
     onHitTaken() { FT.gain(CFG().npPerHitTaken); },
-    canNP() {
+    canNP() { if (MD.codes.sealed()) return false; // ONE-PUNCH
       const id = FT.servant(), C = MD.combat;
       return !!id && FT.np >= 100 && C.rt.phase === 'fighting' && !!C.rt.fight && C.rt.fight.enemy.hp > 0 && !C.playerDisabled();
     },

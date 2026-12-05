@@ -18,6 +18,18 @@ Once redeemed, a fun code appears in **Settings → Code → Your codes** with a
 | `STATS-NERD` | ⚙ Stats Nerd | The enemy card shows Great Sage's raw odds: **TTK** (your time to kill it), **TTD** (its time to kill you) and their ratio. These are the numbers the game is balanced with, so they are great for feedback. |
 | `SPEEDRUN` | ⏱ Speedrun | A **Speedrun** card on the Overview: your playtime and your splits — the first time you reached each realm, cleared each raid, and each reincarnation. Splits are recorded from the start of every save even while the code is off; anything reached before splits existed shows as "before tracking". Playtime counts only while the game runs (offline time is excluded). |
 
+## Challenge modes
+
+These **do** change the rules. When you redeem one it appears in Settings → Code → Your codes **switched off**; switching it on
+asks first. You can switch it off again at any time. Bosses you defeat while a challenge is on are counted (shown next to its
+switch) and unlock a secret achievement with a title. Active challenges show in the Overview under Running & timers.
+
+| Code | Name | Effect | Achievement |
+|---|---|---|---|
+| `HARDCORE-SLIME` | 🔥 Hardcore Slime | Every enemy has **+50% HP and +50% attack** — zones, raids, dungeons, the Tower (and Great Sage's odds account for it). In return **+25% Essence and +25% XP**. | Defeat 10 bosses with it on → title *Hardcore Slime* |
+| `NO-PREDATOR` | 🚫 No Predator | **Predator sleeps:** no absorbing — no skills from absorption, no Predator XP, no absorption counts (species evolutions that need absorptions have to wait). Great Sage **gathers half the materials** instead (duplicates too) and analyses **50% faster**. | Defeat 5 bosses with it on → title *Sage's Pupil* |
+| `ONE-PUNCH` | 👊 One Punch | **Skills are sealed:** you cannot cast actives or release a Noble Phantasm (passives, Stand and Servant passives, allies, pups and shadows still work). **Every 10th basic attack is a serious punch: ×30 damage, ignores armour.** | Defeat a raid boss with it on → title *Hero for Fun* |
+
 ## Special codes
 
 | Code | Effect |
@@ -27,7 +39,9 @@ Once redeemed, a fun code appears in **Settings → Code → Your codes** with a
 
 ## For developers
 
-- Fun codes: `MD.data.codes` and `MD.codes` in `scripts/codes.js` (`redeem`, `on`, `toggle`, effect hooks).
-  State: `settings.codes = { codeId: on }` (a key means redeemed) and `splits = { key: playtime }`.
+- Fun and challenge codes: `MD.data.codes` and `MD.codes` in `scripts/codes.js` (`redeem`, `on`, `toggle`, effect hooks;
+  challenges: `kind: 'challenge'`, `MD.data.challengeConfig`, `mods()`, `enemyMult()`, `gatherInstead()`, `sealed()`,
+  `seriousBasic()`). State: `settings.codes = { codeId: on }` (a key means redeemed), `splits = { key: playtime }`,
+  `challenge = { bosses: { id: n }, raids: { id: n } }`.
 - Special codes: `scripts/admin.js` (`MD.admin.unlock`, `MD.admin.unlockLab`).
 - When you add a code, add it here as well.

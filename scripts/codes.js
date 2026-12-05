@@ -14,8 +14,13 @@
     arise: { code: 'ARISE', icon: '🌑', name: 'Roll Call', desc: 'Your shadow soldiers call out their numbers in the combat log, and your named shadows strike with a flourish.' },
     atomic: { code: 'I-AM-ATOMIC', icon: '☢', name: 'I Am Atomic', desc: 'The next boss you defeat gets a dramatic finale. Switch the code off and on again to arm it once more.' },
     statsNerd: { code: 'STATS-NERD', icon: '⚙', name: 'Stats Nerd', desc: 'Shows Great Sage\'s raw odds on the enemy card: time to kill, time to die and their ratio — the numbers the game is tuned with.' },
-    speedrun: { code: 'SPEEDRUN', icon: '⏱', name: 'Speedrun', desc: 'An in-game timer and a list of splits (first time reaching each realm, clearing each raid, each reincarnation) on the Overview.' }
+    speedrun: { code: 'SPEEDRUN', icon: '⏱', name: 'Speedrun', desc: 'An in-game timer and a list of splits (first time reaching each realm, clearing each raid, each reincarnation) on the Overview.' },
+    // Challenge modes: they DO change the rules. Redeemed switched off; switching on asks first. Boss wins while on are counted.
+    hardcore: { code: 'HARDCORE-SLIME', kind: 'challenge', icon: '🔥', name: 'Hardcore Slime', desc: 'Every enemy has +50% HP and +50% attack — zones, raids, dungeons, the Tower. In return: +25% Essence and +25% XP.' },
+    noPredator: { code: 'NO-PREDATOR', kind: 'challenge', icon: '🚫', name: 'No Predator', desc: 'Predator sleeps: no absorbing — no skills from absorption, no Predator XP, no absorb counts (species that need absorptions wait). Great Sage gathers half the materials instead and analyses 50% faster.' },
+    onePunch: { code: 'ONE-PUNCH', kind: 'challenge', icon: '👊', name: 'One Punch', desc: 'Skills are sealed: you cannot cast actives (passives, Stands\' passives and allies still work). Every 10th basic attack is a serious one: ×30 damage, ignores armour.' }
   };
+  MD.data.challengeConfig = { hardcore: { stats: 1.5, essencePct: 0.25, xpPct: 0.25 }, noPredator: { materials: 0.5, analysisPct: 0.5 }, onePunch: { every: 10, mult: 30 } };
 
   const GRIEF = ['Good grief.', 'That went exactly as planned. Unfortunately.', 'Nobody saw that. Good.', 'I could have done that faster. I chose not to.',
     'Another one. My coffee jelly is getting warm.', 'If anyone asks, it tripped.', 'This is what a normal day looks like. Apparently.', 'Hm. Average. Perfectly average.'];
@@ -25,15 +30,32 @@
       const c = norm(raw), id = Object.keys(MD.data.codes).find(k => MD.data.codes[k].code === c);
       if (!id) return null;
       const se = MD.state.settings; if (!se.codes || typeof se.codes !== 'object') se.codes = {};
-      se.codes[id] = true; if (id === 'atomic') MD.state.flags.atomicArmed = true;
+      se.codes[id] = !NC.isChallenge(id); if (id === 'atomic') MD.state.flags.atomicArmed = true; // challenges start switched off
       MD.log(MD.data.codes[id].icon + ' Code accepted: ' + MD.data.codes[id].name + '.', 'level');
       MD.bus.emit('codes:changed', { id });
       return id;
     },
     redeemed(id) { return !!(MD.state && MD.state.settings.codes && id in MD.state.settings.codes); },
     on(id) { return !!(MD.state && MD.state.settings.codes && MD.state.settings.codes[id]); },
-    toggle(id) { if (!NC.redeemed(id)) return; const c = MD.state.settings.codes; c[id] = !c[id]; if (id === 'atomic' && c[id]) MD.state.flags.atomicArmed = true; MD.bus.emit('codes:changed', { id }); },
+    toggle(id) { if (!NC.redeemed(id)) return; const c = MD.state.settings.codes; c[id] = !c[id]; if (id === 'atomic' && c[id]) MD.state.flags.atomicArmed = true; if (MD.data.codes[id].kind === 'challenge') { MD.stats.invalidate(); MD.log(MD.data.codes[id].icon + ' Challenge ' + (c[id] ? 'on' : 'off') + ': ' + MD.data.codes[id].name + '.', c[id] ? 'warn' : 'info'); } MD.bus.emit('codes:changed', { id }); },
     count() { return Object.keys(MD.data.codes).filter(NC.redeemed).length; },
+    isChallenge(id) { return MD.data.codes[id] && MD.data.codes[id].kind === 'challenge'; },
+    challenges() { return Object.keys(MD.data.codes).filter(id => NC.isChallenge(id) && NC.on(id)); },
+    /** Challenge stat changes (stats.js). */
+    mods() { const out = {}, K = MD.data.challengeConfig; if (!MD.state) return out;
+      if (NC.on('hardcore')) { out.essencePct = K.hardcore.essencePct; out.xpPct = K.hardcore.xpPct; }
+      if (NC.on('noPredator')) out.analysisPct = (out.analysisPct || 0) + K.noPredator.analysisPct;
+      return out; },
+    enemyMult() { return NC.on('hardcore') ? MD.data.challengeConfig.hardcore.stats : 1; },
+    /** NO-PREDATOR: Great Sage gathers half the materials instead of absorbing. Returns true when it handled the kill. */
+    gatherInstead(enemyId, n) {
+      if (!NC.on('noPredator')) return false; const e = MD.data.enemies[enemyId]; if (!e || !e.absorb || !e.absorb.items) return true;
+      const s = MD.stats.get(), k = MD.data.challengeConfig.noPredator.materials;
+      for (const id in e.absorb.items) { const [lo, hi] = e.absorb.items[id]; const avg = (lo + hi) / 2 * k * (1 + s.materialPct) * (n || 1); const got = Math.floor(avg) + (Math.random() < avg % 1 ? 1 : 0); if (got > 0) MD.resources.addItem(id, got); }
+      return true; },
+    /** ONE-PUNCH: actives are sealed; every Nth basic hit is serious. */
+    sealed() { return NC.on('onePunch'); },
+    seriousBasic() { if (!NC.on('onePunch')) return 1; const rt = MD.combat.rt; rt.punches = (rt.punches || 0) + 1; return rt.punches % MD.data.challengeConfig.onePunch.every === 0 ? MD.data.challengeConfig.onePunch.mult : 1; },
 
     // ---- effects (called from combat / ui) ----
     onCrit() {
@@ -41,6 +63,7 @@
       MD.combat.log('💥 EXPLOSION!', 'crit'); if (MD.background && MD.background.flash) MD.background.flash('warn');
     },
     onVictory(en) {
+      if ((en.boss || en.def.boss) && NC.challenges().length) { const c = MD.state.challenge || (MD.state.challenge = { bosses: {}, raids: {} }); for (const id of NC.challenges()) { c.bosses[id] = (c.bosses[id] || 0) + 1; if (en.def.raid) c.raids[id] = (c.raids[id] || 0) + 1; } }
       if (NC.on('goodGrief') && Math.random() < 0.15) MD.combat.log('😑 ' + GRIEF[Math.floor(Math.random() * GRIEF.length)], 'info');
       if (NC.on('atomic') && MD.state.flags.atomicArmed && (en.boss || en.def.boss)) {
         MD.state.flags.atomicArmed = false;

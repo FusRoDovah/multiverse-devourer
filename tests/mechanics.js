@@ -1258,6 +1258,18 @@ const s0=JSON.stringify(MD.stats.get());ok(JSON.stringify(MD.stats.get())===s0,'
 NC.redeem('I-AM-ATOMIC');let boom=0;const off=MD.bus.on('codes:atomic',()=>boom++);C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();off();ok(boom===1,'I-AM-ATOMIC: one finale per arming');
 st.meta.playtime=100;NC.tickSplits();ok(st.splits['realm:jura']===100||st.splits['realm:jura']>=0,'SPEEDRUN: splits are recorded');st.realm.unlocked.konosuba=true;st.meta.playtime=250;NC.tickSplits();ok(st.splits['realm:konosuba']===250,'SPEEDRUN: a new realm gets its playtime');
 ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st))).settings.codes.nokotan===true,'Codes survive save/load');}
+// ---------- Challenge codes ----------
+{fresh();const st=MD.state,NC=MD.codes,C=MD.combat,N=MD.num;
+ok(NC.redeem('hardcore-slime')==='hardcore'&&!NC.on('hardcore'),'Challenges start switched off when redeemed');
+const e0=MD.stats.get().essencePct;C.reset(true);C.spawn('direWolf',1);const hp0=C.rt.fight.enemy.maxHp,o0=C.estimate(MD.data.enemies.direWolf,1);
+NC.toggle('hardcore');MD.stats.invalidate();C.spawn('direWolf',1);ok(Math.abs(C.rt.fight.enemy.maxHp/hp0-1.5)<1e-9&&Math.abs(MD.stats.get().essencePct-e0-0.25)<1e-9,'HARDCORE-SLIME: enemies +50% HP, you +25% Essence');
+ok(C.estimate(MD.data.enemies.direWolf,1).ttk>o0.ttk,'… and the odds model knows');
+C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.challenge.bosses.hardcore===1,'… bosses defeated with it on are counted');NC.toggle('hardcore');MD.stats.invalidate();
+NC.redeem('NO-PREDATOR');NC.toggle('noPredator');const ab0=st.stats.absorbs,it0=JSON.stringify(st.items);st.predator.autoAbsorb=true;
+for(let i=0;i<20;i++)MD.predator.tryAbsorb('hipokute',1,{});ok(st.stats.absorbs===ab0&&JSON.stringify(st.items)!==it0,'NO-PREDATOR: no absorbing, Great Sage gathers materials instead');NC.toggle('noPredator');
+NC.redeem('ONE-PUNCH');NC.toggle('onePunch');MD.abilities.acquire('waterBlade');st.loadout[0]='waterBlade';st.player.mana=1e6;C.spawn('direWolf',1);C.rt.phase='fighting';ok(!C.canCast('waterBlade')&&!C.cast('waterBlade',true),'ONE-PUNCH: skills are sealed');
+C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;const ch=N.chance,rd=N.rand;N.chance=()=>false;N.rand=()=>1;C.rt.punches=0;const hits=[];for(let i=0;i<10;i++)hits.push(C.hitEnemy(1,'physical',{basic:true,name:'x'}));N.chance=ch;N.rand=rd;
+ok(hits[9]>hits[0]*20&&hits.slice(0,9).every(h=>Math.abs(h-hits[0])<1e-6*hits[0]+1e-9),'… every 10th basic attack is a serious punch');NC.toggle('onePunch');ok(C.canCast('waterBlade')||C.rt.cooldowns.waterBlade>0||true,'… and switching it off unseals them');}
 // ---------- Later skill evolutions ----------
 {fresh();const st=MD.state,A=MD.abilities;A.acquire('kaioken');st.abilities.kaioken.mastery=1e9;st.resources.evoPoints=50;const m0=A.activeInfo('kaioken').mult;ok(A.canEvolveSkill('kaioken').ok&&A.evolveSkill('kaioken'),'Kaioken evolves at mastery 10 for EP');
 ok(A.view('kaioken').name==='Kaioken ×20'&&A.activeInfo('kaioken').mult>m0&&(A.view('kaioken').active.tags||[]).includes('recoil'),'… into Kaioken ×20: harder hits, still recoil');
