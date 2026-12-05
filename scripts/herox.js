@@ -10,7 +10,9 @@
     /* ---------- Trust ---------- */
     st() { return MD.state.trust; },
     value() { return MD.state && MD.state.trust ? MD.state.trust.value : 0; },
-    frac() { return Math.max(0, Math.min(1, HX.value() / C().max)); },
+    /** Trust as the powers see it: Number One's Wristband never shows less than 600. */
+    effective() { return Math.max(HX.value(), MD.equipment.equippedIn('numberOneBand') ? 600 : 0); },
+    frac() { return Math.max(0, Math.min(1, HX.effective() / C().max)); },
     add(n, why) {
       const t = HX.st(), before = t.value;
       if (MD.sage.has('trustDynamics')) n = n > 0 ? n * 1.25 : n * 0.5; // Trust Dynamics research

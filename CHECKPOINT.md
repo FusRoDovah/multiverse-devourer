@@ -71,9 +71,6 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
     Hierophant Green, Silver Chariot, Justice, Lovers, Sun, Wheel of Fortune, Strength.
   - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
     Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
-- **X's "Flattened" debuff** (owner's note): X, the Number One Hero — his Fingertip Dimension (the snap) should apply its own
-  enemy debuff, *Flattened*, unique to him, that represents his power scaling in some way (e.g. grows with Trust / the
-  Hero rank, or with how far above the target he is). Design TBD.
 - **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
 - **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
@@ -82,10 +79,30 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
 
+## Floor-100 secrets and X's Flattened (v1.26.0, save v24)
+- Every dungeon has a second secret, `deep: { floor: 100, ability | equip | evolve, hint }` (claimed once, key
+  `<dungeon>:deep`; `DG.claimSecret` handles both, `DG.secretName`). Shown as ✧ F100: ??? with a hint until claimed.
+  | Dungeon | F100 secret |
+  |---|---|
+  | Ramiris' Labyrinth | **Resurrection Bracelet** (God accessory: revive at 50% HP once every 3 min of play, `revive` stat) |
+  | Keele's Dungeon | **Keele's Phylactery** (God artifact: mana, ability damage, tiered magic, cooldowns) |
+  | Katze Catacombs | **Fallen Down** (super-tier magic, tier 11: 16× ATK holy, ignores armour and every magic immunity, 90 s cooldown) |
+  | Pleiades Watchtower | **Divine Dragon's Breath** (Volcanica: 2 × 5× fire, interrupts, erases buffs/enrage/regen) |
+  | Cairo Underground | **Star Platinum: The World** (evolves Star Platinum: 7 hits + 2.5 s time stop; `skillEvolutions.starPlatinum.secretOnly`) |
+  | Ryuudou Great Cavern | **Merlin** (secret Caster Servant, NP Garden of Avalon: heal 35%, evade, empowered next strike) |
+  | The Hero Tower | **Number One's Wristband** (God accessory: Trust counts as at least 600 for the Hero slot and realm bonus) |
+- Dungeon threat grows **half as fast past floor 50** (`dungeonRules.DEEP_FROM`), so F100 ≈ 5–6× F50 instead of ~20×.
+- **X's Flattened** (`MD.data.flattenConfig`, `MD.combat.flatten`): Fingertip Dimension (tag `flatten`) adds stacks =
+  1 + 1 per 250 Trust (the number one hero's power is the public's belief). Per stack: −5% armour, −3% damage dealt,
+  +3% damage taken; lasts 15 s. At 10 stacks the target becomes two-dimensional: wind-up cancelled, stunned 2 s, a non-boss
+  below 30% HP is erased, a boss takes 6% of its max HP; stacks fall back to 5.
+- Achievements: The Hundredth Floor, Abyss Walker (title), Flatland (secret).
+
 ## New-realm checklist (standing rule, enforced by tests/mechanics.js)
 Every realm — existing and future — must ship with **at least**: 2 raids · 1 dungeon · 1 secret zone · 2 material upgrades ·
 1 realm repeatable research (`repeatable` + `realm` tag, effect via `modsPer`) · 1 one-time realm research (`realm` tag or a
-`needs: realm` requirement) · 1 craftable gear recipe. The "realm checklist" tests fail until all of it exists.
+`needs: realm` requirement) · 1 craftable gear recipe. The dungeon has a deep secret (floor 40/50) **and** a floor-100 secret (`deep`). The "realm
+checklist" tests fail until all of it exists.
 Also for every new realm/system:
 - **Slots:** a new slot kind (like Stand, Servant, Hero) must only train/level the ability that is *in the slot*: kills train
   passives through `MD.abilities.passiveTrains(id)`; add the kind there and to the generic "slot rule" test.
@@ -260,6 +277,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.26.0** (2026-12-05) — floor-100 dungeon secrets (7), X's Flattened debuff, gentler threat past floor 50.
 - **v1.25.0** (2026-12-05) — realm checklist + realm repeatables, Holy Grail War automation, Sword Saint buff + crit overflow, "what is missing" tooltips, raids travel for you, reworked Overview/Upgrades/Materials/Duplicates.
 - **v1.24.0** (2026-12-04) — Masterwork Servants (Servant ascension); Searchlight → Spotlight; hero mastery no longer shared.
 - **v1.23.0** (2026-12-04) — the Walpurgis Banquet: Demon Lord council, favour and patronage, Clayman's trial.

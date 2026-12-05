@@ -11,6 +11,12 @@
   MD.data.skillClasses.hero = { name: 'Hero Power', order: 4.7 };
   MD.data.statuses.erosion = { name: 'Fear Erosion', icon: '🌑', desc: 'Fear Particles eat at you: −5% damage dealt per stack (max 8). Fear resistance protects you.' };
 
+  /* X's unique debuff. Fingertip Dimension adds Flattened stacks: base + 1 per `perTrust` Trust (the number one hero's power
+     is the public's belief in him). Per stack the target loses armour, deals less and takes more damage. At `max` stacks it
+     becomes two-dimensional: its wind-up is gone, it is stunned, and anything that is not a boss below `eraseBelow` HP is
+     erased; a boss takes `bossBurst` of its max HP instead. Then the stacks fall back to `after`. */
+  MD.data.flattenConfig = { base: 1, perTrust: 250, max: 10, dur: 15, armor: 0.05, dmgTaken: 0.03, dmgDealt: 0.03,
+    eraseBelow: 0.3, bossBurst: 0.06, stun: 2, after: 5 };
   MD.data.trustConfig = {
     max: 1000,
     perKill: 1, perFearKill: 2, perBoss: 30, perRaid: 60, perDefeat: -40,
@@ -58,8 +64,8 @@
     lawOfAllThings: HERO({ id: 'lawOfAllThings', name: 'Law of All Things', element: 'arcane', description: 'Queen\'s barrier: inside it, she writes the rules. Time itself stops when she says so.',
       source: { type: 'copy', enemy: 'queenT' }, active: { kind: 'status', cost: 30, cooldown: 20, mult: 0, element: 'arcane', statuses: [{ id: 'timeStop', dur: 2 }, { id: 'weaken', dur: 6 }], tags: ['interrupt'] },
       passive: { enemyAtkReduce: 0.08, statusTakenPct: 0.15 }, counters: ['Charged attacks', 'Hard-hitting enemies'] }),
-    fingertipDimension: HERO({ id: 'fingertipDimension', name: 'Fingertip Dimension', element: 'arcane', description: 'X snaps his fingers and the dimension of the world changes. Whatever was coming at you never arrives.',
-      source: { type: 'raid', raid: 'heroTournament' }, active: { kind: 'damage', cost: 36, cooldown: 16, mult: 3.0, hits: 3, element: 'arcane', statuses: [{ id: 'stun', dur: 1 }], tags: ['interrupt', 'erase'] },
+    fingertipDimension: HERO({ id: 'fingertipDimension', name: 'Fingertip Dimension', element: 'arcane', description: 'X snaps his fingers and the dimension of the world changes. Whatever was coming at you never arrives. Each snap Flattens the target — more with every point of Trust the world puts in its number one hero. Flatten it completely and it is reduced to two dimensions.',
+      source: { type: 'raid', raid: 'heroTournament' }, active: { kind: 'damage', cost: 36, cooldown: 16, mult: 3.0, hits: 3, element: 'arcane', statuses: [{ id: 'stun', dur: 1 }], tags: ['interrupt', 'erase', 'flatten'] },
       passive: { atkPct: 0.15, dmgPct: 0.1 }, upgrade: { base: 8e6, growth: 1.6, maxLevel: 10 }, counters: ['Everything'] }),
     absoluteLuck: HERO({ id: 'absoluteLuck', name: 'Absolute Luck', element: null, description: 'Lucky Cyan survived a plane crash on the blessings of everyone aboard. Her luck is absolute — and can be shared.',
       source: { type: 'dungeon', dungeon: 'heroTower' }, active: { kind: 'defend', cost: 14, cooldown: 12, mult: 0, element: null, statuses: [], selfStatuses: [{ id: 'evade', dur: 6 }, { id: 'ambush', dur: 8 }], tags: [] },
@@ -180,7 +186,8 @@
     desc: 'Heroes live here by rank: the higher the floor, the higher the hero. Today the residents want to see what the newcomer can do.',
     unlock: [{ type: 'boss', enemy: 'carnival' }], baseMult: 480, growth: 1.05, relic: 'heroPass',
     pool: ['ahuSpar', 'eSoulSpar', 'loliSpar', 'johnnySpar', 'linLingSpar', 'pova'],
-    secret: { floor: 40, ability: 'absoluteLuck', hint: 'Someone on a high floor never loses at anything. She is willing to share.' } };
+    secret: { floor: 40, ability: 'absoluteLuck', hint: 'Someone on a high floor never loses at anything. She is willing to share.' },
+    deep: { floor: 100, equip: 'numberOneBand', hint: 'The top floor belongs to the number one hero. He left the door open.' } };
 
   /* ---------- Gear ---------- */
   Object.assign(MD.data.equipment, {
@@ -190,6 +197,8 @@
       desc: 'Stolen Spotlight tech: it filters Fear Particles out of what you see.', mods: { fearResist: 0.4, accuracy: 0.1, defPct: 0.1 } },
     alienHull: { id: 'alienHull', name: 'Alien Hull Plate', slot: 'armor', rarity: 'legend', realm: 'herox', source: 'raid', raidOnly: 'ruinsIncident',
       desc: 'Raid-exclusive. Plating from the wreck. Fear slides off it.', mods: { fearResist: 0.6, hpPct: 0.3, defPct: 0.2 } },
+    numberOneBand: { id: 'numberOneBand', name: 'Number One\'s Wristband', slot: 'accessory', rarity: 'god', realm: 'herox', source: 'dungeon', dungeonOnly: 'heroTower',
+      desc: 'Dungeon secret (The Hero Tower, floor 100). The wristband from the top floor: it never shows less than the trust of a top-ranked hero. Your Hero slot and the realm bonus count Trust as at least 600.', mods: { heroPowerPct: 0.15, dmgPct: 0.08, luck: 8 } },
     seatOfX: { id: 'seatOfX', name: 'Seat of X', slot: 'artifact', rarity: 'god', realm: 'herox', source: 'raid', raidOnly: 'heroTournament',
       desc: 'Raid-exclusive. The title of the number one hero, made into a crest.', mods: { atkPct: 0.25, dmgPct: 0.15, luck: 10 } },
     heroPass: { id: 'heroPass', name: 'Hero Tower Pass', slot: 'artifact', rarity: 'legend', realm: 'herox', source: 'dungeon', dungeonOnly: 'heroTower',

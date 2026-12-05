@@ -49,7 +49,7 @@
       // Phase 4c
       masteryPct: 0, gearCostPct: 0, craftQuality: 0,
       // Fate
-      npGainPct: 0, fearResist: 0, heroPowerPct: 0, bossDmgPct: 0, critOverflow: 0
+      npGainPct: 0, fearResist: 0, heroPowerPct: 0, bossDmgPct: 0, critOverflow: 0, revive: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 

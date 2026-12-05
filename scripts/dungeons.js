@@ -27,7 +27,12 @@
       return out;
     },
     bosses(id) { return MD.data.realms[DG.def(id).realm].zones.filter(z => z.boss).map(z => z.boss); },
-    threat(id, floor) { const d = DG.def(id); return Math.round(d.baseMult * Math.pow(d.growth - (MD.sage.has('labyrinthCartography') ? 0.01 : 0), floor - 1)); },
+    /** Threat of a floor. Past floor 50 it grows half as fast, so the floor-100 secrets are a long climb, not a wall. */
+    threat(id, floor) {
+      const d = DG.def(id), g = d.growth - (MD.sage.has('labyrinthCartography') ? 0.01 : 0), cap = RULES().DEEP_FROM;
+      if (floor <= cap) return Math.round(d.baseMult * Math.pow(g, floor - 1));
+      return Math.round(d.baseMult * Math.pow(g, cap - 1) * Math.pow(1 + (g - 1) / 2, floor - cap));
+    },
     isBossFloor(floor) { return floor % RULES().BOSS_EVERY === 0; },
 
     /* ---------- Run lifecycle ---------- */
@@ -167,17 +172,24 @@
       if (m.fragments) { MD.resources.add('fragments', m.fragments); MD.log(DG.def(id).name + ' floor ' + f + ': +' + m.fragments + ' Realm Fragments.', 'level'); }
       if (m.relic && !MD.equipment.owned(DG.def(id).relic)) MD.equipment.gain(DG.def(id).relic, 'raid');
     },
-    /** The dungeon's hidden deep-floor reward: once, the first time that floor is cleared. */
-    secretClaimed(id) { return !!DG.st().milestones[id + ':secret']; },
+    /** The dungeon's hidden rewards: `secret` (floor 40/50) and `deep` (floor 100). Each once, the first time that floor is cleared. */
+    SECRET_KEYS: { secret: ':secret', deep: ':deep' },
+    secretClaimed(id, which) { return !!DG.st().milestones[id + DG.SECRET_KEYS[which || 'secret']]; },
+    secretName(sc) { return sc.ability ? MD.data.abilities[sc.ability].name : sc.equip ? MD.data.equipment[sc.equip].name : MD.data.skillEvolutions[sc.evolve].name; },
     claimSecret(id, f) {
-      const sc = DG.def(id).secret; if (!sc || f < sc.floor || DG.secretClaimed(id)) return false;
-      DG.st().milestones[id + ':secret'] = true;
-      let name;
-      if (sc.ability) { MD.abilities.acquire(sc.ability, 'dungeon'); name = MD.data.abilities[sc.ability].name; }
-      else { MD.equipment.gain(sc.equip, 'raid'); name = MD.data.equipment[sc.equip].name; }
-      MD.log('✨ ' + DG.def(id).name + ', floor ' + sc.floor + ' — a secret: ' + name + '!', 'level');
-      MD.bus.emit('dungeon:secret', { id, name });
-      return true;
+      let any = false;
+      for (const which of ['secret', 'deep']) {
+        const sc = DG.def(id)[which]; if (!sc || f < sc.floor || DG.secretClaimed(id, which)) continue;
+        DG.st().milestones[id + DG.SECRET_KEYS[which]] = true;
+        if (sc.ability) MD.abilities.acquire(sc.ability, 'dungeon');
+        else if (sc.equip) MD.equipment.gain(sc.equip, 'raid');
+        else if (sc.evolve) { if (!MD.abilities.owned(sc.evolve)) MD.abilities.acquire(sc.evolve, 'dungeon'); MD.state.abilities[sc.evolve].stage = 1; MD.stats.invalidate(); MD.bus.emit('ability:evolved', { id: sc.evolve }); }
+        const name = DG.secretName(sc);
+        MD.log('✨ ' + DG.def(id).name + ', floor ' + sc.floor + ' — a secret: ' + name + '!', 'level');
+        MD.bus.emit('dungeon:secret', { id, name, floor: sc.floor });
+        any = true;
+      }
+      return any;
     },
     treasureLoot() {
       const run = DG.run(), t = DG.threat(run.id, run.floor), pool = DG.pool(run.id), items = {};

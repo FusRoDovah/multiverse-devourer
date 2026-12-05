@@ -71,6 +71,10 @@
 
   /* ---------- Stand evolutions (same id, view override) ---------- */
   Object.assign(MD.data.skillEvolutions, {
+    starPlatinum: { name: 'Star Platinum: The World', rarity: 'stand', ep: 0, secretOnly: 'cairoUnderground',
+      description: 'Floor 100 of the Cairo Underground: Star Platinum is as fast as The World — and now it can stop time too. ORA ORA ORA in a world where only you move.',
+      active: { kind: 'damage', cost: 36, cooldown: 14, mult: 1.0, hits: 7, element: 'physical', statuses: [{ id: 'timeStop', dur: 2.5 }], tags: ['interrupt'] },
+      passive: { accuracy: 0.2, speedPct: 0.15, atkPct: 0.2, timeStopDmg: 0.25 }, scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 2e8, growth: 1.6, maxLevel: 10 } },
     echoes: { name: 'Echoes ACT3', rarity: 'stand', ep: 3,
       description: 'ACT3 speaks, swears and drops 3 FREEZE: whatever it hits becomes unbearably heavy.',
       active: { kind: 'damage', cost: 16, cooldown: 10, mult: 1.6, element: 'physical', statuses: [{ id: 'slow', dur: 6 }, { id: 'weaken', dur: 6 }], tags: ['interrupt'] },
