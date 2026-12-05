@@ -1154,4 +1154,8 @@ fresh();MD.abilities.acquire('curseContract');MD.state.player.hp=MD.stats.get().
 {fresh();const st=MD.state;st.raids.cleared.controlDevil=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('dandadan'),'Dan Da Dan opens after Makima');
 const a=MD.stats.get();MD.realms.travel('dandadan');const b=MD.stats.get();ok(b.speedPct>a.speedPct+0.19&&b.maxHp<a.maxHp,'Turbo Granny\'s Curse: faster, but less HP');
 ok(MD.data.enemies.kashimotoCultist.drops.some(d=>d.item==='goldenBall'),'golden balls are out there');}
+// ---------- Youjo Senki ----------
+{fresh();const st=MD.state,C=MD.combat;st.raids.cleared.kitoKaiju=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('youjo'),'Youjo Senki opens after the Space Kaiju');
+const a=MD.stats.get().abilityDmgPct;MD.realms.travel('youjo');ok(Math.abs(MD.stats.get().abilityDmgPct-a-0.3)<1e-9,'Elinium Type 95: +30% ability damage in the realm');
+MD.abilities.acquire('waterBlade');st.loadout[0]='waterBlade';st.player.hp=MD.stats.get().maxHp;st.player.mana=1e4;C.reset(true);C.spawn('ententeRifleman',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e9;const h0=st.player.hp;C.cast('waterBlade',true);ok(st.player.hp<h0,'… and every cast costs HP (mental pollution)');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

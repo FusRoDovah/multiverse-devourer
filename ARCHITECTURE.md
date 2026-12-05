@@ -23,6 +23,7 @@ data/tower.js              Infinite Tower configuration and floor rules
 data/tempest.js            Tempest buildings and named allies
 data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies, Demon Lord's Haki)
 data/trade.js              Cabbage Season config, Season's Cabbage, trade routes, goods values, escorts
+data/youjo.js              realm Youjo Senki (Elinium Type 95: cast costs HP)
 data/dandadan.js           realm Dan Da Dan (Turbo Granny's Curse)
 data/chainsaw.js           realm Chainsaw Man (Blood rule; contract skills with a price)
 data/nokotan.js            secret realm My Deer Friend Nokotan (traits unstoppable, cracker; status calmed; Deer Logic)
