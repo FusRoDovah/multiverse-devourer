@@ -16,6 +16,8 @@
     run() { return MD.state.dungeons.run; },
     active() { return !!(MD.state && MD.state.dungeons && MD.state.dungeons.run); },
     def(id) { return MD.data.dungeons[id]; },
+    /** A secret realm's dungeon you have not discovered: shown as ??? (Dungeons tab). */
+    hidden(id) { const d = MD.data.dungeons[id], R = d && MD.data.realms[d.realm], st = MD.state; return !!(R && R.secret && !st.realm.unlocked[d.realm] && !(st.dungeons.best[id] > 0)); },
     unlocked(id) { const d = DG.def(id); return MD.realms.unlocked(d.realm) && MD.evolution.checkAll(d.unlock).ok; },
     canEnter(id) { return DG.unlocked(id) && !DG.active() && !MD.raids.active() && !MD.tower.active() && !MD.grailWar.active(); },
 

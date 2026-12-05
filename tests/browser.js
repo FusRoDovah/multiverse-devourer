@@ -877,6 +877,13 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => /Biggest hit/.test(document.querySelector('.panel.active').textContent) && /Most hunted/.test(document.querySelector('.panel.active').textContent)), 'Statistics: the page shows records and the most hunted enemies');
   await page.screenshot({ path: path.join(out, '61-statistics.png'), fullPage: true });
   await page.evaluate(() => { MD.ui.achView = 'list'; });
+  // Secret realms' dungeons stay secret in the Dungeons tab (one secret realm is closed for the check, then restored)
+  const secTxt = await page.evaluate(() => { const D = MD.data, st = MD.state, id = Object.keys(D.dungeons).find(x => D.realms[D.dungeons[x].realm].secret), r = D.dungeons[id].realm;
+    window._secBak = { id, r, un: st.realm.unlocked[r], best: st.dungeons.best[id], cur: st.realm.current }; if (st.realm.current === r) MD.realms.travel('jura');
+    delete st.realm.unlocked[r]; delete st.dungeons.best[id]; MD.ui.setTab('dungeons'); MD.ui.markDirty('*'); return D.dungeons[id].name; });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(n => !document.querySelector('.panel.active').textContent.includes(n) && /✧ \?\?\?/.test(document.querySelector('.panel.active').textContent), secTxt), 'Dungeons: a secret realm\'s dungeon is ??? until the realm opens');
+  await page.evaluate(() => { const b = window._secBak, st = MD.state; if (b.un) st.realm.unlocked[b.r] = b.un; if (b.best) st.dungeons.best[b.id] = b.best; });
   // IRONMAN: switching it on warns and needs the word PERMADEATH
   await page.evaluate(() => { MD.codes.redeem('IRONMAN'); MD.ui.setTab('settings'); MD.ui.markDirty('*'); });
   await page.waitForSelector('[data-action="codeSwitch"][data-id="ironman"]', { timeout: 5000 });

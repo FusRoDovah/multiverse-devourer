@@ -1285,6 +1285,11 @@ SM.switchTo(1);SM.switching=false;SM.load();ok(MD.state.player.name==='Rimuru'&&
 SM.reset();ok(!!mem.md_save_s2&&MD.state.player.level===1,'… reset only clears the active slot');
 mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slot 1');
 delete ctx.localStorage;}
+// ---------- Secret realms' dungeons stay secret (v1.53.3) ----------
+{fresh();const st=MD.state,D=MD.data,DG=MD.dungeons,sec=Object.keys(D.dungeons).filter(id=>D.realms[D.dungeons[id].realm].secret),pub=Object.keys(D.dungeons).filter(id=>!D.realms[D.dungeons[id].realm].secret);
+ok(sec.length>=4&&sec.every(DG.hidden)&&!pub.some(DG.hidden),'Secret dungeons: hidden while their realm is undiscovered ('+sec.join(', ')+'); others never');
+const d0=sec[0];st.realm.unlocked[D.dungeons[d0].realm]=true;ok(!DG.hidden(d0),'… shown once the realm opens');
+delete st.realm.unlocked[D.dungeons[d0].realm];st.dungeons.best[d0]=3;ok(!DG.hidden(d0),'… and stay shown if you have been inside before (an earlier life)');}
 // ---------- Multiverse Rift (v1.53.0) ----------
 {fresh();const st=MD.state,RF=MD.rift,T=MD.tower,C=MD.combat,fb=MD.ascension.finalBoss();
 ok(!RF.unlocked(),'Rift: closed at first');st.realm.progress[fb.realm]={frontier:fb.zone,lastZone:fb.zone,zoneKills:{},bossesDefeated:{[fb.zone]:true}};ok(RF.unlocked(),'… opens with the last realm\'s final boss');
