@@ -173,7 +173,9 @@
         }
         const res = Object.keys(e.affinity).filter(el => e.affinity[el] < 1);
         if (res.length) out.push({ k: 'warn', t: 'Resists ' + res.map(el => MD.data.elements[el].name + (e.affinity[el] === 0 ? ' (immune)' : '')).join(', ') + '.' });
-        if (e.def >= 8) out.push({ k: owned('poisonBreath') || owned('steelThread') ? 'tip' : 'warn', t: 'Heavy armour. ' + (owned('poisonBreath') || owned('steelThread') ? 'Poison and Steel Thread bypass it.' : 'Poison or armour-piercing skills would help.') });
+        const fe = MD.combat.rt.fight && MD.combat.rt.fight.enemy && MD.combat.rt.fight.enemy.id === e.id ? MD.combat.rt.fight.enemy : null;
+        const armorNow = fe ? fe.armor : e.def * ((MD.combat.zone() && MD.combat.zone().mult) || 1);
+        if (armorNow >= 0.5 * s.atk) out.push({ k: owned('poisonBreath') || owned('steelThread') ? 'tip' : 'warn', t: 'Heavy armour: it blocks about ' + Math.round(100 * armorNow / (s.atk + armorNow)) + '% of your basic hits. ' + (owned('poisonBreath') || owned('steelThread') ? 'Poison and Steel Thread bypass it.' : 'Poison or armour-piercing skills would help.') });
       }
       if (t >= 3) {
         const tr = e.traits;

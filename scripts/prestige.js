@@ -14,6 +14,7 @@
     swiftAscent: { name: 'Swift Ascent', icon: '⬆', max: 5, base: 5, growth: 1.8, text: l => 'Start each life at level ' + (1 + 5 * l), mods: () => ({}) },
     headStart: { name: 'Head Start', icon: '💰', max: 5, base: 4, growth: 1.8, text: l => 'Start each life with ' + MD.fmt(Math.pow(10, 3 + l)) + ' Essence', mods: () => ({}) },
     akashicRecords: { name: 'Akashic Records', icon: '📚', max: 2, base: 15, growth: 3, text: l => l >= 2 ? 'Keep all research (repeatables included)' : l === 1 ? 'Keep automation research' : '', mods: () => ({}) },
+    sageEcho: { name: 'Great Sage\'s Echo', icon: '🜁', max: 5, base: 6, growth: 1.8, text: l => 'Great Sage keeps up to level ' + (1 + 3 * l) + ' when you are reborn', mods: () => ({}) },
     realmMemory: { name: 'Realm Memory', icon: '◎', max: 1, base: 20, growth: 1, text: () => 'Keep realm unlocks (zones and raids still reset)', mods: () => ({}) },
     extraSlot: { name: 'Expanded Soul', icon: '✦', max: 1, base: 40, growth: 1, text: () => '+1 ability slot (permanent)', mods: () => ({}) }
   };
@@ -63,7 +64,7 @@
       st.resources.essence = hs ? Math.pow(10, 3 + hs) : 0; st.resources.research = 0;
       st.upgrades = {}; st.items = {};
       st.predator.level = 1; st.predator.xp = 0;
-      st.sage.level = 1; st.sage.xp = 0;
+      st.sage.level = Math.min(st.sage.level, 1 + 3 * P.level('sageEcho')); st.sage.xp = 0; // Great Sage's Echo keeps some of its levels
       const R = st.sage.research, ak = P.level('akashicRecords');
       R.slots = []; R.queue = [];
       if (ak < 2) {
