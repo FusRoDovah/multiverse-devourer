@@ -1359,6 +1359,7 @@
       if (MD.realms.unlocked('dragonball') && st.zenkai) out.push({ icon: '🐉', name: 'Zenkai', text: st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ' stacks (+' + Math.round(100 * st.zenkai.stacks * MD.data.zenkaiConfig.per) + '% in Dragon Ball)' });
       if (MD.realms.unlocked('onepunch') && st.heroAssoc) { const nx = MD.heroAssoc.next(); out.push({ icon: '👊', name: 'Hero Association', text: 'Class ' + esc(MD.heroAssoc.className()) + ' · ' + fmt(MD.heroAssoc.points()) + ' points' + (nx ? ' · Class ' + esc(nx.id) + ' at ' + fmt(nx.at) : '') }); }
       if (MD.realms.unlocked('nokotan') || MD.resources.itemCount('deerCracker') > 0) out.push({ icon: '🦌', name: 'Deer Crackers', text: fmt(MD.resources.itemCount('deerCracker')) + ' carried' + (MD.resources.itemCount('deerCracker') <= MD.combat.CRACKER_RESERVE ? ' <span class="dim">(zone enemies only get them above ' + MD.combat.CRACKER_RESERVE + ')</span>' : '') });
+      if (MD.senshi.unlocked()) { const m = MD.senshi.meal(); out.push(m ? { icon: '🍲', name: 'Senshi\'s meal', text: esc(m.name) + ' · ', until: m.until } : { icon: '🍲', name: 'Senshi\'s meal', text: 'none · ' + MD.state.senshi.wins + '/' + MD.data.senshiConfig.winsPerMeal + ' in the pot' }); }
       if (MD.shadows.unlocked()) out.push({ icon: '🌑', name: 'Shadow Army', text: MD.shadows.soldiers() + '/' + MD.shadows.cap() + ' soldiers · ' + MD.shadows.named().length + '/' + Object.keys(MD.data.namedShadows).length + ' named' });
       if (MD.realms.unlocked('herox')) out.push({ icon: '⭐', name: 'Trust', text: fmt(MD.heroX.value()) + '/' + MD.data.trustConfig.max + (MD.state.hero ? ' · hero: ' + esc(MD.abilities.displayName(MD.state.hero)) : '') });
       return out;
@@ -2390,6 +2391,17 @@
       return head + '<div class="card"><div class="grid grid-2"><div>' + form + '</div><div>' + board + '</div></div>' +
         (active ? '<div class="kicker" style="margin-top:12px">On the road</div>' + active : '') + (log ? '<div class="kicker" style="margin-top:12px">Recent trips</div><ul class="fx">' + log + '</ul>' : '') + '</div>';
     },
+    senshi() {
+      const SE = MD.senshi, st = MD.state.senshi, cfg = MD.data.senshiConfig, E = MD.data.enemies, T = MD.data.tastes;
+      const head = '<div class="section-title"><h2>🍲 Senshi\'s Pot</h2><span class="dim">monsters you defeat in the dungeon become meals</span></div>';
+      if (!SE.unlocked()) return head + '<div class="card dashed"><p class="dim" style="margin:0">Somewhere there is a dwarf who has cooked in a dungeon for ten years. Find his world and he will feed you.</p></div>';
+      const m = SE.meal(), fx = m ? modText(MD.kitchen.effects(m.tastes, m.mult)).join(', ') : '';
+      const top = Object.keys(st.eaten).sort((a, b) => st.eaten[b] - st.eaten[a]).slice(0, 4).map(id => (E[id] ? E[id].icon + ' ' + esc(E[id].name) : id) + ' ×' + st.eaten[id] + (E[id] && T[E[id].taste] ? ' <span class="dim">(' + T[E[id].taste].name + ')</span>' : '')).join(' · ');
+      return head + '<div class="card">' + (m ? '<div class="row between"><div><b>' + esc(m.name) + '</b><div class="dim" style="font-size:12px">' + fx + '</div></div><span class="mono" data-until="' + m.until + '">' + MD.fmtTime(Math.max(0, m.until - Date.now()) / 1000) + '</span></div>'
+          : '<p style="margin:0">' + (MD.realms.has('dungeonHunger') ? '<b class="c-warn">Hungry</b> — −' + Math.round(100 * cfg.hunger) + '% damage in this realm until Senshi serves a meal.' : '<span class="dim">No meal right now.</span>') + '</p>') +
+        '<div class="bar" style="margin:10px 0 6px"><i style="width:' + Math.round(100 * st.wins / cfg.winsPerMeal) + '%"></i></div>' +
+        '<div class="dim" style="font-size:12px">In the pot: ' + st.wins + ' / ' + cfg.winsPerMeal + ' monsters' + (top ? ' — ' + top : '') + '. The one you ate most counts double. Meals last ' + Math.round(cfg.duration / 60) + ' minutes and work in every realm; meal power ×' + SE.mult().toFixed(2) + '. ' + st.meals + ' meals so far.</div></div>';
+    },
     shadows() {
       const SH = MD.shadows, st = MD.state.shadows, N = MD.data.namedShadows, cfg = MD.data.shadowConfig;
       const head = '<div class="section-title"><h2>🌑 Shadow Army</h2><span class="dim">"Arise." · fights beside you in every realm</span></div>';
@@ -2493,7 +2505,7 @@
       const party = tp.party.map(id => MD.data.allies[id].icon + ' ' + esc(MD.data.allies[id].name)).join(', ') || '<span class="dim">nobody</span>';
       return '<div class="card"><div class="card-head"><h2>🏘 Jura Tempest Federation</h2><span class="kicker">population ' + fmt(TP.population()) + ' · ' + Object.keys(tp.allies).length + ' named</span></div>' +
         '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + '. Party members add their aura and use their assist skill on their own in every fight — raids, dungeons and the Tower included — and grow stronger with every kill. An ally can be in the party <i>or</i> posted to a building.</p></div>' +
-        PANELS.tempest.kitchen() + PANELS.tempest.pups() + PANELS.tempest.shadows() + PANELS.tempest.caravans() +
+        PANELS.tempest.kitchen() + PANELS.tempest.senshi() + PANELS.tempest.pups() + PANELS.tempest.shadows() + PANELS.tempest.caravans() +
         '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>' +
         '<div class="section-title"><h2>Named allies</h2><span class="dim">naming costs Essence — the magicules transform them</span></div><div class="grid grid-cards">' + allies + '</div>';
     }
@@ -2762,7 +2774,7 @@
           (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="soulBuy" data-id="' + id + '" data-can="soulBuy:' + id + '">' + P.cost(id) + ' Souls</button>') + '</div>';
       }).join('');
       const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Servant ascension (Masterwork), hero powers and your best Trust, Zenkai and Hero Association records',
-        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'Your Shadow Army (soldiers and named shadows)', 'Return by Death Loop stars and Witch\'s Scent',
+        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'Your Shadow Army (soldiers and named shadows)', 'Senshi\'s current meal and what is in his pot', 'Return by Death Loop stars and Witch\'s Scent',
         'Finished Technology projects (the workshop reopens with the Research Institute)', 'Total EP: species and archetype nodes are refunded in full'];
       const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels' + (P.level('sageEcho') ? ' — Great Sage keeps up to level ' + (1 + 3 * P.level('sageEcho')) + ' (Great Sage\'s Echo)' : ''), 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)',
         'Realm standing: Trust (To Be Hero X), Zenkai stacks (Dragon Ball) and Hero Association points (One Punch Man) start from zero',

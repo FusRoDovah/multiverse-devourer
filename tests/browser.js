@@ -768,6 +768,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => /Shadow Army/.test(document.querySelector('.panel.active').textContent) && /7 \/ \d+/.test(document.querySelector('.panel.active').textContent) && /Igris/.test(document.querySelector('.panel.active').textContent)), 'Tempest: the Shadow Army card shows soldiers and Igris');
+  await page.evaluate(() => { MD.state.raids.cleared.jejuIsland = 1; MD.realms.checkUnlocks(); MD.realms.travel('delicious'); MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.realm.current === 'delicious' && /Senshi/.test(document.querySelector('.panel.active').textContent) && /Hungry/.test(document.querySelector('.panel.active').textContent)), 'Delicious in Dungeon: Senshi\'s Pot shows you are hungry');
   await page.evaluate(() => { MD.realms.travel('eminence'); });
   // Regression: a copy-skill source analysed to 75–99% used to crash the Abilities tab
   await page.evaluate(() => { const st = MD.state; delete st.abilities.roundsBlade; st.sage.analysis.mordred = 80; st.stats.killsBy.mordred = 1; MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });

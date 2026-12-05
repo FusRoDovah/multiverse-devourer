@@ -1196,6 +1196,14 @@ MD.realms.travel('jura');ok(SH.assistDps({})>0&&C.estimate(MD.data.enemies.direW
 C.reset(true);C.spawn('direWolf',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e12;const h0=C.rt.fight.enemy.hp;for(let i=0;i<80;i++)SH.combatTick(0.1,C.rt.fight.enemy);ok(C.rt.fight.enemy.hp<h0,'… and in live combat');
 const s0=st.shadows.soldiers;N.chance=()=>true;C.spawn('direWolf',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;st.shadows.soldiers=0;C.victory();ok(st.shadows.soldiers===0,'no extraction outside the realm');N.chance=ch;st.shadows.soldiers=s0;
 st.evolution.species=3;MD.prestige.reincarnate();ok(st.shadows.soldiers===s0&&st.shadows.named.igris,'reincarnation keeps the army');}
+// ---------- Delicious in Dungeon: Senshi's cooking ----------
+{fresh();const st=MD.state,C=MD.combat,SE=MD.senshi;st.raids.cleared.jejuIsland=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('delicious'),'Delicious in Dungeon opens after Jeju Island');
+const d0=MD.stats.get().dmgPct;MD.realms.travel('delicious');MD.stats.invalidate();ok(SE.hungry()&&Math.abs(MD.stats.get().dmgPct-(d0-0.15))<1e-9,'Dungeon Hunger: −15% damage in the realm without a meal');
+C.reset(true);const win=id=>{C.spawn(id,1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();};
+for(let i=0;i<7;i++)win('giantScorpion');for(let i=0;i<4;i++)win('walkingMushroom');win('mermaid');ok(!SE.meal()&&st.senshi.wins===11,'sapient enemies are not food; the pot fills');
+win('walkingMushroom');const m=SE.meal();ok(m&&m.tastes.spicy===2&&m.tastes.hearty===1&&/Scorpion/.test(m.name),'every 12 monsters Senshi cooks the two eaten most (top counts double): '+(m&&m.name));
+MD.stats.invalidate();ok(!SE.hungry()&&MD.stats.get().dmgPct>d0-0.01,'… and you are no longer hungry');
+MD.realms.travel('jura');MD.stats.invalidate();const a1=MD.stats.get().atk;st.senshi.meal.until=Date.now()-1;SE.tick();MD.stats.invalidate();ok(MD.stats.get().atk<a1,'the meal works in other realms and wears off');}
 // ---------- Later skill evolutions ----------
 {fresh();const st=MD.state,A=MD.abilities;A.acquire('kaioken');st.abilities.kaioken.mastery=1e9;st.resources.evoPoints=50;const m0=A.activeInfo('kaioken').mult;ok(A.canEvolveSkill('kaioken').ok&&A.evolveSkill('kaioken'),'Kaioken evolves at mastery 10 for EP');
 ok(A.view('kaioken').name==='Kaioken ×20'&&A.activeInfo('kaioken').mult>m0&&(A.view('kaioken').active.tags||[]).includes('recoil'),'… into Kaioken ×20: harder hits, still recoil');
