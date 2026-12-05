@@ -163,6 +163,9 @@
         const ev = Math.max(0, (en.def.traits.evasion || 0) - s.accuracy);
         if (ev > 0 && N.chance(ev)) { clog(en.name + ' evaded your attack.', 'miss'); return 0; }
       }
+      if (opts.basic && en.def.traits.counter && N.chance(en.def.traits.counter.chance)) { // Water God Style: parry and answer
+        clog(en.name + ' parries — and counters!', 'danger'); C.enemyAttack(en.def.traits.counter.mult, 'Counter'); return 0;
+      }
       if (opts.basic) {
         mult *= s.basicMult;
         const amb = rt.playerStatuses.find(x => x.id === 'ambush');
@@ -885,7 +888,7 @@
       const affPhys = d.affinity.physical == null ? 1 : d.affinity.physical;
       const hitChance = 1 - Math.max(0, (tr.evasion || 0) - s.accuracy);
       const dmgMult = (1 + s.dmgPct + ((d.boss || opts.boss) ? s.bossDmgPct : 0)) * (MD.sage.analysis(d.id) >= 100 ? 1 + s.analysedBonus : 1);
-      let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval;
+      let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval * (tr.counter ? 1 - tr.counter.chance : 1);
       let counters = false;
       // Equipped damage abilities, assuming they are cast on cooldown at 70% uptime
       if (opts.abilities !== false) for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero])) {
@@ -917,6 +920,7 @@
         if (tr.drain) pDps -= eDps * tr.drain.pct;
       }
       if (tr.aura) eDps += atk * tr.aura.dps * (1 - (s.resist[tr.aura.element] || 0));
+      if (tr.counter) { const per = atk * atk / (atk + s.def) * (1 - (s.resist[d.element] || 0)); eDps += tr.counter.chance * tr.counter.mult * per / s.interval; } // Water God Style counters
       const maxHp = s.maxHp * power;
       eDps -= (s.regen + s.regenPct * s.maxHp) * power;
       const hpMult = (tr.undying ? 1.05 : 1) * (tr.possession && MD.sage.analysis(d.id) < 100 ? 1 + tr.possession.times * tr.possession.hpPct : 1);

@@ -262,6 +262,7 @@
     s.atk *= Math.max(0.1, 1 + atkPct);
     s.def *= 1 + defPct;
     s.maxMana *= Math.max(0.1, 1 + manaPct);
+    if (MD.realms.has('chantless') && !MD.tower.active()) { s.manaCostPct += 0.3; manaRegenPct += 0.5; } // Mushoku Tensei: Chantless Magic
     s.manaRegen *= 1 + manaRegenPct;
     s.interval = BASE.interval / Math.max(0.2, 1 + s.speedPct);
     if (MD.abilities.owned('swordSaint') && !MD.abilities.merged('swordSaint')) s.bossDmgPct += MD.data.abilities.swordSaint.reid; // Reid is drawn (flat, not scaled)

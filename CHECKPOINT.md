@@ -71,6 +71,9 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
     Hierophant Green, Silver Chariot, Justice, Lovers, Sun, Wheel of Fortune, Strength.
   - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
     Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
+- **Realm queue** (owner, Dec 5, in order, after Dragon Ball and One Punch Man): **My Deer Friend Nokotan** as a *secret
+  realm* (Nokotan must be OBNOXIOUSLY, ridiculously strong) · **Chainsaw Man** · **Dan Da Dan** · **Youjo Senki (Saga of
+  Tanya the Evil)** · **Gachiakuta** · **The Eminence in Shadow**.
 - **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
 - **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
@@ -78,6 +81,28 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## Realm: Mushoku Tensei (v1.29.0, save v26)
+- `data/mushoku.js` (all data). Lore from the light novels: the Fittoa Displacement Incident, the Demon Continent, the Great
+  Forest, the Red Dragon's Upper Jaw, the three sword styles, chantless magic, the Human-God and Orsted. Order 7, opens after
+  the Corrupted Grail (end of Fate). **Realm rule Chantless Magic:** −30% mana cost, +50% mana regen in the realm.
+  **New trait `counter`** (Water God Style): basic attacks can be parried and answered (×mult); abilities never are; in the
+  odds model.
+- Zones: Fittoa Ruins (470), Demon Continent (510), The Great Forest (550), Red Dragon's Upper Jaw (600, boss **Badigadi**:
+  3 lives unless fully analysed, 18 EP); secret **The White Space** (580; fully analyse a Mana Calamity Wisp).
+- Skills: Chantless Magic (copy Demon Continent Mage), Sword of Light (copy Sword God swordsman), Flowing Sword (copy Water
+  God swordsman), Red Wyrm Breath (absorb), The Human-God's Advice (copy Apostle; foresight), raid-exclusive Stone Cannon and
+  Disturb Magic; dungeon secrets Demon Eye of Foresight (F40, Kishirika) and Aqua Heartia (F100, Roxy's staff).
+- Raids: **The Displacement Incident** (640: Surge ×5 → the Core, 100 s; Stone Cannon + Paul's Sword) and **Orsted, the
+  Dragon God** (740: Apostles ×3 → Orsted: fear aura, counters, enrage; Disturb Magic + Magic Armor Version One).
+- Dungeon **The Teleportation Labyrinth** (×500, +5%/floor; relic Mana Crystal Shard).
+- Materials Magic Stone, Red Wyrm Scale, Sword-Style Scroll, Treant Heartwood, Dragon God Scale; craft Migurd Pendant,
+  Wyrmscale Mail; upgrades Magic Stone Infusion, Three Great Styles; research Chantless Casting (one-time) and Magic Rank
+  Theory (repeatable); technology Magic Stone Engine; caravan route Rikarisu; kitchen ingredients; 4 achievements.
+- Tuned with the odds model against the end of Fate (zones 1.1 → 1.55× Einzbern Forest's regulars, Badigadi 1.5× Heracles,
+  the Core 1.3× and Orsted 1.8× Angra Mainyu).
+- **Infinite Tower stability:** realms added later carry `towerFrom` (Mushoku Tensei: floor 100); their enemies and bosses
+  only appear from that floor, so floors players already know stay the same (`tower.pool(f)`, `tower.bosses(f)`).
 
 ## Technology tree (v1.28.0, save v26)
 - Research tab subtabs: *Great Sage's Research* · *⚙ Technology* (`data/tech.js`, `scripts/tech.js`, `state.tech = { done,
@@ -144,6 +169,7 @@ Also for every new realm/system:
 - **Gear crafting:** realm gear (`realm` tag) with recipes discovered in the realm; realm materials as trade goods
   (data/trade.js `goods`) and kitchen ingredients where it fits.
 - **Raids** travel to their realm on entry (like dungeons); add the realm to `realmOrder`, caravan routes and the Overview.
+- **Infinite Tower:** give a new (non-secret) realm `towerFrom` (e.g. 100+) so existing floors do not change.
 
 ## QoL batch: realm checklist, Grail automation, layouts (v1.25.0, save v24)
 - **Raids travel for you:** entering a raid in another realm travels there first (like dungeons); no manual realm switch.
@@ -310,6 +336,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.29.0** (2026-12-05) — realm Mushoku Tensei: 4 zones + The White Space, Badigadi, 2 raids, the Teleportation Labyrinth, Water God counters.
 - **v1.28.0** (2026-12-05) — Technology tree: 13 cross-realm projects (materials, skills, gear recipes, a permanent engine) (save v26).
 - **v1.27.0** (2026-12-05) — Ranga's Pups, Return by Death Loops, offline calibration from live play (save v25).
 - **v1.26.0** (2026-12-05) — floor-100 dungeon secrets (7), X's Flattened debuff, gentler threat past floor 50.

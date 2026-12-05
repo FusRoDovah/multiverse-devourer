@@ -23,6 +23,7 @@ data/tower.js              Infinite Tower configuration and floor rules
 data/tempest.js            Tempest buildings and named allies
 data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies, Demon Lord's Haki)
 data/trade.js              Cabbage Season config, Season's Cabbage, trade routes, goods values, escorts
+data/mushoku.js            realm Mushoku Tensei: zones, enemies (counter trait), skills, raids, dungeon, gear, research, tech
 data/herox.js              secret realm To Be Hero X: zones, enemies, hero powers, raids, Hero Tower, gear, upgrades
 data/den.js                Den config, soul dolls, Den Stands, Soul Chip item and prizes
 data/stands.js             Arrow/tarot Stands, fated Stand users, Major Arcana, arrow/tarot config
@@ -133,7 +134,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   tech:{ done:{ id: true }, active:[{ id, end }] }   // v26 Technology tree
   combat.calib:{ 'realm:zone': ratio }   // offline calibration from live play
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
-Realms may be `secret` (hidden until unlocked, excluded from the Tower); dungeons may carry their own `pool`.
+Realms may be `secret` (hidden until unlocked, excluded from the Tower) or carry `towerFrom` (Tower floors from which their enemies appear); dungeons may carry their own `pool`.
 Dungeons carry `secret` (F40/50) and `deep` (F100) rewards (`ability` | `equip` | `evolve`); threat growth halves past `dungeonRules.DEEP_FROM`.
 Research may carry `realm` (classification) and, if repeatable, `modsPer` (stat bonus × level, generic in stats.js). Every realm must pass the
 realm checklist test (2 raids, dungeon, secret zone, 2 material upgrades, realm repeatable + one-time research, gear recipe).

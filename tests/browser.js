@@ -730,6 +730,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   for (let i = 0; i < 3; i++) { const gi = await page.evaluate(i => MD.data.loopScenarios.lootHouse.steps[i].options.findIndex(o => o.ok), i); await page.click('[data-action="loopChoose"][data-i="' + gi + '"]'); await page.waitForTimeout(200); }
   ok(await page.evaluate(() => MD.state.loops.best.lootHouse === 3 && !!document.querySelector('#modal-root .modal')), 'Loops: solved via the UI (★★★)');
   await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
+  // Mushoku Tensei
+  await page.evaluate(() => { MD.state.raids.cleared.grailCorruption = 1; MD.realms.checkUnlocks(); MD.realms.travel('mushoku'); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(600);
+  ok(await page.evaluate(() => MD.state.realm.current === 'mushoku' && /Chantless Magic/.test(document.querySelector('.panel.active').textContent + document.body.textContent)), 'Mushoku Tensei: travel there; the realm rule is shown');
+  await page.screenshot({ path: path.join(out, '60-mushoku.png') });
+  await page.evaluate(() => { MD.realms.travel('jura'); });
   // Technology tree
   await page.evaluate(() => { const st = MD.state; st.realm.unlocked.konosuba = true; st.tempest.buildings.institute = Math.max(1, st.tempest.buildings.institute || 0); st.resources.research = 1e9; st.items.magicOre = 99; st.items.cursedSteel = 99; MD.ui.setTab('sage'); MD.ui.markDirty('*'); });
   await page.click('[data-action="resView"][data-v="tech"]');

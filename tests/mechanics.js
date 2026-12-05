@@ -1098,4 +1098,14 @@ finish('omniCore');ok(MD.abilities.owned('omniCore'),'Technology: the capstone n
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.tech.done.omniCore&&MD.SAVE_VERSION>=26,'Technology survives save/load (save v26)');
 st.tech.active=[{id:'batteryCoat',end:Date.now()+1e6}];st.evolution.species=3;MD.prestige.reincarnate();ok(st.tech.done.omniCore&&st.tech.active.length===1&&MD.abilities.owned('magiculeRailgun'),'reincarnation keeps technology (and a running project)');
 ok(!TE.unlocked(),'… but the workshop needs the Research Institute rebuilt');}
+// ---------- Mushoku Tensei ----------
+{fresh();const st=MD.state,C=MD.combat;ok(!MD.realms.unlocked('mushoku'),'Mushoku Tensei: locked at first');st.raids.cleared.grailCorruption=1;MD.realms.checkUnlocks();
+ok(MD.realms.unlocked('mushoku')&&MD.realms.travel('mushoku')&&st.realm.current==='mushoku','Mushoku Tensei opens after the Corrupted Grail');
+const s1=MD.stats.get();MD.realms.travel('jura');const s0=MD.stats.get();ok(s1.manaCostPct>=s0.manaCostPct+0.29&&s1.manaRegen>s0.manaRegen*1.4,'Chantless Magic: cheaper abilities and faster mana in the realm');
+C.reset(true);C.spawn('waterGodDisciple',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e9;const r0=Math.random;Math.random=()=>0.01;const hp0=st.player.hp;const d=C.hitEnemy(1,'physical',{basic:true});const d2=C.hitEnemy(1,'arcane',{});Math.random=r0;
+ok(d===0&&st.player.hp<hp0&&d2>0,'Water God Style: basic attacks get parried and countered; magic is not');
+const e1=C.estimate(MD.data.enemies.waterGodDisciple,600),save=MD.data.enemies.waterGodDisciple.traits.counter;delete MD.data.enemies.waterGodDisciple.traits.counter;const e2=C.estimate(MD.data.enemies.waterGodDisciple,600);MD.data.enemies.waterGodDisciple.traits.counter=save;
+ok(e1.ttk>e2.ttk&&e1.tte<e2.tte,'the odds model counts the counters');
+const mt=new Set(MD.data.realms.mushoku.zones.flatMap(z=>z.pool.map(p=>p.enemy)));let early=true;for(let f=1;f<100;f++){if(!MD.tower.isBoss(f)&&mt.has(MD.tower.floor(f).enemy))early=false;}
+ok(early&&MD.tower.pool(100).some(e=>mt.has(e))&&!MD.tower.pool(99).some(e=>mt.has(e)),'Infinite Tower: Mushoku Tensei enemies only from floor 100 (earlier floors stay the same)');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
