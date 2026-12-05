@@ -29,6 +29,7 @@ data/eminence.js           realm The Eminence in Shadow (Shadow Garden: opening 
 data/sololeveling.js       realm Solo Leveling (Arise: shadow extraction; named shadows; scripts/shadows.js)
 data/delicious.js          realm Delicious in Dungeon (Dungeon Hunger; Senshi's cooking: scripts/senshi.js)
 data/jujutsu.js            realm Jujutsu Kaisen (Cursed Energy: Black Flash; domain trait; Sukuna's fingers: scripts/jujutsu.js)
+data/mashle.js             secret realm Mashle (Muscles: basic ×3, skills ×0.5; wand trait)
 data/lateevolutions.js     evolved forms for later-realm signature skills (loaded after the realm files)
 data/dandadan.js           realm Dan Da Dan (Turbo Granny's Curse)
 data/chainsaw.js           realm Chainsaw Man (Blood rule; contract skills with a price)

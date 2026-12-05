@@ -774,6 +774,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.raids.cleared.wingedLion = 1; MD.realms.checkUnlocks(); MD.realms.travel('jujutsu'); MD.ui.setTab('realms'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'jujutsu' && /Black Flash/.test(document.body.textContent)), 'Jujutsu Kaisen: travel there; Cursed Energy is explained');
+  await page.evaluate(() => { MD.state.items.creamPuff = 1; MD.state.stats.killsBy.mahito = 1; MD.state.realm.progress.jujutsu = MD.state.realm.progress.jujutsu || { frontier: 'shibuya', zoneKills: {}, bossesDefeated: {}, lastZone: 'shibuya' }; MD.state.realm.progress.jujutsu.bossesDefeated.shibuya = true; MD.realms.checkUnlocks(); MD.realms.travel('mashle'); MD.ui.setTab('realms'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.realm.current === 'mashle' && /Muscles/.test(document.body.textContent)), 'Mashle (secret): opens with a Cream Puff; Muscles is explained');
   await page.evaluate(() => { MD.realms.travel('eminence'); });
   // Regression: a copy-skill source analysed to 75–99% used to crash the Abilities tab
   await page.evaluate(() => { const st = MD.state; delete st.abilities.roundsBlade; st.sage.analysis.mordred = 80; st.stats.killsBy.mordred = 1; MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });

@@ -317,6 +317,8 @@
       desc: 'Laios ate a demon. Predator eats everything. Together: +25% materials, +5% lifesteal.', mods: { materialPct: 0.25, lifesteal: 0.05 } },
     bestFriends: { name: 'Brothers in Swapping', pair: ['boogieWoogie', 'shadowExchange'], need: 8,
       desc: 'Todo claps, a shadow swaps: nobody knows where you are any more. +6% evasion and +5% critical chance.', mods: { playerEvasion: 0.06, crit: 0.05 } },
+    muscleBros: { name: 'Normal Punch, Muscle Punch', pair: ['justAPunch', 'onePunch'], need: 8,
+      desc: 'A bald hero and a boy with no magic agree: it is just a punch. +30% basic damage and +0.3× critical damage.', mods: { basicMult: 0.3, critMult: 0.3 } },
     deerThoughts: { name: 'Deep Deer Thoughts', pair: ['overthinking', 'greatSage'], need: 6,
       desc: 'Great Sage, overthinking: +15% analysis speed and +10% XP. Nobody knows why.', mods: { analysisPct: 0.15, xpPct: 0.1 } }
   };

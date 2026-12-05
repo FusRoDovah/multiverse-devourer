@@ -65,6 +65,11 @@
       description: 'After a Black Flash, a sorcerer is in the zone: cursed energy flows like breathing. Bigger, faster, and it keeps going.',
       active: { kind: 'damage', cost: 26, cooldown: 7, mult: 8.5, element: 'arcane', statuses: [{ id: 'stun', dur: 1 }], selfStatuses: [{ id: 'ambush', dur: 6 }], tags: ['interrupt', 'burst'] },
       passive: { critMult: 0.4, crit: 0.03 }, scaling: S(0.12, 0.05), upgrade: { base: 6e17, growth: 1.6, maxLevel: 10 } },
+    // Mashle
+    justAPunch: { name: 'Just a Punch (Full Power)', rarity: 'ultimate', ep: 8,
+      description: 'Mash stops holding back. It is still just a punch. The sun Innocent Zero made would like a word, but it is gone.',
+      active: { kind: 'damage', cost: 30, cooldown: 22, mult: 26, pierce: 1, element: 'physical', statuses: [{ id: 'stun', dur: 2 }], tags: ['burst', 'interrupt'] },
+      passive: { basicMult: 0.6, critMult: 0.2 }, scaling: S(0.1, 0.04), upgrade: { base: 2e18, growth: 1.7, maxLevel: 10 } },
     // My Deer Friend Nokotan
     wannabeDeer: { name: 'Actual Deer (Probably)', rarity: 'extra', ep: 3,
       description: 'Great Sage is no longer sure you are a slime. Neither are you. The deer accept you anyway.',

@@ -172,6 +172,9 @@
       if (opts.basic) {
         mult *= s.basicMult;
         if (en.def.traits.trashBeast) mult *= 0.5; // Gachiakuta: only a Vital Instrument truly hurts a Trash Beast
+        if (en.def.traits.wand && MD.realms.has('muscles') && !MD.tower.active() && !has(en.statuses, 'disarmed') && N.chance(MD.data.musclesConfig.wandSnap)) { // Mashle: snap the wand
+          addStatus(en.statuses, 'disarmed', MD.data.musclesConfig.disarm, 0, 0); clog('💪 You snap ' + en.name + '\'s wand in half.', 'good');
+          if (N.chance(0.5)) MD.resources.addItem('brokenWand', 1); }
         const amb = rt.playerStatuses.find(x => x.id === 'ambush');
         if (amb) { mult *= 2.5; rt.playerStatuses.splice(rt.playerStatuses.indexOf(amb), 1); opts.name = 'Ambush! You strike'; }
       }

@@ -1218,6 +1218,13 @@ const e2=MD.data.enemies.mahito;const t1=C.estimate(e2,1,1,{}).tte;ok(isFinite(t
 N.chance=()=>true;C.spawn('flyHead',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;C.rt.fight.enemy.armor=0;C.rt.playerStatuses=[];const b1=C.hitEnemy(1,'physical',{});N.chance=()=>false;const b0=C.hitEnemy(1,'physical',{});ok(b1/b0>2.4,'Black Flash: ×2.5 ('+(b1/b0).toFixed(2)+', crits included)');N.chance=ch;N.rand=rd;
 st.items.sukunaFinger=25;J.tick();ok(st.jujutsu.fingers===20&&st.items.sukunaFinger===5,'Predator eats Sukuna\'s fingers, at most twenty');MD.stats.invalidate();ok(J.mods().atkPct===0.1&&J.mods().dmgPct>0.39,'twenty fingers: King of Curses');
 st.evolution.species=3;MD.prestige.reincarnate();ok(st.jujutsu.fingers===20,'reincarnation keeps the fingers you ate');}
+// ---------- Mashle: muscles (secret realm) ----------
+{fresh();const st=MD.state,C=MD.combat,N=MD.num;st.realm.progress.jujutsu={frontier:'shibuya',zoneKills:{},bossesDefeated:{shibuya:true},lastZone:'shibuya'};st.stats.killsBy.mahito=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('mashle'),'Mashle stays hidden without a Cream Puff');
+st.items.creamPuff=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('mashle')&&MD.data.realms.mashle.secret,'… and opens (secret) after Mahito with a Cream Puff');
+const b0=MD.stats.get().basicMult,a0=MD.stats.get().abilityDmgPct;MD.realms.travel('mashle');MD.stats.invalidate();ok(Math.abs(MD.stats.get().basicMult-b0-2)<1e-9&&Math.abs(MD.stats.get().abilityDmgPct-a0+0.5)<1e-9,'Muscles: basic attacks ×3, skills −50% in the realm');
+const ch=N.chance;N.chance=()=>true;C.reset(true);C.spawn('examMage',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;C.hitEnemy(1,'physical',{basic:true});ok(C.rt.fight.enemy.statuses.some(x=>x.id==='disarmed'),'a basic hit can snap a caster\'s wand (Disarmed)');
+C.spawn('examGolem',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;C.hitEnemy(1,'physical',{basic:true});ok(!C.rt.fight.enemy.statuses.some(x=>x.id==='disarmed'),'… golems have no wand');N.chance=ch;
+ok(MD.tower.pool?!MD.tower.pool(400).some(e=>e.id==='examMage'||e==='examMage'):true,'secret realm stays out of the Tower');}
 // ---------- Later skill evolutions ----------
 {fresh();const st=MD.state,A=MD.abilities;A.acquire('kaioken');st.abilities.kaioken.mastery=1e9;st.resources.evoPoints=50;const m0=A.activeInfo('kaioken').mult;ok(A.canEvolveSkill('kaioken').ok&&A.evolveSkill('kaioken'),'Kaioken evolves at mastery 10 for EP');
 ok(A.view('kaioken').name==='Kaioken ×20'&&A.activeInfo('kaioken').mult>m0&&(A.view('kaioken').active.tags||[]).includes('recoil'),'… into Kaioken ×20: harder hits, still recoil');

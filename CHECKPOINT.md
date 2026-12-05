@@ -4,10 +4,10 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 standing rules → version history → tests → feature log (newest first) → early phases.
 
 ## Status and what is next
-- **All phases done** (0 architecture … 5 polish) plus every content batch since: 16 realms (2 secret), minigames, Technology
+- **All phases done** (0 architecture … 5 polish) plus every content batch since: 20 realms (3 secret), minigames, Technology
   tree, Pups, Loops, Walpurgis, Gamblers' Den, Holy Grail War, Tower, dungeons with F40/F100 secrets.
 - **Realm queue** (owner, Dec 5, in order): ✅ **Solo Leveling** (Shadow Extraction: a shadow army) · ✅ **Delicious in Dungeon**
-  (cooking monsters, tied to Shion's Kitchen) · ✅ **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · **Mashle: Magic and
+  (cooking monsters, tied to Shion's Kitchen) · ✅ **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · ✅ **Mashle: Magic and
   Muscles** as a *secret* silly realm (muscles beat magic).
 - **Realm ideas for later** (owner noted them, not scheduled): **Frieren: Beyond Journey's End** (Mana Suppression — demons
   judge you by visible mana; Zoltraak; Aura) · **Mob Psycho 100** (the ???% emotion gauge) · **Hunter × Hunter** (Nen vows:
@@ -48,6 +48,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.43.0** (2026-12-05) — secret realm Mashle: Magic and Muscles (basic ×3, skills ×0.5, wand snapping), Abel Walker, Domina, Innocent Zero, Easton's Underground.
 - **v1.42.0** (2026-12-05) — realm Jujutsu Kaisen: Domain Expansion (enemy domains, your domain, Simple Domain), Black Flash, Sukuna's fingers, Mahito, Jogo, Sukuna, the Culling Game.
 - **v1.41.0** (2026-12-05) — realm Delicious in Dungeon: Dungeon Hunger and Senshi's cooking, the Red Dragon, Falin the Chimera, the Winged Lion, the Dungeon Depths.
 - **v1.40.0** (2026-12-05) — realm Solo Leveling: Arise and the Shadow Army (named shadows Igris, Tank, Tusk, Kaisel, Beru), the Demon Castle, Jeju Island, the Gate Rush.
@@ -95,6 +96,26 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Secret realm: Mashle: Magic and Muscles (v1.43.0, save v29)
+- `data/mashle.js`. Lore: Hajime Komoto's manga (Mash Burnedead with no magic, cream puffs, Easton Magic Academy and its entrance
+  exam golem, Adler House, Lance Crown's gravity, Dot Barrett's explosions, Divine Visionaries and Rayne Ames' swords, coins
+  for great deeds, Magia Lupus and Abel Walker's dolls, headmaster Wahlberg Baigan, the Cell War, Domina, Innocent Zero's time
+  magic, Grandpa Regro). **Secret** (order 19, out of the Tower). Opens after Mahito **and** carrying a Cream Puff (recipe after
+  Mahito: 3 per craft).
+- **Realm rule Muscles (`muscles`):** basic attacks +200% (`basicMult`), skills −50% (`abilityDmgPct`) in the realm; a basic hit
+  on an enemy with trait **`wand`** has a 10% chance to snap it (Disarmed 10 s; 50% a Snapped Wand). Many realm rewards use
+  `basicMult`/`basicPct` (Golem-Grade Muscles, Muscle Sprint, Just a Punch, Muscle Flight, uniform, weights, dumbbell, research).
+- Zones: The Entrance Exam (3900), Adler House (3960), The Divine Visionary Selection (4040), Magia Lupus (4200, boss **Abel Walker**,
+  40 EP); secret **The Headmaster's Office** (4120; fully analyse Rayne Ames). Raids **The Cell War: Domina** (4350; Muscle Sprint +
+  Divine Visionary Coat) and **Innocent Zero** (4550: his sons ×3 → Innocent Zero, Chronostasis stops time; Just a Punch +
+  Innocent Zero's Clock). Dungeon **Easton's Underground** (×3950; relic Box of Cream Puffs; F40 Muscle Flight; F100 Grandpa
+  Regro's Dumbbell).
+- Skills Golem-Grade Muscles (absorb), Gravity Magic, Dot's Explosion Magic, Sword Magic, The Headmaster's Approval (copies);
+  evolution Just a Punch (Full Power); synergy Normal Punch, Muscle Punch (Just a Punch + Normal Punch); materials Cream Puff,
+  Snapped Wand, Easton Coin, Magia Lupus Mark; craft Easton Uniform, Training Weights; upgrades One-Arm Handstand Push-ups, Coin
+  Collection; research Muscle Science + Daily Training Menu; technology Protein Synthesizer; caravan route Easton; 4
+  achievements (title Muscle Mage). Tuned with the rule active: regulars ~85, Abel 210, raids 515/680.
 
 ## Realm: Jujutsu Kaisen (v1.42.0, save v29)
 - `data/jujutsu.js`, `scripts/jujutsu.js` (`MD.jujutsu`, `state.jujutsu = { fingers }`, default-filled). Lore: Gege Akutami's
