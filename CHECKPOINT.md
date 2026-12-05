@@ -71,8 +71,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
     Hierophant Green, Silver Chariot, Justice, Lovers, Sun, Wheel of Fortune, Strength.
   - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
     Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
-- **Realm queue** (owner, Dec 5, in order, after Dragon Ball and One Punch Man): **My Deer Friend Nokotan** as a *secret
-  realm* (Nokotan must be OBNOXIOUSLY, ridiculously strong) · **Chainsaw Man** · **Dan Da Dan** · **Youjo Senki (Saga of
+- **Realm queue** (owner, Dec 5, in order): ✅ **My Deer Friend Nokotan** (secret) · **Chainsaw Man** · **Dan Da Dan** · **Youjo Senki (Saga of
   Tanya the Evil)** · **Gachiakuta** · **The Eminence in Shadow**.
 - **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
@@ -81,6 +80,33 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## Secret realm: My Deer Friend Nokotan (v1.32.0, save v29)
+- `data/nokotan.js`. Lore (Oshioshio's manga / 2024 anime): Hino Minami High, the Deer Club, Noko Shikanoko, Torako "Koshitan"
+  Koshi (ex-delinquent council president), Anko, Meme Bashame, the student council (Neko, Tanuki, Tsubame), Tsunoda the zoo
+  deer, Tsucchi, deer crackers, bananas in antlers. **Secret** (order 10, out of the Tower). Opens after Boros **and** carrying a
+  Deer Cracker (recipe appears after Boros: 5 per craft).
+- **Realm rule Deer Logic:** 10% of your hits ×3, 10% of enemy basic attacks never happen (in the odds model).
+- **New traits:** `unstoppable` (stun/slow/time stop/interrupts/erase/steal/Flattened/ally stuns do nothing) and `cracker`
+  (`{ dur }`): when it starts a charged attack and you carry Deer Crackers, one is offered: the enemy is **Calmed** (cannot
+  act, ×3 damage taken) instead. Zone enemies only take crackers while you have more than 25 (a reserve for the raids).
+- **Noko Shikanoko** (raid boss, ×1400): unstoppable, a song every 3 attacks that is **instant death**, regenerates, comes
+  back twice (as a deer, then a very big deer). Without crackers: hopeless. With crackers: ≈10× the Corrupted Grail's Angra
+  Mainyu for the reference build. Effective HP ≈ 670k ×3 lives — about 6–7× Torako's.
+- Zones: Hino Minami Hallways (980), Student Council Room (1040), Hino Zoo (1100), The Deer Club Room (1180, boss **Torako**,
+  24 EP); secret **Inside the Antlers** (1120; fully analyse Tsucchi).
+- Raids: **Founding the Deer Club** (1250: council ×3 → Torako, Ex-Yankee Mode; Ex-Yankee Mode + Torako's Brush) and
+  **Nokotan** (1400: Deer Stampede ×5 → Noko; Shikanoko Nokonoko Koshitantan (song, ×9 ×4, pierce, stun) + Nokotan's Antlers
+  (+60% ATK…)). Dungeon **Inside the Antlers** (×1000; relic Tsucchi; F40 Antler Saber, F100 Deer Form).
+- Skills Wannabe Deer, Overthinking (copies), Chalk Gulp (absorb Tsucchi); materials Deer Cracker, Antler Banana, Chalk Dust;
+  craft Deer Club Badge, Hino Minami Uniform; upgrades Banana Storage, Chalk Diet; research Deer Logic + Applied Deer Theory;
+  technology Deer Cracker Press; caravan route Hino City; 4 achievements.
+- **One Punch Man addition (owner):** **Serious Punch** — 1000× ATK, ignores armour, 5-minute cooldown; a **0.01%** drop from
+  every regular One Punch Man monster (`drops: [{ ability, chance }]`, ability drops ignore luck). Secret achievement.
+- **KonoSuba change (owner):** the **Luck Goddess' Panties** are now a **Divine Protection** (passive ability, same name, new
+  silly text; +50 luck, +10% steal, +3% crit) instead of an accessory — still only from a successful Steal on a Pickpocket
+  Thief, now a flat **0.01%** (luck no longer raises it; `stealRare: { ability, chance }`). Save v29 migration turns owned
+  panties gear into the ability (and unequips it).
 
 ## Realm: One Punch Man (v1.31.0, save v28)
 - `data/onepunch.js`, `scripts/heroassoc.js` (`MD.heroAssoc`). Lore: ONE's webcomic / Murata's manga. Order 9, opens after the
@@ -370,6 +396,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.32.0** (2026-12-05) — secret realm My Deer Friend Nokotan (Deer Logic, crackers, an absurd Noko), Serious Punch (0.01% in One Punch Man), Luck Goddess' Panties as a Divine Protection (0.01% Steal) (save v29).
 - **v1.31.0** (2026-12-05) — realm One Punch Man: Hero Association classes, Orochi, Boros, Garou, the Monster Association Lair, Normal Punch (save v28).
 - **v1.30.0** (2026-12-05) — realm Dragon Ball: Zenkai, Kaioken, Cell, Frieza and the Cell Games, the Gravity Chamber (save v27).
 - **v1.29.0** (2026-12-05) — realm Mushoku Tensei: 4 zones + The White Space, Badigadi, 2 raids, the Teleportation Labyrinth, Water God counters.

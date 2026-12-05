@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 28;
+  const SAVE_VERSION = 29;
 
   function createState() {
     const now = Date.now();
@@ -298,6 +298,14 @@
     // v22 → v23: the Walpurgis Banquet — filled by defaults.
     22() {},
     // v23 → v24: Servant ascension — filled by defaults.
+    28(st) { // v28 → v29: the Luck Goddess' Panties became a Divine Protection (an ability) — same name, same source
+      const eq = st.equipment;
+      if (eq && eq.owned && eq.owned.goddessPanties) {
+        delete eq.owned.goddessPanties;
+        for (const sl in eq.equipped || {}) if (eq.equipped[sl] === 'goddessPanties') eq.equipped[sl] = null;
+        st.abilities = st.abilities || {}; if (!st.abilities.goddessPanties) st.abilities.goddessPanties = { level: 1, mastery: 0, uses: 0, acquired: Date.now(), kills: 0, procs: 0, manual: 0 };
+      }
+    },
     27() {}, // v27 → v28: Hero Association points — filled by defaults.
     26() {}, // v26 → v27: Zenkai — filled by defaults.
     25() {}, // v25 → v26: Technology tree — filled by defaults.

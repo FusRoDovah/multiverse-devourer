@@ -199,8 +199,9 @@
     rollDrops(enemyDef) {
       if (!enemyDef.drops) return;
       const luck = MD.stats.get().luck;
-      for (const d of enemyDef.drops) if (Math.random() < Math.min(1, d.chance * (1 + luck * 0.02))) {
-        if (d.equip) EQ.gain(d.equip, 'drop');
+      for (const d of enemyDef.drops) if (Math.random() < Math.min(1, d.chance * (d.ability ? 1 : 1 + luck * 0.02))) { // ability drops ignore luck
+        if (d.ability) { if (!MD.abilities.owned(d.ability)) { MD.abilities.acquire(d.ability, 'drop'); MD.log('‼ ' + enemyDef.name + ' dropped something impossible: ' + MD.data.abilities[d.ability].name + '!', 'level'); MD.bus.emit('ability:rareDrop', { id: d.ability }); } }
+        else if (d.equip) EQ.gain(d.equip, 'drop');
         else if (d.item) { MD.resources.addItem(d.item, d.n || 1); }
       }
     },

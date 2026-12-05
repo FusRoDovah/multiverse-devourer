@@ -5,6 +5,7 @@
 (function (MD) {
   'use strict';
   const NEVER = t => ({ mana: 0, conditions: [{ type: 'never', text: t }], grants: [], items: {} });
+  const SP = { ability: 'seriousPunch', chance: 0.0001 }; // Serious Punch: 0.01% from every regular monster of the realm (luck does not help)
   MD.data.heroAssocConfig = { classes: [{ id: 'C', at: 0 }, { id: 'B', at: 300 }, { id: 'A', at: 1200 }, { id: 'S', at: 4000 }], per: 0.04, perKill: 1, perBoss: 25, perRaid: 60 };
 
   Object.assign(MD.data.items, {
@@ -42,6 +43,10 @@
       description: 'Raid-exclusive. Garou\'s gift: every technique used against him becomes his. You learn while you are being hit.',
       source: { type: 'raid', raid: 'cosmicGarou' }, active: null, passive: { adaptation: 1, atkPct: 0.15, defPct: 0.15, critMult: 0.2 }, slottable: false,
       upgrade: { base: 2e11, growth: 1.6, maxLevel: 10 }, counters: ['Elemental attackers (adaptation)'], restrictions: ['Raid-exclusive'] }),
+    seriousPunch: base({ id: 'seriousPunch', name: 'Serious Punch', rarity: 'unique', category: 'physical', element: 'physical',
+      description: 'Serious Series: Serious Punch. For once, he means it. It split the sky above a planet-sized fight. 1000× ATK. A one-in-ten-thousand drop from One Punch Man\'s monsters — the bald man must have dropped it.',
+      source: { type: 'drop', realm: 'onepunch' }, active: { kind: 'damage', cost: 100, cooldown: 300, mult: 1000, pierce: 1, element: 'physical', statuses: [], tags: ['burst'] },
+      passive: null, slottable: true, upgrade: { base: 1e12, growth: 1.8, maxLevel: 10 }, counters: ['Anything, once every five minutes'], restrictions: ['0.01% drop from One Punch Man\'s monsters'] }),
     machineGunBlow: base({ id: 'machineGunBlow', name: 'Machine Gun Blow', rarity: 'extra', category: 'physical', element: 'fire', dungeonOnly: 'monsterLair',
       description: 'Dungeon secret (Monster Association Lair, floor 40). Genos\'s spare arm, left behind after a fight: a flurry of rocket-boosted punches.',
       source: { type: 'dungeon', dungeon: 'monsterLair' }, active: { kind: 'damage', cost: 28, cooldown: 10, mult: 0.9, hits: 10, element: 'fire', statuses: [{ id: 'burn', dur: 4, power: 0.3 }], tags: [] },
@@ -54,25 +59,25 @@
 
   Object.assign(MD.data.enemies, {
     mosquitoSwarm: { id: 'mosquitoSwarm', name: 'Mosquito Girl\'s Swarm', kind: 'beast', icon: '🦟', desc: 'Demon level. A cloud of mosquitoes that drains a whole town — and feeds it to their queen.',
-      hp: 30, atk: 3, def: 6, interval: 0.8, element: 'poison', xp: 1100, essence: 1600, affinity: { fire: 1.5 }, traits: { drain: { pct: 0.3 }, evasion: 0.2 }, analysisRate: 10,
+      hp: 30, atk: 3, def: 6, interval: 0.8, element: 'poison', xp: 1100, essence: 1600, affinity: { fire: 1.5 }, traits: { drain: { pct: 0.3 }, evasion: 0.2 }, drops: [SP], analysisRate: 10,
       absorb: { mana: 60, conditions: [], grants: [], items: { monsterCell: [0, 1] } }, hidden: 'Evasive and draining; burn it.' },
     subterranean: { id: 'subterranean', name: 'Subterranean', kind: 'beast', icon: '🦔', desc: 'Tiger level. The underground people decided it was time to take the surface. Then they met a bald man.',
-      hp: 40, atk: 4.5, def: 10, interval: 1.4, element: 'physical', xp: 1100, essence: 1600, affinity: { water: 1.3 }, traits: { charge: { name: 'Burrow Strike', every: 4, windup: 2.0, mult: 2.8 } }, analysisRate: 9,
+      hp: 40, atk: 4.5, def: 10, interval: 1.4, element: 'physical', xp: 1100, essence: 1600, affinity: { water: 1.3 }, traits: { charge: { name: 'Burrow Strike', every: 4, windup: 2.0, mult: 2.8 } }, drops: [SP], analysisRate: 9,
       absorb: { mana: 60, conditions: [], grants: [], items: { monsterCell: [1, 1] } }, hidden: 'Interrupt the burrow strike.' },
     seafolkWarrior: { id: 'seafolkWarrior', name: 'Seafolk Warrior', kind: 'sapient', icon: '🐟', desc: 'Demon level. The Deep Sea King\'s clan came up with the rain.',
-      hp: 35, atk: 4, def: 9, interval: 1.3, element: 'water', xp: 1150, essence: 1700, affinity: { lightning: 1.5 }, traits: { regen: 0.006 }, analysisRate: 9,
+      hp: 35, atk: 4, def: 9, interval: 1.3, element: 'water', xp: 1150, essence: 1700, affinity: { lightning: 1.5 }, traits: { regen: 0.006 }, drops: [SP], analysisRate: 9,
       absorb: { mana: 70, conditions: [], grants: [], items: { seafolkScale: [1, 2] } }, hidden: 'Weak to lightning.' },
     vaccineMan: { id: 'vaccineMan', name: 'Vaccine Man', kind: 'sapient', icon: '🦠', desc: 'Demon level. Born from the Earth\'s anger at pollution. Gives speeches.',
-      hp: 40, atk: 5, def: 8, interval: 1.5, element: 'poison', xp: 1200, essence: 1750, affinity: { holy: 1.3 }, traits: { enrage: { below: 0.4, atkMult: 1.5, speedMult: 1.2 } }, analysisRate: 9,
+      hp: 40, atk: 5, def: 8, interval: 1.5, element: 'poison', xp: 1200, essence: 1750, affinity: { holy: 1.3 }, traits: { enrage: { below: 0.4, atkMult: 1.5, speedMult: 1.2 } }, drops: [SP], analysisRate: 9,
       absorb: { mana: 70, conditions: [], grants: [], items: { monsterCell: [1, 1] } }, hidden: 'Enrages below 40%.' },
     awakenedCockroach: { id: 'awakenedCockroach', name: 'Awakened Cockroach', kind: 'beast', icon: '🪳', desc: 'Dragon level. A cockroach that ate a monster cell. Its speed is the stuff of nightmares.',
-      hp: 30, atk: 4.5, def: 8, interval: 0.8, element: 'physical', xp: 1250, essence: 1800, affinity: { fire: 1.4 }, traits: { evasion: 0.25 }, analysisRate: 9,
+      hp: 30, atk: 4.5, def: 8, interval: 0.8, element: 'physical', xp: 1250, essence: 1800, affinity: { fire: 1.4 }, traits: { evasion: 0.25 }, drops: [SP], analysisRate: 9,
       absorb: { mana: 90, conditions: [{ type: 'analysis', value: 75 }], grants: [{ ability: 'monsterCellBody', req: 10 }], items: { monsterCell: [1, 2] } }, hidden: 'Fast and evasive.' },
     monsterCadre: { id: 'monsterCadre', name: 'Monster Association Cadre', kind: 'sapient', icon: '👹', desc: 'Dragon level. An executive of the Monster Association. He used to be a martial artist from Bang\'s dojo.',
       hp: 30, atk: 3, def: 11, interval: 1.2, element: 'physical', xp: 1300, essence: 1900, affinity: {}, traits: { counter: { chance: 0.2, mult: 1.5 }, charge: { name: 'Rock Smash', every: 4, windup: 2.2, mult: 3.2 } }, analysisRate: 8,
-      absorb: NEVER('A former martial artist. Great Sage studies the style instead.'), copy: { ability: 'waterStream', analysis: 100 }, drops: [{ item: 'heroBadge', chance: 0.4 }], hidden: 'Counters basic attacks; interrupt the smash.' },
+      absorb: NEVER('A former martial artist. Great Sage studies the style instead.'), copy: { ability: 'waterStream', analysis: 100 }, drops: [SP, { item: 'heroBadge', chance: 0.4 }], hidden: 'Counters basic attacks; interrupt the smash.' },
     gouketsu: { id: 'gouketsu', name: 'Gouketsu', kind: 'sapient', icon: '🥋', desc: 'Dragon level. A martial arts champion who ate a monster cell to become the strongest. He became a monster.',
-      hp: 30, atk: 3, def: 12, interval: 1.3, element: 'physical', xp: 1350, essence: 2000, affinity: {}, traits: { charge: { name: 'Monster Fist', every: 4, windup: 2.4, mult: 3.6 } }, analysisRate: 8,
+      hp: 30, atk: 3, def: 12, interval: 1.3, element: 'physical', xp: 1350, essence: 2000, affinity: {}, traits: { charge: { name: 'Monster Fist', every: 4, windup: 2.4, mult: 3.6 } }, drops: [SP], analysisRate: 8,
       absorb: { mana: 90, conditions: [{ type: 'analysis', value: 50 }], grants: [], items: { monsterCell: [1, 2], heroBadge: [0, 1] } }, hidden: 'Interrupt the monster fist.' },
     orochi: { id: 'orochi', name: 'Orochi, the Monster King', kind: 'beast', icon: '🐉', boss: true, desc: 'Boss. Dragon level, and more. The king of the Monster Association: dragon heads, fire breath and stone skin.',
       hp: 30, atk: 3, def: 15, interval: 1.4, element: 'fire', xp: 60000, essence: 260000, affinity: { water: 1.2 }, traits: { regen: 0.006, enrage: { below: 0.3, atkMult: 1.4, speedMult: 1.3 }, charge: { name: 'Dragon Heads', every: 4, windup: 2.6, mult: 5 } }, analysisRate: 5,
@@ -80,10 +85,10 @@
     // Z-City Ghost Town (secret zone)
     sonic: { id: 'sonic', name: 'Speed-o\'-Sound Sonic', kind: 'sapient', icon: '🥷', desc: 'A ninja who wants to fight a bald man in a cape. He will settle for you.',
       hp: 30, atk: 3.5, def: 9, interval: 0.8, element: 'physical', xp: 1300, essence: 1900, affinity: {}, traits: { evasion: 0.3, firstStrike: true, flee: { after: 20 } }, analysisRate: 8,
-      absorb: NEVER('A ninja. Great Sage studies his speed.'), copy: { ability: 'speedOfSound', analysis: 100 }, drops: [{ item: 'heroBadge', chance: 0.3 }], hidden: 'Very evasive; leaves after 20 seconds.' },
+      absorb: NEVER('A ninja. Great Sage studies his speed.'), copy: { ability: 'speedOfSound', analysis: 100 }, drops: [SP, { item: 'heroBadge', chance: 0.3 }], hidden: 'Very evasive; leaves after 20 seconds.' },
     king: { id: 'king', name: 'King', kind: 'sapient', icon: '😐', desc: 'S-Class rank 7, "the strongest man on Earth". The thumping you hear is his heart. He would really like to go home.',
       hp: 60, atk: 4, def: 6, interval: 2.0, element: 'physical', xp: 1200, essence: 2200, affinity: {}, traits: { fearAura: { every: 4, dur: 1.5 } }, analysisRate: 8,
-      absorb: NEVER('A hero — technically.'), copy: { ability: 'kingEngine', analysis: 100 }, drops: [{ item: 'heroBadge', chance: 0.6 }], hidden: 'The King Engine terrifies you. He does not actually fight.' },
+      absorb: NEVER('A hero — technically.'), copy: { ability: 'kingEngine', analysis: 100 }, drops: [SP, { item: 'heroBadge', chance: 0.6 }], hidden: 'The King Engine terrifies you. He does not actually fight.' },
     // Raids
     darkMatterThief: { id: 'darkMatterThief', name: 'Dark Matter Thief', kind: 'sapient', icon: '👾', raid: true, desc: 'One of Boros\'s raiders from across the universe.', hp: 30, atk: 3, def: 10, interval: 1.2, element: 'arcane', xp: 2000, essence: 3200, affinity: {}, traits: { regen: 0.006 }, analysisRate: 9, absorb: null, hidden: 'Regenerates.' },
     boros: { id: 'boros', name: 'Boros, Dominator of the Universe', kind: 'sapient', icon: '👁', raid: true, boss: true, desc: 'He crossed the universe because a prophecy promised him an equal. He is about to be very disappointed — or very happy.',
