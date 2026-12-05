@@ -48,11 +48,14 @@ Also for every new realm/system:
 - **Gear crafting:** realm gear (`realm` tag) with recipes discovered in the realm; realm materials as trade goods
   (data/trade.js `goods`) and kitchen ingredients where it fits.
 - **Raids** travel to their realm on entry (like dungeons); add the realm to `realmOrder`, caravan routes and the Overview.
+- **Secret realms:** every achievement of a secret realm gets `secret: true` and `realm: id` (it stays in its category; tested,
+  including a guard that no visible achievement names a secret realm's boss, raid or dungeon); its dungeon is ??? until the realm opens.
 - **Infinite Tower:** give a new (non-secret) realm `towerFrom` (e.g. 100+) so existing floors do not change.
 
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.53.4** (2026-12-05) — every achievement of a secret realm is secret (??? until earned, no progress bar), in its usual category.
 - **v1.53.3** (2026-12-05) — dungeons of secret realms stay ??? in the Dungeons tab until their realm opens (or you have been inside in an earlier life).
 - **v1.53.2** (2026-12-05) — IRONMAN is real permadeath: one defeat deletes the game in the save slot (preferences and codes stay); a warning with the word PERMADEATH before switching it on, a reminder on the Combat tab, a summary of the fallen run.
 - **v1.53.1** (2026-12-05) — polish: the Tower tab opens with the Rift; Overview rows and objectives for the Rift and Ascension; Reincarnation lists, Statistics and save slots know the new systems; preset "in use" no longer depends on gear order; Cycle of Rebirth never reincarnates a life that could ascend; achievement group renamed Dungeons, Tower & Rift.

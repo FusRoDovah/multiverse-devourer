@@ -884,6 +884,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.waitForTimeout(300);
   ok(await page.evaluate(n => !document.querySelector('.panel.active').textContent.includes(n) && /✧ \?\?\?/.test(document.querySelector('.panel.active').textContent), secTxt), 'Dungeons: a secret realm\'s dungeon is ??? until the realm opens');
   await page.evaluate(() => { const b = window._secBak, st = MD.state; if (b.un) st.realm.unlocked[b.r] = b.un; if (b.best) st.dungeons.best[b.id] = b.best; });
+  // Secret realms' achievements: ??? until earned, no progress bar
+  await page.evaluate(() => { delete MD.state.achievements.done.abelBoss; delete MD.state.achievements.done.trustMax; MD.ui.achView = 'list'; MD.ui.setTab('achievements'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').textContent; return !t.includes('Cut the Strings') && !t.includes('Defeat Abel Walker') && !t.includes('maximum Trust'); }), 'Achievements: a secret realm\'s achievements stay ??? until earned');
   // IRONMAN: switching it on warns and needs the word PERMADEATH
   await page.evaluate(() => { MD.codes.redeem('IRONMAN'); MD.ui.setTab('settings'); MD.ui.markDirty('*'); });
   await page.waitForSelector('[data-action="codeSwitch"][data-id="ironman"]', { timeout: 5000 });

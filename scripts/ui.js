@@ -2567,7 +2567,7 @@
         const list = Object.keys(MD.data.achievements).filter(id => MD.data.achievements[id].cat === c);
         const cards = list.map(id => {
           const a = MD.data.achievements[id], has = AC.has(id), hide = a.secret && !has;
-          let prog = ''; if (!has && a.progress) { try { const [h, n] = a.progress(st); prog = '<div class="bar xp" style="margin-top:4px"><i style="width:' + (100 * h / n).toFixed(0) + '%"></i></div><div class="ds">' + fmt(h) + ' / ' + fmt(n) + '</div>'; } catch (e) { prog = ''; } }
+          let prog = ''; if (!has && !hide && a.progress) { try { const [h, n] = a.progress(st); prog = '<div class="bar xp" style="margin-top:4px"><i style="width:' + (100 * h / n).toFixed(0) + '%"></i></div><div class="ds">' + fmt(h) + ' / ' + fmt(n) + '</div>'; } catch (e) { prog = ''; } }
           return '<div class="ach' + (has ? ' done' : '') + '"><div class="ic">' + (has ? '🏆' : hide ? '❔' : '🏅') + '</div><div style="min-width:0;flex:1"><div class="nm">' + (hide ? '???' : esc(a.name)) + '</div><div class="ds">' + (hide ? 'A secret. Keep exploring.' : esc(a.desc)) + (a.title && !hide ? ' <span class="c-essence">Title: “' + esc(a.title) + '”</span>' : '') + '</div>' + prog +
             (has ? '<div class="ds dim">Earned ' + new Date(st.achievements.done[id]).toLocaleDateString() + '</div>' : '') + '</div><div class="pts">' + a.pts + ' pts</div></div>';
         }).join('');
