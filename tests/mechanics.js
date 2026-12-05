@@ -1179,6 +1179,14 @@ const E=MD.data.enemies.secondChild;ok(C.estimate(E,1,1,{}).ttk>C.estimate(Objec
 {const D=MD.data,home={};for(const id in D.abilities){const s=D.abilities[id].source||{};let r=null;if(s.enemy){for(const rr in D.realms)if(D.realms[rr].zones.some(z=>z.pool.some(p=>p.enemy===s.enemy)||z.boss===s.enemy))r=rr;for(const rid in D.raids)if(D.raids[rid].phases.some(p=>p.enemy===s.enemy))r=D.raids[rid].realm;}else if(s.raid)r=D.raids[s.raid]&&D.raids[s.raid].realm;else if(s.dungeon)r=D.dungeons[s.dungeon]&&D.dungeons[s.dungeon].realm;if(r)home[id]=r;}
 const later=D.realmOrder.filter(r=>D.realms[r].order>=7&&r!=='herox');
 const noSyn=later.filter(r=>!Object.values(D.synergies).some(s=>s.pair.some(a=>home[a]===r)));ok(!noSyn.length,'every later realm has a cross-realm synergy'+(noSyn.length?' (missing: '+noSyn.join(', ')+')':''));
+const noEvo=later.filter(r=>!Object.keys(D.skillEvolutions).some(a=>home[a]===r));ok(!noEvo.length,'every later realm has a skill evolution'+(noEvo.length?' (missing: '+noEvo.join(', ')+')':''));
 const noWl=later.filter(r=>!D.realms[r].secret&&!Object.values(D.research).some(x=>/^worldLine/.test(x.id)&&(x.needs||[]).some(n=>n.realm===r)));ok(!noWl.length,'every later main realm has a Worldline Theory step'+(noWl.length?' (missing: '+noWl.join(', ')+')':''));
 fresh();const st=MD.state;MD.abilities.acquire('iAmAtomic');MD.abilities.acquire('explosion');st.evolution.synergies.iAmExplosion=true;MD.stats.invalidate();ok(MD.stats.get().explosionMult>=0.3&&MD.stats.get().bossDmgPct>=0.15,'a later-realm synergy applies its stats');}
+// ---------- Later skill evolutions ----------
+{fresh();const st=MD.state,A=MD.abilities;A.acquire('kaioken');st.abilities.kaioken.mastery=1e9;st.resources.evoPoints=50;const m0=A.activeInfo('kaioken').mult;ok(A.canEvolveSkill('kaioken').ok&&A.evolveSkill('kaioken'),'Kaioken evolves at mastery 10 for EP');
+ok(A.view('kaioken').name==='Kaioken ×20'&&A.activeInfo('kaioken').mult>m0&&(A.view('kaioken').active.tags||[]).includes('recoil'),'… into Kaioken ×20: harder hits, still recoil');
+A.acquire('turboPower');st.abilities.turboPower.mastery=1e9;A.evolveSkill('turboPower');MD.stats.invalidate();ok(MD.stats.get().maxHp>0&&A.view('turboPower').name==='Turbo Form','passive evolutions apply (Turbo Form)');}
+// ---------- Great Sage's Echo ----------
+{fresh();const st=MD.state;st.evolution.species=3;st.sage.level=19;st.prestige.tree.sageEcho=4;MD.prestige.reincarnate();ok(st.sage.level===13,'Great Sage\'s Echo: Great Sage keeps up to level 1 + 3 per rank ('+st.sage.level+')');
+st.sage.level=5;st.evolution.species=3;MD.prestige.reincarnate();ok(st.sage.level===5,'… never more than it had');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

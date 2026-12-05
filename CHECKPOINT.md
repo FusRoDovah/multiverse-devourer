@@ -81,6 +81,21 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
 
+## Balance pass + late skill evolutions (v1.39.0, save v29)
+- **Curve:** odds ratio at the fixed end-of-Fate reference build (regulars median / zone boss / raid final bosses) now
+  rises ~1.25–1.4× per realm without jumps: Fate 4.8/13/33–36 · Mushoku 6.6/19 · Dragon Ball 9.8/30 · One Punch Man 13/27 ·
+  Chainsaw Man 17/39 · Dan Da Dan 21/54 · Youjo Senki 22/71/192–233 · Gachiakuta 32/87/215–286 · Eminence 39/109/270–333.
+  Fixes: Mary Sue (was 2× the curve), Gachiakuta regulars (were 2× Youjo's), raid order (Gachiakuta/Eminence first raids had
+  dipped below Youjo's). Then every enemy from One Punch Man on got hp/atk ×0.97 … ×0.90 (progressive; Nokotan untouched).
+  The tuner's hp/atk floor was dropped (hp ≥ 4, atk ≥ 0.4 per unit of zone multiplier). Script: scratchpad `smooth.js`, `curve.js`.
+- **Great Sage's Echo** (Soul Tree, 5 ranks, 6 Souls ×1.8): Great Sage keeps up to level 1 + 3 per rank (max 16) when you are
+  reborn — the later realm research needs Sage 13–20.
+- Great Sage's "Heavy armour" tip now appears only when armour blocks ≥ ⅓ of your basic hits, and says how much.
+- **Skill evolutions for later realms** (`data/lateevolutions.js`, mastery 10 + EP): Stone Cannon → Rudeus's Variant, Flowing
+  Sword → Flowing Severance, Kaioken → ×20, Super Saiyan → 2, Normal Punch → Consecutive Normal Punches, Chainsaw Man → Hero of
+  Hell, Turbo Granny's Curse → Turbo Form, Explosion Formula → Four-Core, Give Life → Awakened, I Am Atomic → All-Range Atomic,
+  Wannabe Deer → Actual Deer (Probably). Checklist: every later realm needs ≥1 skill evolution (tested).
+
 ## Realm: The Eminence in Shadow (v1.37.0, save v29)
 - `data/eminence.js`. Lore: Daisuke Aizawa's light novels / the anime (Cid Kagenou, Shadow Garden and the Seven Shadows, slime
   bodysuits, Mitsugoshi, the Cult of Diablos, the Knights of the Round and their Drops of Diablos, the Children, the Possession,
@@ -307,7 +322,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 Every realm — existing and future — must ship with **at least**: 2 raids · 1 dungeon · 1 secret zone · 2 material upgrades ·
 1 realm repeatable research (`repeatable` + `realm` tag, effect via `modsPer`) · 1 one-time realm research (`realm` tag or a
 `needs: realm` requirement) · 1 craftable gear recipe · 1 cross-realm synergy using one of its skills (`MD.data.synergies`, `mods`) ·
-a Worldline Theory minor step for a main realm (chain worldLine6…13; tested). The dungeon has a deep secret (floor 40/50) **and** a floor-100 secret (`deep`); ≥1 technology project uses the realm. The "realm
+a Worldline Theory minor step for a main realm (chain worldLine6…13; tested) · ≥1 skill evolution of one of its skills. The dungeon has a deep secret (floor 40/50) **and** a floor-100 secret (`deep`); ≥1 technology project uses the realm. The "realm
 checklist" tests fail until all of it exists.
 Also for every new realm/system:
 - **Slots:** a new slot kind (like Stand, Servant, Hero) must only train/level the ability that is *in the slot*: kills train
@@ -484,6 +499,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.39.0** (2026-12-05) — balance pass for the late realms (smooth curve, −6…−19% from One Punch Man on), Great Sage's Echo (Soul Tree), honest heavy-armour advice, 11 evolved forms for later-realm skills.
 - **v1.38.0** (2026-12-05) — the shared systems catch up with the later realms: 9 cross-realm synergies (Mushoku Tensei → The Eminence in Shadow, Nokotan), Worldline Theory VI–XIII, Reincarnation lists/confirm dialog cover every newer system.
 - **v1.37.1** (2026-12-05) — polish after the realm batch: Abilities-tab crash fix (copy skills at 75–99% analysis), Great Sage advice for the new traits, shorter counter advice, Overview rows for Zenkai / Hero Association / Deer Crackers, realm count in Realms, Dragon God Scale gets a use, two flaky tests fixed.
 - **v1.37.0** (2026-12-05) — realm The Eminence in Shadow: Shadow Garden, Drops of Diablos, Mordred, the Sanctuary, the Knights of the Round, I Am Atomic.
