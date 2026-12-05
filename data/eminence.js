@@ -151,7 +151,7 @@
     slimeBodysuit: { id: 'slimeBodysuit', name: 'Slime Bodysuit', slot: 'armor', rarity: 'legend', realm: 'eminence', source: 'craft',
       desc: 'Shadow Garden\'s uniform: black slime that moves with you and turns magic into strength.', mods: { hpPct: 0.3, defPct: 0.15, speedPct: 0.08 } },
     seventhShadowRing: { id: 'seventhShadowRing', name: 'Seven Shadows\' Signet', slot: 'accessory', rarity: 'legend', realm: 'eminence', source: 'craft',
-      desc: 'Alpha, Beta, Gamma, Delta, Epsilon, Zeta, Eta. Each name is engraved. You are not sure who made you an honorary member.', mods: { atkPct: 0.15, crit: 0.05, bossDmgPct: 0.1 } },
+      desc: 'Alpha, Beta, Gamma, Delta, Epsilon, Zeta, Eta. Each name is engraved. You are not sure who made you an honorary member. On the inside, smaller: we are SHADOW GARDEN.', mods: { atkPct: 0.15, crit: 0.05, bossDmgPct: 0.1 } },
     oliviersSword: { id: 'oliviersSword', name: 'Olivier\'s Sword', slot: 'weapon', rarity: 'god', realm: 'eminence', source: 'raid', raidOnly: 'sanctuary',
       desc: 'Raid-exclusive. The sword of the hero who cut off Diablos\'s left arm. The Sanctuary kept it. You are taking it.', mods: { atkPct: 0.45, bossDmgPct: 0.2, resist: { arcane: 0.2 } } },
     shadowCoat: { id: 'shadowCoat', name: 'Shadow\'s Long Coat', slot: 'armor', rarity: 'god', realm: 'eminence', source: 'raid', raidOnly: 'roundsTable',

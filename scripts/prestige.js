@@ -46,8 +46,9 @@
       return { parts, base, mult, total: Math.floor(base * mult) };
     },
 
-    reincarnate() {
-      if (!P.canReincarnate()) return false;
+    /** force (IRONMAN): a defeat ends the life even before reincarnation is normally open. */
+    reincarnate(force) {
+      if (force ? (MD.raids.active() || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active()) : !P.canReincarnate()) return false;
       const st = MD.state, pr = P.st(), gain = P.preview().total, ev = st.evolution;
       // Souls
       st.resources.prestige += gain; pr.totalSouls += gain; pr.count++;

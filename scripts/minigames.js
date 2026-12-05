@@ -87,13 +87,15 @@
       const name = disaster ? 'Shion\'s ' + MD.data.disasterNames[Math.floor(r() * MD.data.disasterNames.length)] : 'Shion\'s ' + KI.dishName(d.tastes, d.cursed);
       const mult = disaster ? (devoured ? d.mult * c.gluttonyShare : -d.mult) : d.mult;
       const mins = disaster && !devoured ? c.debuffMin : c.mealMin;
-      st.meal = { name, tastes: d.tastes, mult: Math.round(mult * 1000) / 1000, disaster, devoured, until: Date.now() + mins * 60000 };
+      const sh = MD.codes.shion(name); // SHION-COOKING: cosmetic
+      st.meal = { name: sh.name, tastes: d.tastes, mult: Math.round(mult * 1000) / 1000, disaster, devoured, until: Date.now() + mins * 60000 };
       st.cooked++; if (disaster) st.disasters++;
       const key = ings.slice().sort().join('+');
       if (!disaster) st.book[key] = name;
       const wasChef = st.cooked - 1 >= c.chefAt;
       MD.stats.invalidate();
-      MD.log(disaster ? (devoured ? '🍳 ' + name + '… Gluttony devours it before it can hurt you. Some of its power stays.' : '🍳 ' + name + '. Shion is very proud. You are not well.') : '🍳 ' + name + ' — delicious!', disaster && !devoured ? 'warn' : 'good');
+      MD.log(disaster ? (devoured ? '🍳 ' + sh.name + '… Gluttony devours it before it can hurt you. Some of its power stays.' : '🍳 ' + sh.name + '. Shion is very proud. You are not well.') : '🍳 ' + sh.name + ' — delicious!', disaster && !devoured ? 'warn' : 'good');
+      if (sh.note) MD.log('🍳 ' + sh.note, 'info');
       if (!wasChef && KI.chef()) { MD.log('Shion awakens the Unique Skill Chef: from now on her cooking turns out exactly as she wants.', 'level'); MD.bus.emit('kitchen:chef'); }
       MD.bus.emit('kitchen:changed', { disaster, devoured });
       return Object.assign({ chance: p }, st.meal);

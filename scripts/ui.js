@@ -39,7 +39,7 @@
   const bar = (cls, k, extra) => '<div class="bar ' + cls + (extra ? ' ' + extra : '') + '"><i data-k="' + k + '"></i></div>';
   const toggle = (on, action, label, extraAttrs, disabled) => '<span class="toggle' + (on ? ' on' : '') + (disabled ? ' disabled' : '') + '" role="switch" tabindex="0" aria-checked="' + !!on + '" data-action="' + action + '" ' + (extraAttrs || '') + '><span class="sw"></span>' + label + '</span>';
   const elName = el => el ? MD.data.elements[el].icon + ' ' + MD.data.elements[el].name : '';
-  const tierOf = id => MD.sage.tier(id);
+  const tierOf = id => (MD.codes.silent() ? 0 : MD.sage.tier(id)); // NO-SAGE: no analysis readouts
 
   const STAT_LABELS = {
     essenceRate: v => '+' + fmt(v, 2) + ' Essence/s', atk: v => '+' + fmt(v, 1) + ' ATK', hp: v => '+' + fmt(v) + ' Max HP', def: v => '+' + fmt(v, 1) + ' DEF',
@@ -131,7 +131,9 @@
       B.on('pups:born', p => U.toast('🐺 A litter is born: ' + p.born.map(x => esc(x.name)).join(', '), 'level'));
       B.on('loops:changed', () => U.markDirty('raids', 'overview'));
       B.on('codes:atomic', p => U.modal({ title: '☢ I am… atomic.', html: '<p style="font-size:15px">Violet light swallows the battlefield. When it fades, <b>' + esc(p.name) + '</b> is gone — and so is everything behind it, the clouds, and some of the sky.</p><p class="dim">Shadow Garden will be talking about this for weeks.</p>', buttons: [{ label: 'Adjust the long coat', cls: 'primary' }] }));
-      B.on('codes:changed', () => U.markDirty('settings', 'overview', 'combat'));
+      B.on('codes:changed', () => { U.applySettings(); U.markDirty('settings', 'overview', 'combat', 'sage'); });
+      B.on('combat:defeat', () => { if (MD.codes.on('toBeContinued')) U.toBeContinued(); });
+      B.on('codes:ironman', () => { U.markDirty('*'); U.modal({ title: '⛓ Ironman', html: '<p>One defeat, one life. You are reincarnated — Souls as usual, and everything reincarnation keeps is still yours.</p><p class="dim">Switch the IRONMAN challenge off in Settings → Code to stop.</p>', buttons: [{ label: 'Again', cls: 'primary' }] }); });
       B.on('ability:rareDrop', p => { U.markDirty('abilities'); U.modal({ title: '‼ Serious drop', html: '<p>Against all odds, you picked up <b>' + esc(MD.data.abilities[p.id].name) + '</b>.</p>', buttons: [{ label: 'OK', cls: 'primary' }] }); });
       B.on('tech:changed', () => U.markDirty('sage', 'overview', 'inventory', 'abilities'));
       B.on('tech:done', p => U.toast('⚙ Technology complete: <b>' + esc(MD.data.techNodes[p.id].name) + '</b>', 'level'));
@@ -300,6 +302,7 @@
     },
     onKey(e) {
       if (e.target.closest('input, textarea, select')) return;
+      if (document.body.classList.contains('photo-mode') && (e.key === 'Escape' || e.key === 'p' || e.key === 'P')) { U.photo(false); return; }
       if (e.key === 'Escape' && U.modalOpen) { U.closeModal(); return; }
       // Keep Tab inside an open dialog
       if (e.key === 'Tab' && U.modalOpen) {
@@ -320,6 +323,7 @@
       else if ((e.key === 's' || e.key === 'S') && MD.state.stand) { ACTIONS.castStand(); U.render(); }
       else if ((e.key === 'h' || e.key === 'H') && MD.state.hero) { ACTIONS.castHero(); U.render(); }
       else if ((e.key === 'n' || e.key === 'N') && MD.state.servant) { ACTIONS.releaseNP(); U.render(); }
+      else if ((e.key === 'p' || e.key === 'P') && MD.codes.on('photoMode')) U.photo(true);
     },
 
     /* ---------- Tooltip ---------- */
@@ -454,8 +458,24 @@
           setTimeout(again, 0);
         } }, { label: 'OK', cls: 'primary' }] });
     },
+    /** TO-BE-CONTINUED: a sepia freeze-frame and the arrow (2.6 s). */
+    toBeContinued() {
+      if (document.querySelector('.tbc')) return;
+      const el = document.createElement('div'); el.className = 'tbc' + (MD.state.settings.reduceMotion ? ' still' : ''); el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<div class="tbc-arrow">To Be Continued <span>⇦</span></div>';
+      document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+    },
+    /** PHOTO-MODE: hide the interface, show only the background. */
+    photo(on) {
+      const b = document.body; if (on == null) on = !b.classList.contains('photo-mode');
+      if (on && !MD.codes.on('photoMode')) return;
+      b.classList.toggle('photo-mode', !!on);
+      if (on) { const ex = () => { U.photo(false); }; setTimeout(() => document.addEventListener('click', ex, { once: true }), 50); }
+    },
     applySettings() {
       document.body.classList.toggle('reduce-motion', !!MD.state.settings.reduceMotion);
+      document.body.classList.toggle('retro', MD.codes.on('retro')); // RETRO
+      if (!MD.codes.on('photoMode')) U.photo(false);
       if (MD.background) MD.background.refresh();
       const at = document.querySelector('.tabs [data-tab="admin"]');
       if (at) at.hidden = !MD.admin.on();
@@ -931,6 +951,7 @@
       html: '<p>This removes the stored copy of the save that could not be loaded. Download it first if you might want it later. Your current game is not affected.</p>',
       buttons: [{ label: 'Cancel' }, { label: 'Delete it', cls: 'danger', onClick: () => { MD.saveManager.discardCorrupt(); U.markDirty('settings'); U.toast('Damaged save deleted.'); } }]
     }),
+    photoMode: () => U.photo(true),
     // Save slots: switching saves this game and reloads the page into the other slot
     slotSwitch: d => { const n = +d.n, sl = MD.saveManager.slots()[n - 1]; if (!sl || sl.active) return;
       U.modal({ title: sl.empty ? 'Start a new game in slot ' + n + '?' : 'Switch to save slot ' + n + '?',
@@ -1184,6 +1205,7 @@
         toggle(st.predator.autoAbsorb, 'toggleAbsorb', 'Auto-absorb (costs mana)') +
         (routine ? toggle(st.combat.autoAdvance, 'toggleAutoAdvance', 'Auto-advance zones') + toggle(st.combat.autoBoss, 'toggleAutoBoss', 'Auto-challenge bosses') : '<span class="dim" style="font-size:12.5px" data-tip="Research Combat Routine: Auto-Advance to automate zone progression.">Zone automation: not yet researched</span>') +
         '</div></div>' +
+        (MD.codes.on('dpsMeter') ? '<div class="card"><div class="card-head"><h2>📊 DPS meter</h2><span class="dim" style="font-size:12px">last ' + MD.codes.WINDOW + ' s of game time</span></div><div data-k="dps"></div></div>' : '') +
         '<div class="card"><div class="card-head"><h2>Combat Log</h2><span class="dim" style="font-size:12px">newest first</span></div><ul class="log" data-k="clog"></ul></div>' +
         '</div>' +
         '<div class="stack"><div class="card sage-card"><div class="card-head"><h2>' + esc(MD.evolution.uniqueName('greatSage')) + ' · Analysis</h2><span class="kicker" data-k="sagelvl"></span></div><div data-k="sagebody"></div></div></div>' +
@@ -1213,6 +1235,7 @@
             '<div class="dim" style="font-size:12.5px" data-e="tm"></div><div data-e="tele"></div><div class="statuses" data-e="st"></div>';
           k.ebody._e = {}; k.ebody.querySelectorAll('[data-e]').forEach(n => { k.ebody._e[n.dataset.e] = n; });
           setCls(k.efighter, 'boss', en.boss);
+          setCls(k.efighter, 'menacing', en.boss && MD.codes.on('menacing') && !st.settings.reduceMotion); // MENACING
         }
         const E = k.ebody._e;
         const prevHp = k.efighter._hp;
@@ -1234,6 +1257,7 @@
         if (MD.saiki.active()) bits.push('👀 Attention ' + Math.round(MD.saiki.attention()) + '%' + (MD.saiki.noticed() ? ' — everyone noticed' : ''));
         if (tr.domain && !MD.jujutsu.domainOn(en)) bits.push('🌀 Domain in ' + Math.max(0, tr.domain.every - (en.domainT || 0)).toFixed(0) + 's');
         if (tr.diablosDrop && !en.dropped) bits.push('🩸 Drop of Diablos below ' + MD.fmtPct(tr.diablosDrop.below));
+        if (en.trial) { const tr0 = MD.data.towerRules[en.trial]; bits.push('⚖ Being X\'s trial: ' + tr0.icon + ' ' + tr0.name); }
         const nerd = MD.codes.nerd(en); if (nerd) bits.push(nerd);
         setText(E.tm, bits.join(' · '));
         setHTML(E.st, statusChips(en.statuses, false) + (en.enraged ? '<span class="chip status bad">⚡ Enraged' + (en.statuses.some(x => x.id === 'weaken') ? ' (suppressed)' : '') + '</span>' : '') + (en.reforms ? '<span class="chip status bad">Reformed ' + en.reforms + '×</span>' : '') +
@@ -1310,12 +1334,16 @@
       // Log
       setHTML(k.clog, rt.clog.slice().reverse().map(l => '<li class="' + l.type + '">' + esc(l.text) + '</li>').join(''));
 
+      if (k.dps) { const D = MD.codes.dpsRows(), top = D.rows.slice(0, 10), mx = top.length ? top[0].dps : 1;
+        setHTML(k.dps, !top.length ? '<p class="dim" style="margin:0">No damage dealt yet.</p>' : '<div class="dps-total">Total <b>' + fmt(D.total, 1) + '</b> /s</div>' +
+          top.map(r => '<div class="dps-row"><span class="nm">' + esc(r.key) + '</span><span class="dps-bar"><i style="width:' + (100 * r.dps / mx).toFixed(1) + '%"></i></span><b>' + fmt(r.dps, 1) + '</b><span class="dim">' + MD.fmtPct(r.dps / Math.max(1e-9, D.total)) + '</span></div>').join('')); }
       // Great Sage card
       setText(k.sagelvl, 'Sage Lv ' + st.sage.level);
       setHTML(k.sagebody, PANELS.combat.sageHTML());
     },
     sageHTML() {
       const rt = MD.combat.rt, f = rt.fight;
+      if (MD.codes.silent()) return '<p class="sage-voice">🔇 “…”</p><p class="dim" style="font-size:12.5px">Great Sage is silent (NO-SAGE challenge). It still analyses in the background — it just will not tell you anything.</p>';
       if (!f) return '<p class="sage-voice">“Report: no hostile presence. Proceeding to next encounter.”</p>';
       const en = f.enemy, e = en.def, a = MD.sage.analysis(e.id), t = tierOf(e.id), st = MD.state;
       let h = '<div class="bar-label"><span>' + esc(e.name) + ' · ' + MD.sage.TIER_TEXT[t] + '</span><b>' + a.toFixed(0) + '%</b></div><div class="bar research"><i style="width:' + a.toFixed(1) + '%"></i></div>';
@@ -2978,7 +3006,7 @@
         (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views, Google Drive cloud save)', 'data-key="experimental"') : '') +
         (MD.codes.count() ? '<div class="kicker" style="margin-top:6px">Your codes · ' + MD.codes.count() + ' / ' + Object.keys(MD.data.codes).length + ' found</div><div class="list code-list">' +
           Object.keys(MD.data.codes).filter(MD.codes.redeemed).map(id => { const c = MD.data.codes[id], ch = MD.codes.isChallenge(id), nb = ((MD.state.challenge || {}).bosses || {})[id] || 0;
-            return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">challenge</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + toggle(MD.codes.on(id), 'codeSwitch', MD.codes.on(id) ? 'On' : 'Off', 'data-id="' + id + '"') + '</div>'; }).join('') + '</div>' : '') +
+            return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">challenge</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + (id === 'photoMode' && MD.codes.on(id) ? '<button class="btn sm" data-action="photoMode" style="margin-right:6px">📷 Enter (P)</button>' : '') + toggle(MD.codes.on(id), 'codeSwitch', MD.codes.on(id) ? 'On' : 'Off', 'data-id="' + id + '"') + '</div>'; }).join('') + '</div>' : '') +
         (MD.codes.loreCount() ? '<div class="kicker" style="margin-top:6px">Lore secrets · ' + MD.codes.loreCount() + ' / ' + Object.keys(MD.data.loreCodes).length + ' found</div><p class="muted" style="font-size:12.5px;margin:2px 0 8px">' +
           Object.keys(MD.data.loreCodes).filter(MD.codes.loreFound).map(id => MD.data.loreCodes[id].icon + ' ' + esc(MD.data.loreCodes[id].name)).join(' · ') + '<br><span class="dim">Some texts hide more. Look for words in capitals.</span></p>' : '') +
         ('<p class="muted">Enter a code.</p><div class="row"><input class="btn" style="text-align:left" id="admin-code" autocomplete="off" spellcheck="false" placeholder="Code"><button class="btn primary" data-action="adminUnlock">Redeem</button></div>') +

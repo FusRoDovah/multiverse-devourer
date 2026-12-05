@@ -268,6 +268,7 @@
     if (MD.senshi.hungry()) s.dmgPct -= MD.data.senshiConfig.hunger;
     if (MD.realms.has('muscles') && !MD.tower.active()) { s.basicMult += MD.data.musclesConfig.basic; s.abilityDmgPct += MD.data.musclesConfig.ability; } // Mashle: muscles, not magic // Delicious in Dungeon: fighting on an empty stomach
     s.maxHp *= Math.max(0.1, 1 + hpPct);
+    s.maxHp *= MD.codes.glassHp(); // GLASS-SLIME
     s.atk *= Math.max(0.1, 1 + atkPct);
     s.def *= 1 + defPct;
     s.maxMana *= Math.max(0.1, 1 + manaPct);

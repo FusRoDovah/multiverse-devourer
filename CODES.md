@@ -17,6 +17,14 @@ Once redeemed, a fun code appears in **Settings → Code → Your codes** with a
 | `I-AM-ATOMIC` | ☢ I Am Atomic | The **next** boss you defeat gets a dramatic finale. It fires once; switch the code off and on again to arm it once more. |
 | `STATS-NERD` | ⚙ Stats Nerd | The enemy card shows Great Sage's raw odds: **TTK** (your time to kill it), **TTD** (its time to kill you) and their ratio. These are the numbers the game is balanced with, so they are great for feedback. |
 | `SPEEDRUN` | ⏱ Speedrun | A **Speedrun** card on the Overview: your playtime and your splits — the first time you reached each realm, cleared each raid, and each reincarnation. Splits are recorded from the start of every save even while the code is off; anything reached before splits existed shows as "before tracking". Playtime counts only while the game runs (offline time is excluded). |
+| `NOTICE` | 📢 Notice. | Great Sage speaks like in the novels: its log lines start with «Notice.», «Answer.», «Understood.» or «Confirmed.». |
+| `TO-BE-CONTINUED` | ⇦ To Be Continued | When you are defeated, the screen turns sepia and a **"To Be Continued ⇦"** arrow slides in (JoJo style). |
+| `MENACING` | ゴ Menacing | ゴゴゴ drifts around every boss you fight (off with Reduce motion). |
+| `DPS-METER` | 📊 DPS Meter | A card on the Combat tab with your damage per second over the last 15 seconds of game time, split by source: basic attacks, each skill, the Noble Phantasm, each ally, pups, shadow soldiers and named shadows, damage over time. |
+| `BEING-X` | ✝ Being X Is Watching | Being X comments on your defeats (smugly) and your boss victories (with great annoyance). |
+| `SHION-COOKING` | 🍳 Shion's Specials | Shion's meals get the names and descriptions they deserve ("Shion's Hearty Stew (still moving)"). Nothing else changes. |
+| `PHOTO-MODE` | 📷 Photo Mode | Press **P** (or the button next to the code in Settings) to hide the interface and show only the animated background. P, Esc or a click brings it back. |
+| `RETRO` | 🖥 Retro Terminal | A monochrome green terminal theme. |
 
 ## Challenge modes
 
@@ -28,16 +36,22 @@ switch) and unlock a secret achievement with a title. Active challenges show in 
 |---|---|---|---|
 | `HARDCORE-SLIME` | 🔥 Hardcore Slime | Every enemy has **+50% HP and +50% attack** — zones, raids, dungeons, the Tower (and Great Sage's odds account for it). In return **+25% Essence and +25% XP**. | Defeat 10 bosses with it on → title *Hardcore Slime* |
 | `NO-PREDATOR` | 🚫 No Predator | **Predator sleeps:** no absorbing — no skills from absorption, no Predator XP, no absorption counts (species evolutions that need absorptions have to wait). Great Sage **gathers half the materials** instead (duplicates too) and analyses **50% faster**. | Defeat 5 bosses with it on → title *Sage's Pupil* |
+| `NO-SAGE` | 🔇 No Sage | **Great Sage stays silent:** no odds, no advice, no analysis readouts (enemy stats, HP numbers, affinities, the bestiary), and enemy wind-ups are never shown — you react to the hit, not the warning. Analysis still happens in the background (copying, unlocks). Planning screens (raids, dungeons, duplicates) keep their estimates. In return **+30% XP**. | Defeat 10 bosses with it on → title *Sageless* |
+| `GLASS-SLIME` | 🍷 Glass Slime | **−75% max HP**, **+50% damage** (the odds model includes both). | Defeat 10 bosses with it on → title *Glass Slime* |
+| `ELINIUM` | 🔮 Elinium Everywhere | Youjo Senki's rule follows you to every realm and the Tower: **every ability you cast costs 1% of your max HP**, and abilities deal **+30% damage** (inside Youjo Senki nothing extra — the rule is already there). | Defeat 10 bosses with it on → title *Devil of the Rhine* |
+| `BEING-X-TRIAL` | ⚖ Being X's Trial | **Every fight outside the Tower gets a random Tower floor rule** — Giant, Swift, Brutal, Iron Hide, Regenerating, Time Limit, Magic Seal, Glass Cannon or Fog — at full strength, shown on the enemy card. Zones, raids, dungeons and the Holy Grail War alike. The odds model does not know the rule in advance. | Defeat 10 bosses with it on → title *Unbeliever* |
+| `IRONMAN` | ⛓ Ironman | **One defeat ends the life:** you are reincarnated at once (Souls as usual — and also before reincarnation is normally open). Abilities, gear and everything reincarnation keeps stay. Best tried on a copied save slot. | Defeat 25 bosses in a row without a defeat → title *Iron Slime* |
 | `ONE-PUNCH` | 👊 One Punch | **Skills are sealed:** you cannot cast actives or release a Noble Phantasm (passives, Stand and Servant passives, allies, pups and shadows still work). **Every 10th basic attack is a serious punch: ×30 damage, ignores armour.** | Defeat a raid boss with it on → title *Hero for Fun* |
 
 ## Lore codes
 
-Ten more codes are **hidden in the game's own texts** — item, skill, enemy and achievement descriptions. They are written in
+Twenty more codes are **hidden in the game's own texts** — item, skill, enemy and achievement descriptions. They are written in
 CAPITALS inside the text. Redeeming one is permanent: it earns a **secret achievement with a title** (5 points each), and finding
-all ten earns *Lorekeeper* (25 points). They change nothing else. Settings → Code counts how many you have found.
+all of them earns *Lorekeeper* (25 points; if you earned it when there were ten, you keep it). They change nothing else. Settings → Code counts how many you have found.
 
 The codes are not listed here — finding them is the point. They hide in texts from KonoSuba (two), Jura, Overlord,
-Re:Zero, JoJo, Fate, Dragon Ball, Mashle and Frieren.
+Re:Zero, JoJo, Fate, Dragon Ball (two), Mashle (two), Frieren, Mushoku Tensei, Jujutsu Kaisen, The Eminence in Shadow,
+Youjo Senki, Saiki K., My Deer Friend Nokotan, Chainsaw Man and Delicious in Dungeon.
 
 ## Special codes
 

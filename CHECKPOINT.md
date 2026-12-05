@@ -50,6 +50,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.50.0** (2026-12-05) — 8 fun codes (NOTICE, TO-BE-CONTINUED, MENACING, DPS-METER, BEING-X, SHION-COOKING, PHOTO-MODE, RETRO), 5 challenges (NO-SAGE, GLASS-SLIME, ELINIUM, BEING-X-TRIAL, IRONMAN), 10 more lore codes (20 in total).
 - **v1.49.0** (2026-12-05) — three save slots in Settings → Save: play, start a new game, copy the current game into a slot, delete; existing saves become slot 1.
 - **v1.48.0** (2026-12-05) — ten lore codes hidden in item, skill, enemy and achievement texts; each earns a secret achievement with a title, all ten: Lorekeeper.
 - **v1.47.0** (2026-12-05) — challenge codes HARDCORE-SLIME, NO-PREDATOR, ONE-PUNCH (switched off when redeemed, confirm to start, boss counters, secret achievements with titles).
@@ -108,6 +109,25 @@ merged change — minor for content, patch for fixes — and add a line here (a 
 
 # Feature log (newest first)
 
+## More codes (v1.50.0)
+- **Fun (scripts/codes.js, cosmetic/info; a test switches every fun code on and checks stats are identical):** NOTICE (wraps
+  `MD.log`: 'sage' lines get «Notice./Answer./Understood./Confirmed.» by content) · TO-BE-CONTINUED (`U.toBeContinued` on
+  `combat:defeat`: sepia backdrop + arrow, 2.6 s) · MENACING (`.fighter.menacing` on bosses) · DPS-METER (`dealEnemy(dmg, el,
+  source, meter)` → `MD.codes.meterAdd`; 15 s window of game time; call sites pass `meter` labels: pups, shadow soldiers, named
+  shadows, Tempest allies; no source = damage over time) · BEING-X (log lines on defeats / boss wins) · SHION-COOKING
+  (`MD.codes.shion(name)` in the kitchen; the recipe book keeps the plain name) · PHOTO-MODE (`U.photo`, key P, Esc/click exits;
+  body.photo-mode hides #app) · RETRO (body.retro overrides the colour tokens, bars, rarity colours, canvas filter).
+- **Challenges:** NO-SAGE (`MD.codes.silent()`: ui `tierOf` → 0, Great Sage card silent, `chargeVisible` false, STATS-NERD
+  off; +30% XP; planning screens keep estimates) · GLASS-SLIME (`maxHp × 0.25` after HP is final, +50% dmgPct) · ELINIUM
+  (`MD.codes.castCostsHp()` replaces the Youjo check; +30% ability damage only outside Youjo's own rule) · BEING-X-TRIAL
+  (`MD.codes.onSpawn` from `combat.spawn` outside the Tower: one random `towerRules` id via `MD.tower.applyRules` at full
+  strength, `en.trial`; Magic Seal / Glass Cannon player sides in `MD.codes.mods()`; not in the odds model) · IRONMAN
+  (`onDefeat` sets `flags.ironmanDeath`; `MD.codes.tick()` from the loop reincarnates with `MD.prestige.reincarnate(true)` once
+  raid/dungeon/Tower/Grail War failure handling is done; `challenge.streak/best.ironman` = boss wins in a row).
+  Achievements: Sageless, Glass Slime, Devil of the Rhine, Unbeliever (10 bosses each), Iron Slime (25 in a row).
+- **Lore codes:** 10 more (20 in total), neutral ids gi, staff, blindfold, signet, orb, jelly, puffBox, cracker, cord, pot;
+  plain list in the private project doc `claude/lore-codes.md`. Lorekeeper now needs all 20 (already earned stays earned).
+
 ## Save slots (v1.49.0)
 - `scripts/saveManager.js`: `SLOTS = 3`. Slot 1 keeps the original keys (`md_save`, `md_save_backup`), so existing saves are
   slot 1 with no migration; slot n uses `md_save_s<n>` (+ `_backup`). Active slot: `md_slot` (invalid → 1). `md_slots_meta`
@@ -133,12 +153,12 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   NO-PREDATOR (`predator.tryAbsorb`/`absorbQuiet` → `MD.codes.gatherInstead`: half materials, no counts/XP/skills; +50% analysis),
   ONE-PUNCH (`combat.canCast` and `fate.canNP` sealed; every 10th basic ×30, pierce 1; odds model). `state.challenge.bosses/raids`
   count boss wins while each is on → secret achievements Hardcore Slime (10), Great Sage, Alone (5), Hero for Fun (a raid boss).
-- **Lore codes (v1.48.0):** `MD.data.loreCodes` — ten phrases written in CAPITALS in host texts (`host: [table, id, field]`).
+- **Lore codes (v1.48.0, 20 since v1.50.0):** `MD.data.loreCodes` — phrases written in CAPITALS in host texts (`host: [table, id, field]`).
   Only a hash of each code is in the source (`MD.codes.hash`, cyrb53; ids are neutral), so they cannot be read from the code; a
   test finds each phrase in its host text by its hash. The plain list lives only in the private project doc
   `claude/lore-codes.md` (not in the repo). `MD.codes.redeemLore` → `flags.lore[id]` (permanent, kept on reincarnation) →
-  secret achievements (`lore: id`, 5 pts, a title each) and Lorekeeper (all ten, 25 pts). Not listed as switches; Settings
-  shows "Lore secrets n / 10".
+  secret achievements (`lore: id`, 5 pts, a title each) and Lorekeeper (all of them, 25 pts). Not listed as switches; Settings
+  shows "Lore secrets n / 20".
 
 ## Secret realm: The Disastrous Life of Saiki K. (v1.45.0, save v29)
 - `data/saiki.js`, `scripts/saiki.js` (`MD.saiki`, `state.saiki = { attention, noticed, quietWins }`, default-filled). Lore: Shūichi

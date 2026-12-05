@@ -72,6 +72,7 @@
       };
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0 };
       if (!rt.raid && !MD.tower.active()) MD.realms.onSpawn(en);
+      MD.codes.onSpawn(en); // BEING-X-TRIAL
       MD.cabbage.onSpawn(en);
       MD.evolution.autoModes(d);
       rt.playerStatuses = [];
@@ -119,6 +120,7 @@
     standHidden(en) { return !!(en.def.traits.standUser && !MD.state.stand); },
     playerDisabled() { return disabled(); },
     chargeVisible(en) {
+      if (MD.codes.silent()) return false; // NO-SAGE: nobody warns you
       if (C.standHidden(en) && MD.stats.get().spiritSight < 1) return false;
       if (en.fog && MD.stats.get().spiritSight < 1 && (en.fog === 'full' || MD.sage.analysis(en.id) < 50)) return false;
       if (MD.stats.get().spiritSight >= 1) return true;
@@ -215,7 +217,7 @@
       if (has(en.statuses, 'calmed')) dmg *= 3;                              // munching a deer cracker
       if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { dmg *= 3; clog('Deer logic.', 'crit'); }
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
-      C.dealEnemy(dmg, element, opts.source || 'basic');
+      C.dealEnemy(dmg, element, opts.source || 'basic', opts.meter);
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       const label = opts.name ? opts.name : 'You hit';
       clog(label + ' ' + en.name + ' for ' + MD.fmt(dmg, 1) + (crit ? ' (critical!)' : '') + (aff === 0 ? ' — immune' : aff > 1 ? ' — weak!' : aff < 1 ? ' — resisted' : '') + '.', crit ? 'crit' : 'hit');
@@ -232,9 +234,9 @@
       }
       return dmg;
     },
-    dealEnemy(dmg, element, source) {
+    dealEnemy(dmg, element, source, meter) {
       const en = rt.fight.enemy;
-      en.hp -= Math.max(0, dmg);
+      en.hp -= Math.max(0, dmg); MD.codes.meterAdd(source, meter, dmg); // DPS-METER
       if (dmg > 0) { en.killingElement = element; if (source) en.lastSource = source; }
     },
     healPlayer(v) {
@@ -357,7 +359,7 @@
     cast(id, manual) {
       if (!C.canCast(id) || (MD.state.loadout.indexOf(id) < 0 && MD.state.stand !== id && MD.state.hero !== id)) return false;
       const info = MD.abilities.activeInfo(id), own = MD.state.abilities[id];
-      if (MD.realms.has('elinium') && !MD.tower.active()) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * 0.01); } // Youjo Senki: mental pollution
+      if (MD.codes.castCostsHp()) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * 0.01); } // Youjo Senki (or ELINIUM): mental pollution
       if (id === 'explosion') {
         // Explosion spends everything (min cost) — or a Manatite Crystal pays instead
         if (MD.resources.itemCount('manatite') > 0 && MD.state.player.mana < MD.stats.get().maxMana * 0.9) { if (!(MD.sage.has('manatiteRefine') && N.chance(0.25))) MD.resources.spendItem('manatite', 1); clog('A Manatite Crystal pays for Explosion.', 'skill'); }
@@ -883,7 +885,7 @@
     zenkaiHere() { return MD.realms.has('zenkai') || !!(rt.raid && MD.data.raids[rt.raid.id].realm === 'dragonball'); },
     defeat(reason) {
       const st = MD.state, en = rt.fight.enemy;
-      st.stats.deaths++;
+      st.stats.deaths++; MD.codes.onDefeat(); // BEING-X, IRONMAN
       if (C.zenkaiHere() && !MD.tower.active() && st.zenkai.stacks < MD.data.zenkaiConfig.max) { st.zenkai.stacks++; st.zenkai.best = Math.max(st.zenkai.best, st.zenkai.stacks); MD.stats.invalidate(); clog('💪 Zenkai! You come back stronger (' + st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ').', 'good'); }
       C.gainInsight(en);
       if (rt.raid) {

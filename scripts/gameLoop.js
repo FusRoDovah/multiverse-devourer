@@ -28,7 +28,7 @@
       MD.cloud.tick(dt);
       MD.ciel.tick(dt);
       MD.grailWar.tick(dt); MD.grailWar.sealTick(); // Grail War automation research (live only)
-      MD.achievements.tick(dt); MD.codes.tickSplits();
+      MD.achievements.tick(dt); MD.codes.tickSplits(); MD.codes.tick();
       if (MD.admin.god()) { const s = MD.stats.get(); MD.state.player.hp = s.maxHp; MD.state.player.mana = s.maxMana; }
       MD.state.meta.playtime += dt;
     },

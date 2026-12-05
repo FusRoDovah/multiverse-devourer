@@ -15,10 +15,23 @@
     atomic: { code: 'I-AM-ATOMIC', icon: '☢', name: 'I Am Atomic', desc: 'The next boss you defeat gets a dramatic finale. Switch the code off and on again to arm it once more.' },
     statsNerd: { code: 'STATS-NERD', icon: '⚙', name: 'Stats Nerd', desc: 'Shows Great Sage\'s raw odds on the enemy card: time to kill, time to die and their ratio — the numbers the game is tuned with.' },
     speedrun: { code: 'SPEEDRUN', icon: '⏱', name: 'Speedrun', desc: 'An in-game timer and a list of splits (first time reaching each realm, clearing each raid, each reincarnation) on the Overview.' },
+    notice: { code: 'NOTICE', icon: '📢', name: 'Notice.', desc: 'Great Sage speaks like in the novels: its log lines start with «Notice.», «Answer.», «Understood.» or «Confirmed.»' },
+    toBeContinued: { code: 'TO-BE-CONTINUED', icon: '⇦', name: 'To Be Continued', desc: 'When you are defeated, the screen turns sepia and a "To Be Continued ⇦" arrow slides in.' },
+    menacing: { code: 'MENACING', icon: 'ゴ', name: 'Menacing', desc: 'ゴゴゴ drifts around every boss you fight.' },
+    dpsMeter: { code: 'DPS-METER', icon: '📊', name: 'DPS Meter', desc: 'A card on the Combat tab with your damage per second over the last 15 seconds, split by source: basic attacks, each skill, allies, pups, shadows, damage over time.' },
+    beingX: { code: 'BEING-X', icon: '✝', name: 'Being X Is Watching', desc: 'Being X comments on your defeats (smugly) and your boss victories (with great annoyance).' },
+    shionCooking: { code: 'SHION-COOKING', icon: '🍳', name: 'Shion\'s Specials', desc: 'Shion\'s meals get the names and descriptions they deserve. Nothing else changes. Probably.' },
+    photoMode: { code: 'PHOTO-MODE', icon: '📷', name: 'Photo Mode', desc: 'Press P (or the button here) to hide the interface and show only the animated background. Press P, Esc or click to come back.' },
+    retro: { code: 'RETRO', icon: '🖥', name: 'Retro Terminal', desc: 'A monochrome green terminal theme, like Great Sage\'s first boot.' },
     // Challenge modes: they DO change the rules. Redeemed switched off; switching on asks first. Boss wins while on are counted.
     hardcore: { code: 'HARDCORE-SLIME', kind: 'challenge', icon: '🔥', name: 'Hardcore Slime', desc: 'Every enemy has +50% HP and +50% attack — zones, raids, dungeons, the Tower. In return: +25% Essence and +25% XP.' },
     noPredator: { code: 'NO-PREDATOR', kind: 'challenge', icon: '🚫', name: 'No Predator', desc: 'Predator sleeps: no absorbing — no skills from absorption, no Predator XP, no absorb counts (species that need absorptions wait). Great Sage gathers half the materials instead and analyses 50% faster.' },
-    onePunch: { code: 'ONE-PUNCH', kind: 'challenge', icon: '👊', name: 'One Punch', desc: 'Skills are sealed: you cannot cast actives (passives, Stands\' passives and allies still work). Every 10th basic attack is a serious one: ×30 damage, ignores armour.' }
+    onePunch: { code: 'ONE-PUNCH', kind: 'challenge', icon: '👊', name: 'One Punch', desc: 'Skills are sealed: you cannot cast actives (passives, Stands\' passives and allies still work). Every 10th basic attack is a serious one: ×30 damage, ignores armour.' },
+    noSage: { code: 'NO-SAGE', kind: 'challenge', icon: '🔇', name: 'No Sage', desc: 'Great Sage stays silent: no odds, no advice, no analysis readouts (enemy stats, HP numbers, affinities, the bestiary), and enemy wind-ups are never shown. Analysis still happens in silence. In return: +30% XP.' },
+    glassSlime: { code: 'GLASS-SLIME', kind: 'challenge', icon: '🍷', name: 'Glass Slime', desc: '−75% max HP. In return: +50% damage.' },
+    elinium: { code: 'ELINIUM', kind: 'challenge', icon: '🔮', name: 'Elinium Everywhere', desc: 'The Elinium Type 95 rule follows you to every realm and the Tower: every ability you cast costs 1% of your max HP, and abilities deal +30% damage (no extra inside Youjo Senki).' },
+    beingXTrial: { code: 'BEING-X-TRIAL', kind: 'challenge', icon: '⚖', name: 'Being X\'s Trial', desc: 'Every fight outside the Tower gets a random Tower floor rule (Giant, Swift, Brutal, Iron Hide, Regenerating, Time Limit, Magic Seal, Glass Cannon or Fog), shown on the enemy card.' },
+    ironman: { code: 'IRONMAN', kind: 'challenge', icon: '⛓', name: 'Ironman', desc: 'One defeat ends the life: you are reincarnated at once (Souls as usual; also before reincarnation is normally open). Abilities, gear and everything reincarnation keeps stay. Try it on a copied save slot.' }
   };
   // Lore codes: phrases in CAPITALS hidden in item, ability, enemy and achievement texts. Redeeming one is permanent and earns
   // a secret achievement with a title (data/achievements.js `lore`). state.flags.lore = { id: true }.
@@ -35,12 +48,34 @@
     grail: { hash: '28f04f090ea7f', icon: '⚔', name: 'I Am the Bone of My Sword', host: ['items', 'grailShard', 'desc'] },
     scouter: { hash: 'd21dfec2fc843', icon: '📟', name: 'It\'s Over Nine Thousand!', host: ['equipment', 'scouter', 'desc'] },
     creamPuff: { hash: 'f7588ea55221d', icon: '💪', name: 'Mash\'s Note', host: ['items', 'creamPuff', 'desc'] },
-    lotus: { hash: '69e62198b1797', icon: '💍', name: 'What Himmel Would Do', host: ['equipment', 'mirrorLotusRing', 'desc'] }
+    lotus: { hash: '69e62198b1797', icon: '💍', name: 'What Himmel Would Do', host: ['equipment', 'mirrorLotusRing', 'desc'] },
+    gi: { hash: '1c57e423c1c4ca', icon: '🥋', name: 'Turtle School Homework', host: ['equipment', 'turtleGi', 'desc'] },
+    staff: { hash: '14c544c0e24864', icon: '🪄', name: 'The Sacred Relic', host: ['equipment', 'aquaHeartia', 'desc'] },
+    blindfold: { hash: '11f10ed9c229fb', icon: '🕶', name: 'The Honoured One', host: ['equipment', 'gojoBlindfold', 'desc'] },
+    signet: { hash: '223e61c45705d', icon: '💍', name: 'An Honorary Shadow', host: ['equipment', 'seventhShadowRing', 'desc'] },
+    orb: { hash: '19f7128fb44e54', icon: '🔮', name: 'Pray Harder', host: ['equipment', 'type95', 'desc'] },
+    jelly: { hash: '18df8e619781ce', icon: '☕', name: 'Good Grief, Again', host: ['equipment', 'ultimateJelly', 'desc'] },
+    puffBox: { hash: '17e8e442483adf', icon: '🧁', name: 'Is It?', host: ['equipment', 'creamPuffBox', 'desc'] },
+    cracker: { hash: '1b429f92b156ac', icon: '🦌', name: 'The Song', host: ['items', 'deerCracker', 'desc'] },
+    cord: { hash: '1b207bbcfaba9d', icon: '🐶', name: 'Good Boy', host: ['equipment', 'starterCord', 'desc'] },
+    pot: { hash: '14080bc9ee6b9', icon: '🍲', name: 'Itadakimasu', host: ['equipment', 'adamantitePot', 'desc'] }
   };
-  MD.data.challengeConfig = { hardcore: { stats: 1.5, essencePct: 0.25, xpPct: 0.25 }, noPredator: { materials: 0.5, analysisPct: 0.5 }, onePunch: { every: 10, mult: 30 } };
+  MD.data.challengeConfig = { hardcore: { stats: 1.5, essencePct: 0.25, xpPct: 0.25 }, noPredator: { materials: 0.5, analysisPct: 0.5 }, onePunch: { every: 10, mult: 30 },
+    noSage: { xpPct: 0.3 }, glassSlime: { hp: 0.25, dmgPct: 0.5 }, elinium: { abilityDmgPct: 0.3, hpCost: 0.01 }, ironman: { streak: 25 } };
 
   const GRIEF = ['Good grief.', 'That went exactly as planned. Unfortunately.', 'Nobody saw that. Good.', 'I could have done that faster. I chose not to.',
     'Another one. My coffee jelly is getting warm.', 'If anyone asks, it tripped.', 'This is what a normal day looks like. Apparently.', 'Hm. Average. Perfectly average.'];
+  // NOTICE: Great Sage's log lines get its voice from the novels
+  const baseLog = MD.log;
+  MD.log = function (text, type) { if (type === 'sage' && MD.codes && MD.codes.on('notice')) text = MD.codes.noticeText(text); return baseLog(text, type); };
+  const BX_DIE = ['Pray to me, and perhaps the next body will be sturdier.', 'Ah. Was that faith, or simply a lack of it?', 'Another failure. I can wait. I am very patient.',
+    'You could have prayed. You chose to die. Interesting.', 'Every defeat brings you closer to me.', 'Did that hurt? Faith heals, you know.'];
+  const BX_WIN = ['…That was not part of my plan.', 'Hmph. A miracle — and not even one of mine.', 'Do not let it go to your head, little slime.',
+    'You won without praying. How… irritating.', 'I will remember this.', 'Enjoy it. The next trial is already prepared.'];
+  const NOTICE = { done: '«Confirmed.»', learn: '«Understood.»', q: '«Answer.»', other: '«Notice.»' };
+  const SHION = [['still moving', 'It is still moving. It seems proud of you.'], ['faintly glowing', 'It glows faintly. Great Sage declines to analyse it.'],
+    ['humming', 'It hums a little tune. Benimaru has left the room.'], ['purple', 'It is purple. None of the ingredients were purple.'],
+    ['surprisingly crunchy', 'It is surprisingly crunchy. It should not be crunchy.'], ['looking back at you', 'It is looking back at you.']];
   const NC = MD.codes = {
     lastBoom: 0,
     redeem(raw) {
@@ -81,10 +116,29 @@
     isChallenge(id) { return MD.data.codes[id] && MD.data.codes[id].kind === 'challenge'; },
     challenges() { return Object.keys(MD.data.codes).filter(id => NC.isChallenge(id) && NC.on(id)); },
     /** Challenge stat changes (stats.js). */
-    mods() { const out = {}, K = MD.data.challengeConfig; if (!MD.state) return out;
-      if (NC.on('hardcore')) { out.essencePct = K.hardcore.essencePct; out.xpPct = K.hardcore.xpPct; }
-      if (NC.on('noPredator')) out.analysisPct = (out.analysisPct || 0) + K.noPredator.analysisPct;
+    mods() { const out = {}, K = MD.data.challengeConfig, add = (k, v) => { out[k] = (out[k] || 0) + v; }; if (!MD.state) return out;
+      if (NC.on('hardcore')) { add('essencePct', K.hardcore.essencePct); add('xpPct', K.hardcore.xpPct); }
+      if (NC.on('noPredator')) add('analysisPct', K.noPredator.analysisPct);
+      if (NC.on('noSage')) add('xpPct', K.noSage.xpPct);
+      if (NC.on('glassSlime')) add('dmgPct', K.glassSlime.dmgPct); // the HP cut is multiplicative (stats.js)
+      if (NC.on('elinium') && !NC.eliniumRealm()) add('abilityDmgPct', K.elinium.abilityDmgPct);
+      const tr = NC.trial(); if (tr === 'sealed') add('abilityDmgPct', -0.5); else if (tr === 'glass') add('dmgPct', 0.5); // Being X's trial: player-side rules
       return out; },
+    /** Youjo Senki's own rule is active (then ELINIUM adds nothing). */
+    eliniumRealm() { return MD.realms.has('elinium') && !MD.tower.active(); },
+    /** Every cast costs HP (Youjo Senki, or ELINIUM). */
+    castCostsHp() { return NC.eliniumRealm() || NC.on('elinium'); },
+    glassHp() { return NC.on('glassSlime') ? MD.data.challengeConfig.glassSlime.hp : 1; },
+    silent() { return NC.on('noSage'); },
+    /** BEING-X-TRIAL: the current fight's rule id, if any. */
+    trial() { const f = MD.combat && MD.combat.rt.fight; return f && f.enemy && f.enemy.trial || null; },
+    /** Called by combat.spawn for fights outside the Tower. */
+    onSpawn(en) {
+      if (!NC.on('beingXTrial') || MD.tower.active()) return;
+      const ids = Object.keys(MD.data.towerRules), id = ids[Math.floor(Math.random() * ids.length)];
+      en.trial = id; MD.tower.applyRules(en, [id]); MD.stats.invalidate();
+      MD.combat.log('⚖ Being X\'s trial: ' + MD.data.towerRules[id].icon + ' ' + MD.data.towerRules[id].name + ' — ' + MD.data.towerRules[id].text(1) + '.', 'boss');
+    },
     enemyMult() { return NC.on('hardcore') ? MD.data.challengeConfig.hardcore.stats : 1; },
     /** NO-PREDATOR: Great Sage gathers half the materials instead of absorbing. Returns true when it handled the kill. */
     gatherInstead(enemyId, n) {
@@ -102,7 +156,10 @@
       MD.combat.log('💥 EXPLOSION!', 'crit'); if (MD.background && MD.background.flash) MD.background.flash('warn');
     },
     onVictory(en) {
-      if ((en.boss || en.def.boss) && NC.challenges().length) { const c = MD.state.challenge || (MD.state.challenge = { bosses: {}, raids: {} }); for (const id of NC.challenges()) { c.bosses[id] = (c.bosses[id] || 0) + 1; if (en.def.raid) c.raids[id] = (c.raids[id] || 0) + 1; } }
+      const boss = en.boss || en.def.boss;
+      if (boss && NC.challenges().length) { const c = MD.state.challenge || (MD.state.challenge = { bosses: {}, raids: {} }); if (!c.streak) c.streak = {};
+        for (const id of NC.challenges()) { c.bosses[id] = (c.bosses[id] || 0) + 1; if (en.def.raid) c.raids[id] = (c.raids[id] || 0) + 1; if (id === 'ironman') { c.streak.ironman = (c.streak.ironman || 0) + 1; c.best = c.best || {}; c.best.ironman = Math.max(c.best.ironman || 0, c.streak.ironman); } } }
+      if (boss && NC.on('beingX')) MD.combat.log('✝ Being X: "' + BX_WIN[Math.floor(Math.random() * BX_WIN.length)] + '"', 'info');
       if (NC.on('goodGrief') && Math.random() < 0.15) MD.combat.log('😑 ' + GRIEF[Math.floor(Math.random() * GRIEF.length)], 'info');
       if (NC.on('atomic') && MD.state.flags.atomicArmed && (en.boss || en.def.boss)) {
         MD.state.flags.atomicArmed = false;
@@ -113,10 +170,48 @@
     soldierName() { const n = MD.shadows.soldiers(); return NC.on('arise') && n > 0 ? '🌑 "Shadow #' + (1 + Math.floor(Math.random() * n)) + ', reporting!" — your soldiers (' + n + ') strike' : null; },
     namedFlourish(n) { return NC.on('arise') ? n.icon + ' ' + n.name + ' bows to you, then strikes' : null; },
     nerd(en) {
-      if (!NC.on('statsNerd')) return null; const f = MD.combat.rt.fight; if (!f) return null;
+      if (!NC.on('statsNerd') || NC.silent()) return null; const f = MD.combat.rt.fight; if (!f) return null;
       if (!en._est || en._estAt + 5 < f.elapsed) { en._est = MD.combat.estimate(en.def, f.zoneMult); en._estAt = f.elapsed; }
       const o = en._est, t = x => isFinite(x) ? x.toFixed(1) + 's' : '∞';
       return '⚙ TTK ' + t(o.ttk) + ' · TTD ' + t(o.tte) + ' · odds ×' + (isFinite(o.tte / o.ttk) ? (o.tte / o.ttk).toFixed(2) : '∞');
+    },
+
+    /** Every loop tick: IRONMAN's pending end of a life. */
+    tick() {
+      const st = MD.state; if (!st || !st.flags.ironmanDeath) return;
+      if (MD.raids.active() || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active()) return; // their failure handling finishes first
+      st.flags.ironmanDeath = false;
+      if (!NC.on('ironman')) return;
+      if (MD.prestige.reincarnate(true)) { MD.log('⛓ Ironman: one defeat, one life. You are reborn.', 'warn'); MD.bus.emit('codes:ironman', {}); }
+    },
+    onDefeat() {
+      if (NC.on('beingX')) MD.combat.log('✝ Being X: "' + BX_DIE[Math.floor(Math.random() * BX_DIE.length)] + '"', 'info');
+      if (NC.on('ironman')) { MD.state.flags.ironmanDeath = true; const c = MD.state.challenge; if (c && c.streak) c.streak.ironman = 0; }
+    },
+    /** NOTICE: Great Sage's voice for a log line. */
+    noticeText(text) {
+      const t = String(text);
+      const k = /complete|finished|done|ready|reached|acquired|unlocked/i.test(t) ? 'done' : /analys|learn|copied|decod|record/i.test(t) ? 'learn' : /\?|odds|projected|advice|recommend/i.test(t) ? 'q' : 'other';
+      return NOTICE[k] + ' ' + t;
+    },
+    /** SHION-COOKING: a dish name gets what it deserves. Returns { name, note }. */
+    shion(name) { if (!NC.on('shionCooking')) return { name, note: '' }; const s = SHION[Math.floor(Math.random() * SHION.length)]; return { name: name + ' (' + s[0] + ')', note: s[1] }; },
+    // ---- DPS meter: damage by source over the last WINDOW seconds of game time ----
+    WINDOW: 15, meter: [],
+    meterAdd(source, label, dmg) {
+      if (!(dmg > 0) || !NC.on('dpsMeter') || !MD.state) return;
+      const key = label || (source === 'basic' ? 'Basic attacks' : source === 'ally' ? 'Allies' : !source ? 'Damage over time' : (MD.data.abilities[source] ? MD.abilities.displayName(source) : source));
+      const t = MD.state.meta.playtime, m = NC.meter; m.push({ t, key, dmg });
+      while (m.length && m[0].t < t - NC.WINDOW) m.shift();
+      if (m.length > 4000) m.splice(0, m.length - 4000);
+    },
+    dpsRows() {
+      if (!MD.state) return { total: 0, rows: [] };
+      const t = MD.state.meta.playtime, m = NC.meter.filter(x => x.t >= t - NC.WINDOW), by = {};
+      const span = Math.max(1, Math.min(NC.WINDOW, m.length ? t - m[0].t : 1));
+      for (const x of m) by[x.key] = (by[x.key] || 0) + x.dmg;
+      const rows = Object.keys(by).map(k => ({ key: k, dps: by[k] / span })).sort((a, b) => b.dps - a.dps);
+      return { total: rows.reduce((a, r) => a + r.dps, 0), rows };
     },
 
     // ---- speedrun splits (always recorded) ----
