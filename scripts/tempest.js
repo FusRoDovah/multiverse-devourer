@@ -106,6 +106,7 @@
         const as = a.assist, pw = TP.allyPower(id);
         if (as.mult) C.hitEnemy(as.mult * pw, as.element || 'physical', { pierce: as.pierce || 0, name: a.name + ' — ' + as.name + ' hits', source: 'ally' });
         for (const sx of as.statuses || []) {
+          if (en.def.traits.unstoppable && (sx.id === 'stun' || sx.id === 'slow' || sx.id === 'timeStop')) continue;
           if (sx.id === 'stun' && en.charging) { C.clog(a.name + ' interrupts ' + en.charging.name + '!', 'good'); en.charging = null; en.timer = 0; }
           C.addEnemyStatus(sx.id, sx.dur * (1 + 0.5 * (pw - 1)));
         }

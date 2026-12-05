@@ -130,6 +130,7 @@
       B.on('pups:changed', () => U.markDirty('tempest', 'overview', 'combat'));
       B.on('pups:born', p => U.toast('🐺 A litter is born: ' + p.born.map(x => esc(x.name)).join(', '), 'level'));
       B.on('loops:changed', () => U.markDirty('raids', 'overview'));
+      B.on('ability:rareDrop', p => { U.markDirty('abilities'); U.modal({ title: '‼ Serious drop', html: '<p>Against all odds, you picked up <b>' + esc(MD.data.abilities[p.id].name) + '</b>.</p>', buttons: [{ label: 'OK', cls: 'primary' }] }); });
       B.on('tech:changed', () => U.markDirty('sage', 'overview', 'inventory', 'abilities'));
       B.on('tech:done', p => U.toast('⚙ Technology complete: <b>' + esc(MD.data.techNodes[p.id].name) + '</b>', 'level'));
       B.on('cabbage:season', () => { U.toast('🥬 <b>Cabbage Season</b> has begun in KonoSuba! ' + MD.data.cabbageConfig.durationMin + ' minutes of flying cabbages.', 'level'); U.markDirty('combat'); });
@@ -1563,6 +1564,8 @@
       }
       if (src.type === 'raid') { const r = MD.data.raids[src.raid]; if (r && MD.data.realms[r.realm].secret && !MD.state.realm.unlocked[r.realm]) return 'Reward of a raid in a realm you have not found yet.'; return 'Reward of the raid ' + (r ? r.name : '???') + '.'; }
       if (src.type === 'dungeon') return 'Hidden somewhere deep in a dungeon.';
+      if (src.type === 'steal') return 'Only a successful Steal on a Pickpocket Thief can take it — 0.01% per steal (KonoSuba).';
+      if (src.type === 'drop') return 'A one-in-ten-thousand drop from the monsters of ' + (MD.realms.unlocked(src.realm) ? MD.data.realms[src.realm].name : 'a realm you have not reached') + '.';
       if (src.type === 'tech') return 'Invented in the Technology workshop (Research → Technology).';
       if (src.type === 'loops') return 'Solve every Return by Death Loop with ★★★ (Raids & Quests, Re:Zero).';
       if (src.type === 'tournament') return id === MD.data.grailWarConfig.champion ? 'Granted with your first Holy Grail War title.' : 'Tournament-exclusive: win a Holy Grail War Tournament where their Master is the headliner.';

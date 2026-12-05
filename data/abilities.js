@@ -335,6 +335,15 @@
       notes: ['Duplicates fight at a share of your power (mastery, research and species raise it).', 'Mastery grows while duplicates are deployed.'],
       upgrade: null, counters: [], synergies: [], restrictions: ['Cannot fight bosses or raids'], evolutionBranches: []
     },
+    goddessPanties: {
+      id: 'goddessPanties', name: 'Luck Goddess\' Panties', rarity: 'protection', category: 'passive', element: null,
+      description: 'Divine Protection. One Steal, one silver-haired thief, one very red face — and a goddess of fortune who decided that anyone with luck THIS absurd might as well be blessed. You are not allowed to talk about how you got it. Great Sage has filed it under "Do Not Analyse". Chris is still looking for you.',
+      source: { type: 'steal', enemy: 'pickpocket' },
+      active: null, passive: { luck: 50, stealPct: 0.1, crit: 0.03 }, slottable: false,
+      scaling: { perLevel: 0.1, perMastery: 0.03 },
+      upgrade: { base: 5e5, growth: 1.7, maxLevel: 10 },
+      counters: ['Fate itself'], synergies: [], restrictions: ['Only a successful Steal on a Pickpocket Thief (0.01%)'], evolutionBranches: []
+    },
     stormBlessing: {
       id: 'stormBlessing', name: 'Storm Dragon\'s Blessing', rarity: 'protection', category: 'passive', element: null,
       description: 'A fragment of Veldora\'s aura bleeds through the seal and settles in you.',

@@ -244,7 +244,7 @@
       id: 'pickpocket', name: 'Pickpocket Thief', kind: 'sapient', icon: '🦹',
       desc: 'A light-fingered adventurer. Every hit lifts some of your Essence.',
       hp: 60, atk: 8, def: 3, interval: 1.2, element: 'physical', xp: 20, essence: 24,
-      affinity: {}, traits: { thief: { pct: 0.01 }, evasion: 0.15, stealRare: { equip: 'goddessPanties', chance: 0.003 } }, analysisRate: 8,
+      affinity: {}, traits: { thief: { pct: 0.01 }, evasion: 0.15, stealRare: { ability: 'goddessPanties', chance: 0.0001 } }, analysisRate: 8,
       absorb: { mana: 0, conditions: [{ type: 'never', text: 'A person, not prey. Great Sage can still copy their skill by analysing them fully.' }], grants: [], items: {} },
       copy: { ability: 'steal', analysis: 100 },
       drops: [{ equip: 'thiefGloves', chance: 0.02 }],

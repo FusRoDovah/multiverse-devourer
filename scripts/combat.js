@@ -199,6 +199,8 @@
       if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).deal; // Holy Grail War: class affinity / no Servant
       if (has(en.statuses, 'timeStop')) dmg *= 1.5 + s.timeStopDmg;        // stopped time: free hits
       dmg *= MD.heroX.erosionMult();                                         // Fear Erosion (To Be Hero X)
+      if (has(en.statuses, 'calmed')) dmg *= 3;                              // munching a deer cracker
+      if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { dmg *= 3; clog('Deer logic.', 'crit'); }
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
       C.dealEnemy(dmg, element, opts.source || 'basic');
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
@@ -372,8 +374,9 @@
       if ((act.tags || []).indexOf('death') >= 0) C.deathSpell(id, en, s, info);
       if ((act.tags || []).indexOf('flatten') >= 0 && en.hp > 0) C.flatten(en);
       if ((act.tags || []).indexOf('recoil') >= 0) { const p = MD.state.player; p.hp = Math.max(1, p.hp - s.maxHp * 0.06); } // Kaioken
+      const unstop = !!en.def.traits.unstoppable;
       if ((act.tags || []).indexOf('erase') >= 0) {
-        if (en.charging) { clog('The fog erases ' + en.charging.name + ' from its mind.', 'good'); en.charging = null; en.timer = 0; }
+        if (en.charging && !unstop) { clog('The fog erases ' + en.charging.name + ' from its mind.', 'good'); en.charging = null; en.timer = 0; }
         en.enraged = false; en.atkStacks = 0; en.statuses = en.statuses.filter(x => x.id !== 'regen');
         clog(en.name + ' forgets what it was doing.', 'good');
       }
@@ -382,6 +385,7 @@
       const durScale = 1 + 0.5 * (info.power - 1);
       for (const sx of act.statuses || []) {
         let dur = sx.dur * durScale;
+        if (unstop && (sx.id === 'stun' || sx.id === 'slow' || sx.id === 'timeStop')) { clog(en.name + ' does not even notice ' + MD.data.statuses[sx.id].name.toLowerCase() + '.', 'miss'); continue; }
         if (sx.id === 'timeStop') {
           clog('⏱ ' + name + ': time stops for ' + dur.toFixed(1) + 's.', 'crit');
           if (en.charging) { clog(name + ' interrupted ' + en.charging.name + '!', 'good'); en.charging = null; en.timer = 0; MD.abilities.gainMastery(id, 3); st.abilities[id].procs++; }
@@ -419,7 +423,7 @@
       st.abilities.steal.procs++;
       MD.bus.emit('combat:steal', { id: d.id });
       st.stats.tempo++;
-      if (en.charging && (b && b.id === 'disarm' || N.chance(0.5))) { clog('Steal snatches the weapon mid-wind-up — ' + en.charging.name + ' is cancelled!', 'good'); en.charging = null; en.timer = 0; }
+      if (en.charging && !en.def.traits.unstoppable && (b && b.id === 'disarm' || N.chance(0.5))) { clog('Steal snatches the weapon mid-wind-up — ' + en.charging.name + ' is cancelled!', 'good'); en.charging = null; en.timer = 0; }
       if (b && b.id === 'disarm') addStatus(en.statuses, 'disarmed', 15, 0, 0);
       if (d.traits.stealItem && !en.stealDone) {
         en.stealDone = true;
@@ -432,13 +436,13 @@
         }
         if (!MD.equipment.owned(eq) || N.chance(0.5)) { clog('STEAL! You took ' + MD.data.equipment[eq].name + '!', 'crit'); MD.equipment.gain(eq, 'steal'); return true; }
       }
-      // A very rare treasure that only a successful Steal can take (luck helps a little)
+      // A very rare blessing that only a successful Steal can take (a flat chance: luck does not help with this one)
       const sr = d.traits.stealRare;
-      if (sr && N.chance(Math.min(0.01, sr.chance * (1 + s.luck * 0.01)))) {
-        const nm = MD.data.equipment[sr.equip].name, had = MD.equipment.owned(sr.equip);
+      if (sr && N.chance(sr.chance)) {
+        const nm = sr.ability ? MD.data.abilities[sr.ability].name : MD.data.equipment[sr.equip].name;
         clog('✨ STEAL!!! You are holding… ' + nm + '. ' + en.name + ' turns bright red and runs.', 'crit');
-        MD.equipment.gain(sr.equip, 'steal');
-        if (!had) MD.log('Legendary steal: ' + nm + ' (God grade)!', 'level');
+        if (sr.ability) { if (!MD.abilities.owned(sr.ability)) { MD.abilities.acquire(sr.ability, 'steal'); MD.log('Legendary steal — Divine Protection: ' + nm + '!', 'level'); } else MD.abilities.gainMastery(sr.ability, 100); }
+        else { const had = MD.equipment.owned(sr.equip); MD.equipment.gain(sr.equip, 'steal'); if (!had) MD.log('Legendary steal: ' + nm + '!', 'level'); }
       }
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You steal back ' + MD.fmt(en.stolen) + ' Essence.', 'good'); en.stolen = 0; }
       const amount = d.essence * rt.fight.zoneMult * 0.5 * (b && b.id === 'pilfer' ? 2 : 1) * (MD.sage.has('stealTheory') ? 1.5 : 1);
@@ -656,7 +660,7 @@
       }
 
       // Enemy action
-      if (en.def.interval > 0 && en.hp > 0 && !has(en.statuses, 'stun') && !has(en.statuses, 'timeStop')) {
+      if (en.def.interval > 0 && en.hp > 0 && !has(en.statuses, 'stun') && !has(en.statuses, 'timeStop') && !has(en.statuses, 'calmed')) {
         let speed = (has(en.statuses, 'slow') ? 1 / 1.6 : 1) * (en.speedMult || 1);
         if (en.enraged && !has(en.statuses, 'weaken')) speed *= tr.enrage.speedMult;
         if (en.charging) {
@@ -666,12 +670,14 @@
           en.timer += dt * speed;
           if (en.timer >= en.def.interval) {
             en.timer -= en.def.interval; en.attacks++;
-            if (tr.charge && en.attacks % tr.charge.every === 0) {
+            if (tr.charge && en.attacks % tr.charge.every === 0 && C.offerCracker(en)) { /* calmed instead */ }
+            else if (tr.charge && en.attacks % tr.charge.every === 0) {
               const wind = tr.charge.windup * (1 + s.windupPct);
               en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult, instantDeath: !!tr.charge.instantDeath, erase: !!tr.charge.erase, timeStop: tr.charge.timeStop || 0 };
               if (C.chargeVisible(en)) clog('⚠ ' + en.name + ' is charging ' + tr.charge.name + '!', 'danger');
               MD.bus.emit('combat:telegraph', { name: tr.charge.name });
-            } else C.enemyAttack(1);
+            } else if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) clog(en.name + ' gets distracted by something more interesting.', 'miss');
+            else C.enemyAttack(1);
           }
         }
       }
@@ -810,6 +816,20 @@
       clog(en.name + ' got away!', 'miss');
       rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME;
     },
+    /* ---------- My Deer Friend Nokotan ---------- */
+    DEER_LOGIC: 0.1, CRACKER_RESERVE: 25,
+    /** An enemy with `cracker` is about to start a charged attack: offer a Deer Cracker if you carry one (zone enemies only
+       while you keep more than CRACKER_RESERVE for raids and bosses). Returns true if it was calmed instead. */
+    offerCracker(en) {
+      const ck = en.def.traits.cracker; if (!ck) return false;
+      const n = MD.resources.itemCount('deerCracker'), important = en.boss || !!rt.raid;
+      if (n < 1 || (!important && n <= C.CRACKER_RESERVE)) return false;
+      MD.resources.spendItem('deerCracker', 1);
+      addStatus(en.statuses, 'calmed', ck.dur, 0, 0);
+      clog('🍘 You offer a Deer Cracker. ' + en.name + ' eats it happily and calms down (' + ck.dur + 's, ×3 damage taken). ' + (n - 1) + ' left.', 'good');
+      MD.state.flags.cracker = true; MD.bus.emit('combat:cracker', { id: en.id });
+      return true;
+    },
     /** X's Flattened: stacks on the enemy (status power = stacks). */
     flatStacks(en) { const x = en && en.statuses.find(y => y.id === 'flattened'); return x ? x.power : 0; },
     flatten(en) {
@@ -820,8 +840,7 @@
       clog('▱ ' + en.name + ' is Flattened (' + x.power + '/' + F.max + ').', 'good');
       if (x.power < F.max) return;
       // Two-dimensional
-      if (en.charging) { en.charging = null; en.timer = 0; }
-      addStatus(en.statuses, 'stun', F.stun, 0, 0);
+      if (!en.def.traits.unstoppable) { if (en.charging) { en.charging = null; en.timer = 0; } addStatus(en.statuses, 'stun', F.stun, 0, 0); }
       if (!en.boss && en.hp < en.maxHp * F.eraseBelow) { clog('✦ ' + en.name + ' is folded into two dimensions — and is gone.', 'crit'); C.dealEnemy(en.hp, 'arcane', 'fingertipDimension'); }
       else { const d = en.maxHp * F.bossBurst; clog('✦ ' + en.name + ' becomes two-dimensional: ' + MD.fmt(d) + ' damage!', 'crit'); C.dealEnemy(d, 'arcane', 'fingertipDimension'); }
       x.power = F.after;
@@ -899,7 +918,7 @@
         if (!id) continue;
         const ad = MD.data.abilities[id], info = MD.abilities.activeInfo(id);
         if (!ad.active) continue;
-        if ((info.active.tags || []).some(t => t === 'interrupt' || t === 'dodge')) counters = true;
+        if ((info.active.tags || []).some(t => t === 'interrupt' || t === 'dodge') && !(tr.unstoppable && !(info.active.tags || []).includes('dodge'))) counters = true;
         if (ad.active.kind !== 'damage') continue;
         if (info.tier && tr.magicImmunity && info.tier + s.tierBonus <= tr.magicImmunity.maxTier) continue;
         const raw = pRaw * info.mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element];
@@ -913,12 +932,15 @@
       if (tr.standUser && !MD.state.stand) pDps *= 0.5;
       const fa = tr.servantClass ? MD.fate.affinity(d) : null; if (fa) pDps *= fa.deal;
       if (tr.charge && tr.charge.timeStop && MD.state.stand !== 'theWorld' && !counters) pDps *= 1 - tr.charge.timeStop / (d.interval * tr.charge.every + tr.charge.windup);
+      const crackers = tr.cracker && tr.charge && MD.resources.itemCount('deerCracker') > ((d.boss || opts.boss || MD.combat.rt.raid) ? 0 : C.CRACKER_RESERVE);
+      if (crackers) { counters = true; pDps *= 1 + 2 * tr.cracker.dur / (d.interval * tr.charge.every); }
+      if (MD.state.realm && MD.data.realms[MD.state.realm.current].modifiers && MD.realms.has('deerLogic')) pDps *= 1 + 2 * C.DEER_LOGIC;
       pDps -= hp * (tr.regen || 0);
       let eDps = 0;
       if (d.interval > 0) {
         const per = atk * atk / (atk + s.def) * (1 - (s.resist[d.element] || 0)) * (MD.data.realms[MD.state.realm.current].modifiers || []).reduce((m, x) => x.id === 'prepared' && MD.sage.analysis(d.id) < 50 ? m * 1.25 : m, 1);
-        const ch = tr.charge ? (tr.charge.every - 1 + tr.charge.mult * (1 - Math.min(0.6, s.chargeReduce))) / tr.charge.every : 1;
-        eDps = per * ch / d.interval * Math.max(0.2, 1 - 0.06 * ins) * ((tr.unseen || (tr.standUser && !MD.state.stand)) && s.spiritSight < 1 ? 1 : 1 - s.playerEvasion);
+        const ch = tr.charge && !crackers ? (tr.charge.every - 1 + tr.charge.mult * (1 - Math.min(0.6, s.chargeReduce))) / tr.charge.every : tr.charge ? (tr.charge.every - 1) / tr.charge.every * (1 - tr.cracker.dur / (d.interval * tr.charge.every + tr.cracker.dur)) : 1;
+        eDps = per * ch / d.interval * (MD.realms.has('deerLogic') ? 1 - C.DEER_LOGIC : 1) * Math.max(0.2, 1 - 0.06 * ins) * ((tr.unseen || (tr.standUser && !MD.state.stand)) && s.spiritSight < 1 ? 1 : 1 - s.playerEvasion);
         if (tr.enrage) eDps *= 1 + (tr.enrage.atkMult * tr.enrage.speedMult - 1) * tr.enrage.below;
         if (fa) eDps *= fa.take;
         if (tr.drain) pDps -= eDps * tr.drain.pct;

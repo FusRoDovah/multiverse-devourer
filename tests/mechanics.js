@@ -631,8 +631,11 @@ MD.dungeons.unlocked=()=>true;if(MD.dungeons.enter(dg)){const run=MD.dungeons.ru
  run.event='gambler';Math.random=()=>0.9;MD.dungeons.resolveEvent('bet');Math.random=R0;ok(run.lastEvent.kind==='bad'&&run.satchel.essence===750,'coin toss loss too');
  MD.dungeons.giveUp();} else ok(false,'could not start a dungeon for the coin-toss test');
 // Rare Steal
-fresh();MD.abilities.acquire('steal');MD.state.loadout[0]='steal';en=fight('pickpocket');Math.random=()=>0.001;C.trySteal(en,MD.stats.get());Math.random=R0;
-ok(MD.equipment.owned('goddessPanties')&&MD.data.equipment.goddessPanties.slot==='accessory'&&MD.data.equipment.goddessPanties.mods.luck>=50,'a lucky Steal on a pickpocket takes the Luck Goddess\' Panties (accessory, +50 luck)');
+fresh();MD.abilities.acquire('steal');MD.state.loadout[0]='steal';en=fight('pickpocket');Math.random=()=>0.00005;C.trySteal(en,MD.stats.get());Math.random=R0;
+ok(MD.abilities.owned('goddessPanties')&&MD.data.abilities.goddessPanties.rarity==='protection'&&MD.data.abilities.goddessPanties.passive.luck>=50&&!MD.data.equipment.goddessPanties,'a lucky Steal on a pickpocket takes the Luck Goddess\' Panties (now a Divine Protection, +50 luck)');
+fresh();MD.abilities.acquire('steal');MD.state.loadout[0]='steal';MD.state.upgrades.adventurerLuck=500;MD.stats.invalidate();en=fight('pickpocket');Math.random=()=>0.0002;C.trySteal(en,MD.stats.get());Math.random=R0;ok(!MD.abilities.owned('goddessPanties')&&MD.data.enemies.pickpocket.traits.stealRare.chance===0.0001,'0.01% per successful Steal — luck does not raise it');
+{const old=JSON.parse(JSON.stringify(MD.state));old.version=28;old.equipment.owned.goddessPanties={level:3,quality:1.1,analysed:false};old.equipment.equipped.accessory='goddessPanties';
+ const mig=MD.stateSchema.sanitize(old);ok(!mig.equipment.owned.goddessPanties&&mig.equipment.equipped.accessory!=='goddessPanties'&&!!mig.abilities.goddessPanties,'old saves: the panties turn from gear into the Divine Protection (save v29)');}
 // Synergies with stat effects, new fusions
 fresh();for(const id of ['lightOfSaber','blackLightning'])MD.abilities.acquire(id);MD.state.evolution.synergies.crimsonThunder=true;MD.stats.invalidate();ok(MD.stats.get().tieredDmgPct>=0.15,'Crimson Thunder synergy applies its bonus');
 ok(['adamantBody','beastKing','nightLord','fortuneEater','reactorCore'].every(f=>MD.data.skillFusions[f]&&MD.data.abilities[f]),'five new cross-realm fusions');
@@ -1124,4 +1127,22 @@ MD.bus.emit('raid:complete',{id:'borosShip'});ok(st.heroAssoc.points===86,'a One
 st.heroAssoc.points=4000;MD.stats.invalidate();ok(HA.className()==='S'&&Math.abs(MD.stats.get().dmgPct-d0-0.12)<1e-9,'Class S: +12% damage everywhere');
 MD.realms.travel('jura');MD.bus.emit('combat:victory',{id:'giantBat',boss:false});ok(st.heroAssoc.points===4000,'wins elsewhere do not count');
 st.heroAssoc.best=4000;st.evolution.species=3;MD.prestige.reincarnate();ok(st.heroAssoc.points===0&&st.heroAssoc.best===4000&&MD.SAVE_VERSION>=28,'reincarnation resets hero points (best kept; save v28)');}
+// ---------- My Deer Friend Nokotan (secret realm) ----------
+{fresh();const st=MD.state,C=MD.combat,N=MD.data.enemies.nokoShikanoko;ok(MD.data.realms.nokotan.secret&&MD.tower.pool().every(e=>!MD.data.realms.nokotan.zones.some(z=>z.pool.some(p=>p.enemy===e))),'Nokotan is a secret realm, kept out of the Tower');
+st.raids.cleared.borosShip=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('nokotan'),'… it needs a Deer Cracker too');MD.equipment.discoverRecipes();ok(MD.equipment.recipeKnown('deerCracker'),'the Deer Cracker recipe appears after Boros');
+st.items.deerCracker=3;MD.realms.checkUnlocks();ok(MD.realms.unlocked('nokotan')&&MD.realms.travel('nokotan'),'carrying a Deer Cracker opens the realm');
+C.reset(true);C.spawn('nokoShikanoko',1);const en=C.rt.fight.enemy;en.boss=true;en.hp=en.maxHp=1e12;
+MD.abilities.acquire('kaioken');C.applyAbility('kaioken',MD.abilities.activeInfo('kaioken'));ok(!en.statuses.some(x=>x.id==='stun'),'Noko is unstoppable: no stun');
+en.charging={name:'x',t:5,total:5,mult:1};MD.abilities.acquire('waterBlade');MD.abilities.acquire('ultrasonic');C.applyAbility('ultrasonic',MD.abilities.activeInfo('ultrasonic'));ok(!!en.charging,'… and no interrupt');
+en.charging=null;ok(C.offerCracker(en)&&st.items.deerCracker===2&&en.statuses.some(x=>x.id==='calmed'),'a Deer Cracker calms her (boss: always offered)');
+const r0=Math.random;Math.random=()=>0.99;const b=en.hp;C.hitEnemy(1,'physical',{});const calmedDmg=b-en.hp;en.statuses=[];const b2=en.hp;C.hitEnemy(1,'physical',{});Math.random=r0;ok(Math.abs(calmedDmg/(b2-en.hp)-3)<0.05,'calmed: ×3 damage taken');
+st.items.deerCracker=0;const no=C.estimate(N,1400,1,{boss:true});st.items.deerCracker=999;const yes=C.estimate(N,1400,1,{boss:true});ok(!no.win&&no.tte<1&&yes.tte>no.tte*5,'Noko: without crackers she is hopeless; with crackers merely absurd');
+C.reset(true);C.spawn('deerHerd',1);const dh=C.rt.fight.enemy;st.items.deerCracker=10;ok(!C.offerCracker(dh)&&st.items.deerCracker===10,'zone deer do not eat your last 25 crackers');
+st.items.deerCracker=30;ok(C.offerCracker(dh)&&st.items.deerCracker===29,'… above the reserve they do');}
+// ---------- Serious Punch (0.01% drop in One Punch Man) ----------
+{fresh();const D=MD.data,regs=new Set(D.realms.onepunch.zones.flatMap(z=>z.pool.map(p=>p.enemy)));
+ok([...regs].every(e=>(D.enemies[e].drops||[]).some(d=>d.ability==='seriousPunch'&&d.chance===0.0001)),'Serious Punch: 0.01% from every regular One Punch Man monster');
+ok(D.abilities.seriousPunch.active.mult===1000,'Serious Punch deals 1000× ATK');
+const r0=Math.random;Math.random=()=>0.00005;MD.equipment.rollDrops(D.enemies.subterranean);Math.random=r0;ok(MD.abilities.owned('seriousPunch'),'a lucky roll drops it');
+fresh();MD.state.player.level=1;const ll=MD.stats.get().luck;Math.random=()=>0.00015;MD.state.upgrades.adventurerLuck=500;MD.stats.invalidate();MD.equipment.rollDrops(D.enemies.subterranean);Math.random=r0;ok(!MD.abilities.owned('seriousPunch'),'luck does not raise the 0.01%');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
