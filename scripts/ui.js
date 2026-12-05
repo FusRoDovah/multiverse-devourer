@@ -49,7 +49,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', preView: 'life', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -84,6 +84,7 @@
       B.on('ability:fused', () => all());
       B.on('loadout:changed', () => U.markDirty('abilities', 'combat'));
       B.on('presets:changed', () => U.markDirty('abilities', 'combat'));
+      B.on('ascension:changed', () => U.markDirty('prestige', 'overview'));
       B.on('upgrade:bought', () => U.markDirty('upgrades', 'inventory', 'overview'));
       B.on('dungeon:secret', p => { U.markDirty('dungeons', 'abilities', 'inventory', 'combat'); U.modal({ title: '✧ Dungeon secret', html: '<p>At the bottom of <b>' + esc(MD.data.dungeons[p.id].name) + '</b> you find <b>' + esc(p.name) + '</b>.</p>', buttons: [{ label: 'Wonderful', cls: 'primary' }] }); });
       B.on('ciel:changed', () => U.markDirty('dungeons', 'raids'));
@@ -497,6 +498,7 @@
      Capability checks for data-can
      ====================================================================== */
   const CAN = {
+    dragonBuy: id => MD.ascension.canBuy(id),
     presetSave: () => MD.presets.list().length < MD.presets.MAX,
     upgrade: id => MD.resources.canBuyUpgrade(id),
     ablevel: id => MD.abilities.canLevel(id),
@@ -561,6 +563,7 @@
   const busyWhy = () => MD.raids.active() ? 'a raid is in progress' : MD.dungeons.active() ? 'a dungeon run is in progress' : MD.tower.active() ? 'you are climbing the Infinite Tower' : MD.grailWar.active() ? 'you are in the Holy Grail War' : '';
   const reqsWhy = reqs => (reqs || []).map(q => MD.evolution.check(q)).filter(c => !c.ok).map(c => c.text);
   const LACK = {
+    dragonBuy: id => { const n = MD.data.dragonTree[id]; return MD.ascension.level(id) >= n.max ? ['maxed'] : ['needs ' + MD.ascension.cost(id) + ' Dragon Factors (you have ' + fmt(MD.ascension.factors()) + ')']; },
     presetSave: () => ['all ' + MD.presets.MAX + ' places used — use “Save here” on one or delete one'],
     upgrade: id => { const u = MD.data.upgrades[id]; if (MD.resources.upgradeMaxed(id)) return ['maxed']; const c = MD.resources.upgradeCost(id); return lackCost(u.cost.item ? { [u.cost.item]: c } : { [u.cost.res]: c }); },
     ablevel: id => { const d = MD.abilities.view(id), a = MD.state.abilities[id]; if (d && d.upgrade && a && a.level >= d.upgrade.maxLevel) return ['max level']; return lackCost({ essence: MD.abilities.levelCost(id) }); },
@@ -855,6 +858,19 @@
       });
     },
     soulBuy: d => MD.prestige.buy(d.id),
+    preView: d => { U.preView = d.v; U.markDirty('prestige'); },
+    dragonBuy: d => MD.ascension.buy(d.id),
+    autoRebirth: () => { const a = MD.state.dragon.auto; a.on = !a.on; U.markDirty('prestige'); },
+    dragonAscend: () => {
+      const pv = MD.ascension.preview();
+      U.modal({ title: '🐉 Ascend as a True Dragon?', html: '<p>You gain <b>' + pv.total + ' Dragon Factors</b>. This life ends like a reincarnation — <b>and your Souls (' + fmt(MD.prestige.souls()) + ') and the whole Soul Tree are gone</b>. Abilities, gear, achievements and everything reincarnation keeps stay.</p>' +
+        '<p>Type <b>ASCEND</b> to confirm.</p><input class="btn" style="text-align:left;width:100%" id="ascend-word" autocomplete="off"><p class="c-bad" id="ascend-err" style="min-height:1.2em"></p>',
+        buttons: [{ label: 'Not yet' }, { label: 'Ascend', cls: 'danger', onClick: m => {
+          if (m.querySelector('#ascend-word').value.trim().toUpperCase() !== 'ASCEND') { m.querySelector('#ascend-err').textContent = 'Type ASCEND to confirm.'; return false; }
+          if (MD.ascension.ascend() === false) { m.querySelector('#ascend-err').textContent = 'Not possible right now.'; return false; }
+          U.preView = 'ascension'; U.setTab('prestige');
+        } }] });
+    },
     reincarnate: () => {
       const pv = MD.prestige.preview();
       U.modal({ title: 'Reincarnate?', html: '<p>You gain <b>' + pv.total + ' Souls</b> and wake up in the sealed cave as a Slime. Abilities, unique skills, gear, analysis and records stay; levels, Essence, upgrades, materials, research and realm progress reset; species and archetype EP is refunded.</p>' + (() => { const held = [['grailShard', 'Grail Shards'], ['arrowFragment', 'Arrow Fragments'], ['tarotCard', 'Tarot Cards'], ['soulChip', 'Soul Chips'], ['deerCracker', 'Deer Crackers'], ['cabbageHeart', 'Cabbage Hearts']].filter(x => MD.resources.itemCount(x[0]) > 0).map(x => fmt(MD.resources.itemCount(x[0])) + ' ' + x[1]); return held.length ? '<p class="c-warn">You still hold ' + held.join(', ') + ' — like every material, they are lost. Spend them first (Grail Shard shop, the Stand Arrow, tarot readings).</p>' : ''; })() + (() => { const st = MD.state, r = []; if (st.trust && st.trust.value) r.push(fmt(st.trust.value) + ' Trust'); if (st.zenkai && st.zenkai.stacks) r.push(st.zenkai.stacks + ' Zenkai stacks'); if (st.heroAssoc && st.heroAssoc.points) r.push('Hero Association Class ' + MD.heroAssoc.className() + ' (' + fmt(st.heroAssoc.points) + ' points)'); return r.length ? '<p class="c-warn">Your standing resets too: ' + r.join(', ') + '. Your best records are kept.</p>' : ''; })() + '<p>Type <b>REBORN</b> to confirm.</p><input type="text" id="reborn-word" autocomplete="off"><div class="err" id="reborn-err"></div>',
@@ -1056,6 +1072,7 @@
   const realmPass = (kind, id, f) => f === 'all' || (f === '_other' ? !U.homeRealm(kind, id) : U.homeRealm(kind, id) === f);
 
   const CHANGES = {
+    rebirthTarget: v => { const n = Math.max(1, Math.floor(+v || 0)); MD.state.dragon.auto.target = n; U.markDirty('prestige'); },
     abRealm: v => { U.abf.realm = v; U.markDirty('abilities'); },
     invRealm: v => { U.inv.realm = v; U.markDirty('inventory'); },
     pupA: v => { (U.pupSel = U.pupSel || { a: 0, b: '' }).a = v; U.markDirty('tempest'); },
@@ -1433,6 +1450,7 @@
       if (readyBranches.length) out.push('Ability evolution available: ' + readyBranches.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities tab).');
       for (const r of MD.realms.list()) if (MD.realms.unlocked(r.id) && r.id !== st.realm.current && !(st.realm.progress[r.id] && Object.keys(st.realm.progress[r.id].zoneKills).length)) out.push('A new realm awaits: travel to ' + r.name + ' (Realms tab).');
       if (MD.prestige.canReincarnate() && !st.prestige.count) out.push('You can reincarnate for ' + MD.prestige.preview().total + ' Souls (Reincarnation tab).');
+      if (MD.ascension.canAscend()) out.push('🐉 You can ascend as a True Dragon for ' + MD.ascension.preview().total + ' Dragon Factors (Reincarnation → Ascension).');
       if (MD.tempest.unlocked()) { const nm = Object.keys(MD.data.allies).filter(id => MD.tempest.canName(id)); if (nm.length) out.push('Ready to be named in Tempest: ' + nm.map(id => MD.data.allies[id].name).join(', ') + '.'); }
       if (MD.grailWar.active()) out.unshift('Fighting in the Holy Grail War: ' + MD.data.grailWarConfig.rounds[MD.grailWar.run().round] + '.');
       if (MD.tower.active()) out.unshift('Climbing the Infinite Tower: floor ' + st.tower.climb.floor + ' (record ' + st.tower.best + ').');
@@ -2500,7 +2518,8 @@
       const b = S.bestHit, en = b.enemy && D.enemies[b.enemy];
       const general = card('General', kv([['Playtime', MD.fmtTime(st.meta.playtime)], ['Started', new Date(st.meta.created).toLocaleDateString()], ['Enemies defeated', fmt(S.kills)], ['Bosses defeated', fmt(S.bossKills)],
         ['Defeats', fmt(S.deaths)], ['Absorptions', fmt(S.absorbs)], ['Skills cast', fmt(S.spellCasts || 0)], ['Critical hits', fmt(S.crits)], ['Raids cleared', fmt(S.raidClears)],
-        ['Essence earned', fmt(S.essenceEarned)], ['Reincarnations', fmt(st.prestige.count)], ['Souls earned', fmt(st.prestige.totalSouls || 0)]]));
+        ['Essence earned', fmt(S.essenceEarned)], ['Reincarnations', fmt(st.prestige.count)], ['Souls earned', fmt(st.prestige.totalSouls || 0)],
+        st.dragon.count ? ['Ascensions', fmt(st.dragon.count) + ' · ' + fmt(st.dragon.totalFactors) + ' Dragon Factors'] : null]));
       const dmax = Object.keys(st.dungeons.best).reduce((a, k) => Math.max(a, st.dungeons.best[k] || 0), 0);
       const records = card('Records', kv([['Biggest hit', b.dmg > 0 ? '<b>' + fmt(b.dmg) + '</b> with ' + esc(SX.sourceName(b.source)) + (en ? ' on ' + esc(en.name) : '') + (b.t ? '<br><span class="dim">' + esc(new Date(b.t).toLocaleString()) + '</span>' : '') : '<span class="dim">tracked from v1.51.0 on</span>'],
         ['Infinite Tower', 'floor ' + fmt(st.tower.best)], ['Deepest dungeon floor', dmax ? 'floor ' + fmt(dmax) : '—'], ['Holy Grail War titles', fmt(st.grailWar.titles || 0)],
@@ -2953,6 +2972,32 @@
   };
   PANELS.prestige = {
     build() {
+      const showAsc = MD.state.prestige.count > 0 || MD.state.dragon.count > 0;
+      if (!showAsc) U.preView = 'life';
+      const V = U.preView, tabs = showAsc ? '<div class="subtabs">' + [['life', '☯ Reincarnation'], ['ascension', '🐉 Ascension' + (MD.ascension.canAscend() ? ' <span class="badge-dot"></span>' : '')]].map(t => '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="preView" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' : '';
+      return tabs + (V === 'ascension' ? PANELS.prestige.ascension() : PANELS.prestige.life());
+    },
+    ascension() {
+      const AS = MD.ascension, a = MD.state.dragon, pv = AS.preview(), reqs = AS.reqs(), can = reqs.every(r => r.ok);
+      const tree = Object.keys(MD.data.dragonTree).map(id => {
+        const n = MD.data.dragonTree[id], l = AS.level(id), max = l >= n.max;
+        return '<div class="item-row' + (l ? ' active' : '') + '"><div class="ic">' + n.icon + '</div><div class="body"><div class="nm">' + esc(n.name) + ' <span class="lv">' + l + '/' + n.max + '</span></div>' +
+          '<div class="ds">' + (l ? 'Now: ' + esc(n.text(l)) : '<span class="dim">Not learned</span>') + (max ? '' : ' · <span class="dim">next: ' + esc(n.text(l + 1)) + '</span>') + '</div>' +
+          (id === 'cycleOfRebirth' && l ? '<div class="row" style="gap:8px;margin-top:6px">' + toggle(a.auto.on, 'autoRebirth', 'Reincarnate automatically at') + '<input class="btn sm" type="number" min="1" style="width:90px;text-align:left" data-change="rebirthTarget" value="' + a.auto.target + '" aria-label="Souls target"><span class="dim">Souls</span></div>' : '') + '</div>' +
+          (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="dragonBuy" data-id="' + id + '" data-can="dragonBuy:' + id + '">' + AS.cost(id) + ' DF</button>') + '</div>';
+      }).join('');
+      const keep = ['Everything reincarnation keeps: abilities, gear, analysis, achievements, records, allies, pups, shadows…', 'The Dragon Tree and your Dragon Factors', 'Lifetime statistics, codes and save slots'];
+      const lose = ['Everything reincarnation resets (level, Essence, upgrades, materials, research, realm progress)', '<b>All Souls and the whole Soul Tree</b> (Realm Memory, Expanded Soul, Akashic Records… included)'];
+      return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>🐉 True Dragon Ascension</h2><span class="kicker">' + a.count + ' ascension' + (a.count === 1 ? '' : 's') + ' · ' + fmt(a.totalFactors) + ' Dragon Factors earned</span></div>' +
+        '<p class="muted" style="font-size:13px">Veldora is a True Dragon: a being that does not die, only returns. Shed the Soul Tree and become something older — the Souls of every life since your last ascension become <b>Dragon Factors</b>.</p>' +
+        '<div class="section-title"><h3>Requirements</h3></div><ul class="fx">' + reqs.map(r => '<li class="' + (r.ok ? 'c-good' : '') + '">' + (r.ok ? '✓ ' : '○ ') + esc(r.text) + '</li>').join('') + '</ul>' +
+        '<div class="section-title"><h3>Ascending now would give</h3><b class="c-accent">' + pv.total + ' Dragon Factors</b></div>' +
+        '<p class="dim" style="font-size:12.5px;margin-top:0">From ' + fmt(pv.souls) + ' Souls since your last ascension (this life\'s ' + fmt(pv.life) + ' included): √(Souls ÷ ' + MD.data.ascensionRules.DIVISOR + ').</p>' +
+        '<div class="grid grid-2" style="margin-top:8px"><div><div class="kicker c-good">You keep</div><ul class="fx">' + keep.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div><div><div class="kicker c-bad">You lose</div><ul class="fx">' + lose.map(x => '<li>' + x + '</li>').join('') + '</ul></div></div>' +
+        (can ? '<button class="btn primary" data-action="dragonAscend" style="margin-top:10px">Ascend · +' + pv.total + ' Dragon Factors</button>' : '') + '</div>' +
+        '<div class="card"><div class="card-head"><h2>Dragon Tree</h2><span class="kicker">' + fmt(a.factors) + ' Dragon Factors</span></div><p class="muted" style="font-size:13px">Permanent across every ascension.</p><div class="list">' + tree + '</div></div></div>';
+    },
+    life() {
       const P = MD.prestige, st = MD.state, pr = st.prestige, pv = P.preview(), can = P.canReincarnate();
       const tree = Object.keys(MD.data.soulTree).map(id => {
         const n = MD.data.soulTree[id], l = P.level(id), max = l >= n.max;

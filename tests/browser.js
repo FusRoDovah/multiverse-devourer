@@ -833,6 +833,22 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.codes.on('hardcore')), 'Challenge: switching it on asks first, then applies');
   await page.evaluate(() => { MD.codes.toggle('hardcore'); MD.stats.invalidate(); });
+  // True Dragon Ascension via the UI (the game is restored afterwards: later checks expect this life's progress)
+  await page.evaluate(() => { window._preAscend = MD.saveManager.exportString(); });
+  await page.evaluate(() => { const st = MD.state, fb = MD.ascension.finalBoss(); st.prestige.count = Math.max(5, st.prestige.count); st.dragon.lives0 = 0; st.evolution.species = Math.max(3, st.evolution.species);
+    st.realm.unlocked[fb.realm] = true; st.realm.progress[fb.realm] = st.realm.progress[fb.realm] || { frontier: fb.zone, lastZone: fb.zone, zoneKills: {}, bossesDefeated: {} }; st.realm.progress[fb.realm].bossesDefeated[fb.zone] = true;
+    st.prestige.totalSouls = Math.max(st.prestige.totalSouls, 4000); MD.ui.preView = 'ascension'; MD.ui.setTab('prestige'); MD.ui.markDirty('*'); });
+  await page.waitForSelector('[data-action="dragonAscend"]', { timeout: 5000 });
+  await page.screenshot({ path: path.join(out, '62-ascension.png'), fullPage: true });
+  const asc0 = await page.evaluate(() => ({ n: MD.state.dragon.count, ab: Object.keys(MD.state.abilities).length, pv: MD.ascension.preview().total }));
+  await page.click('[data-action="dragonAscend"]'); await page.waitForTimeout(200);
+  await page.fill('#ascend-word', 'ascend'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(600);
+  ok(await page.evaluate(a => MD.state.dragon.count === a.n + 1 && MD.state.dragon.factors >= a.pv && MD.state.resources.prestige === 0 && Object.keys(MD.state.prestige.tree).length === 0 && Object.keys(MD.state.abilities).length >= a.ab, asc0), 'Ascension: ascend via the UI (factors gained, Souls and Soul Tree gone, abilities kept)');
+  await page.evaluate(() => { MD.ui.preView = 'ascension'; MD.ui.setTab('prestige'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
+  await page.click('[data-action="dragonBuy"][data-id="dragonHeart"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.ascension.level('dragonHeart') === 1), 'Ascension: buy a Dragon Tree node');
+  await page.evaluate(() => { MD.saveManager.importString(window._preAscend); for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
+  await page.waitForTimeout(300);
   // Loadout presets, Abilities search, Statistics page
   await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
   await page.waitForSelector('[data-action="presetSave"]', { timeout: 5000 });

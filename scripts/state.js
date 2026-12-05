@@ -57,6 +57,7 @@
       stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0,
         deathsBy: {}, bossKills: 0, crits: 0, raidClears: 0, bestHit: { dmg: 0, source: '', enemy: '', t: 0 }, realmTime: {} }, // v1.51.0 Statistics page (default-filled)
       presets: [],   // loadout presets (presets.js)
+      dragon: { count: 0, factors: 0, totalFactors: 0, tree: {}, souls0: 0, lives0: 0, auto: { on: false, target: 100 }, best: {} }, // v1.52.0 True Dragon Ascension (state.ascension = Servant ascension)
       evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, branches: {}, branchOwned: {}, branchSpent: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
       automation: { autoBuy: {}, autoSynth: true, autoModes: true, autoKeys: true },
       equipment: { owned: {}, equipped: {}, traits: {}, recipes: {} },

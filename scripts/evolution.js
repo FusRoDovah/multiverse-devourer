@@ -101,7 +101,7 @@
       for (let i = 1; i <= E.ev().species; i++) { const b = MD.data.species[i].bonus; for (const k in b) out[k] += b[k]; }
       return out;
     },
-    slotCount() { return 3 + (E.ev().species >= 2 ? 1 : 0) + (MD.state.prestige && MD.state.prestige.tree.extraSlot ? 1 : 0); },
+    slotCount() { return 3 + (E.ev().species >= 2 ? 1 : 0) + (MD.state.prestige && MD.state.prestige.tree.extraSlot ? 1 : 0) + MD.ascension.extraSlot(); },
     ciel() { return E.tier('greatSage') >= 2; },
     beelzebuth() { return E.tier('predator') >= 2; },
     azathoth() { return E.tier('predator') >= 3; },

@@ -220,6 +220,7 @@
       for (const r of D.realmOrder) out.push({ key: 'realm:' + r, text: 'Reached ' + D.realms[r].name, done: !!st.realm.unlocked[r], secret: !!D.realms[r].secret });
       for (const id in D.raids) out.push({ key: 'raid:' + id, text: 'Cleared ' + D.raids[id].name, done: !!st.raids.cleared[id] });
       for (let i = 1; i <= Math.max(st.prestige.count, 0); i++) out.push({ key: 'reincarnation:' + i, text: 'Reincarnation ' + i, done: true });
+      for (let i = 1; i <= ((st.dragon && st.dragon.count) || 0); i++) out.push({ key: 'ascension:' + i, text: '🐉 Ascension ' + i, done: true });
       return out;
     },
     tickSplits() {

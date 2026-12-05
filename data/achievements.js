@@ -118,6 +118,9 @@
     town30: { cat: 'tempest', name: 'A Real Town', desc: 'Reach 30 building levels in Tempest.', pts: 10, check: st => lvlsum(st) >= 30, progress: st => n(lvlsum(st), 30) },
     /* Reincarnation */
     reborn1: { cat: 'soul', name: 'Reincarnated as a Slime — Again', desc: 'Reincarnate once.', pts: 10, check: st => st.prestige.count >= 1 },
+    ascend1: { cat: 'soul', name: 'True Dragon', desc: 'Ascend as a True Dragon once.', pts: 50, title: 'True Dragon', check: st => !!(st.dragon && st.dragon.count >= 1) },
+    ascend3: { cat: 'soul', name: 'Storm That Never Ends', desc: 'Ascend 3 times.', pts: 50, title: 'Storm Dragon\'s Equal', check: st => !!(st.dragon && st.dragon.count >= 3), progress: st => n((st.dragon && st.dragon.count) || 0, 3) },
+    dragonHeart10: { cat: 'soul', name: 'Heart of a Dragon', desc: 'Raise Dragon Heart to level 10.', pts: 30, check: st => !!(st.dragon && (st.dragon.tree.dragonHeart || 0) >= 10), progress: st => n((st.dragon && st.dragon.tree.dragonHeart) || 0, 10) },
     reborn5: { cat: 'soul', name: 'Wheel of Souls', desc: 'Reincarnate 5 times.', pts: 25, title: 'Eternal Slime', check: st => st.prestige.count >= 5, progress: st => n(st.prestige.count, 5) },
     /* Secrets */
     stormCavern: { cat: 'secret', secret: true, name: 'Behind the Seal', desc: 'Find the Storm Cavern.', pts: 5, check: st => !!st.sage.research.done.seal1 || (st.achievements.flags || {}).seal1 },
