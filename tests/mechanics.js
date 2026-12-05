@@ -1285,6 +1285,13 @@ SM.switchTo(1);SM.switching=false;SM.load();ok(MD.state.player.name==='Rimuru'&&
 SM.reset();ok(!!mem.md_save_s2&&MD.state.player.level===1,'… reset only clears the active slot');
 mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slot 1');
 delete ctx.localStorage;}
+// ---------- Secret realms' achievements are secret (v1.53.4) ----------
+{const D=MD.data,secR=Object.keys(D.realms).filter(r=>D.realms[r].secret),A=D.achievements;
+ok(secR.every(r=>Object.keys(A).some(id=>A[id].realm===r)),'Achievements: every secret realm has achievements tagged with it');
+const bad=Object.keys(A).filter(id=>A[id].realm&&D.realms[A[id].realm]&&D.realms[A[id].realm].secret&&!A[id].secret);ok(!bad.length,'… and every one of them is secret'+(bad.length?' ('+bad+')':''));
+// heuristic guard for future content: an achievement that names a secret realm's raid, zone boss or dungeon must be secret
+const names=[];for(const r of secR){for(const z of D.realms[r].zones)if(z.boss)names.push(D.enemies[z.boss].name);for(const id in D.raids)if(D.raids[id].realm===r)names.push(D.raids[id].name);for(const id in D.dungeons)if(D.dungeons[id].realm===r)names.push(D.dungeons[id].name);}
+const leak=Object.keys(A).filter(id=>!A[id].secret&&names.some(n=>(A[id].name+' '+A[id].desc).includes(n)));ok(!leak.length,'… no visible achievement names a secret realm\'s boss, raid or dungeon'+(leak.length?' ('+leak+')':''));}
 // ---------- Secret realms' dungeons stay secret (v1.53.3) ----------
 {fresh();const st=MD.state,D=MD.data,DG=MD.dungeons,sec=Object.keys(D.dungeons).filter(id=>D.realms[D.dungeons[id].realm].secret),pub=Object.keys(D.dungeons).filter(id=>!D.realms[D.dungeons[id].realm].secret);
 ok(sec.length>=4&&sec.every(DG.hidden)&&!pub.some(DG.hidden),'Secret dungeons: hidden while their realm is undiscovered ('+sec.join(', ')+'); others never');
