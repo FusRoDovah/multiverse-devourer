@@ -1,85 +1,97 @@
-# Development Checkpoint — Phase 5 + content batches
+# Development Checkpoint — Multiverse Devourer
 
-Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure.
+Paste this file (plus ARCHITECTURE.md) into a new conversation to continue without losing structure. Sections: status →
+standing rules → version history → tests → feature log (newest first) → early phases.
 
-## Phases
-0 Architecture ✅ · 1 Playable core ✅ · 2 Progression ✅ · 2.1 Ability modes ✅ · 3a KonoSuba, gear, crafting, raids ✅ · 3b Overlord, research+, Duplicate, Veldora, Guild ✅ · 3c Re:Zero, White Whale ✅ · Tensura overhaul ✅ · 3d JoJo + Stand slot ✅ · 3e Dungeons ✅ · 4a Infinite Tower + research ✅ · 4b Reincarnation (prestige) ✅ · 4c Tempest + named allies + animated background ✅ · **5 Polish, accessibility, review, titles & achievements ✅**
+## Status and what is next
+- **All phases done** (0 architecture … 5 polish) plus every content batch since: 16 realms (2 secret), minigames, Technology
+  tree, Pups, Loops, Walpurgis, Gamblers' Den, Holy Grail War, Tower, dungeons with F40/F100 secrets.
+- **Realm queue** (owner, Dec 5, in order): **Solo Leveling** (Shadow Extraction: a shadow army) · **Delicious in Dungeon**
+  (cooking monsters, tied to Shion's Kitchen) · **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · **Mashle: Magic and
+  Muscles** as a *secret* silly realm (muscles beat magic).
+- **Realm ideas for later** (owner noted them, not scheduled): **Frieren: Beyond Journey's End** (Mana Suppression — demons
+  judge you by visible mana; Zoltraak; Aura) · **Mob Psycho 100** (the ???% emotion gauge) · **Hunter × Hunter** (Nen vows:
+  self-imposed restrictions for power) · **Made in Abyss** (Curse of the Abyss: descending is easy, ascending hurts) ·
+  **Demon Slayer** (Breathing styles, dawn deadline).
+- **Open loose ends:** Google Drive cloud save is experimental (owner's sign-in failed; needs the exact Google error) · the
+  research Constellation/Network views are hidden pending a rework · balance past Re:Zero is odds-model tuned and **needs
+  real-play feedback** (curve smoothed in v1.39.0).
+- **Known limitations:** passives all apply at once (intended, no passive slot cap) · the odds model reads realm rules from
+  the realm you are *in*, so a duplicate's estimate for another realm misses that realm's rule (small; live calibration
+  covers offline play in your own zone).
 
-## Phase 2 — what was added
-| System | Where | Notes |
-|---|---|---|
-| Evolution Points | `scripts/evolution.js` `claimAll()` | one-time claims: zone clears (1), bosses (4/5), every 5 levels, every 5 Predator / 3 Sage levels, mastery 10, synergies (1). Retroactive for old saves. |
-| Species | `MD.data.species` | Slime → Demon Slime (5 EP) → Demon Lord Seed (10 EP, 4th loadout slot) → True Demon Lord 🔒P3 → Spiritual Lifeform 🔒P4 |
-| Unique chains | `MD.data.uniques` | **Great Sage → Raphael (6 EP) → Ciel 🔒** · **Predator → Gluttony (6 EP) → Beelzebuth 🔒 → Azathoth 🔒**. Raphael: analysis ×2, research ×1.5, 2 research slots, auto Focus, +20% vs analysed. Gluttony: cheaper absorbs, +materials, decode −1, Devour execute. |
-| Archetypes | `MD.data.archetypes` | Devourer, Chronarch, Arcane Sovereign, Adaptive Chimera, Realm Architect. 5 nodes each (1/2/2/3/4 EP), gated by playstyle attunement; nodes 4–5 need Demon Slime; capstones carry trade-offs. Hybrid titles. Partial respec per track (Essence, ×3 each time). |
-| Ability branches | `MD.data.branches` | 11 abilities × 2 mutually exclusive branches (mastery + usage reqs: kills, interrupts/dodges, manual casts). Revert costs Essence (×2 each time). |
-| Synergies | `MD.data.synergies` | 7 pairs discovered by Great Sage (Sage Lv3 + combined mastery; Raphael skips mastery). Real effects in combat/stats. |
-| Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
-| Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
-| Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
+## Owner preferences (standing)
+- **Desktop first.** Design and polish for desktop; the phone layout only has to stay usable (no horizontal overflow).
+- **Lore follows the source material** — research it before writing a realm. Passives have no slot cap. The duplicate
+  economy fix stays reverted.
+- **Workflow:** one branch per batch, pushed by Claude; the owner merges via the compare link (Claude gives PR title and
+  description). Never push to main. Update both project docs after each batch.
+- **Every realm follows the checklist below**; slot kinds only train the slotted ability; reincarnation stays consistent with
+  new content (decide reset/keep for every new state field and say so in the Reincarnation tab).
 
-## Dungeon secrets + Ryuudou Great Cavern (Fate dungeon)
-- **Ryuudou Great Cavern** (Fate, after Heracles; threat ×300, +5.5%/floor; relic **Lesser Grail Vessel**: +30% NP gain,
-  +20% Essence, +10% HP).
-- Every dungeon has a **deep-floor secret** (`dungeon.secret = { floor, ability|equip, hint }`), claimed once
-  (`milestones[id + ':secret']`), shown as "✧ F40: ???" with a hint until claimed, then a reveal dialog:
-  | Dungeon | Floor | Secret |
-  |---|---|---|
-  | Ramiris' Labyrinth | 40 | **Spatial Motion** (Extra: 5 s dodge + 2.5× ambush, +8% speed) |
-  | Keele's Dungeon | 40 | **Aqua's Hagoromo** (Legend armour: HP, regen, shorter statuses, curse time, water/holy resist) |
-  | Katze Catacombs | 40 | **Reality Slash** (tier-10 magic, 7× ATK, ignores all armour) |
-  | Pleiades Watchtower | 40 | **Divine Protection of the Sword Saint** (crit, crit damage, accuracy, ATK) |
-  | Cairo Underground | 50 | **Star Platinum** (secret Stand: 7 hits that interrupt) |
-  | Ryuudou Great Cavern | 50 | **Astolfo** (secret Rider Servant, NP Trap of Argalia: 3 hits that interrupt; +15 luck) |
-  A test enforces that they have no other source. Achievements: Bottom of Every Labyrinth (title), Hippogriff Racing.
-- Deep floors are endgame: F40/F50 threat ≈ 560–4,100 (reincarnation, Tower and dungeon research help).
-- Tests: mechanics 403 · browser 114 · sim 31.
+## New-realm checklist (standing rule, enforced by tests/mechanics.js)
+Every realm — existing and future — must ship with **at least**: 2 raids · 1 dungeon · 1 secret zone · 2 material upgrades ·
+1 realm repeatable research (`repeatable` + `realm` tag, effect via `modsPer`) · 1 one-time realm research (`realm` tag or a
+`needs: realm` requirement) · 1 craftable gear recipe · 1 cross-realm synergy using one of its skills (`MD.data.synergies`, `mods`) ·
+a Worldline Theory minor step for a main realm (chain worldLine6…13; tested) · ≥1 skill evolution of one of its skills. The dungeon has a deep secret (floor 40/50) **and** a floor-100 secret (`deep`); ≥1 technology project uses the realm. The "realm
+checklist" tests fail until all of it exists.
+Also for every new realm/system:
+- **Slots:** a new slot kind (like Stand, Servant, Hero) must only train/level the ability that is *in the slot*: kills train
+  passives through `MD.abilities.passiveTrains(id)`; add the kind there and to the generic "slot rule" test.
+- **Reincarnation:** decide for every new state field whether it resets, is kept or is forfeited (prestige.js), warn in the
+  confirm dialog about held materials/currencies, and add new automation research to `AUTOMATION_RESEARCH` (Akashic I).
+- **Gear crafting:** realm gear (`realm` tag) with recipes discovered in the realm; realm materials as trade goods
+  (data/trade.js `goods`) and kitchen ingredients where it fits.
+- **Raids** travel to their realm on entry (like dungeons); add the realm to `realmOrder`, caravan routes and the Overview.
+- **Infinite Tower:** give a new (non-secret) realm `towerFrom` (e.g. 100+) so existing floors do not change.
 
-## Fix: saves made in a secret zone were treated as damaged (+ damaged-save tools)
-- **Bug:** `sanitize` checked whether the saved zone was an open secret zone with `MD.evolution.checkAll`, which reads
-  `MD.state` — undefined at startup. Saving inside any secret zone (Storm Cavern, Crimson Demon Village, E-Rantel Cemetery,
-  Sanctuary, Death 13's Dream, Unlimited Blade Works) made the next load throw "Cannot read properties of undefined (reading
-  'sage')"; the backup failed the same way and a new game started. Fixed by checking against the save being loaded.
-  A load sweep (every zone of every realm, secret open/closed, mid-dungeon/raid/Tower, v14 shape) loads cleanly.
-- **Settings → Damaged save stored** (only shown when one exists): **Restore it** (loads the kept save; replaces the current
-  game; explains if it still fails), **Show export code** (same format as Export, to share for diagnosis), **Download**
-  (raw .json), **Delete**. The time it was found is stored as `md_save_corrupt_at`. Import now also accepts a raw save file.
-- Tests: mechanics 384 · browser 113 · sim 31.
+## Version history
+The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
+merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.39.0** (2026-12-05) — balance pass for the late realms (smooth curve, −6…−19% from One Punch Man on), Great Sage's Echo (Soul Tree), honest heavy-armour advice, 11 evolved forms for later-realm skills.
+- **v1.38.0** (2026-12-05) — the shared systems catch up with the later realms: 9 cross-realm synergies (Mushoku Tensei → The Eminence in Shadow, Nokotan), Worldline Theory VI–XIII, Reincarnation lists/confirm dialog cover every newer system.
+- **v1.37.1** (2026-12-05) — polish after the realm batch: Abilities-tab crash fix (copy skills at 75–99% analysis), Great Sage advice for the new traits, shorter counter advice, Overview rows for Zenkai / Hero Association / Deer Crackers, realm count in Realms, Dragon God Scale gets a use, two flaky tests fixed.
+- **v1.37.0** (2026-12-05) — realm The Eminence in Shadow: Shadow Garden, Drops of Diablos, Mordred, the Sanctuary, the Knights of the Round, I Am Atomic.
+- **v1.36.0** (2026-12-05) — realm Gachiakuta: Vital Instruments, Trash Beasts, Jabber, the Artificial Trash Beast, Zodyl Typhon, the Trash Mountain.
+- **v1.35.0** (2026-12-05) — realm Youjo Senki: Elinium Type 95, Mary Sue, Anson Sue, Being X's champion, the Rhine Trenches.
+- **v1.34.0** (2026-12-05) — realm Dan Da Dan: Turbo Granny's Curse, the Evil Eye, Turbo Granny, the Space Kaiju, the Golden Ball Hunt.
+- **v1.33.0** (2026-12-05) — realm Chainsaw Man: Blood, contracts with a price, Reze, the Gun Devil, Makima, the Eternity Hotel.
+- **v1.32.0** (2026-12-05) — secret realm My Deer Friend Nokotan (Deer Logic, crackers, an absurd Noko), Serious Punch (0.01% in One Punch Man), Luck Goddess' Panties as a Divine Protection (0.01% Steal) (save v29).
+- **v1.31.0** (2026-12-05) — realm One Punch Man: Hero Association classes, Orochi, Boros, Garou, the Monster Association Lair, Normal Punch (save v28).
+- **v1.30.0** (2026-12-05) — realm Dragon Ball: Zenkai, Kaioken, Cell, Frieza and the Cell Games, the Gravity Chamber (save v27).
+- **v1.29.0** (2026-12-05) — realm Mushoku Tensei: 4 zones + The White Space, Badigadi, 2 raids, the Teleportation Labyrinth, Water God counters.
+- **v1.28.0** (2026-12-05) — Technology tree: 13 cross-realm projects (materials, skills, gear recipes, a permanent engine) (save v26).
+- **v1.27.0** (2026-12-05) — Ranga's Pups, Return by Death Loops, offline calibration from live play (save v25).
+- **v1.26.0** (2026-12-05) — floor-100 dungeon secrets (7), X's Flattened debuff, gentler threat past floor 50.
+- **v1.25.0** (2026-12-05) — realm checklist + realm repeatables, Holy Grail War automation, Sword Saint buff + crit overflow, "what is missing" tooltips, raids travel for you, reworked Overview/Upgrades/Materials/Duplicates.
+- **v1.24.0** (2026-12-04) — Masterwork Servants (Servant ascension); Searchlight → Spotlight; hero mastery no longer shared.
+- **v1.23.0** (2026-12-04) — the Walpurgis Banquet: Demon Lord council, favour and patronage, Clayman's trial.
+- **v1.22.0** (2026-12-04) — Cabbage Season (KonoSuba event) and Tempest Trade Caravans.
+- **v1.21.2** (2026-12-04) — Google Drive cloud save moved behind Experimental features (sign-in not working yet).
+- **v1.21.1** (2026-12-04) — Google Drive cloud save, load a save file in Import, H in the keyboard hint.
+- **v1.21.0** (2026-12-04) — secret realm To Be Hero X: Trust, Fear Erosion, Hero slot (11 hero powers), Hero Tower, two raids, Glimmer Lab.
+- **v1.20.0** (2026-12-04) — the Gamblers' Den: poker with D'Arby, Terence's game room (8 Stands), Soul Chip counter.
+- **v1.19.0** (2026-12-04) — Stand Arrow Awakening Trials, Avdol's tarot readings, 14 new Stands; version moved to the bottom-right corner.
+- **v1.18.1** (2026-12-04) — version indicator in the header and Settings.
+- **v1.18.0** (2026-12-04) — Kaijin's Forge, Shion's Kitchen, Grail Shard shop; experimental research views behind a code.
+- v1.17.x — Holy Grail War Tournament, Ruler, Stands/Servants subtabs, mastery and flicker fixes, polish pass, GitHub Pages.
 
-## Idea list (later — not scheduled)
-- **Technology research tree** for realm combinations: a second tree, separate from Great Sage's research, whose
-  nodes combine materials/knowledge from two or more realms to create new skills (passive or active), new item
-  recipes, and to discover new materials.
-- ~~Cloud save via a Google account~~ → built in v1.21.1 (see below); client ID set.
-- **Minigames** (proposed, not scheduled):
-  - *Kaijin's Forge* — a timing bar when crafting: hit the sweet spot for a better quality roll.
-  - *Cabbage Season* (KonoSuba) — a seasonal swarm event; flying cabbages to catch for XP and Cabbage Hearts.
-  - *Shion's Kitchen* — gamble a meal: random buff or debuff (Shion's cooking), with Rimuru's Glutton immunity as a perk.
-  - *D'Arby's Gambling Hall* (JoJo) — poker/dice against D'Arby, staking Essence or souls; win copies, lose items.
-  - *Walpurgis Banquet* — a periodic Demon Lord council: answer debates/choices for faction favour and rewards.
-  - *Tempest Trade Caravans* — send caravans between realms on timers; routes, risk and goods prices.
-  - *Return by Death Loops* (Re:Zero) — a puzzle loop: each death reveals the next step; solve it in the fewest loops.
-  - *Ranga's Pups* — breed/raise tempest wolves with traits that join as minor allies.
-  - Holy Grail War extras: a Grail Shard shop, and *Masterwork Servants* (tournament ascension levels).
-  - *Stand Arrow — Awakening Trials* (JoJo): collect Arrow Fragments (JoJo dungeons, raids, Tower); raise a Resolve gauge
-    before each piercing (harder waves, forgo rewards, accept a curse). More Resolve = better odds of a rare Stand, harsher
-    failure (HP/Essence loss, temporary "Rejected" debuff); pity guarantee; owning the Stand Arrow improves odds.
-    New Stands from later Parts: Crazy Diamond, Killer Queen, Gold Experience, Sticky Fingers, Echoes (Act 1→3 via
-    mastery), Heaven's Door.
-  - *Tarot Readings with Avdol* (JoJo): three-card readings from your Tarot Card deck; matching cards toward the Major
-    Arcana spread summons that card's Stand user as a special fight, copied on victory. Completes Part 3: Magician's Red,
-    Hierophant Green, Silver Chariot, Justice, Lovers, Sun, Wheel of Fortune, Strength.
-  - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
-    Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
-- **Realm queue** (owner, Dec 5, in order): ✅ **My Deer Friend Nokotan** (secret) · ✅ **Chainsaw Man** · ✅ **Dan Da Dan** · ✅ **Youjo Senki (Saga of
-  Tanya the Evil)** · ✅ **Gachiakuta** · ✅ **The Eminence in Shadow**.
-- **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
-  powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
-- **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
-  2) ✅ Stand batch: Awakening Trials + Tarot Readings · 3) ✅ D'Arby's Gambling Hall + Terence's Game Room ·
-  4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
-  Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
-  Death Loops. Technology research tree separately.
+## Tests and tools
+- `node tests/mechanics.js` — data integrity, every system's rules, realm checklist, save migrations (fast).
+- `node tests/browser.js <shots-dir>` — Playwright: every main control, every realm travel check, phone layout (≈8 min).
+- `node tests/sim.js` — headless bot: pacing, offline, save round-trip (≈8 min).
+- `node tests/cloud.js` — Google Drive cloud save against mocks.
+- Bump `MD.VERSION` (scripts/core.js) with every merged change and add a line to the version history (a test checks it).
+- Tuning: Great Sage's odds model (`MD.combat.estimate`, ratio time-to-kill / time-to-die) against the end-of-Fate reference
+  build (homunculus 5.2, Heracles 13, Angra Mainyu 36); see the balance pass (v1.39.0) for the current curve.
+
+## Experimental features (lab code)
+- The research **Constellation** and **Network** views are hidden for now (owner: they need a rework); Research shows the
+  List view. Settings → Code → `GREAT-SAGE-LAB` unlocks a toggle "Experimental features" that shows them again
+  (`settings.labUnlocked`, `settings.experimental`, `MD.admin.labOn()`). Not admin mode: no Admin tab, nothing else changes.
+  Put future work-in-progress features behind `MD.admin.labOn()` too.
+
+# Feature log (newest first)
 
 ## Balance pass + late skill evolutions (v1.39.0, save v29)
 - **Curve:** odds ratio at the fixed end-of-Fate reference build (regulars median / zone boss / raid final bosses) now
@@ -318,22 +330,6 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   below 30% HP is erased, a boss takes 6% of its max HP; stacks fall back to 5.
 - Achievements: The Hundredth Floor, Abyss Walker (title), Flatland (secret).
 
-## New-realm checklist (standing rule, enforced by tests/mechanics.js)
-Every realm — existing and future — must ship with **at least**: 2 raids · 1 dungeon · 1 secret zone · 2 material upgrades ·
-1 realm repeatable research (`repeatable` + `realm` tag, effect via `modsPer`) · 1 one-time realm research (`realm` tag or a
-`needs: realm` requirement) · 1 craftable gear recipe · 1 cross-realm synergy using one of its skills (`MD.data.synergies`, `mods`) ·
-a Worldline Theory minor step for a main realm (chain worldLine6…13; tested) · ≥1 skill evolution of one of its skills. The dungeon has a deep secret (floor 40/50) **and** a floor-100 secret (`deep`); ≥1 technology project uses the realm. The "realm
-checklist" tests fail until all of it exists.
-Also for every new realm/system:
-- **Slots:** a new slot kind (like Stand, Servant, Hero) must only train/level the ability that is *in the slot*: kills train
-  passives through `MD.abilities.passiveTrains(id)`; add the kind there and to the generic "slot rule" test.
-- **Reincarnation:** decide for every new state field whether it resets, is kept or is forfeited (prestige.js), warn in the
-  confirm dialog about held materials/currencies, and add new automation research to `AUTOMATION_RESEARCH` (Akashic I).
-- **Gear crafting:** realm gear (`realm` tag) with recipes discovered in the realm; realm materials as trade goods
-  (data/trade.js `goods`) and kitchen ingredients where it fits.
-- **Raids** travel to their realm on entry (like dungeons); add the realm to `realmOrder`, caravan routes and the Overview.
-- **Infinite Tower:** give a new (non-secret) realm `towerFrom` (e.g. 100+) so existing floors do not change.
-
 ## QoL batch: realm checklist, Grail automation, layouts (v1.25.0, save v24)
 - **Raids travel for you:** entering a raid in another realm travels there first (like dungeons); no manual realm switch.
 - **"What am I missing?"** Every disabled buy/enter button (`data-can`) explains itself in its tooltip: `LACK` map in
@@ -496,43 +492,6 @@ Also for every new realm/system:
   Requiem (secret, title), Destiny's Spread (title), Stand Encyclopedia (20 Stands).
 - Version label moved to the bottom-right corner (owner); toasts sit slightly higher to clear it.
 
-## Version history
-The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
-merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
-- **v1.39.0** (2026-12-05) — balance pass for the late realms (smooth curve, −6…−19% from One Punch Man on), Great Sage's Echo (Soul Tree), honest heavy-armour advice, 11 evolved forms for later-realm skills.
-- **v1.38.0** (2026-12-05) — the shared systems catch up with the later realms: 9 cross-realm synergies (Mushoku Tensei → The Eminence in Shadow, Nokotan), Worldline Theory VI–XIII, Reincarnation lists/confirm dialog cover every newer system.
-- **v1.37.1** (2026-12-05) — polish after the realm batch: Abilities-tab crash fix (copy skills at 75–99% analysis), Great Sage advice for the new traits, shorter counter advice, Overview rows for Zenkai / Hero Association / Deer Crackers, realm count in Realms, Dragon God Scale gets a use, two flaky tests fixed.
-- **v1.37.0** (2026-12-05) — realm The Eminence in Shadow: Shadow Garden, Drops of Diablos, Mordred, the Sanctuary, the Knights of the Round, I Am Atomic.
-- **v1.36.0** (2026-12-05) — realm Gachiakuta: Vital Instruments, Trash Beasts, Jabber, the Artificial Trash Beast, Zodyl Typhon, the Trash Mountain.
-- **v1.35.0** (2026-12-05) — realm Youjo Senki: Elinium Type 95, Mary Sue, Anson Sue, Being X's champion, the Rhine Trenches.
-- **v1.34.0** (2026-12-05) — realm Dan Da Dan: Turbo Granny's Curse, the Evil Eye, Turbo Granny, the Space Kaiju, the Golden Ball Hunt.
-- **v1.33.0** (2026-12-05) — realm Chainsaw Man: Blood, contracts with a price, Reze, the Gun Devil, Makima, the Eternity Hotel.
-- **v1.32.0** (2026-12-05) — secret realm My Deer Friend Nokotan (Deer Logic, crackers, an absurd Noko), Serious Punch (0.01% in One Punch Man), Luck Goddess' Panties as a Divine Protection (0.01% Steal) (save v29).
-- **v1.31.0** (2026-12-05) — realm One Punch Man: Hero Association classes, Orochi, Boros, Garou, the Monster Association Lair, Normal Punch (save v28).
-- **v1.30.0** (2026-12-05) — realm Dragon Ball: Zenkai, Kaioken, Cell, Frieza and the Cell Games, the Gravity Chamber (save v27).
-- **v1.29.0** (2026-12-05) — realm Mushoku Tensei: 4 zones + The White Space, Badigadi, 2 raids, the Teleportation Labyrinth, Water God counters.
-- **v1.28.0** (2026-12-05) — Technology tree: 13 cross-realm projects (materials, skills, gear recipes, a permanent engine) (save v26).
-- **v1.27.0** (2026-12-05) — Ranga's Pups, Return by Death Loops, offline calibration from live play (save v25).
-- **v1.26.0** (2026-12-05) — floor-100 dungeon secrets (7), X's Flattened debuff, gentler threat past floor 50.
-- **v1.25.0** (2026-12-05) — realm checklist + realm repeatables, Holy Grail War automation, Sword Saint buff + crit overflow, "what is missing" tooltips, raids travel for you, reworked Overview/Upgrades/Materials/Duplicates.
-- **v1.24.0** (2026-12-04) — Masterwork Servants (Servant ascension); Searchlight → Spotlight; hero mastery no longer shared.
-- **v1.23.0** (2026-12-04) — the Walpurgis Banquet: Demon Lord council, favour and patronage, Clayman's trial.
-- **v1.22.0** (2026-12-04) — Cabbage Season (KonoSuba event) and Tempest Trade Caravans.
-- **v1.21.2** (2026-12-04) — Google Drive cloud save moved behind Experimental features (sign-in not working yet).
-- **v1.21.1** (2026-12-04) — Google Drive cloud save, load a save file in Import, H in the keyboard hint.
-- **v1.21.0** (2026-12-04) — secret realm To Be Hero X: Trust, Fear Erosion, Hero slot (11 hero powers), Hero Tower, two raids, Glimmer Lab.
-- **v1.20.0** (2026-12-04) — the Gamblers' Den: poker with D'Arby, Terence's game room (8 Stands), Soul Chip counter.
-- **v1.19.0** (2026-12-04) — Stand Arrow Awakening Trials, Avdol's tarot readings, 14 new Stands; version moved to the bottom-right corner.
-- **v1.18.1** (2026-12-04) — version indicator in the header and Settings.
-- **v1.18.0** (2026-12-04) — Kaijin's Forge, Shion's Kitchen, Grail Shard shop; experimental research views behind a code.
-- v1.17.x — Holy Grail War Tournament, Ruler, Stands/Servants subtabs, mastery and flicker fixes, polish pass, GitHub Pages.
-
-## Experimental features (lab code)
-- The research **Constellation** and **Network** views are hidden for now (owner: they need a rework); Research shows the
-  List view. Settings → Code → `GREAT-SAGE-LAB` unlocks a toggle "Experimental features" that shows them again
-  (`settings.labUnlocked`, `settings.experimental`, `MD.admin.labOn()`). Not admin mode: no Admin tab, nothing else changes.
-  Put future work-in-progress features behind `MD.admin.labOn()` too.
-
 ## Minigames batch 1: Kaijin's Forge, Shion's Kitchen, Grail Shard shop (save v18)
 - Code: `data/minigames.js` (configs, tastes, ingredients, shop), `scripts/minigames.js` (`MD.forge`, `MD.kitchen`, `MD.grailShop`).
 - **Kaijin's Forge:** crafting or reforging gear opens a timing dialog — a marker sweeps the bar, three strikes. Perfect
@@ -573,6 +532,34 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   element: hover style restarted and its tooltip vanished (very visible on Reforge). Panels and live `setHTML` updates now patch
   the existing DOM in place (`morph` in ui.js); unchanged nodes keep their identity, hover, tooltip and animations. Form
   controls are still replaced; cached render values (`_h`, `_w`, …) are dropped on patched elements.
+
+## Dungeon secrets + Ryuudou Great Cavern (Fate dungeon)
+- **Ryuudou Great Cavern** (Fate, after Heracles; threat ×300, +5.5%/floor; relic **Lesser Grail Vessel**: +30% NP gain,
+  +20% Essence, +10% HP).
+- Every dungeon has a **deep-floor secret** (`dungeon.secret = { floor, ability|equip, hint }`), claimed once
+  (`milestones[id + ':secret']`), shown as "✧ F40: ???" with a hint until claimed, then a reveal dialog:
+  | Dungeon | Floor | Secret |
+  |---|---|---|
+  | Ramiris' Labyrinth | 40 | **Spatial Motion** (Extra: 5 s dodge + 2.5× ambush, +8% speed) |
+  | Keele's Dungeon | 40 | **Aqua's Hagoromo** (Legend armour: HP, regen, shorter statuses, curse time, water/holy resist) |
+  | Katze Catacombs | 40 | **Reality Slash** (tier-10 magic, 7× ATK, ignores all armour) |
+  | Pleiades Watchtower | 40 | **Divine Protection of the Sword Saint** (crit, crit damage, accuracy, ATK) |
+  | Cairo Underground | 50 | **Star Platinum** (secret Stand: 7 hits that interrupt) |
+  | Ryuudou Great Cavern | 50 | **Astolfo** (secret Rider Servant, NP Trap of Argalia: 3 hits that interrupt; +15 luck) |
+  A test enforces that they have no other source. Achievements: Bottom of Every Labyrinth (title), Hippogriff Racing.
+- Deep floors are endgame: F40/F50 threat ≈ 560–4,100 (reincarnation, Tower and dungeon research help).
+- Tests: mechanics 403 · browser 114 · sim 31.
+
+## Fix: saves made in a secret zone were treated as damaged (+ damaged-save tools)
+- **Bug:** `sanitize` checked whether the saved zone was an open secret zone with `MD.evolution.checkAll`, which reads
+  `MD.state` — undefined at startup. Saving inside any secret zone (Storm Cavern, Crimson Demon Village, E-Rantel Cemetery,
+  Sanctuary, Death 13's Dream, Unlimited Blade Works) made the next load throw "Cannot read properties of undefined (reading
+  'sage')"; the backup failed the same way and a new game started. Fixed by checking against the save being loaded.
+  A load sweep (every zone of every realm, secret open/closed, mid-dungeon/raid/Tower, v14 shape) loads cleanly.
+- **Settings → Damaged save stored** (only shown when one exists): **Restore it** (loads the kept save; replaces the current
+  game; explains if it still fails), **Show export code** (same format as Export, to share for diagnosis), **Download**
+  (raw .json), **Delete**. The time it was found is stored as `md_save_corrupt_at`. Import now also accepts a raw save file.
+- Tests: mechanics 384 · browser 113 · sim 31.
 
 ## Holy Grail War Tournament, Ruler class, Stands & Servants subtabs (save v17)
 - `scripts/grailwar.js`, data in `data/fate.js` (`grailWarConfig`, `grailMasters`). `state.grailWar = { run, titles, matches, best }`.
@@ -650,10 +637,6 @@ merged change — minor for content, patch for fixes — and add a line here (a 
 - **Abilities tab subtabs:** Abilities · Synergies (found/total) · Fusions (done/total, dot when one is ready).
   Synergies and Fusions use the two-column list.
 
-## Owner preferences (standing)
-- **Desktop first.** Design and polish for desktop; the phone layout only has to stay usable (no horizontal overflow).
-- Lore follows the novels; passives have no slot cap; the duplicate economy fix stays reverted.
-
 ## Background glow on notifications
 - `MD.background.flash(kind)`: every toast briefly lights the background (radial glow from the notification corner + a
   brightness pulse of the canvas, ~1.1 s), tinted by kind (good green, warn amber, level gold, otherwise the Sage/Raphael/
@@ -730,6 +713,8 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   (new research), **Expedition Office level 5**. The Duplicates tab lists them with ✓/○.
 - **Achievements:** +6 (four new raids, Off the Beaten Path — every secret zone, Jura Tempest Federation — every building Lv 5).
 - Tests: mechanics 350 · browser 102 · sim 31, all passing.
+
+# Early phases (oldest last)
 
 ## Phase 5 — polish, accessibility, review, achievements & titles (save v14)
 - **Header income fixed:** the top bar showed only passive production. It now shows everything you earn per second —
@@ -876,8 +861,6 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Carne Village, Falmuth Border ≈ between Carne Village and Katze Plains); the Falmuth raid sits between Destroyer and the Great
   Tomb. The bot always heads to the newest realm, so this path needs real-play feedback.
 
-## Planned next
-
 ## Phase 3c — Re:Zero, White Whale raid, material economy fix (save v7)
 - **Re:Zero** (unlocks after Thanatos): Capital Slums → Earlham Forest → Cult Approach → Witch Cult Cave (boss: Archbishop of Sloth).
   Realm rule **Encounter Learning**: enemy wind-ups are hidden until 50% analysis, each defeat gives ×3 analysis and +1
@@ -932,236 +915,20 @@ merged change — minor for content, patch for fixes — and add a line here (a 
 - Revert removes all forms, refunds the EP actually spent, costs Essence (+50% per revert instead of doubling).
 - New design rule for Phase 3 realm abilities (Steal, Explosion, Stands): define both branches, and mark compatible passives stackable.
 
-## Balance snapshot (`node tests/sim.js 180`, bot that uses every system)
-Wolf Leader ~57 min · Flame Spirit ~118 min · bot ends with ~12 nodes across 5 tracks and 6 branches — not everything, so choices matter.
-A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 systems are the main growth source).
-
-## Known issues / limitations
-- Passive abilities all apply at once — intended, no passive slot cap.
-- ~~Offline combat estimate ignores branch/synergy special effects~~ → fixed in v1.27.0 by live calibration (see below).
-- The odds model reads realm rules (Vital Instruments, Deer Logic, Preparation…) from the realm you are *in*, so a duplicate's
-  estimate for a zone in another realm misses that realm's rule. Small; live calibration covers offline play in your own zone.
-- Late realms (Youjo Senki onward) were tuned with the odds model only; regulars sit at the tuner's floor stats — needs real-play feedback.
-
-## Next: balance from real play. Every system is in; numbers past Re:Zero were tuned with Great Sage's odds model, not long play sessions.
-
-## Phase 4a — Infinite Tower + research expansion (save v11)
-- **♜ Infinite Tower** (opens after the Destroyer raid + reaching Overlord): one opponent per floor from every realm, every
-  10th floor a guardian (zone and raid bosses). Threat ×40 at floor 1, +5% per floor. Floors are deterministic (seeded).
-  **Floor rules** from floor 5 (2 from 25, 3 from 60): Iron Hide, Giant, Brutal, Swift, Regenerating, Time Limit (45 s),
-  Magic Seal (−50% ability damage), Glass Cannon (+50% dealt and taken), Fog (hidden telegraphs).
-  Between floors: +25% HP, +50% mana, no other healing. Defeat ends the climb; the record stays. Start from floor 1 or a
-  checkpoint (every 10 floors). First clears: Essence ×3 and 1 Fragment; guardian floors 3 Fragments, a **Tower Seal**, 2 EP.
-  Tower Seals craft **Climber's Band** (floor 20) and **Crown of the Summit** (God grade, floor 50). Never offline.
-- **New research (15):**
-  - Dungeons: Delver's Instinct (always 3 rooms), Spatial Satchel (keep 75% on death), Boon Attunement (4 boons),
-    Labyrinth Cartography (−1% threat growth per floor).
-  - Raids: Raid Logistics (keys −25% materials), Phase Recovery (40% heal between phases), Spoils of War (rewards ×1.5,
-    repeat gear 75%).
-  - Infinite Tower: Tower Cartography (see 5 floors ahead, checkpoints every 5), Ascent Momentum (50% heal between floors),
-    Rule Adaptation (rules 30% weaker, Fog partial), Climbing Routine (auto-restart from the best checkpoint Great Sage
-    expects to win; stops instead of dying in a loop).
-  - General: Magisteel Refinement (gear level cap 15), Expedition Logistics (+25% duplicate materials),
-    Stand Resonance (repeatable, +5% Stand power per level).
-  New requirement types: towerFloor, dungeonFloor, raidsCleared.
-
-## Phase 3e — Dungeons (roguelike delves) + duplicate estimate fix (save v10)
-- **⛬ Dungeons tab**, one dungeon per realm: Ramiris' Labyrinth (Jura, after Ifrit), Keele's Dungeon (KonoSuba, after the
-  Headless Knight), Katze Catacombs (Overlord, after Thanatos), Pleiades Watchtower (Re:Zero, after the Archbishop),
-  Cairo Underground (JoJo, after D'Arby). Entering travels to the realm and starts at full HP.
-- Each floor offers 2–3 rooms: **Fight**, **Elite** (×1.6 threat, ×2 loot, +1 Fragment, boon), **Treasure**, **Rest**
-  (+40% HP, full mana), **Event** (Blood Shrine, Gambler, Healing Spring). Every 5th floor is a **guardian** (a realm boss,
-  ×1.25 threat, ×3 loot, +3 Fragments, boon). Threat grows 6–8% per floor. Great Sage rates every fight room.
-- **Boons** (10, stackable, run-only): Might, Vigor, Vampiric Edge, Focus, Precision, Renewal, Haste, Arcana, Ward, Greed.
-- **Satchel:** dungeon loot (Essence, the enemies' materials, Fragments) gathers in a satchel — leave between rooms to keep
-  it all, die or give up to keep half. Kills still give normal Essence/XP/analysis and can be absorbed. HP carries between
-  rooms (no resting heal). No zone travel, zone switching or raids during a run.
-- **Milestones** (first time per dungeon): F5 +2 EP, F10 the **dungeon relic**, F15 +3 EP, F20 +25 Fragments, F25 +5 EP,
-  F30 +50 Fragments. Relics are dungeon-exclusive (Ramiris' Labyrinth Charm, Keele's Ring, Bone Dragon Talisman, Shaula's
-  Stinger, Red Stone of Aja); guardian floors past 10 have a 35% chance to drop it again (better quality kept).
-- Runs are saved; they never progress offline. A fight interrupted by closing the game or a long pause restarts on return.
-- **Duplicate materials fixed:** live play rounded "half a kill" up to a whole absorption (live gave 2× the estimate,
-  offline matched it), and risky zones showed an hourly rate a duplicate never survives to earn. Now absorption uses an
-  exact fractional carry (share: every kill, the rate players had live), live = offline = Expected (verified by a test),
-  and risky zones show "while it lasts (~1m 30s)".
-
-## Phase 3d — JoJo, the Stand slot, DIO's Mansion (save v9)
-- **JoJo's Bizarre Adventure** (unlocks after the Archbishop of Sloth): Singapore Harbour (×200) → Calcutta Streets (×230) →
-  Egyptian Desert (×260) → Cairo (×300, boss **D'Arby**: 90-second soul bet). Realm rule **Stand Rules**: Stand users take
-  50% damage and their attacks are invisible unless you have a Stand summoned.
-- **Stand slot:** a separate slot (combat tab, key **S**), not an ability slot. A Stand's passive only applies while it is
-  summoned; its ability is cast from the slot (auto-cast works). Great Sage copies a Stand when its user is fully analysed.
-  Stands: Tower of Gray, Yellow Temperance, Emperor (3 bullets), Hanged Man, Geb, Bastet, Sethan, Osiris — and **The World**.
-  Own skill class "Stand"; levels and mastery like abilities. Research **Stand Theory** (+20% Stand power), artifact
-  **Stand Arrow** (+25%, hidden +10%).
-- **Raid: DIO's Mansion** (×260, key Path to DIO's Mansion): Pet Shop → Vanilla Ice (Cream's Void erases) → **DIO**:
-  ZA WARUDO freezes you for 2.5 s unless you interrupt it or have The World summoned. Raid-exclusive: **The World**
-  (time stop: enemy frozen, +50% damage taken, interrupts charges) and **DIO's Knife Set** (+50% more vs time-stopped).
-- Other gear: **Stone Mask** (vampire: +30% HP, regeneration, −40% holy resistance). Flesh-bud Zombies drop its shards.
-- **Raid gear quality:** raid gear rolls 1.00–1.20 (luck up to 1.25) instead of a fixed 1.10; repeat clears have a 50%
-  chance to give the exclusive gear again (new roll, better kept); raid gear can be **reforged** with that raid's materials
-  + 10 Realm Fragments. Stolen gear also re-rolls instead of turning into fragments. Crafting/reforging shows a result
-  dialog with "again".
-- Fix: an enemy at 0 HP no longer regenerates before it dies.
-- **Balance** (odds model vs the end of Re:Zero, level 100/130): with a Stand, Singapore ≈ Witch Cult Cave, each zone a
-  step up, D'Arby ≈ Archbishop; DIO is the capstone (≈4× the White Whale). Without a Stand JoJo is ~2.5× harder.
-  Needs real-play feedback.
-
-## Tensura overhaul + quality-of-life (save v8)
-- **Lore-accurate progression:** Ifrit (renamed from Flame Spirit) leaves Shizu's Unique Skill **Degenerate** when defeated.
-  Gluttony needs **Starved** (Orc Disaster raid) and merges it. Demon Lord Seed needs the Orc Disaster. **True Demon Lord**
-  needs the **Battle of Falmuth** raid (the Harvest Festival). **Raphael** needs True Demon Lord + Degenerate and merges it.
-  Beelzebuth needs True Demon Lord (its powers arrive in Phase 4). Merged skills keep their effects.
-- **New Jura zones after Ifrit:** Lizardman Marshlands (×48, opens after the Orc Disaster), Sea of Trees (×62, boss Charybdis),
-  Falmuth Border (×80, boss Shogo Taguchi). **Raid: The Battle of Falmuth** (×86, key Declaration of War): Kyoya → Kirara →
-  10 waves of soldiers → Folgen. Raid-exclusive: **Megiddo** (tier-9 holy magic). New gear: Charybdis Scale Armour, Crusader's Crest.
-- **Skill classes from the novels:** Common / Intrinsic / Extra / Magic / Resistance / Unique / Divine Protection / Ultimate / Manas.
-  Raphael and Beelzebuth are Ultimate, Gluttony stays Unique, Storm Dragon's Blessing is a Divine Protection, resistances
-  say "Resistance". Gear uses item grades Low → Normal → Special → Rare → Unique → Legend → God.
-- **Passive skill evolution:** a fully mastered passive evolves into one combined skill that replaces it (level and mastery
-  reset, upgradeable again): Sense Heat → Magic Sense, Body Armor → Multilayer Barrier, Self-Regeneration → Ultraspeed
-  Regeneration, Blood Drain → Vampirism, Thermal Resistance → Thermal Fluctuation Nullification, Curse Resistance → Curse
-  Nullification, Magic Resistance → Magic Nullification. Old passive branches convert to the evolved skill.
-- **Skill Fusion** (Degenerate/Raphael): Infinite Regeneration (Ultraspeed Regeneration + Undying), Universal Detection
-  (Magic Sense + Feral Instinct; sees unseen attacks), Natural Effect Nullification (Thermal Fluctuation Nullification +
-  Storm Saturation), Spiritual Attack Resistance (Curse Nullification + Magic Nullification).
-- **No passive slot cap** — all passives always apply (owner's decision).
-- **Economy fix reverted** (owner's decision): Predator +10% materials per level, duplicates absorb half their kills at full pace.
-  **Insatiable** (and Analytical Devourer) now double materials too, not just decoding.
-- **Duplicates** show materials farmed per duplicate, expected materials/hour per zone, and in the offline summary.
-- **Crafting result:** every craft shows the quality rolled (and, on a reforge, new vs previous and which one was kept).
-- **Abilities tab filters:** by skill class and by active/passive. Steal is classed as Magic.
-- **Gear & Crafting** split into Gear / Crafting / Materials sub-tabs; compact equipped strip; slot icons and slot filters on
-  recipes; "only craftable" toggle.
-- **Admin mode:** Settings → Code → `RIMURU-TEMPEST` reveals the 🛠 Admin tab (resources, items, abilities, gear, research,
-  realms, raids, species/unique tiers, heal/kill, god mode, ×1–×10 speed, time skip, raw state JSON editor) and a button to
-  remove access. The tab is hidden and unreachable without access; `flags.adminUsed` marks the save.
-- **Balance:** new zones tuned with the odds model to sit between their neighbours (Marsh ≈ late KonoSuba, Sea of Trees ≈
-  Carne Village, Falmuth Border ≈ between Carne Village and Katze Plains); the Falmuth raid sits between Destroyer and the Great
-  Tomb. The bot always heads to the newest realm, so this path needs real-play feedback.
-
-## Planned next
-
-## Phase 3c — Re:Zero, White Whale raid, material economy fix (save v7)
-- **Re:Zero** (unlocks after Thanatos): Capital Slums → Earlham Forest → Cult Approach → Witch Cult Cave (boss: Archbishop of Sloth).
-  Realm rule **Encounter Learning**: enemy wind-ups are hidden until 50% analysis, each defeat gives ×3 analysis and +1
-  **Insight** against that enemy (+6% damage dealt, −6% damage taken per point; cap 5, +3 from *Adaptive Memory*).
-  Dying is how you learn this realm.
-- **New mechanics:** unseen attacks (hidden until 75% analysis or *Spirit Sight*; can't be dodged), curse marks
-  (Wolgarm: 5 marks = death; *Curse Ward* raises the limit, *Curse Cleansing* makes marks expire), possession
-  (Archbishop takes a new body 3× unless 100% analysed), erasing breath (wipes buffs, mana, cooldowns), blind, player evasion.
-- **New abilities:** Shamak (blind, copied from Cult Fingers), Unseen Hand (copied from the Archbishop), Feral Instinct
-  (passive evasion), **Erasing Fog** (raid-exclusive: cancels charges, erases frenzy/buffs, stuns).
-- **New research:** Spirit Sight, Curse Cleansing, Adaptive Memory. **New gear:** Assassin's Kukri (drop), Mabeast Charm,
-  Guiltylowe Cloak, Witch's Gospel (hidden effect), White Whale's Horn (raid-exclusive, +2 Insight everywhere).
-- **Raid: Subjugation of the White Whale** (key: Expedition Writ, crafted after the Archbishop): 3 Fog Clones →
-  the White Whale (erasing breath) → Frenzy (60 s deadline). Raid defeats also grant Insight.
-- **Economy fix (measured, `dupmat.js`):** Predator level material bonus is now +3%/level capped at +60% (was +10%/level
-  uncapped); duplicates absorb 1 in 10 kills without the level bonus and need at least 12 s per fight.
-  Result: one duplicate brings **~10–80 materials per hour** (was 1,000–5,000).
-- **Balance:** the bot sim doesn't reach Re:Zero, so it was tuned with the odds model against the end of Overlord:
-  regular Re:Zero enemies are ~2× harder than Overlord's last zone before Insight and roughly equal at full Insight;
-  the Archbishop (fully analysed, full Insight) ≈ Thanatos; the White Whale ≈ 1.4× the Great Tomb's final boss.
-  Needs real-play feedback.
-
-## Interim — zone IDs, secret zone, tab bar (save v6)
-- Zone progress is keyed by zone ID; saves migrate automatically (frozen legacy order). Adding/inserting zones is now safe.
-- **Secret zones:** first one is **Storm Cavern** (Jura, inserted after the Sealed Cave): opens after *Unlimited Imprisonment: Analysis I*; storm-touched slimes (→ *Storm Saturation* passive) and Tempest Serpents (→ Storm Crystals → *Storm Crystal Charm*). Hidden zones show as "✧ ???" with a hint in the Realms tab.
-- Tab bar wraps onto a second row on desktop and scrolls (visible scrollbar + edge fade) on phones, so new tabs are never cut off.
-
-## Phase 3b — Overlord, research expansion, Duplicate, Veldora, Guild (save v5)
-- **Research:** 39 projects in groups (Core, Advanced, Duplicate, Storm Dragon, Realm, Repeatable). Requirements via `needs`. **Repeatables** (Recursive Optimisation +3% dmg, Magicule Theory +5% Essence, Archive Expansion +3% Research per level) never run out.
-- **Duplicate + Expeditions** (⧉ Duplicates tab): Body Double research (needs Demon Slime) → send duplicates to cleared zones in any realm; they fight at 30–90% of your power, earn Essence (half kept), materials, analysis, XP and absorb for you (decode progress), live and offline. Slots: 1 (+Parallel Bodies, +Demon Lord Seed). Unwinnable zones destroy them (Great Sage shows the risk).
-- **Veldora questline:** fully analyse the Cave Spring → *Unlimited Imprisonment: Analysis I–III* (long research) → Storm Dragon's Blessing, then Black Lightning (tier-8, stuns). Veldora as an ally comes in Phase 4.
-- **Axel Guild quests** (Raids & Quests tab): 3 rotating KonoSuba bounties (kill, absorb, steal, craft, boss), swap one every 30 min, rank every 3 quests (Copper → Adamantite): +2 luck, +2% Essence per rank.
-- **Overlord realm:** unlock = Headless Knight + Destroyer raid. 4 zones (Carne Village, Katze Plains, Tomb Surface, Tomb Entrance), boss **Grim Reaper Thanatos**. Modifier *Preparation Is Everything* (unanalysed enemies +25% damage). New mechanics: **magic tiers & magic immunity**, undying, fear auras (Mental Fortitude / mind amulet), lifesteal enemies, **instant-death** charges (dodge, interrupt, Undying or Death Ward). Abilities: Fireball, Holy Smite, Undying, Despair Aura, Magic Resistance, Death. Gear: Ring of Sustenance, Amulet of Mental Fortitude, Death Knight Plate, Dragonbone Blade.
-- **Raid: Assault on the Great Tomb** — Bloodfallen Ancestor → Frost Warlord → Overlord of Death. Exclusive: **Grasp Heart**, **Guild Weapon of the Great Tomb**.
-- **Balance note:** the bot (which never changes its loadout) reaches Overlord at ~1h45 and the Tomb Entrance at ~3h, then often stalls on magic-immune and undying enemies. A real player swaps in physical skills / higher tiers there — **needs real-play feedback**, as do raid difficulties.
-
-## Phase 3a — realms, equipment, crafting, raids (save v4)
-- **Realm framework:** unlock requirements, free travel, per-realm progress, realm modifiers. **KonoSuba** is playable: 4 zones (Axel Plains, Cabbage Season, Castle Road, Abandoned Castle), boss **Headless Knight** (60s death curse, weak to water, stealable armour), modifier **Fortune & Chaos** (random encounter events; luck tilts them).
-- **New mechanics:** luck stat (crit, steal, drops, chaos), swallow, fleeing enemies, thieves, deadlines/curses, magic barriers, stealable items, Orc-Lord corpse devouring; Great Sage **replicates skills of sapient enemies** at 100% analysis (Steal, Explosion).
-- **KonoSuba abilities:** Steal (luck roll: Essence, Disarm, stealable gear, can cancel charges), Explosion (all mana, Exhausted, Manatite pays), Drain Touch, Elastic Body, Fresh Harvest, Curse Ward, Death Sentence. Branches/modes for Steal, Explosion, Drain Touch.
-- **Equipment:** 5 slots (weapon, armour, 2 accessories, artifact), 13 items across Jura/KonoSuba, quality rolls, upgrades (Fragments past Lv5), Great Sage analysis reveals hidden effects, Predator can absorb some artifacts for a permanent trait, realm set bonuses (2/3 pieces), duplicates → Realm Fragments.
-- **Crafting:** 11 recipes discovered via analysis/bosses/realms; reforging re-rolls quality; raid keys are crafted.
-- **Raids:** *The Orc Disaster* (Jura) and *Mobile Fortress Destroyer* (KonoSuba). Keys consumed, HP/mana carry over, active-only (abandoned + refunded if the game closes or pauses), analysis kept on failure. **Exclusive rewards** (Starved, Orc Lord's Cleaver, Explosion: Overload, Coronatite) — a test enforces that they have no other source.
-- **True Demon Lord** is now reachable (Orc Disaster cleared, level 40, 4000 absorptions, 25 EP).
-- Balance (bot, `npm run test:sim 600`): Jura ~1h · KonoSuba boss ~2.4h · Orc Disaster ~4h · Destroyer ~7h (core stolen).
-
-## Phase 2.1 — ability modes (save v3)
-- An ability's first evolution branch is a choice; the **second unlocks at mastery 10** (+ its own reqs + EP) — no refund/re-buy needed.
-- **Compatible passives stack** once both are owned (currently Sense Heat: Magic Sense + Predator's Eye → "Sense Heat (Unified)"). List: `MD.data.stackableBranches`.
-- **Actives and contradictory passives** (Body Armor, Regeneration) become **modes**: switch freely out of combat, 3 s cooldown per ability in combat; ⇄ button on combat slots.
-- **Raphael** grants every second form for free and switches modes per enemy (`MD.data.modeRules`, toggleable). **Ciel** (Phase 4) will fuse contradictory pairs.
-- Revert removes all forms, refunds the EP actually spent, costs Essence (+50% per revert instead of doubling).
-- New design rule for Phase 3 realm abilities (Steal, Explosion, Stands): define both branches, and mark compatible passives stackable.
+## Phase 2 — what was added
+| System | Where | Notes |
+|---|---|---|
+| Evolution Points | `scripts/evolution.js` `claimAll()` | one-time claims: zone clears (1), bosses (4/5), every 5 levels, every 5 Predator / 3 Sage levels, mastery 10, synergies (1). Retroactive for old saves. |
+| Species | `MD.data.species` | Slime → Demon Slime (5 EP) → Demon Lord Seed (10 EP, 4th loadout slot) → True Demon Lord 🔒P3 → Spiritual Lifeform 🔒P4 |
+| Unique chains | `MD.data.uniques` | **Great Sage → Raphael (6 EP) → Ciel 🔒** · **Predator → Gluttony (6 EP) → Beelzebuth 🔒 → Azathoth 🔒**. Raphael: analysis ×2, research ×1.5, 2 research slots, auto Focus, +20% vs analysed. Gluttony: cheaper absorbs, +materials, decode −1, Devour execute. |
+| Archetypes | `MD.data.archetypes` | Devourer, Chronarch, Arcane Sovereign, Adaptive Chimera, Realm Architect. 5 nodes each (1/2/2/3/4 EP), gated by playstyle attunement; nodes 4–5 need Demon Slime; capstones carry trade-offs. Hybrid titles. Partial respec per track (Essence, ×3 each time). |
+| Ability branches | `MD.data.branches` | 11 abilities × 2 mutually exclusive branches (mastery + usage reqs: kills, interrupts/dodges, manual casts). Revert costs Essence (×2 each time). |
+| Synergies | `MD.data.synergies` | 7 pairs discovered by Great Sage (Sage Lv3 + combined mastery; Raphael skips mastery). Real effects in combat/stats. |
+| Economy | `stats.js` | Essence upgrades ×1.25 effect at Lv 10/25/50/100/200/400 (fixes the Phase 1 plateau). Zone threat ×1/3/8/18/36. |
+| Automation | `data/upgrades.js`, `scripts/automation.js` | Automated Synthesis, Research Scheduling (queue 3), Auto-Upgrade (per-upgrade toggles). |
+| Save v2 | `state.js` MIGRATIONS[1] | `research.active` → `research.slots[]` + `queue[]`; new `evolution`, `automation`, ability counters. |
 
 ## Balance snapshot (`node tests/sim.js 180`, bot that uses every system)
 Wolf Leader ~57 min · Flame Spirit ~118 min · bot ends with ~12 nodes across 5 tracks and 6 branches — not everything, so choices matter.
 A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 systems are the main growth source).
 
-## Known issues / limitations
-- Passive abilities all apply at once — intended, no passive slot cap.
-- Offline combat estimate ignores branch/synergy special effects (uses base damage model).
-
-## Next: 4b Prestige (Ciel, Beelzebuth, Azathoth, Spiritual Lifeform reachable), then 4c Tempest town + named allies, then Phase 5
-
-### 4b plan
-- Prestige (Ciel, Beelzebuth, Azathoth, Spiritual Lifeform reachable).
-- **Boss EP (requested):** today only the Dire Wolf Leader (4) and Ifrit (5) give EP. Every zone boss gets a one-time EP
-  reward scaled to its place in the progression, retroactive for saves that already beat them (claims are idempotent):
-  Headless Knight 6 · Charybdis 6 · Grim Reaper Thanatos 8 · Shogo Taguchi 8 · Archbishop of Sloth 10 · D'Arby 12.
-  Raid bosses keep their 5 EP first-clear claim; dungeon and Tower EP stay as milestones.
-
-## (older notes below kept for reference)
-
-### Added to Phase 3b by request
-- **Research expansion:** ~15 new projects (advanced tier, realm-gated tiers, raid simulation, auto-craft raid keys) plus **repeatable research** (+3% all damage, +5% Essence, +5% Research Data per level, rising costs) so Research Data is never useless. Research keeps feeding Great Sage XP (Raphael easier to reach).
-- **Duplicate (Body Double) + Expeditions:**
-  - Ability *Duplicate*: learned by Great Sage research after the Demon Slime evolution ("a body that can take any shape").
-  - Send duplicates to any **cleared zone in any unlocked realm** to farm in the background, including offline. A duplicate fights at a share of your power (starts ~30%; raised by Duplicate mastery, research, species).
-  - Yields Essence, materials (it absorbs on your behalf, counting toward decoding), analysis and a little XP. Cannot fight bosses or raids.
-  - Limited slots (1 → more via research/evolution); creating one costs Essence/mana. Too-dangerous zones destroy the duplicate (Great Sage warns first with its odds model).
-  - UI: an Expeditions panel (assign zone, see yields/hour, recall). Save schema gets `state.expeditions`.
-- Optional: rename the Flame Spirit to **Ifrit** (owner asked what Ifrit gives; ask before renaming).
-## (Phase 3 plan)
-1. `scripts/realms.js` — realm unlock conditions (Spirit Core for KonoSuba), travel between realms, per-realm modifiers.
-2. KonoSuba (luck/chaos, Steal, Explosion), Overlord (preparation, tiered magic, resist checks), Re:Zero (encounter learning from defeats), JoJo (stand rules, The World with real counters).
-3. Hook locked evolutions: True Demon Lord (Harvest Festival), Beelzebuth (Overlord), Ciel (Re:Zero, + Phase 4 prestige).
-4. Earlier realms stay useful: rare drops, secret encounters, cross-realm synergies.
-5. **Equipment / Artifacts** (requested by the project owner; lives in Phase 3 because artifacts are realm loot):
-   - Slots: weapon, armour, accessory ×2, plus one **Artifact** slot for unique lore items. Data in `data/equipment.js`, logic in `scripts/equipment.js`, state `state.equipment = { owned:{}, equipped:{} }` (save v3).
-   - Sources: boss drops, rare enemy drops, secret encounters, synthesis from materials, realm challenges. Predator can also *absorb* some artifacts to learn a trait instead of equipping them (a real choice).
-   - Effects are real mechanics, not just stats: on-hit procs, encounter-rule changes, set bonuses within a realm, build hooks into archetypes/branches. Rarity + upgrade levels; Great Sage can analyse artifacts to reveal hidden effects.
-   - Themed examples (final list decided in Phase 3):
-     - Jura Forest: Hipokute Charm, Dire Wolf Fang Blade, Spirit Core Pendant (from the Flame Spirit)
-     - KonoSuba: Chunchunmaru (katana — luck-scaled crits), Manatite Crystal (one free Explosion cast, consumed), Thief's Gloves (boosts Steal)
-     - Overlord: Staff of Ainz Ooal Gown–style guild weapon (summons, huge mana cost), a World Item tier (one at a time, rule-bending)
-     - Re:Zero: Witch's Gospel–style book (reveals enemy mechanics before the fight), Dragon Carriage charm (faster travel/auto-advance)
-     - JoJo: Stone Mask (transformation with a sunlight weakness), Stand Arrow (awakens/evolves a Stand ability), Red Stone of Aja (amplifies light/sun effects)
-   - **Crafting (required by the project owner):** a real Crafting system, not just potions. Recipes use absorbed materials
-     from every realm (cross-realm recipes keep old realms useful); recipes are discovered by Great Sage analysis/research
-     or by absorbing the item first. Craftable gear has quality rolls and can be upgraded/reforged; some artifacts are
-     craft-only (e.g. a Jura "Magisteel" weapon line from Magic Ore, KonoSuba-style manatite consumables). Inventory tab
-     becomes Inventory & Crafting; automation research can queue crafts.
-   - Phase 4: artifact upgrades/fusion in the Infinite Tower, prestige keeps one chosen artifact.
-
-## Planned: Raids (framework + Jura raid in Phase 3, later raids with their realms, harder tiers in Phase 4)
-- Multi-phase set-piece fights with rule changes per phase, a Great Sage pre-raid briefing, preparation (loadout, modes, crafted consumables, equipment), limited entries via raid keys, active-only (no offline progress). Failed attempts keep analysis of the phases reached.
-- **Every raid has exclusive rewards that cannot be obtained any other way** (not absorbable from normal enemies, not craftable, not in shops). Tagged `source: { type: 'raid', raid }` in data; repeat clears give raid materials/upgrades for them.
-  | Realm | Raid | Exclusive ability | Exclusive equipment/artifact |
-  |---|---|---|---|
-  | Jura Forest | The Orc Disaster (horde waves → Orc Lord, who eats his own fallen to heal) | **Starved** — absorbing the Orc Lord's skill; empowers Predator/Gluttony (shared hunger: absorbs heal and stack ATK) | **Orc Lord's Cleaver** (weapon: heavy hits that heal you) |
-  | KonoSuba | Mobile Fortress Destroyer (barrier break with Explosion, timed self-destruct race) | **Explosion: Overload** branch/mode for Explosion | **Coronatite** (artifact: enormous mana regen that overheats if not spent) |
-  | Overlord | Assault on the Great Tomb (floor guardians, each a different counter check) | **Grasp Heart** (instant kill on enemies below a threshold that fail a resistance check) | **World Item** tier (one equipped at a time, rule-bending) |
-  | Re:Zero | Subjugation of the White Whale (memory-erasing fog, learn its pattern over attempts) | **Erasing Fog** (once per fight: the enemy forgets — resets its charge/enrage) | **White Whale's Horn** (accessory: analysis carried over between fights) |
-  | JoJo | DIO's Mansion (Stand-user gauntlet → DIO) | **The World** — obtainable *only* here; rare, powerful, counterable, mastery-driven | **DIO's Knife Set** (thrown during stopped time) |
-- True Demon Lord evolution requires clearing the Orc Disaster raid (the "Harvest Festival" follows the war).
-- Decision: **raids are solo in Phase 3** (one combat model to build and balance). **Named allies come in Phase 4** as a
-  lightweight support layer, not full combatants: naming a defeated leader (e.g. Dire Wolf Leader → "Ranga"-style wolf, goblins)
-  costs mana/EP and gives a passive aura + one assist skill with its own cooldown. Raids then gain optional ally slots;
-  solo clears stay possible. Raid fights are written so allies plug in later without changing the raid data shape.
-
-## Tests
-- `npm run test:sim` — data integrity, Phase 2 mechanics (branches, respec refunds, one-time EP), save round-trip, offline, pacing.
-- `npm run test:browser` — every main control incl. evolution, species, branch choice, respec, v1-save migration, phone layout.
