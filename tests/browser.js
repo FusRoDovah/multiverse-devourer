@@ -833,6 +833,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.codes.on('hardcore')), 'Challenge: switching it on asks first, then applies');
   await page.evaluate(() => { MD.codes.toggle('hardcore'); MD.stats.invalidate(); });
+  // Lore codes: redeem one in Settings
+  const loreCode = await page.evaluate(() => MD.codes.capsPhrases(MD.data.enemies.crimsonDemon.desc).find(c => MD.codes.hash(c) === MD.data.loreCodes.crimson.hash));
+  await page.fill('#admin-code', loreCode.toLowerCase()); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.codes.loreFound('crimson') && MD.achievements.has('loreCrimson') && /Lore secrets · 1/.test(document.querySelector('.panel.active').textContent)), 'Lore code: one found from its text, achievement earned, counted in Settings');
   // Regression: a copy-skill source analysed to 75–99% used to crash the Abilities tab
   await page.evaluate(() => { const st = MD.state; delete st.abilities.roundsBlade; st.sage.analysis.mordred = 80; st.stats.killsBy.mordred = 1; MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);

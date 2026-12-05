@@ -158,7 +158,7 @@
     frierenStaff: { id: 'frierenStaff', name: 'Frieren\'s Staff', slot: 'weapon', rarity: 'god', realm: 'frieren', source: 'raid', raidOnly: 'serieReplica',
       desc: 'Raid-exclusive. The staff Frieren carried with the hero\'s party. A thousand years of quiet magic in it.', mods: { atkPct: 0.45, abilityDmgPct: 0.35, manaPct: 0.25, tieredDmgPct: 0.15 } },
     mirrorLotusRing: { id: 'mirrorLotusRing', name: 'Mirror Lotus Ring', slot: 'accessory', rarity: 'legend', realm: 'frieren', source: 'dungeon', dungeonOnly: 'northernRuins',
-      desc: 'Dungeon relic (The Northern Ruins). Himmel chose it from a market stall. The flower means eternal love. Frieren did not know that. She knows now.', mods: { hpPct: 0.15, regenPct: 0.004, xpPct: 0.15 } },
+      desc: 'Dungeon relic (The Northern Ruins). Himmel chose it from a market stall. The flower means eternal love. Frieren did not know that. She knows now. When she is unsure, she asks what HIMMEL WOULD DO.', mods: { hpPct: 0.15, regenPct: 0.004, xpPct: 0.15 } },
     flammeGrimoire: { id: 'flammeGrimoire', name: 'Flamme\'s Grimoire', slot: 'artifact', rarity: 'god', realm: 'frieren', source: 'dungeon', dungeonOnly: 'northernRuins',
       desc: 'Dungeon secret (The Northern Ruins, floor 100). The founder of human magic left notes for her apprentice. They are mostly about taking your time.', mods: { abilityDmgPct: 0.3, manaCostPct: 0.1, analysisPct: 0.3, tieredDmgPct: 0.1 } }
   });

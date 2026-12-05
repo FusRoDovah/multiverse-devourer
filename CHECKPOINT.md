@@ -50,6 +50,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.48.0** (2026-12-05) — ten lore codes hidden in item, skill, enemy and achievement texts; each earns a secret achievement with a title, all ten: Lorekeeper.
 - **v1.47.0** (2026-12-05) — challenge codes HARDCORE-SLIME, NO-PREDATOR, ONE-PUNCH (switched off when redeemed, confirm to start, boss counters, secret achievements with titles).
 - **v1.46.0** (2026-12-05) — fun codes (Settings → Code): EXPLOSION, GOOD-GRIEF, NOKOTAN, ARISE, I-AM-ATOMIC, STATS-NERD, SPEEDRUN, with switches; every code documented in CODES.md.
 - **v1.45.2** (2026-12-05) — fix: Ranga's Pups could never start (breeding needs two parents and only Ranga existed). A wolf of Ranga's pack (parent id −1: Thick Fur, Keen Nose) is now always available as a partner; the first litter's selects default to Ranga × pack wolf.
@@ -119,7 +120,12 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   NO-PREDATOR (`predator.tryAbsorb`/`absorbQuiet` → `MD.codes.gatherInstead`: half materials, no counts/XP/skills; +50% analysis),
   ONE-PUNCH (`combat.canCast` and `fate.canNP` sealed; every 10th basic ×30, pierce 1; odds model). `state.challenge.bosses/raids`
   count boss wins while each is on → secret achievements Hardcore Slime (10), Great Sage, Alone (5), Hero for Fun (a raid boss).
-- Planned next: hidden lore codes in item/achievement texts.
+- **Lore codes (v1.48.0):** `MD.data.loreCodes` — ten phrases written in CAPITALS in host texts (`host: [table, id, field]`).
+  Only a hash of each code is in the source (`MD.codes.hash`, cyrb53; ids are neutral), so they cannot be read from the code; a
+  test finds each phrase in its host text by its hash. The plain list lives only in the private project doc
+  `claude/lore-codes.md` (not in the repo). `MD.codes.redeemLore` → `flags.lore[id]` (permanent, kept on reincarnation) →
+  secret achievements (`lore: id`, 5 pts, a title each) and Lorekeeper (all ten, 25 pts). Not listed as switches; Settings
+  shows "Lore secrets n / 10".
 
 ## Secret realm: The Disastrous Life of Saiki K. (v1.45.0, save v29)
 - `data/saiki.js`, `scripts/saiki.js` (`MD.saiki`, `state.saiki = { attention, noticed, quietWins }`, default-filled). Lore: Shūichi

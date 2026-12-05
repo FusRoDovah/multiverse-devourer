@@ -159,7 +159,7 @@
     senzuPouch: { id: 'senzuPouch', name: 'Korin\'s Senzu Pouch', slot: 'accessory', rarity: 'god', realm: 'dragonball', source: 'raid', raidOnly: 'cellGames',
       desc: 'Raid-exclusive. A little bag that never quite runs out of beans.', mods: { regenPct: 0.006, hpPct: 0.2, statusTakenPct: 0.15 } },
     scouter: { id: 'scouter', name: 'Scouter', slot: 'artifact', rarity: 'legend', realm: 'dragonball', source: 'dungeon', dungeonOnly: 'gravityChamber',
-      desc: 'Dungeon relic (Gravity Chamber). It reads power levels. It explodes above nine thousand. This one has been upgraded.', mods: { analysisPct: 0.3, accuracy: 0.1, crit: 0.05 } },
+      desc: 'Dungeon relic (Gravity Chamber). It reads power levels. It explodes when the reading is OVER 9000. This one has been upgraded.', mods: { analysisPct: 0.3, accuracy: 0.1, crit: 0.05 } },
     fourStarBall: { id: 'fourStarBall', name: 'Four-Star Dragon Ball', slot: 'artifact', rarity: 'god', realm: 'dragonball', source: 'dungeon', dungeonOnly: 'gravityChamber',
       desc: 'Dungeon secret (Gravity Chamber, floor 100). Grandpa Gohan\'s keepsake, one of the seven. Even alone it carries a little of Shenron\'s power.', mods: { atkPct: 0.2, hpPct: 0.2, dmgPct: 0.1, luck: 15, xpPct: 0.2 } }
   });

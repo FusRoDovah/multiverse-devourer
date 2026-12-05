@@ -839,7 +839,8 @@
     adminUnlock: () => {
       const inp = document.getElementById('admin-code');
       const cid = MD.codes.redeem(inp ? inp.value : '');
-      if (cid) { const c = MD.data.codes[cid]; U.toast(c.icon + ' ' + c.name + (MD.codes.isChallenge(cid) ? ' — challenge unlocked. Switch it on below when you are ready.' : ' — ' + c.desc), 'level'); U.markDirty('settings'); if (inp) inp.value = ''; }
+      if (cid && /^lore/.test(cid)) { const L = MD.data.loreCodes[cid.split(':')[1]]; U.toast(cid.startsWith('lore-again') ? L.icon + ' You already found this secret: ' + L.name + '.' : L.icon + ' Lore secret found: ' + L.name + '! (' + MD.codes.loreCount() + ' / ' + Object.keys(MD.data.loreCodes).length + ')', cid.startsWith('lore-again') ? 'info' : 'level'); U.markDirty('settings', 'achievements'); if (inp) inp.value = ''; }
+      else if (cid) { const c = MD.data.codes[cid]; U.toast(c.icon + ' ' + c.name + (MD.codes.isChallenge(cid) ? ' — challenge unlocked. Switch it on below when you are ready.' : ' — ' + c.desc), 'level'); U.markDirty('settings'); if (inp) inp.value = ''; }
       else if (MD.admin.unlockLab(inp ? inp.value : '')) { U.toast('Experimental features unlocked — toggle them in Settings → Code.', 'level'); U.markDirty('settings', 'sage'); if (inp) inp.value = ''; }
       else if (MD.admin.unlock(inp ? inp.value : '')) { U.toast('Admin access granted. The Admin tab is now available.', 'level'); U.setTab('admin'); }
       else { U.toast('Wrong code.', 'warn'); if (inp) inp.value = ''; }
@@ -2952,6 +2953,8 @@
         (MD.codes.count() ? '<div class="kicker" style="margin-top:6px">Your codes · ' + MD.codes.count() + ' / ' + Object.keys(MD.data.codes).length + ' found</div><div class="list code-list">' +
           Object.keys(MD.data.codes).filter(MD.codes.redeemed).map(id => { const c = MD.data.codes[id], ch = MD.codes.isChallenge(id), nb = ((MD.state.challenge || {}).bosses || {})[id] || 0;
             return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">challenge</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + toggle(MD.codes.on(id), 'codeSwitch', MD.codes.on(id) ? 'On' : 'Off', 'data-id="' + id + '"') + '</div>'; }).join('') + '</div>' : '') +
+        (MD.codes.loreCount() ? '<div class="kicker" style="margin-top:6px">Lore secrets · ' + MD.codes.loreCount() + ' / ' + Object.keys(MD.data.loreCodes).length + ' found</div><p class="muted" style="font-size:12.5px;margin:2px 0 8px">' +
+          Object.keys(MD.data.loreCodes).filter(MD.codes.loreFound).map(id => MD.data.loreCodes[id].icon + ' ' + esc(MD.data.loreCodes[id].name)).join(' · ') + '<br><span class="dim">Some texts hide more. Look for words in capitals.</span></p>' : '') +
         ('<p class="muted">Enter a code.</p><div class="row"><input class="btn" style="text-align:left" id="admin-code" autocomplete="off" spellcheck="false" placeholder="Code"><button class="btn primary" data-action="adminUnlock">Redeem</button></div>') +
         '</div></div>';
     }

@@ -347,7 +347,7 @@
     },
     stormBlessing: {
       id: 'stormBlessing', name: 'Storm Dragon\'s Blessing', rarity: 'protection', category: 'passive', element: null,
-      description: 'A fragment of Veldora\'s aura bleeds through the seal and settles in you.',
+      description: 'A fragment of Veldora\'s aura bleeds through the seal and settles in you. Somewhere in the cave a voice insists you address him properly: STORM DRAGON SAMA.',
       source: { type: 'quest', quest: 'veldora' },
       active: null, passive: { atkPct: 0.15, hpPct: 0.15, resist: { lightning: 0.3 } }, slottable: false,
       scaling: { perLevel: 0.1, perMastery: 0.03 },
@@ -413,7 +413,7 @@
     },
     graspHeart: {
       id: 'graspHeart', name: 'Grasp Heart', rarity: 'magic', category: 'magical', element: 'arcane', tier: 9, raidOnly: 'greatTomb',
-      description: 'Raid-exclusive. Crush the target\'s heart. Ordinary foes below 50% HP die (80%); bosses lose 15% max HP and are stunned.',
+      description: 'Raid-exclusive. Crush the target\'s heart. Ordinary foes below 50% HP die (80%); bosses lose 15% max HP and are stunned. The Great Tomb still whispers the name of the one who cast it first: AINZ OOAL GOWN.',
       source: { type: 'raid', raid: 'greatTomb' },
       active: { kind: 'status', cost: 35, cooldown: 25, mult: 0, element: 'arcane', statuses: [], tags: ['death', 'grasp'] },
       passive: null, slottable: true, scaling: { perLevel: 0.06, perMastery: 0.03 }, upgrade: { base: 90000, growth: 1.7, maxLevel: 10 },

@@ -9,7 +9,7 @@
   MD.data.musclesConfig = { basic: 2, ability: -0.5, wandSnap: 0.1, disarm: 10 };
 
   Object.assign(MD.data.items, {
-    creamPuff: { id: 'creamPuff', name: 'Cream Puff', icon: '🧁', desc: 'Mash\'s favourite food. Somewhere a boy with no magic would do anything for one. Carry it.' },
+    creamPuff: { id: 'creamPuff', name: 'Cream Puff', icon: '🧁', desc: 'Mash\'s favourite food. Somewhere a boy with no magic would do anything for one. Carry it. (A note on the box, in big letters: MUSCLES SOLVE EVERYTHING.)' },
     brokenWand: { id: 'brokenWand', name: 'Snapped Wand', icon: '🪄', desc: 'A wand, in two pieces. Mash did not mean to. Mostly.' },
     eastonCoin: { id: 'eastonCoin', name: 'Easton Coin', icon: '🪙', desc: 'Gold coins for great deeds. Collect enough and you become a Divine Visionary candidate.' },
     lupusMark: { id: 'lupusMark', name: 'Magia Lupus Mark', icon: '🐺', desc: 'The mark of Magia Lupus, the academy\'s secret club of the mark-obsessed.' },

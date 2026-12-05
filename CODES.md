@@ -30,6 +30,15 @@ switch) and unlock a secret achievement with a title. Active challenges show in 
 | `NO-PREDATOR` | 🚫 No Predator | **Predator sleeps:** no absorbing — no skills from absorption, no Predator XP, no absorption counts (species evolutions that need absorptions have to wait). Great Sage **gathers half the materials** instead (duplicates too) and analyses **50% faster**. | Defeat 5 bosses with it on → title *Sage's Pupil* |
 | `ONE-PUNCH` | 👊 One Punch | **Skills are sealed:** you cannot cast actives or release a Noble Phantasm (passives, Stand and Servant passives, allies, pups and shadows still work). **Every 10th basic attack is a serious punch: ×30 damage, ignores armour.** | Defeat a raid boss with it on → title *Hero for Fun* |
 
+## Lore codes
+
+Ten more codes are **hidden in the game's own texts** — item, skill, enemy and achievement descriptions. They are written in
+CAPITALS inside the text. Redeeming one is permanent: it earns a **secret achievement with a title** (5 points each), and finding
+all ten earns *Lorekeeper* (25 points). They change nothing else. Settings → Code counts how many you have found.
+
+The codes are not listed here — finding them is the point. They hide in texts from KonoSuba (two), Jura, Overlord,
+Re:Zero, JoJo, Fate, Dragon Ball, Mashle and Frieren.
+
 ## Special codes
 
 | Code | Effect |
@@ -43,5 +52,10 @@ switch) and unlock a secret achievement with a title. Active challenges show in 
   challenges: `kind: 'challenge'`, `MD.data.challengeConfig`, `mods()`, `enemyMult()`, `gatherInstead()`, `sealed()`,
   `seriousBasic()`). State: `settings.codes = { codeId: on }` (a key means redeemed), `splits = { key: playtime }`,
   `challenge = { bosses: { id: n }, raids: { id: n } }`.
+- Lore codes: `MD.data.loreCodes` stores only a **hash** of each code (`MD.codes.hash`, cyrb53) and its `host` = [data table,
+  id, field] where the phrase is written; a test finds the capitalised phrase there (`MD.codes.capsPhrases`) that matches the
+  hash. `MD.codes.redeemLore`, `loreFound`, `loreCount`; state `flags.lore = { id: true }` (kept through reincarnation);
+  achievements in `data/achievements.js` with `lore: id`. To add one: write the phrase in CAPITALS in a text, store
+  `MD.codes.hash('THE-CODE')` (normalised: upper case, dashes) with its host. The plain list is kept outside the repo.
 - Special codes: `scripts/admin.js` (`MD.admin.unlock`, `MD.admin.unlockLab`).
 - When you add a code, add it here as well.

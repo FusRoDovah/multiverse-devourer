@@ -1,4 +1,4 @@
-/* codes.js — fun codes (Settings → Code). Each code, once redeemed, appears in Settings → Codes with an on/off switch.
+/* codes.js — fun, challenge and lore codes (Settings → Code). Each code, once redeemed, appears in Settings → Codes with an on/off switch.
    They never skip progress: cosmetic effects and extra information only. Documented in CODES.md.
    state.settings.codes = { codeId: true|false } (key present = redeemed; value = switched on).
    state.splits = { key: playtime seconds | 0 (reached before tracking started; except realm:jura) } — always recorded, shown by SPEEDRUN.
@@ -20,6 +20,23 @@
     noPredator: { code: 'NO-PREDATOR', kind: 'challenge', icon: '🚫', name: 'No Predator', desc: 'Predator sleeps: no absorbing — no skills from absorption, no Predator XP, no absorb counts (species that need absorptions wait). Great Sage gathers half the materials instead and analyses 50% faster.' },
     onePunch: { code: 'ONE-PUNCH', kind: 'challenge', icon: '👊', name: 'One Punch', desc: 'Skills are sealed: you cannot cast actives (passives, Stands\' passives and allies still work). Every 10th basic attack is a serious one: ×30 damage, ignores armour.' }
   };
+  // Lore codes: phrases in CAPITALS hidden in item, ability, enemy and achievement texts. Redeeming one is permanent and earns
+  // a secret achievement with a title (data/achievements.js `lore`). state.flags.lore = { id: true }.
+  // Only a hash of each code is stored (`NC.hash`, cyrb53), so the codes cannot be read from the source; find them in the
+  // texts. `host` = [data table, id, field] holding the phrase (a test checks a capitalised phrase there matches the hash).
+  // The plain list is in the private project doc claude/lore-codes.md, not in the repo.
+  MD.data.loreCodes = {
+    thief: { hash: '1391d427330e7e', icon: '🩲', name: 'Stolen Goods', host: ['achievements', 'luckyThief', 'desc'] },
+    veldora: { hash: 'ff13ff143f9fd', icon: '🐉', name: 'Proper Respect', host: ['abilities', 'stormBlessing', 'description'] },
+    crimson: { hash: '1a2a9d004dec2b', icon: '🧣', name: 'A Friend at Last', host: ['enemies', 'crimsonDemon', 'desc'] },
+    tomb: { hash: 'f8b2c95ca8fa', icon: '💀', name: 'Hail to the Supreme One', host: ['abilities', 'graspHeart', 'description'] },
+    loop: { hash: '10588d3e7a17a9', icon: '❄', name: 'Maji Tenshi', host: ['abilities', 'witchBlessing', 'description'] },
+    dio: { hash: '1321a567ffe119', icon: '⏱', name: 'It Was Me, DIO!', host: ['enemies', 'dio', 'desc'] },
+    grail: { hash: '28f04f090ea7f', icon: '⚔', name: 'I Am the Bone of My Sword', host: ['items', 'grailShard', 'desc'] },
+    scouter: { hash: 'd21dfec2fc843', icon: '📟', name: 'It\'s Over Nine Thousand!', host: ['equipment', 'scouter', 'desc'] },
+    creamPuff: { hash: 'f7588ea55221d', icon: '💪', name: 'Mash\'s Note', host: ['items', 'creamPuff', 'desc'] },
+    lotus: { hash: '69e62198b1797', icon: '💍', name: 'What Himmel Would Do', host: ['equipment', 'mirrorLotusRing', 'desc'] }
+  };
   MD.data.challengeConfig = { hardcore: { stats: 1.5, essencePct: 0.25, xpPct: 0.25 }, noPredator: { materials: 0.5, analysisPct: 0.5 }, onePunch: { every: 10, mult: 30 } };
 
   const GRIEF = ['Good grief.', 'That went exactly as planned. Unfortunately.', 'Nobody saw that. Good.', 'I could have done that faster. I chose not to.',
@@ -28,13 +45,35 @@
     lastBoom: 0,
     redeem(raw) {
       const c = norm(raw), id = Object.keys(MD.data.codes).find(k => MD.data.codes[k].code === c);
-      if (!id) return null;
+      if (!id) return NC.redeemLore(c);
       const se = MD.state.settings; if (!se.codes || typeof se.codes !== 'object') se.codes = {};
       se.codes[id] = !NC.isChallenge(id); if (id === 'atomic') MD.state.flags.atomicArmed = true; // challenges start switched off
       MD.log(MD.data.codes[id].icon + ' Code accepted: ' + MD.data.codes[id].name + '.', 'level');
       MD.bus.emit('codes:changed', { id });
       return id;
     },
+    /** Lore codes: returns 'lore:<id>' (new) or 'lore-again:<id>' (already found), null when it is not one. */
+    redeemLore(c) {
+      const h = NC.hash(c), id = Object.keys(MD.data.loreCodes).find(k => MD.data.loreCodes[k].hash === h); if (!id) return null;
+      const fl = MD.state.flags; if (!fl.lore || typeof fl.lore !== 'object') fl.lore = {};
+      if (fl.lore[id]) return 'lore-again:' + id;
+      fl.lore[id] = true;
+      MD.log(MD.data.loreCodes[id].icon + ' Lore secret found: ' + MD.data.loreCodes[id].name + '.', 'level');
+      MD.bus.emit('codes:lore', { id }); if (MD.achievements && MD.achievements.check) MD.achievements.check(false);
+      return 'lore:' + id;
+    },
+    /** cyrb53: a fast 53-bit string hash (not cryptographic; enough to keep the codes out of plain sight). */
+    hash(s, seed = 0x5ea9e) {
+      let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+      for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+    },
+    /** Capitalised phrases in a text, normalised like typed codes (the candidates for a lore code). */
+    capsPhrases(text) { return (String(text || '').match(/\b[A-Z0-9]{2,}(?:[ -][A-Z0-9]{2,})*\b/g) || []).map(norm); },
+    loreFound(id) { const l = MD.state && MD.state.flags && MD.state.flags.lore; return !!(l && l[id]); },
+    loreCount() { return Object.keys(MD.data.loreCodes).filter(NC.loreFound).length; },
     redeemed(id) { return !!(MD.state && MD.state.settings.codes && id in MD.state.settings.codes); },
     on(id) { return !!(MD.state && MD.state.settings.codes && MD.state.settings.codes[id]); },
     toggle(id) { if (!NC.redeemed(id)) return; const c = MD.state.settings.codes; c[id] = !c[id]; if (id === 'atomic' && c[id]) MD.state.flags.atomicArmed = true; if (MD.data.codes[id].kind === 'challenge') { MD.stats.invalidate(); MD.log(MD.data.codes[id].icon + ' Challenge ' + (c[id] ? 'on' : 'off') + ': ' + MD.data.codes[id].name + '.', c[id] ? 'warn' : 'info'); } MD.bus.emit('codes:changed', { id }); },
