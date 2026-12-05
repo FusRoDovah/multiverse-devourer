@@ -49,6 +49,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.45.1** (2026-12-05) — polish: Raids & Quests split into Raids / Events & Minigames / Quests subtabs with a realm filter (default: this realm; the tab was ~12,000 px tall); a "From realm" filter for the Abilities list and the Gear collection (`U.homeRealm`).
 - **v1.45.0** (2026-12-05) — secret realm The Disastrous Life of Saiki K.: Keep a Low Profile (attention gauge), Kusuke, the Dark Reunion, Mount Fuji, Saiki's Daily Disasters.
 - **v1.44.0** (2026-12-05) — realm Frieren: Mana Suppression (demons misjudge you until your first spell), Aura, Qual and Zoltraak, the Replica of Serie, the Northern Ruins.
 - **v1.43.1** (2026-12-05) — polish after the four new realms: enemy card shows an open domain (and the countdown), Drops of Diablos; Great Sage advice for wands, named shadows and Senshi's tastes; small wording fixes.

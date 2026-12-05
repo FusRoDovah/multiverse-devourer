@@ -49,7 +49,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false }, abf: { cls: 'all', kind: 'all' }, abView: 'abilities', upView: 'essence', upRealm: 'all', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all' }, abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -719,6 +719,8 @@
     techStart: d => { if (MD.tech.start(d.id)) U.markDirty('sage'); },
     upView: d => { U.upView = d.v; U.markDirty('upgrades'); },
     upRealm: d => { U.upRealm = d.v; U.markDirty('upgrades'); },
+    rqView: d => { U.rqView = d.v; U.markDirty('raids'); },
+    raidRealm: d => { U.raidRealm = d.v; U.markDirty('raids'); },
     invView: d => { U.inv.view = d.v; U.inv.slot = 'all'; U.markDirty('inventory'); },
     invSlot: d => { U.inv.slot = d.v; U.markDirty('inventory'); },
     invCraftable: () => { U.inv.craftable = !U.inv.craftable; U.markDirty('inventory'); },
@@ -953,7 +955,40 @@
       }]
     })
   };
+  /* Home realm of an ability or a piece of gear (for "From realm" filters). Cached enemy → realm map. */
+  let ENEMY_REALM = null;
+  function enemyRealm(e) {
+    if (!ENEMY_REALM) { ENEMY_REALM = {}; const D = MD.data;
+      for (const r of D.realmOrder) for (const z of D.realms[r].zones) { for (const p of z.pool) ENEMY_REALM[p.enemy] = ENEMY_REALM[p.enemy] || r; if (z.boss) ENEMY_REALM[z.boss] = ENEMY_REALM[z.boss] || r; }
+      for (const id in D.raids) for (const ph of D.raids[id].phases) ENEMY_REALM[ph.enemy] = ENEMY_REALM[ph.enemy] || D.raids[id].realm;
+      for (const id in D.dungeons) for (const p of (D.dungeons[id].pool || [])) ENEMY_REALM[p.enemy || p] = ENEMY_REALM[p.enemy || p] || D.dungeons[id].realm; }
+    return ENEMY_REALM[e] || null;
+  }
+  U.homeRealm = (kind, id) => {
+    const D = MD.data;
+    if (kind === 'gear') { const g = D.equipment[id]; return g ? (g.realm || (g.raidOnly && D.raids[g.raidOnly] ? D.raids[g.raidOnly].realm : g.dungeonOnly && D.dungeons[g.dungeonOnly] ? D.dungeons[g.dungeonOnly].realm : 'jura')) : null; }
+    const a = D.abilities[id]; if (!a) return null; const s = a.source || {};
+    if (s.enemy && enemyRealm(s.enemy)) return enemyRealm(s.enemy);
+    const BY_TYPE = { drop: s.realm || 'onepunch', quest: 'jura', tournament: 'fate', loops: 'rezero', arrow: 'jojo', den: 'jojo', hero: 'herox' };
+    if (BY_TYPE[s.type]) return BY_TYPE[s.type];
+    if (s.via === 'tarot' || a.stand) return 'jojo';
+    if (a.servant) return 'fate';
+    if (s.raid && D.raids[s.raid]) return D.raids[s.raid].realm;
+    if (s.dungeon && D.dungeons[s.dungeon]) return D.dungeons[s.dungeon].realm;
+    if (s.type === 'start' || s.type === 'research' || s.type === 'sage') return 'jura';
+    return null;
+  };
+  /** A compact "From realm" select for a list of ids. */
+  function realmSelect(change, kind, ids, cur) {
+    const n = {}; let other = 0; ids.forEach(id => { const r = U.homeRealm(kind, id); if (r) n[r] = (n[r] || 0) + 1; else other++; });
+    const opts = MD.data.realmOrder.filter(r => n[r]).map(r => '<option value="' + r + '"' + (cur === r ? ' selected' : '') + '>' + esc(MD.data.realms[r].name) + ' (' + n[r] + ')</option>').join('') + (other ? '<option value="_other"' + (cur === '_other' ? ' selected' : '') + '>Fusions & technology (' + other + ')</option>' : '');
+    return '<label class="row" style="gap:8px;margin:2px 0 10px"><span class="dim">From</span><select class="btn sm" data-change="' + change + '" aria-label="From realm"><option value="all">All realms (' + ids.length + ')</option>' + opts + '</select></label>';
+  }
+  const realmPass = (kind, id, f) => f === 'all' || (f === '_other' ? !U.homeRealm(kind, id) : U.homeRealm(kind, id) === f);
+
   const CHANGES = {
+    abRealm: v => { U.abf.realm = v; U.markDirty('abilities'); },
+    invRealm: v => { U.inv.realm = v; U.markDirty('inventory'); },
     pupA: v => { (U.pupSel = U.pupSel || { a: 0, b: '' }).a = v; U.markDirty('tempest'); },
     pupB: v => { (U.pupSel = U.pupSel || { a: 0, b: '' }).b = v; U.markDirty('tempest'); },
     gwReserve: v => { MD.grailWar.auto().reserve = Math.max(0, Math.floor(+v || 0)); U.markDirty('raids'); },
@@ -1599,12 +1634,13 @@
       const special = id => { const d = MD.data.abilities[id]; return !!(d && (d.stand || d.servant || d.hero)); };
       const all = Object.keys(st.abilities).filter(id => !st.abilities[id].mergedInto && !special(id)).sort((a, b) => order(a) - order(b));
       const F = U.abf, kindOf = id => { const d = MD.abilities.view(id); return d.active ? 'active' : d.passive ? 'passive' : 'other'; };
-      const owned = all.filter(id => (F.cls === 'all' || MD.abilities.skillClass(id) === F.cls) && (F.kind === 'all' || kindOf(id) === F.kind));
+      const owned = all.filter(id => (F.cls === 'all' || MD.abilities.skillClass(id) === F.cls) && (F.kind === 'all' || kindOf(id) === F.kind) && realmPass('ability', id, F.realm || 'all'));
       const clsKeys = Object.keys(MD.data.skillClasses).filter(k => all.some(id => MD.abilities.skillClass(id) === k));
       const chip = (act, v, cur, label, n) => '<button class="chip-btn' + (cur === v ? ' on' : '') + '" data-action="' + act + '" data-v="' + v + '">' + label + (n != null ? ' <span class="dim">' + n + '</span>' : '') + '</button>';
       const filters = '<div class="filter-row">' + chip('abCls', 'all', F.cls, 'All classes', all.length) + clsKeys.map(k => chip('abCls', k, F.cls, '<span class="rarity-text ' + k + '">' + MD.data.skillClasses[k].name + '</span>', all.filter(id => MD.abilities.skillClass(id) === k).length)).join('') + '</div>' +
-        '<div class="filter-row">' + [['all', 'Active & passive'], ['active', 'Active'], ['passive', 'Passive']].map(o => chip('abKind', o[0], F.kind, o[1], o[0] === 'all' ? null : all.filter(id => kindOf(id) === o[0]).length)).join('') + '</div>';
-      const locked = Object.keys(MD.data.abilities).filter(id => !st.abilities[id] && MD.data.abilities[id].source.type !== 'fusion' && !special(id));
+        '<div class="filter-row">' + [['all', 'Active & passive'], ['active', 'Active'], ['passive', 'Passive']].map(o => chip('abKind', o[0], F.kind, o[1], o[0] === 'all' ? null : all.filter(id => kindOf(id) === o[0]).length)).join('') + '</div>' +
+        realmSelect('abRealm', 'ability', all, F.realm || 'all');
+      const locked = Object.keys(MD.data.abilities).filter(id => !st.abilities[id] && MD.data.abilities[id].source.type !== 'fusion' && !special(id) && realmPass('ability', id, F.realm || 'all'));
       const lo = st.loadout.map((id, i) => id ? '<div class="item-row"><div class="body"><div class="nm">' + (i + 1) + '. ' + esc(MD.abilities.displayName(id)) + '</div><div class="ds">' + fmt(MD.abilities.activeInfo(id).cost, 1) + ' MP · ' + MD.abilities.activeInfo(id).cooldown.toFixed(1) + 's cooldown</div></div><button class="btn sm ghost" data-action="unequip" data-id="' + id + '">Remove</button></div>'
         : '<div class="item-row" style="border-style:dashed"><div class="body"><div class="nm dim">' + (i + 1) + '. Empty</div><div class="ds">Equip an active ability below</div></div></div>').join('');
       // Subtabs: Abilities · Stands · Servants · Synergies · Fusions
@@ -2106,9 +2142,9 @@
         (traits.length ? '<p class="c-accent" style="font-size:13px;margin:6px 0 0">Absorbed traits: ' + traits.join(' · ') + '</p>' : '');
       let body = '';
       if (view === 'gear') {
-        const f = U.inv.slot, owned = Object.keys(eqs.owned).filter(id => f === 'all' || slotGroup(EQ.def(id).slot) === f);
+        const f = U.inv.slot, owned = Object.keys(eqs.owned).filter(id => (f === 'all' || slotGroup(EQ.def(id).slot) === f) && realmPass('gear', id, U.inv.realm || 'all'));
         owned.sort((a, b) => (EQ.equippedIn(b) ? 1 : 0) - (EQ.equippedIn(a) ? 1 : 0));
-        body = '<div class="section-title"><h2>Collection</h2><span class="dim">' + Object.keys(eqs.owned).length + ' / ' + Object.keys(MD.data.equipment).length + ' collected · ✦ ' + fmt(st.resources.fragments) + ' Realm Fragments</span></div>' + filterRow('invSlot', f, false) +
+        body = '<div class="section-title"><h2>Collection</h2><span class="dim">' + Object.keys(eqs.owned).length + ' / ' + Object.keys(MD.data.equipment).length + ' collected · ✦ ' + fmt(st.resources.fragments) + ' Realm Fragments</span></div>' + filterRow('invSlot', f, false) + realmSelect('invRealm', 'gear', Object.keys(eqs.owned), U.inv.realm || 'all') +
           (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.inventory.gearCard).join('') + '</div>' : '<p class="muted">' + (Object.keys(eqs.owned).length ? 'Nothing in this slot yet.' : 'No gear yet. Craft it, steal it, find it — or earn it in raids.') + '</p>');
       } else if (view === 'craft') {
         const f = U.inv.slot, only = U.inv.craftable;
@@ -2300,8 +2336,23 @@
       return '<div class="gw-auto"><div class="kicker">Great Sage\'s Grail automation</div>' + rows.map(r => '<div style="margin-top:6px">' + r + '</div>').join('') + '</div>';
     },
     build() {
-      const st = MD.state, RD = MD.raids, act = RD.active();
-      const cards = Object.keys(MD.data.raids).map(id => {
+      const st = MD.state, RD = MD.raids, act = RD.active(), V = U.rqView;
+      // Subtabs: Raids · Events (Walpurgis, Loops, Holy Grail War) · Quests (Axel Guild)
+      const evUnlocked = MD.walpurgis.unlocked() || st.walpurgis.sessions || MD.loops.unlocked() || MD.grailWar.unlocked();
+      const evReady = MD.walpurgis.canConvene() || !!(st.loops && st.loops.run);
+      const qReady = MD.guild.unlocked() && st.guild.quests.some(q => q.progress >= q.need);
+      const tabs = '<div class="subtabs">' + [['raids', '⚑ Raids', act], ['events', '✦ Events & Minigames', evReady], ['quests', '📜 Quests', qReady]].map(t =>
+        '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="rqView" data-v="' + t[0] + '">' + t[1] + (t[2] ? ' <span class="badge-dot"></span>' : '') + '</button>').join('') + '</div>';
+      if (V === 'events') return tabs + (evUnlocked ? PANELS.raids.walpurgis() + PANELS.raids.loops() + PANELS.raids.grailWar() : '<div class="card dashed"><p class="dim" style="margin:0">Events open as you go: Return by Death Loops in Re:Zero, the Holy Grail War after Heracles, and the Walpurgis Banquet once you are a True Demon Lord.</p></div>');
+      // Realm filter for raids: this realm (default), all, or one realm
+      const realmsWith = MD.data.realmOrder.filter(r => MD.realms.unlocked(r) || !MD.data.realms[r].secret).filter(r => Object.keys(MD.data.raids).some(id => MD.data.raids[id].realm === r));
+      let RF = U.raidRealm === 'here' ? st.realm.current : U.raidRealm;
+      if (RF !== 'all' && realmsWith.indexOf(RF) < 0) RF = 'all';
+      const raidIds = Object.keys(MD.data.raids).filter(id => realmsWith.indexOf(MD.data.raids[id].realm) >= 0 && (RF === 'all' || MD.data.raids[id].realm === RF));
+      const chips = '<div class="filter-row"><button class="chip-btn' + (U.raidRealm === 'here' ? ' on' : '') + '" data-action="raidRealm" data-v="here">This realm</button><button class="chip-btn' + (U.raidRealm === 'all' ? ' on' : '') + '" data-action="raidRealm" data-v="all">All</button>' +
+        realmsWith.map(r => { const ids = Object.keys(MD.data.raids).filter(id => MD.data.raids[id].realm === r), done = ids.filter(id => st.raids.cleared[id]).length, open = ids.some(id => RD.unlocked(id) && !st.raids.cleared[id]);
+          return '<button class="chip-btn' + (U.raidRealm === r ? ' on' : '') + '" data-action="raidRealm" data-v="' + r + '">' + esc(MD.data.realms[r].name) + ' <span class="dim">' + done + '/' + ids.length + '</span>' + (open ? ' <span class="badge-dot" title="a raid is open and not yet cleared"></span>' : '') + '</button>'; }).join('') + '</div>';
+      const cards = raidIds.map(id => {
         const r = MD.data.raids[id], un = RD.unlocked(id), cleared = st.raids.cleared[id] || 0, best = st.raids.best[id] || 0;
         const keyItem = MD.data.items[r.key], keyRec = Object.keys(MD.data.recipes).find(k => MD.data.recipes[k].out.item === r.key);
         const reqs = '<ul class="reqs">' + r.unlock.map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
@@ -2327,10 +2378,11 @@
         gg.quests.map((q, i) => '<div class="item-row' + (q.progress >= q.need ? ' active' : '') + '"><div class="body"><div class="nm">' + esc(q.text) + ' <span class="lv">' + q.progress + '/' + q.need + '</span></div><div class="bar xp" style="margin:4px 0"><i style="width:' + (100 * q.progress / q.need).toFixed(0) + '%"></i></div><div class="ds">Reward: ' + esc(G.rewardText(q)) + '</div></div>' +
           (q.progress >= q.need ? '<button class="btn primary" data-action="claimQuest" data-i="' + i + '">Claim</button>' : '<button class="btn sm ghost" data-action="rerollQuest" data-i="' + i + '" data-can="reroll" data-tip="Swap this bounty for a new one (once every 30 minutes of play).">Swap</button>') + '</div>').join('') + '</div></div>';
       const autoKeys = MD.sage.has('autoKeys') ? '<div style="margin:-4px 0 12px">' + toggle(st.automation.autoKeys !== false, 'toggleAutoKeys', 'Great Sage crafts raid keys automatically') + '</div>' : '';
-      return PANELS.ciel('raids') + PANELS.raids.walpurgis() + PANELS.raids.loops() + PANELS.raids.grailWar() + '<div class="section-title"><h2>Quests</h2></div>' + guild +
+      if (V === 'quests') return tabs + '<div class="section-title"><h2>Quests</h2></div>' + guild;
+      return tabs + PANELS.ciel('raids') +
         '<div class="section-title"><h2>Raids</h2><span class="dim">multi-phase fights · active play only (never progress offline) · HP and mana carry between phases</span></div>' + autoKeys +
         (act ? '<div class="card telegraph" style="animation:none;margin-bottom:12px">Raid in progress: ' + esc(MD.data.raids[act.id].name) + ' — see the Combat tab.</div>' : '') +
-        '<div class="grid grid-2">' + cards + '</div>';
+        chips + '<div class="grid grid-2">' + cards + '</div>';
     }
   };
 
