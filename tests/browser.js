@@ -762,6 +762,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.raids.cleared.zodyl = 1; MD.realms.checkUnlocks(); MD.realms.travel('eminence'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'eminence' && /Shadow Garden/.test(document.body.textContent)), 'The Eminence in Shadow: travel there; Shadow Garden is explained');
+  // Regression: a copy-skill source analysed to 75–99% used to crash the Abilities tab
+  await page.evaluate(() => { const st = MD.state; delete st.abilities.roundsBlade; st.sage.analysis.mordred = 80; st.stats.killsBy.mordred = 1; MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => [...document.querySelectorAll('.card.ability.locked')].some(c => /Fully analyse Mordred of the Rounds: 80%/.test(c.textContent))), 'Abilities: a copy skill in progress shows its analysis, no crash');
   await page.evaluate(() => { MD.realms.travel('jura'); });
   // Technology tree
   await page.evaluate(() => { const st = MD.state; st.realm.unlocked.konosuba = true; st.tempest.buildings.institute = Math.max(1, st.tempest.buildings.institute || 0); st.resources.research = 1e9; st.items.magicOre = 99; st.items.cursedSteel = 99; MD.ui.setTab('sage'); MD.ui.markDirty('*'); });

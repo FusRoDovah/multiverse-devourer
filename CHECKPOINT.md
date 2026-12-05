@@ -306,7 +306,8 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 ## New-realm checklist (standing rule, enforced by tests/mechanics.js)
 Every realm — existing and future — must ship with **at least**: 2 raids · 1 dungeon · 1 secret zone · 2 material upgrades ·
 1 realm repeatable research (`repeatable` + `realm` tag, effect via `modsPer`) · 1 one-time realm research (`realm` tag or a
-`needs: realm` requirement) · 1 craftable gear recipe. The dungeon has a deep secret (floor 40/50) **and** a floor-100 secret (`deep`); ≥1 technology project uses the realm. The "realm
+`needs: realm` requirement) · 1 craftable gear recipe · 1 cross-realm synergy using one of its skills (`MD.data.synergies`, `mods`) ·
+a Worldline Theory minor step for a main realm (chain worldLine6…13; tested). The dungeon has a deep secret (floor 40/50) **and** a floor-100 secret (`deep`); ≥1 technology project uses the realm. The "realm
 checklist" tests fail until all of it exists.
 Also for every new realm/system:
 - **Slots:** a new slot kind (like Stand, Servant, Hero) must only train/level the ability that is *in the slot*: kills train
@@ -483,6 +484,8 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.38.0** (2026-12-05) — the shared systems catch up with the later realms: 9 cross-realm synergies (Mushoku Tensei → The Eminence in Shadow, Nokotan), Worldline Theory VI–XIII, Reincarnation lists/confirm dialog cover every newer system.
+- **v1.37.1** (2026-12-05) — polish after the realm batch: Abilities-tab crash fix (copy skills at 75–99% analysis), Great Sage advice for the new traits, shorter counter advice, Overview rows for Zenkai / Hero Association / Deer Crackers, realm count in Realms, Dragon God Scale gets a use, two flaky tests fixed.
 - **v1.37.0** (2026-12-05) — realm The Eminence in Shadow: Shadow Garden, Drops of Diablos, Mordred, the Sanctuary, the Knights of the Round, I Am Atomic.
 - **v1.36.0** (2026-12-05) — realm Gachiakuta: Vital Instruments, Trash Beasts, Jabber, the Artificial Trash Beast, Zodyl Typhon, the Trash Mountain.
 - **v1.35.0** (2026-12-05) — realm Youjo Senki: Elinium Type 95, Mary Sue, Anson Sue, Being X's champion, the Rhine Trenches.
@@ -920,6 +923,9 @@ A player who ignores evolution stalls in Wolf Territory (intended: Phase 2 syste
 ## Known issues / limitations
 - Passive abilities all apply at once — intended, no passive slot cap.
 - ~~Offline combat estimate ignores branch/synergy special effects~~ → fixed in v1.27.0 by live calibration (see below).
+- The odds model reads realm rules (Vital Instruments, Deer Logic, Preparation…) from the realm you are *in*, so a duplicate's
+  estimate for a zone in another realm misses that realm's rule. Small; live calibration covers offline play in your own zone.
+- Late realms (Youjo Senki onward) were tuned with the odds model only; regulars sit at the tuner's floor stats — needs real-play feedback.
 
 ## Next: balance from real play. Every system is in; numbers past Re:Zero were tuned with Great Sage's odds model, not long play sessions.
 

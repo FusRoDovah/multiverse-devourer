@@ -293,7 +293,26 @@
     projectionMagic: { name: 'Projection', pair: ['emiya', 'steelThread'], need: 6,
       desc: 'Trace on: your threads become blades. +0.3× critical damage, +5% critical chance.', mods: { critMult: 0.3, crit: 0.05 } },
     kingsTreasury: { name: 'King\'s Treasury', pair: ['gilgamesh', 'predator'], need: 8,
-      desc: 'The Gate of Babylon meets an endless stomach: +30% materials and +20% Essence.', mods: { materialPct: 0.3, essencePct: 0.2 } }
+      desc: 'The Gate of Babylon meets an endless stomach: +30% materials and +20% Essence.', mods: { materialPct: 0.3, essencePct: 0.2 } },
+    // Later realms (Mushoku Tensei → The Eminence in Shadow): one cross-realm pair each
+    chantlessExplosion: { name: 'Chantless Explosion', pair: ['chantlessMagic', 'explosion'], need: 6,
+      desc: 'Megumin would never skip the chant. You do: −10% mana costs and +20% Explosion damage.', mods: { manaCostPct: 0.1, explosionMult: 0.2 } },
+    perfectAbsorption: { name: 'Perfect Absorption', pair: ['cellRegen', 'predator'], need: 6,
+      desc: 'Cell absorbs to get stronger; so do you. +20% materials and +10% mastery gain.', mods: { materialPct: 0.2, masteryPct: 0.1 } },
+    flowingRock: { name: 'Flowing Rock', pair: ['waterStream', 'waterGodFlow'], need: 6,
+      desc: 'Bang\'s Water Stream Rock Smashing Fist and the Water God Style: +5% evasion and +0.3× critical damage.', mods: { playerEvasion: 0.05, critMult: 0.3 } },
+    bloodPact: { name: 'Blood Pact', pair: ['bloodHammer', 'bloodDrain'], need: 6,
+      desc: 'Power\'s blood and a slime\'s thirst: +4% lifesteal and +8% damage.', mods: { lifesteal: 0.04, dmgPct: 0.08 } },
+    fasterThanSound: { name: 'Faster Than Sound', pair: ['turboPower', 'speedOfSound'], need: 6,
+      desc: 'Turbo Granny against Speed-o\'-Sound Sonic. Nobody wins; you get faster. +10% attack speed, +3% evasion.', mods: { speedPct: 0.1, playerEvasion: 0.03 } },
+    unwillingFaith: { name: 'Unwilling Faith', pair: ['prayerOfFaith', 'holySmite'], need: 6,
+      desc: 'Tanya prays because the orb makes her. It works anyway: +15% damage against weaknesses and +6% ability damage.', mods: { weaknessBonus: 0.15, abilityDmgPct: 0.06 } },
+    nothingIsTrash: { name: 'Nothing Is Trash', pair: ['giveLife', 'predator'], need: 8,
+      desc: 'Rudo sees value in junk; Predator eats it. +25% materials and +10% mastery gain.', mods: { materialPct: 0.25, masteryPct: 0.1 } },
+    iAmExplosion: { name: 'I Am… Explosion', pair: ['iAmAtomic', 'explosion'], need: 8,
+      desc: 'Shadow and Megumin argue about who has the better finisher. You win: +15% damage to bosses and +30% Explosion damage.', mods: { bossDmgPct: 0.15, explosionMult: 0.3 } },
+    deerThoughts: { name: 'Deep Deer Thoughts', pair: ['overthinking', 'greatSage'], need: 6,
+      desc: 'Great Sage, overthinking: +15% analysis speed and +10% XP. Nobody knows why.', mods: { analysisPct: 0.15, xpPct: 0.1 } }
   };
 
   MD.data.epSources = {

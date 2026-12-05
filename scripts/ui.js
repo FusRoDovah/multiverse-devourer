@@ -806,7 +806,7 @@
     soulBuy: d => MD.prestige.buy(d.id),
     reincarnate: () => {
       const pv = MD.prestige.preview();
-      U.modal({ title: 'Reincarnate?', html: '<p>You gain <b>' + pv.total + ' Souls</b> and wake up in the sealed cave as a Slime. Abilities, unique skills, gear, analysis and records stay; levels, Essence, upgrades, materials, research and realm progress reset; species and archetype EP is refunded.</p>' + (() => { const held = [['grailShard', 'Grail Shards'], ['arrowFragment', 'Arrow Fragments'], ['tarotCard', 'Tarot Cards'], ['soulChip', 'Soul Chips']].filter(x => MD.resources.itemCount(x[0]) > 0).map(x => fmt(MD.resources.itemCount(x[0])) + ' ' + x[1]); return held.length ? '<p class="c-warn">You still hold ' + held.join(', ') + ' — like every material, they are lost. Spend them first (Grail Shard shop, the Stand Arrow, tarot readings).</p>' : ''; })() + '<p>Type <b>REBORN</b> to confirm.</p><input type="text" id="reborn-word" autocomplete="off"><div class="err" id="reborn-err"></div>',
+      U.modal({ title: 'Reincarnate?', html: '<p>You gain <b>' + pv.total + ' Souls</b> and wake up in the sealed cave as a Slime. Abilities, unique skills, gear, analysis and records stay; levels, Essence, upgrades, materials, research and realm progress reset; species and archetype EP is refunded.</p>' + (() => { const held = [['grailShard', 'Grail Shards'], ['arrowFragment', 'Arrow Fragments'], ['tarotCard', 'Tarot Cards'], ['soulChip', 'Soul Chips'], ['deerCracker', 'Deer Crackers'], ['cabbageHeart', 'Cabbage Hearts']].filter(x => MD.resources.itemCount(x[0]) > 0).map(x => fmt(MD.resources.itemCount(x[0])) + ' ' + x[1]); return held.length ? '<p class="c-warn">You still hold ' + held.join(', ') + ' — like every material, they are lost. Spend them first (Grail Shard shop, the Stand Arrow, tarot readings).</p>' : ''; })() + (() => { const st = MD.state, r = []; if (st.trust && st.trust.value) r.push(fmt(st.trust.value) + ' Trust'); if (st.zenkai && st.zenkai.stacks) r.push(st.zenkai.stacks + ' Zenkai stacks'); if (st.heroAssoc && st.heroAssoc.points) r.push('Hero Association Class ' + MD.heroAssoc.className() + ' (' + fmt(st.heroAssoc.points) + ' points)'); return r.length ? '<p class="c-warn">Your standing resets too: ' + r.join(', ') + '. Your best records are kept.</p>' : ''; })() + '<p>Type <b>REBORN</b> to confirm.</p><input type="text" id="reborn-word" autocomplete="off"><div class="err" id="reborn-err"></div>',
         buttons: [{ label: 'Not yet' }, { label: 'Reincarnate', cls: 'danger', onClick: m => {
           if (m.querySelector('#reborn-word').value.trim().toUpperCase() !== 'REBORN') { m.querySelector('#reborn-err').textContent = 'Type REBORN to confirm.'; return false; }
           MD.prestige.reincarnate(); U.setTab('combat');
@@ -1356,6 +1356,9 @@
       if (MD.loops.unlocked()) { const S = MD.data.loopScenarios, n = Object.keys(S).filter(id => (st.loops.best[id] || 0) >= 3).length; out.push({ icon: '⟲', name: 'Loops', text: st.loops.run ? '<b class="c-warn">a loop is in progress</b>' : n + '/' + Object.keys(S).length + ' at ★★★' }); }
       if (MD.den.unlocked()) out.push({ icon: '🎲', name: 'Gamblers\' Den', text: 'D\'Arby\'s patience ' + MD.den.patience() + '/' + MD.data.denConfig.handsPerHour });
       if (MD.arrow.unlocked() && MD.arrow.rejected()) out.push({ icon: '🏹', name: 'Stand Arrow', text: 'rejected for', until: MD.arrow.st().rejectedUntil });
+      if (MD.realms.unlocked('dragonball') && st.zenkai) out.push({ icon: '🐉', name: 'Zenkai', text: st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ' stacks (+' + Math.round(100 * st.zenkai.stacks * MD.data.zenkaiConfig.per) + '% in Dragon Ball)' });
+      if (MD.realms.unlocked('onepunch') && st.heroAssoc) { const nx = MD.heroAssoc.next(); out.push({ icon: '👊', name: 'Hero Association', text: 'Class ' + esc(MD.heroAssoc.className()) + ' · ' + fmt(MD.heroAssoc.points()) + ' points' + (nx ? ' · Class ' + esc(nx.id) + ' at ' + fmt(nx.at) : '') }); }
+      if (MD.realms.unlocked('nokotan') || MD.resources.itemCount('deerCracker') > 0) out.push({ icon: '🦌', name: 'Deer Crackers', text: fmt(MD.resources.itemCount('deerCracker')) + ' carried' + (MD.resources.itemCount('deerCracker') <= MD.combat.CRACKER_RESERVE ? ' <span class="dim">(zone enemies only get them above ' + MD.combat.CRACKER_RESERVE + ')</span>' : '') });
       if (MD.realms.unlocked('herox')) out.push({ icon: '⭐', name: 'Trust', text: fmt(MD.heroX.value()) + '/' + MD.data.trustConfig.max + (MD.state.hero ? ' · hero: ' + esc(MD.abilities.displayName(MD.state.hero)) : '') });
       return out;
     },
@@ -1578,10 +1581,9 @@
       const d = MD.data.abilities[id], en = d.source.enemy && MD.data.enemies[d.source.enemy], st = MD.state;
       const known = en && MD.sage.tier(en.id) >= 3;
       let hint = PANELS.abilities.whereFrom(id);
-      if (en && known) {
-        const g = en.absorb.grants.find(x => x.ability === id);
-        hint = 'Absorb ' + en.name + ': ' + (st.predator.absorbed[en.id] || 0) + '/' + MD.predator.required(g) + '.';
-      } else if (en && (st.stats.killsBy[en.id] || 0) > 0) hint = 'Source encountered. Reach 75% analysis of it to identify this ability.';
+      const g = en && en.absorb && (en.absorb.grants || []).find(x => x.ability === id);
+      if (en && known && g) hint = 'Absorb ' + en.name + ': ' + (st.predator.absorbed[en.id] || 0) + '/' + MD.predator.required(g) + '.';
+      else if (en && known && d.source.type === 'copy') hint = 'Fully analyse ' + en.name + ': ' + Math.floor(MD.sage.analysis(en.id)) + '% / 100%.'; else if (en && (st.stats.killsBy[en.id] || 0) > 0) hint = 'Source encountered. Reach 75% analysis of it to identify this ability.';
       return '<div class="card ability locked"><div class="title"><h3>' + (known ? esc(d.name) : '???') + '</h3><span class="rarity ' + (known ? d.rarity : '') + '">' + (known ? MD.data.skillClasses[d.rarity].name : 'Unknown') + '</span></div><p class="desc">' + esc(hint) + '</p></div>';
     },
     build() {
@@ -1617,7 +1619,7 @@
       return tabs + '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (MD.state.stand ? ' · Stand: 「' + esc(MD.abilities.displayName(MD.state.stand)) + '」' : '') + '</span></div><div class="loadout-row">' + lo + '</div>' +
         '<div class="section-title"><h2>Acquired</h2><span class="dim">' + (owned.length === all.length ? all.length + ' abilities' : owned.length + ' of ' + all.length + ' shown') + '</span></div>' + filters +
         (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No abilities match this filter.</p>') +
-        (locked.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + locked.length + ' remaining in this realm</span></div><div class="grid grid-cards">' + locked.map(PANELS.abilities.lockedCard).join('') + '</div>' : '');
+        (locked.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + locked.length + ' still to find</span></div><div class="grid grid-cards">' + locked.map(PANELS.abilities.lockedCard).join('') + '</div>' : '');
     },
     /** Where a Stand or Servant comes from, without spoiling secrets. */
     sourceHint(id) { return PANELS.abilities.whereFrom(id); },
@@ -2164,7 +2166,7 @@
             '<div class="row">' + (cur ? '<span class="chip weak">You are here</span>' : '<button class="btn sm" data-action="travel" data-zone="' + i + '">Travel</button>') + '</div>'
             : '<p class="dim" style="margin:0">' + (i <= MD.combat.maxZone() && !MD.combat.gateOpen(z) ? 'Locked. ' + esc(z.gateText || 'Story requirement not met.') : 'Locked. Clear the previous zone.') + '</p>') + '</div>';
       }).join('');
-      return '<div class="section-title"><h2>The Multiverse</h2><span class="dim">Jura Forest → KonoSuba → Overlord → Re:Zero → JoJo</span></div><div class="grid grid-cards">' + realmCards + '</div>' +
+      return '<div class="section-title"><h2>The Multiverse</h2><span class="dim">' + (() => { const L = MD.data.realmOrder.map(r => MD.data.realms[r]).filter(r => !r.secret || MD.realms.unlocked(r.id)), n = L.filter(r => MD.realms.unlocked(r.id)).length; return n + ' of ' + L.length + ' realms reached' + (L.length > n ? ' · next: ' + esc(L.find(r => !MD.realms.unlocked(r.id)).name) : ''); })() + '</span></div><div class="grid grid-cards">' + realmCards + '</div>' +
         '<div class="section-title"><h2>' + esc(realm.name) + ' — Zones</h2><span class="dim">' + esc(realm.tagline) + '</span></div><div class="grid grid-cards">' + zones + '</div>';
     }
   };
@@ -2745,15 +2747,19 @@
           '<div class="ds">' + (l ? 'Now: ' + esc(n.text(l)) : '<span class="dim">Not learned</span>') + (max ? '' : ' · <span class="dim">next: ' + esc(n.text(l + 1)) + '</span>') + '</div></div>' +
           (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="soulBuy" data-id="' + id + '" data-can="soulBuy:' + id + '">' + P.cost(id) + ' Souls</button>') + '</div>';
       }).join('');
-      const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Total EP: species and archetype nodes are refunded in full'];
-      const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels', 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)'];
+      const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Servant ascension (Masterwork), hero powers and your best Trust, Zenkai and Hero Association records',
+        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'Return by Death Loop stars and Witch\'s Scent',
+        'Finished Technology projects (the workshop reopens with the Research Institute)', 'Total EP: species and archetype nodes are refunded in full'];
+      const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels', 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)',
+        'Realm standing: Trust (To Be Hero X), Zenkai stacks (Dragon Ball) and Hero Association points (One Punch Man) start from zero',
+        'Secret realms open again by their own requirements — My Deer Friend Nokotan needs a Deer Cracker in your pocket'];
       return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>☯ Reincarnation</h2><span class="kicker">' + pr.count + ' reincarnation' + (pr.count === 1 ? '' : 's') + ' · ' + fmt(pr.totalSouls) + ' Souls earned</span></div>' +
         '<p class="muted" style="font-size:13px">A True Demon Lord can die and be born again. The souls you gathered in this life become <b>Souls</b> for the Soul Tree; you keep what you <i>are</i> and lose what you <i>have</i>.</p>' +
         '<div class="section-title"><h3>This life would give</h3><b class="c-accent">' + pv.total + ' Souls</b></div>' +
         '<ul class="fx">' + pv.parts.map(x => '<li>' + esc(x.label) + ': <b>' + x.n + '</b></li>').join('') + (pv.mult > 1 ? '<li>Unique skills: ×' + pv.mult.toFixed(1) + '</li>' : '') + '</ul>' +
         '<div class="grid grid-2" style="margin-top:8px"><div><div class="kicker c-good">You keep</div><ul class="fx">' + keep.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div><div><div class="kicker c-bad">You lose</div><ul class="fx">' + lose.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>' +
         (can ? '<button class="btn primary" data-action="reincarnate" style="margin-top:10px">Reincarnate · +' + pv.total + ' Souls</button>'
-          : '<p class="c-warn" style="margin-top:10px">' + (MD.evolution.ev().species < 3 ? 'Become a True Demon Lord first (Evolution tab) — the Harvest Festival makes reincarnation possible.' : 'Finish your raid, dungeon run or tower climb first.') + '</p>') + '</div>' +
+          : '<p class="c-warn" style="margin-top:10px">' + (MD.evolution.ev().species < 3 ? 'Become a True Demon Lord first (Evolution tab) — the Harvest Festival makes reincarnation possible.' : 'Finish your raid, dungeon run, tower climb or Holy Grail War match first.') + '</p>') + '</div>' +
         '<div class="card"><div class="card-head"><h2>Soul Tree</h2><span class="kicker">' + fmt(P.souls()) + ' Souls</span></div><p class="muted" style="font-size:13px">Permanent across every life.</p><div class="list">' + tree + '</div></div></div>';
     }
   };

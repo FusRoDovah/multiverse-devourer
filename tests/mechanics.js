@@ -929,7 +929,7 @@ ok(!CV.unlocked()&&!CV.canSend({dest:'jura',cargo:'wolfFang',qty:1}),'caravans: 
 st.evolution.species=1;st.tempest.buildings.market=5;st.realm.unlocked.konosuba=true;st.realm.unlocked.overlord=true;MD.stats.invalidate();
 ok(CV.unlocked()&&CV.slots()===2&&CV.capacity()===KC.capacity+5*KC.capacityPerLevel,'caravans: slots and capacity grow with the Market District');
 ok(CV.routes().join()==='jura,konosuba,overlord'&&CV.goods().indexOf('fearParticle')<0,'caravans: only to realms you have reached, only their goods');
-const t=Date.now();ok(CV.price('wolfFang','jura',t)<CV.price('wolfFang','overlord',t)*0.85,'prices: cheap at home, dearer far away');
+const t=Date.now(),avg=r=>{let s=0;for(let h=0;h<48;h++)s+=CV.price('wolfFang',r,t+h*3600000);return s/48;};ok(avg('jura')<avg('overlord')*0.85,'prices: cheap at home, dearer far away (on average over two days)');
 ok(CV.price('wolfFang','konosuba',t)===CV.price('wolfFang','konosuba',t)&&CV.price('wolfFang','konosuba',t)!==CV.price('wolfFang','konosuba',t+3600000*5),'prices: deterministic, drifting over the hours');
 st.items.wolfFang=100;const o={dest:'overlord',cargo:'wolfFang',qty:60,ret:'boneDust',escort:null};
 ok(!CV.canSend({dest:'rezero',cargo:'wolfFang',qty:5})&&!CV.canSend({dest:'overlord',cargo:'wolfFang',qty:999}),'caravans: no locked routes, no more than capacity or stock');
@@ -1175,4 +1175,10 @@ C.spawn('secondChild',1);C.rt.phase='fighting';let en=C.rt.fight.enemy;en.hp=en.
 const h=en.hp;en.hp=en.maxHp*0.3;C.fightStep(0.1,MD.stats.get(),st.player);ok(en.hp<=en.maxHp*0.31,'… only once');
 C.spawn('secondChild',1);C.rt.phase='fighting';en=C.rt.fight.enemy;en.hp=en.maxHp*0.3;C.addEnemyStatus('stun',3);C.fightStep(0.1,MD.stats.get(),st.player);ok(en.dropped&&en.hp<=en.maxHp*0.31,'… unless stunned: the vial shatters');
 const E=MD.data.enemies.secondChild;ok(C.estimate(E,1,1,{}).ttk>C.estimate(Object.assign({},E,{traits:{evasion:0.1}}),1,1,{}).ttk,'… and the odds model knows it');}
+// ---------- Later realms are wired into the shared systems ----------
+{const D=MD.data,home={};for(const id in D.abilities){const s=D.abilities[id].source||{};let r=null;if(s.enemy){for(const rr in D.realms)if(D.realms[rr].zones.some(z=>z.pool.some(p=>p.enemy===s.enemy)||z.boss===s.enemy))r=rr;for(const rid in D.raids)if(D.raids[rid].phases.some(p=>p.enemy===s.enemy))r=D.raids[rid].realm;}else if(s.raid)r=D.raids[s.raid]&&D.raids[s.raid].realm;else if(s.dungeon)r=D.dungeons[s.dungeon]&&D.dungeons[s.dungeon].realm;if(r)home[id]=r;}
+const later=D.realmOrder.filter(r=>D.realms[r].order>=7&&r!=='herox');
+const noSyn=later.filter(r=>!Object.values(D.synergies).some(s=>s.pair.some(a=>home[a]===r)));ok(!noSyn.length,'every later realm has a cross-realm synergy'+(noSyn.length?' (missing: '+noSyn.join(', ')+')':''));
+const noWl=later.filter(r=>!D.realms[r].secret&&!Object.values(D.research).some(x=>/^worldLine/.test(x.id)&&(x.needs||[]).some(n=>n.realm===r)));ok(!noWl.length,'every later main realm has a Worldline Theory step'+(noWl.length?' (missing: '+noWl.join(', ')+')':''));
+fresh();const st=MD.state;MD.abilities.acquire('iAmAtomic');MD.abilities.acquire('explosion');st.evolution.synergies.iAmExplosion=true;MD.stats.invalidate();ok(MD.stats.get().explosionMult>=0.3&&MD.stats.get().bossDmgPct>=0.15,'a later-realm synergy applies its stats');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

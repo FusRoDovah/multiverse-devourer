@@ -213,5 +213,6 @@
   /* ---------- Trade, kitchen ---------- */
   MD.data.caravanRoutes.mushoku = { name: 'Rikarisu', icon: '🔮', min: 100, risk: 0.2, danger: 'a Terminate Boar' };
   for (const it of ['magicStone', 'wyrmScale', 'swordScroll', 'treantHeart']) MD.data.tradeGoods[it] = { realm: 'mushoku', base: 2.5e9 };
-  Object.assign(MD.data.ingredients, { treantHeart: 'hearty', wyrmScale: 'spicy', magicStone: 'arcane' });
+  Object.assign(MD.data.ingredients, { treantHeart: 'hearty', wyrmScale: 'spicy', magicStone: 'arcane', dragonGodScale: 'lucky' });
+  MD.data.tradeGoods.dragonGodScale = { realm: 'mushoku', base: 2e10 }; // rare raid material: worth a lot at market
 })(window.MD);
