@@ -74,6 +74,7 @@
       MD.cabbage.onSpawn(en);
       MD.evolution.autoModes(d);
       rt.playerStatuses = [];
+      if (MD.realms.has('shadowGarden') && !MD.tower.active()) addStatus(rt.playerStatuses, 'ambush', 8, 0, 0); // The Eminence in Shadow: strike from the shadows
       rt.pTimer = 0;
       rt.phase = 'fighting';
       clog((d.boss ? '★ BOSS: ' : '') + d.name + ' appears.', d.boss ? 'boss' : 'spawn');
@@ -683,6 +684,12 @@
           }
         }
       }
+      // Drop of Diablos (The Eminence in Shadow): heal once when losing — unless stunned, then the vial breaks
+      if (tr.diablosDrop && !en.dropped && en.hp > 0 && en.hp / en.maxHp < tr.diablosDrop.below) {
+        en.dropped = true;
+        if (has(en.statuses, 'stun') || has(en.statuses, 'timeStop') || has(en.statuses, 'calmed')) clog(en.name + ' reaches for a Drop of Diablos — the vial shatters!', 'good');
+        else { en.hp = Math.min(en.maxHp, en.hp + en.maxHp * tr.diablosDrop.heal); clog(en.name + ' drinks a Drop of Diablos and recovers!', 'danger'); }
+      }
       // Enrage
       if (tr.enrage && !en.enraged && en.hp > 0 && en.hp / en.maxHp < tr.enrage.below) {
         en.enraged = true;
@@ -952,7 +959,7 @@
       if (tr.counter) { const per = atk * atk / (atk + s.def) * (1 - (s.resist[d.element] || 0)); eDps += tr.counter.chance * tr.counter.mult * per / s.interval; } // Water God Style counters
       const maxHp = s.maxHp * power;
       eDps -= (s.regen + s.regenPct * s.maxHp) * power;
-      const hpMult = (tr.undying ? 1.05 : 1) * (tr.possession && MD.sage.analysis(d.id) < 100 ? 1 + tr.possession.times * tr.possession.hpPct : 1);
+      const hpMult = (tr.diablosDrop ? 1 + tr.diablosDrop.heal * (counters ? 0.5 : 1) : 1) * (tr.undying ? 1.05 : 1) * (tr.possession && MD.sage.analysis(d.id) < 100 ? 1 + tr.possession.times * tr.possession.hpPct : 1);
       const ttk = pDps > 0 ? hp * hpMult / pDps : Infinity;
       let tte = eDps > 0 ? maxHp / eDps : Infinity;
       if (tr.deadline) tte = Math.min(tte, tr.deadline.sec * (tr.deadline.curse ? 1 + s.curseTime : 1));

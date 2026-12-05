@@ -72,7 +72,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
     Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
 - **Realm queue** (owner, Dec 5, in order): ✅ **My Deer Friend Nokotan** (secret) · ✅ **Chainsaw Man** · ✅ **Dan Da Dan** · ✅ **Youjo Senki (Saga of
-  Tanya the Evil)** · ✅ **Gachiakuta** · **The Eminence in Shadow**.
+  Tanya the Evil)** · ✅ **Gachiakuta** · ✅ **The Eminence in Shadow**.
 - **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
 - **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
@@ -80,6 +80,27 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## Realm: The Eminence in Shadow (v1.37.0, save v29)
+- `data/eminence.js`. Lore: Daisuke Aizawa's light novels / the anime (Cid Kagenou, Shadow Garden and the Seven Shadows, slime
+  bodysuits, Mitsugoshi, the Cult of Diablos, the Knights of the Round and their Drops of Diablos, the Children, the Possession,
+  Midgar Academy, Lindwurm and the Sanctuary, the Oriana Kingdom, the Lawless City and the Blood Queen, Recovery Atomic, Mundane
+  Mann). Order 15, opens after Zodyl Typhon; `towerFrom: 170`. **Realm rule Shadow Garden (`shadowGarden`):** every fight
+  opens with an ambush (next basic attack ×2.5, `combat.spawn`), and +25% damage to bosses (stats). **New trait
+  `diablosDrop: { below, heal }`:** once, below the threshold, the enemy drinks a Drop of Diablos and heals — unless stunned,
+  time-stopped or calmed, then the vial shatters (`en.dropped`; in the odds model as extra HP, halved if you can interrupt).
+- Zones: Midgar Academy (2550), Lindwurm, the Holy Land (2600), The Oriana Kingdom (2650), The Lawless City (2750, boss
+  **Mordred of the Rounds**, 34 EP); secret **The Crimson Tower** (2700; fully analyse a Ghoul): Elizabeth the Blood Queen.
+- Skills: Children's Training, Blade of the Rounds (Mordred), Blood Queen's Thirst (copies), Possession (absorb); raid-exclusive
+  Recovery Atomic and **I Am Atomic** (×30, ignores armour, 90 s cooldown, exhausts); dungeon secret Mundane Mann (F40).
+- Raids: **The Sanctuary** (2900: wraiths ×4 → Archbishop Nelson: barrier, a hero's memory as a second life; Olivier's Sword)
+  and **The Knights of the Round** (2950: knights ×3 → Fenrir: Drop of Diablos heals half, counters, erasing charge; Shadow's
+  Long Coat).
+- Dungeon **The Cult's Laboratories** (×2600; relic Mitsugoshi Black Card; F100 Shadow's Slime Sword).
+- Materials Shadow Garden Slime, Drop of Diablos, Cult Insignia, Mitsugoshi Banknote; craft Slime Bodysuit, Seven Shadows'
+  Signet; upgrades Slime Tailoring, Diablos Distillate; research Shadow Garden Codex + Mitsugoshi Finance; technology Atomic
+  Theory; caravan route Midgar; 4 achievements. Tuning: regulars ≈1.1–1.3× Gachiakuta's, Mordred ≈1.07× Jabber, raids ≈1.0–1.2×
+  Gachiakuta's (odds model). Fix carried along: the secret-zone achievements check zone wins (`zoneKills`).
 
 ## Realm: Gachiakuta (v1.36.0, save v29)
 - `data/gachiakuta.js`. Lore: Kei Urana's manga (the Sphere and the Pit, Trash Beasts born from Anima, Givers and Vital
@@ -462,6 +483,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.37.0** (2026-12-05) — realm The Eminence in Shadow: Shadow Garden, Drops of Diablos, Mordred, the Sanctuary, the Knights of the Round, I Am Atomic.
 - **v1.36.0** (2026-12-05) — realm Gachiakuta: Vital Instruments, Trash Beasts, Jabber, the Artificial Trash Beast, Zodyl Typhon, the Trash Mountain.
 - **v1.35.0** (2026-12-05) — realm Youjo Senki: Elinium Type 95, Mary Sue, Anson Sue, Being X's champion, the Rhine Trenches.
 - **v1.34.0** (2026-12-05) — realm Dan Da Dan: Turbo Granny's Curse, the Evil Eye, Turbo Granny, the Space Kaiju, the Golden Ball Hunt.

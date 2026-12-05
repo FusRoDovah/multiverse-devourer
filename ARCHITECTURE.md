@@ -25,6 +25,7 @@ data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies,
 data/trade.js              Cabbage Season config, Season's Cabbage, trade routes, goods values, escorts
 data/youjo.js              realm Youjo Senki (Elinium Type 95: cast costs HP)
 data/gachiakuta.js         realm Gachiakuta (Vital Instruments: mastery → power; trashBeast trait)
+data/eminence.js           realm The Eminence in Shadow (Shadow Garden: opening ambush, boss damage; diablosDrop trait)
 data/dandadan.js           realm Dan Da Dan (Turbo Granny's Curse)
 data/chainsaw.js           realm Chainsaw Man (Blood rule; contract skills with a price)
 data/nokotan.js            secret realm My Deer Friend Nokotan (traits unstoppable, cracker; status calmed; Deer Logic)

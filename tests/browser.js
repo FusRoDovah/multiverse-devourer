@@ -713,9 +713,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // Ranga's Pups
   await page.evaluate(() => { const st = MD.state; st.evolution.species = Math.max(1, st.evolution.species); st.tempest.allies.ranga = st.tempest.allies.ranga || { kills: 0 }; st.items.wolfFang = 200; st.resources.essence = 1e12; MD.ui.pupSel = { a: 0, b: '' }; st.pups.list.push({ id: 50, name: 'Testpup', traits: ['fang', 'swift'], gen: 1, level: 1, xp: 0, born: 0 }); st.pups.nextId = 51; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
   await page.waitForSelector('[data-change="pupB"]', { timeout: 5000 });
-  await page.selectOption('[data-change="pupB"]', '50'); await page.waitForTimeout(250);
-  await page.click('[data-action="pupBreed"]'); await page.waitForTimeout(250);
-  ok(await page.evaluate(() => !!MD.state.pups.litter && /litter arrives/.test(document.querySelector('.panel.active').textContent)), 'Pups: breed Ranga with a pup via the UI');
+  await page.selectOption('[data-change="pupB"]', '50');
+  await page.waitForFunction(() => { const b = document.querySelector('[data-action="pupBreed"]'); return b && !b.disabled; }, null, { timeout: 5000 }).catch(() => {});
+  await page.click('[data-action="pupBreed"]');
+  ok(await page.waitForFunction(() => !!MD.state.pups.litter && /litter arrives/.test(document.querySelector('.panel.active').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'Pups: breed Ranga with a pup via the UI');
   await page.click('[data-action="pupPack"][data-id="50"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.pups.inPack(50)), 'Pups: take a pup along');
   await page.screenshot({ path: path.join(out, '57-pups.png'), fullPage: true });
@@ -758,13 +759,16 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.raids.cleared.beingX = 1; MD.realms.checkUnlocks(); MD.realms.travel('gachiakuta'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'gachiakuta' && /Vital Instruments/.test(document.body.textContent)), 'Gachiakuta: travel there; Vital Instruments is explained');
+  await page.evaluate(() => { MD.state.raids.cleared.zodyl = 1; MD.realms.checkUnlocks(); MD.realms.travel('eminence'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.realm.current === 'eminence' && /Shadow Garden/.test(document.body.textContent)), 'The Eminence in Shadow: travel there; Shadow Garden is explained');
   await page.evaluate(() => { MD.realms.travel('jura'); });
   // Technology tree
   await page.evaluate(() => { const st = MD.state; st.realm.unlocked.konosuba = true; st.tempest.buildings.institute = Math.max(1, st.tempest.buildings.institute || 0); st.resources.research = 1e9; st.items.magicOre = 99; st.items.cursedSteel = 99; MD.ui.setTab('sage'); MD.ui.markDirty('*'); });
   await page.click('[data-action="resView"][data-v="tech"]');
   await page.waitForFunction(() => { const b = document.querySelector('[data-action="techStart"][data-id="magisteelAlloy"]'); return b && !b.disabled; }, null, { timeout: 5000 });
-  await page.click('[data-action="techStart"][data-id="magisteelAlloy"]'); await page.waitForTimeout(250);
-  ok(await page.evaluate(() => MD.tech.active('magisteelAlloy') && !!document.querySelector('.tech-node.active [data-until]')), 'Technology: start a project from the tree');
+  await page.click('[data-action="techStart"][data-id="magisteelAlloy"]');
+  ok(await page.waitForFunction(() => MD.tech.active('magisteelAlloy') && !!document.querySelector('.tech-node.active [data-until]'), null, { timeout: 5000 }).then(() => true, async () => { console.log('    tech debug', await page.evaluate(() => JSON.stringify({ active: MD.tech.active('magisteelAlloy'), st: MD.state.tech, node: !!document.querySelector('.tech-node.active'), tab: MD.ui && MD.ui.tab }))); return false; }), 'Technology: start a project from the tree');
   await page.screenshot({ path: path.join(out, '59-tech.png'), fullPage: true });
   await page.click('[data-action="resView"][data-v="sage"]'); await page.waitForTimeout(200);
 

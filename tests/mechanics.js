@@ -1167,4 +1167,12 @@ const N=MD.num,r=N.rand,ch=N.chance;N.rand=()=>1;N.chance=()=>false;const d0=C.h
 const d1=C.hitEnemy(1,'physical',{basic:true}),d2=C.hitEnemy(1,'physical',{});N.rand=r;N.chance=ch;
 ok(d0>0&&Math.abs(d1/d0-0.5)<0.01&&d2>d1*1.9,'Trash Beasts take half damage from basic attacks, full from skills');
 ok(MD.combat.estimate(MD.data.enemies.trashling,1,1,{}).ttk>MD.combat.estimate(Object.assign({},MD.data.enemies.trashling,{traits:{regen:0.002}}),1,1,{}).ttk,'… and the odds model knows it');}
+// ---------- The Eminence in Shadow ----------
+{fresh();const st=MD.state,C=MD.combat;st.raids.cleared.zodyl=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('eminence'),'The Eminence in Shadow opens after Zodyl Typhon');
+const b0=MD.stats.get().bossDmgPct;MD.realms.travel('eminence');MD.stats.invalidate();ok(Math.abs(MD.stats.get().bossDmgPct-b0-0.25)<1e-9,'Shadow Garden: +25% damage to bosses in the realm');
+st.player.hp=MD.stats.get().maxHp;C.reset(true);C.spawn('cultAssassin',1);ok(C.rt.playerStatuses.some(x=>x.id==='ambush'),'… and every fight opens with an ambush');
+C.spawn('secondChild',1);C.rt.phase='fighting';let en=C.rt.fight.enemy;en.hp=en.maxHp*0.3;C.fightStep(0.1,MD.stats.get(),st.player);ok(en.dropped&&en.hp>en.maxHp*0.6,'Drop of Diablos: the enemy heals once when losing');
+const h=en.hp;en.hp=en.maxHp*0.3;C.fightStep(0.1,MD.stats.get(),st.player);ok(en.hp<=en.maxHp*0.31,'… only once');
+C.spawn('secondChild',1);C.rt.phase='fighting';en=C.rt.fight.enemy;en.hp=en.maxHp*0.3;C.addEnemyStatus('stun',3);C.fightStep(0.1,MD.stats.get(),st.player);ok(en.dropped&&en.hp<=en.maxHp*0.31,'… unless stunned: the vial shatters');
+const E=MD.data.enemies.secondChild;ok(C.estimate(E,1,1,{}).ttk>C.estimate(Object.assign({},E,{traits:{evasion:0.1}}),1,1,{}).ttk,'… and the odds model knows it');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

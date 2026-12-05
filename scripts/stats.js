@@ -264,6 +264,7 @@
     if (MD.realms.has('blood') && !MD.tower.active()) s.lifesteal += 0.1;
     if (MD.realms.has('elinium') && !MD.tower.active()) s.abilityDmgPct += 0.3; // Youjo Senki: Elinium Type 95
     if (MD.realms.has('turboCurse') && !MD.tower.active()) { s.speedPct += 0.2; hpPct -= 0.1; } // Dan Da Dan: Turbo Granny's Curse
+    if (MD.realms.has('shadowGarden') && !MD.tower.active()) s.bossDmgPct += 0.25; // The Eminence in Shadow
     s.maxHp *= Math.max(0.1, 1 + hpPct);
     s.atk *= Math.max(0.1, 1 + atkPct);
     s.def *= 1 + defPct;
