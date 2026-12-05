@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 26;
+  const SAVE_VERSION = 27;
 
   function createState() {
     const now = Date.now();
@@ -33,6 +33,7 @@
       pups: { list: [], pack: [], litter: null, bred: 0, nextId: 1, nameI: 0 },  // v25: Ranga's Pups
       loops: { best: {}, run: null, solved: 0, deaths: 0 },                    // v25: Return by Death Loops
       tech: { done: {}, active: [] },                                         // v26: Technology tree
+      zenkai: { stacks: 0, best: 0 },                                         // v27: Dragon Ball's Zenkai
       walpurgis: { period: -1, sessions: 0, favour: {}, current: null, log: [] },  // v23: Walpurgis Banquet
       cabbage: { checked: -1, caught: 0, seasons: 0, lastSeason: -1, consolation: 0 },  // v22: Cabbage Season
       caravans: { list: [], log: [], trips: 0, earned: 0, ambushed: 0, nextId: 1 },  // v22: Trade Caravans
@@ -151,6 +152,7 @@
       P.pack = (Array.isArray(P.pack) ? P.pack : []).map(Number).filter((id, i, a) => P.list.some(p => p.id === id) && a.indexOf(id) === i).slice(0, MD.data.pupConfig.packSizeTempest);
       P.nextId = Math.max(P.nextId || 1, 1 + P.list.reduce((m, p) => Math.max(m, p.id), 0));
       if (P.litter && !(typeof P.litter === 'object' && P.litter.end > 0)) P.litter = null; }
+    st.zenkai.stacks = MD.num.clamp(Math.floor(+st.zenkai.stacks || 0), 0, MD.data.zenkaiConfig.max); st.zenkai.best = Math.max(st.zenkai.best || 0, st.zenkai.stacks);
     { const T = st.tech, N = MD.data.techNodes; if (!T.done || typeof T.done !== 'object') T.done = {};
       for (const k in T.done) if (!N[k]) delete T.done[k]; else T.done[k] = true;
       T.active = (Array.isArray(T.active) ? T.active : []).filter((a, i, arr) => a && N[a.id] && !T.done[a.id] && +a.end > 0 && arr.findIndex(b => b && b.id === a.id) === i).slice(0, 2); }
@@ -295,6 +297,7 @@
     // v22 → v23: the Walpurgis Banquet — filled by defaults.
     22() {},
     // v23 → v24: Servant ascension — filled by defaults.
+    26() {}, // v26 → v27: Zenkai — filled by defaults.
     25() {}, // v25 → v26: Technology tree — filled by defaults.
     24() {}, // v24 → v25: Ranga's Pups, Return by Death Loops — filled by defaults.
     23() {},

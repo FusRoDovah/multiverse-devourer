@@ -1108,4 +1108,11 @@ const e1=C.estimate(MD.data.enemies.waterGodDisciple,600),save=MD.data.enemies.w
 ok(e1.ttk>e2.ttk&&e1.tte<e2.tte,'the odds model counts the counters');
 const mt=new Set(MD.data.realms.mushoku.zones.flatMap(z=>z.pool.map(p=>p.enemy)));let early=true;for(let f=1;f<100;f++){if(!MD.tower.isBoss(f)&&mt.has(MD.tower.floor(f).enemy))early=false;}
 ok(early&&MD.tower.pool(100).some(e=>mt.has(e))&&!MD.tower.pool(99).some(e=>mt.has(e)),'Infinite Tower: Mushoku Tensei enemies only from floor 100 (earlier floors stay the same)');}
+// ---------- Dragon Ball ----------
+{fresh();const st=MD.state,C=MD.combat;st.raids.cleared.dragonGod=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('dragonball')&&MD.realms.travel('dragonball'),'Dragon Ball opens after Orsted');
+const d0=MD.stats.get().dmgPct;C.reset(true);C.spawn('saibaman',1);st.player.hp=0;C.defeat();MD.stats.invalidate();ok(st.zenkai.stacks===1&&Math.abs(MD.stats.get().dmgPct-d0-0.03)<1e-9,'Zenkai: a defeat in Dragon Ball gives a stack (+3% damage there)');
+MD.realms.travel('jura');MD.stats.invalidate();ok(Math.abs(MD.stats.get().dmgPct-d0)<1e-9,'Zenkai only counts in Dragon Ball');
+st.zenkai.stacks=99;const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.zenkai.stacks===MD.data.zenkaiConfig.max&&MD.SAVE_VERSION>=27,'Zenkai is capped and saved (save v27)');
+st.evolution.species=3;MD.prestige.reincarnate();ok(st.zenkai.stacks===0&&st.zenkai.best>=1,'reincarnation: a new body starts without Zenkai (best kept)');
+fresh();MD.abilities.acquire('kaioken');MD.state.player.hp=MD.stats.get().maxHp;C.reset(true);C.spawn('giantBat',1);C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e9;const h0=MD.state.player.hp;C.applyAbility('kaioken',MD.abilities.activeInfo('kaioken'));ok(MD.state.player.hp<h0,'Kaioken costs HP (recoil)');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

@@ -735,6 +735,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.waitForTimeout(600);
   ok(await page.evaluate(() => MD.state.realm.current === 'mushoku' && /Chantless Magic/.test(document.querySelector('.panel.active').textContent + document.body.textContent)), 'Mushoku Tensei: travel there; the realm rule is shown');
   await page.screenshot({ path: path.join(out, '60-mushoku.png') });
+  await page.evaluate(() => { MD.state.raids.cleared.dragonGod = 1; MD.realms.checkUnlocks(); MD.realms.travel('dragonball'); MD.ui.setTab('realms'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => MD.state.realm.current === 'dragonball' && /Zenkai/.test(document.body.textContent)), 'Dragon Ball: travel there; Zenkai is explained');
+  await page.screenshot({ path: path.join(out, '61-dragonball.png'), fullPage: true });
   await page.evaluate(() => { MD.realms.travel('jura'); });
   // Technology tree
   await page.evaluate(() => { const st = MD.state; st.realm.unlocked.konosuba = true; st.tempest.buildings.institute = Math.max(1, st.tempest.buildings.institute || 0); st.resources.research = 1e9; st.items.magicOre = 99; st.items.cursedSteel = 99; MD.ui.setTab('sage'); MD.ui.markDirty('*'); });
