@@ -158,7 +158,7 @@
     zeroClock: { id: 'zeroClock', name: 'Innocent Zero\'s Clock', slot: 'artifact', rarity: 'god', realm: 'mashle', source: 'raid', raidOnly: 'innocentZero',
       desc: 'Raid-exclusive. The clock behind his time magic. It still ticks, a little faster for you.', mods: { speedPct: 0.15, cooldownPct: 0.1, timeStopDmg: 0.2 } },
     creamPuffBox: { id: 'creamPuffBox', name: 'Box of Cream Puffs', slot: 'accessory', rarity: 'legend', realm: 'mashle', source: 'dungeon', dungeonOnly: 'eastonUnderground',
-      desc: 'Dungeon relic (Easton\'s Underground). A box that is never empty. Mash would give anything for it. So would you.', mods: { regenPct: 0.006, hpPct: 0.15, mealPowerPct: 0.15 } },
+      desc: 'Dungeon relic (Easton\'s Underground). A box that is never empty. Mash would give anything for it. So would you. Tell him it is magic and he will only answer: IS THAT SO.', mods: { regenPct: 0.006, hpPct: 0.15, mealPowerPct: 0.15 } },
     regroDumbbell: { id: 'regroDumbbell', name: 'Grandpa Regro\'s Dumbbell', slot: 'weapon', rarity: 'god', realm: 'mashle', source: 'dungeon', dungeonOnly: 'eastonUnderground',
       desc: 'Dungeon secret (Easton\'s Underground, floor 100). The dumbbell Mash trained with since he was small. It is very, very heavy.', mods: { atkPct: 0.6, basicPct: 0.5, critMult: 0.3 } }
   });

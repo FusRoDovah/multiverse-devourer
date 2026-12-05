@@ -159,7 +159,7 @@
     invertedSpear: { id: 'invertedSpear', name: 'Inverted Spear of Heaven', slot: 'weapon', rarity: 'god', realm: 'jujutsu', source: 'raid', raidOnly: 'sukuna',
       desc: 'Raid-exclusive. Toji\'s cursed tool: it cancels the technique of whatever it touches — even the strongest sorcerer\'s Limitless.', mods: { atkPct: 0.6, simpleDomain: 0.4, bossDmgPct: 0.15 } },
     gojoBlindfold: { id: 'gojoBlindfold', name: 'Gojo\'s Blindfold', slot: 'accessory', rarity: 'legend', realm: 'jujutsu', source: 'dungeon', dungeonOnly: 'cullingGame',
-      desc: 'Dungeon relic (The Culling Game). The Six Eyes see too much; the blindfold helps. You see exactly enough.', mods: { analysisPct: 0.4, accuracy: 0.15, manaCostPct: 0.1 } },
+      desc: 'Dungeon relic (The Culling Game). The Six Eyes see too much; the blindfold helps. You see exactly enough. Its owner liked to say: THROUGHOUT HEAVEN AND EARTH, I alone am the honoured one.', mods: { analysisPct: 0.4, accuracy: 0.15, manaCostPct: 0.1 } },
     prisonRealm: { id: 'prisonRealm', name: 'The Prison Realm', slot: 'artifact', rarity: 'god', realm: 'jujutsu', source: 'dungeon', dungeonOnly: 'cullingGame',
       desc: 'Dungeon secret (The Culling Game, floor 100). A living barrier that seals anything for long enough. The strongest sorcerer sat in it; now it sits with you.', mods: { simpleDomain: 0.5, enemyAtkReduce: 0.08, hpPct: 0.25, bossDmgPct: 0.1 } }
   });

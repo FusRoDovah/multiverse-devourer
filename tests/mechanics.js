@@ -1285,17 +1285,42 @@ SM.switchTo(1);SM.switching=false;SM.load();ok(MD.state.player.name==='Rimuru'&&
 SM.reset();ok(!!mem.md_save_s2&&MD.state.player.level===1,'… reset only clears the active slot');
 mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slot 1');
 delete ctx.localStorage;}
+// ---------- More codes (v1.50.0) ----------
+{fresh();const st=MD.state,NC=MD.codes,C=MD.combat,N=MD.num,K=MD.data.challengeConfig;
+const fun=Object.keys(MD.data.codes).filter(id=>!NC.isChallenge(id));MD.stats.invalidate();const sOff=JSON.stringify(MD.stats.get());
+for(const id of fun)NC.redeem(MD.data.codes[id].code);MD.stats.invalidate();ok(fun.every(NC.on)&&JSON.stringify(MD.stats.get())===sOff,'Fun codes: all '+fun.length+' switched on, stats are exactly the same');
+MD.log('Analysis complete: Dire Wolf.','sage');ok(/^«(Confirmed|Understood|Answer|Notice)\.» /.test(st.log[st.log.length-1].text)&&!/^«/.test((MD.log('x','info'),st.log[st.log.length-1].text)),'NOTICE: Great Sage\'s lines get its voice, others do not');
+ok(/\(.+\)$/.test(NC.shion('Shion\'s Stew').name)&&!!NC.shion('x').note,'SHION-COOKING: dishes get what they deserve');
+C.reset(true);C.spawn('direWolf',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e12;NC.meter=[];st.meta.playtime=1000;C.hitEnemy(1,'physical',{basic:true});
+ok(NC.dpsRows().rows.some(r=>r.key==='Basic attacks'&&r.dps>0),'DPS-METER: damage is counted by source');
+const lg=C.rt.clog.length;C.rt.phase='fighting';st.player.hp=0;C.defeat();ok(C.rt.clog.slice(lg).some(l=>/Being X:/.test(l.text)),'BEING-X: comments on a defeat');
+// challenges
+fresh();const st2=MD.state;MD.stats.invalidate();const hp0=MD.stats.get().maxHp,x0=MD.stats.get().xpPct,a0=MD.stats.get().abilityDmgPct,d0=MD.stats.get().dmgPct;
+NC.redeem('NO-SAGE');NC.toggle('noSage');MD.stats.invalidate();C.reset(true);C.spawn('direWolf',1);C.rt.fight.enemy.charging={name:'x',t:1,total:2};
+ok(Math.abs(MD.stats.get().xpPct-x0-K.noSage.xpPct)<1e-9&&!C.chargeVisible(C.rt.fight.enemy)&&(NC.redeem('STATS-NERD'),NC.nerd(C.rt.fight.enemy)===null),'NO-SAGE: +30% XP, wind-ups never shown, no odds');NC.toggle('noSage');
+NC.redeem('GLASS-SLIME');NC.toggle('glassSlime');MD.stats.invalidate();ok(Math.abs(MD.stats.get().maxHp/hp0-K.glassSlime.hp)<1e-9&&Math.abs(MD.stats.get().dmgPct-d0-0.5)<1e-9,'GLASS-SLIME: −75% max HP, +50% damage');
+const o1=C.estimate(MD.data.enemies.direWolf,1);NC.toggle('glassSlime');MD.stats.invalidate();ok(C.estimate(MD.data.enemies.direWolf,1).tte>o1.tte,'… and the odds model knows');
+NC.redeem('ELINIUM');NC.toggle('elinium');MD.stats.invalidate();ok(Math.abs(MD.stats.get().abilityDmgPct-a0-0.3)<1e-9&&NC.castCostsHp(),'ELINIUM: +30% ability damage and casts cost HP everywhere');
+MD.abilities.acquire('waterBlade');st2.loadout[0]='waterBlade';st2.player.mana=1e6;C.spawn('direWolf',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e12;st2.player.hp=MD.stats.get().maxHp;C.cast('waterBlade',true);
+ok(st2.player.hp<MD.stats.get().maxHp,'… a cast in Jura costs HP');NC.toggle('elinium');MD.stats.invalidate();
+NC.redeem('BEING-X-TRIAL');NC.toggle('beingXTrial');C.spawn('direWolf',1);const tr=C.rt.fight.enemy.trial;ok(!!tr&&!!MD.data.towerRules[tr],'BEING-X-TRIAL: every fight gets a Tower rule ('+tr+')');
+C.spawn('direWolf',1,);let giant=0;const rnd=Math.random;Math.random=()=>Object.keys(MD.data.towerRules).indexOf('giant')/Object.keys(MD.data.towerRules).length+1e-6;C.spawn('direWolf',1);Math.random=rnd;
+ok(C.rt.fight.enemy.trial==='giant'&&C.rt.fight.enemy.maxHp>MD.data.enemies.direWolf.hp*1.5,'… Giant really makes it bigger');NC.toggle('beingXTrial');
+NC.redeem('IRONMAN');NC.toggle('ironman');const pc=st2.prestige.count;C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st2.challenge.streak.ironman===1,'IRONMAN: boss wins in a row are counted');
+st2.player.level=20;C.spawn('direWolf',1);C.rt.phase='fighting';st2.player.hp=0;C.defeat();NC.tick();ok(MD.state.prestige.count===pc+1&&MD.state.player.level===1&&MD.state.challenge.streak.ironman===0,'… one defeat ends the life: reincarnated at once, even before it is normally open');
+ok(NC.on('ironman')&&!MD.state.flags.ironmanDeath,'… the challenge stays on');NC.toggle('ironman');
+st2.challenge.best={ironman:25};MD.achievements.check(true);ok(['ironmanWin'].every(MD.achievements.has),'… 25 in a row: Iron Slime');}
 // ---------- Lore codes ----------
 {fresh();const st=MD.state,NC=MD.codes,LC=MD.data.loreCodes,nm=s=>String(s).toUpperCase().replace(/[\s_]+/g,'-');
-const all=Object.values(MD.data.codes).map(c=>NC.hash(c.code)).concat(Object.values(LC).map(c=>c.hash));ok(new Set(all).size===all.length&&Object.keys(LC).length===10,'Lore codes: ten, none clashes with another code');
+const all=Object.values(MD.data.codes).map(c=>NC.hash(c.code)).concat(Object.values(LC).map(c=>c.hash));ok(new Set(all).size===all.length&&Object.keys(LC).length===20,'Lore codes: twenty, none clashes with another code');
 const code=id=>{const h=LC[id].host,o=MD.data[h[0]]&&MD.data[h[0]][h[1]];return o?NC.capsPhrases(o[h[2]]).find(c=>NC.hash(c)===LC[id].hash):null;};
 ok(Object.values(LC).every(c=>c.hash&&!c.code)&&!/code: '[A-Z]/.test(String(MD.data.loreCodes&&JSON.stringify(LC))),'… only hashes are stored, never the code');
 const miss=Object.keys(LC).filter(id=>!code(id));ok(!miss.length,'… each is really written in its host text'+(miss.length?' (missing: '+miss+')':''));
 const ach=id=>Object.keys(MD.data.achievements).find(a=>MD.data.achievements[a].lore===id);ok(Object.keys(LC).every(id=>ach(id)&&MD.data.achievements[ach(id)].title&&MD.data.achievements[ach(id)].secret),'… each has a secret achievement with a title');
 const sc=code('scouter');ok(NC.redeem(sc.toLowerCase().replace(/-/g,' '))==='lore:scouter'&&NC.loreFound('scouter')&&MD.achievements.has(ach('scouter')),'… redeeming one (lower case, spaces) earns its achievement');
 ok(NC.redeem(sc)==='lore-again:scouter'&&NC.count()===0&&NC.redeem('NOT-A-CODE')===null,'… a second time it says so; lore codes are not listed as switches');
-for(const id in LC)NC.redeem(code(id));MD.achievements.check(true);ok(MD.achievements.has('loreKeeper'),'… all ten: Lorekeeper');
-st.evolution.species=3;MD.prestige.reincarnate();ok(NC.loreCount()===10,'… found secrets are kept through reincarnation');
+for(const id in LC)NC.redeem(code(id));MD.achievements.check(true);ok(MD.achievements.has('loreKeeper'),'… all of them: Lorekeeper');
+st.evolution.species=3;MD.prestige.reincarnate();ok(NC.loreCount()===20,'… found secrets are kept through reincarnation');
 ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st))).flags.lore.lotus===true,'… and survive sanitize');}
 // ---------- Later skill evolutions ----------
 {fresh();const st=MD.state,A=MD.abilities;A.acquire('kaioken');st.abilities.kaioken.mastery=1e9;st.resources.evoPoints=50;const m0=A.activeInfo('kaioken').mult;ok(A.canEvolveSkill('kaioken').ok&&A.evolveSkill('kaioken'),'Kaioken evolves at mastery 10 for EP');

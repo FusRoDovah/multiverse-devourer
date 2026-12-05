@@ -162,7 +162,7 @@
     greenGlasses: { id: 'greenGlasses', name: 'Saiki\'s Green Glasses', slot: 'accessory', rarity: 'god', realm: 'saiki', source: 'raid', raidOnly: 'mountFuji',
       desc: 'Raid-exclusive. Without them, everyone Saiki looks at turns to stone. With them, you see exactly what you need.', mods: { accuracy: 0.15, crit: 0.07, critMult: 0.4, analysisPct: 0.2 } },
     ultimateJelly: { id: 'ultimateJelly', name: 'The Ultimate Coffee Jelly', slot: 'accessory', rarity: 'legend', realm: 'saiki', source: 'dungeon', dungeonOnly: 'dailyDisasters',
-      desc: 'Dungeon relic (Saiki\'s Daily Disasters). Limited edition, one per customer, sold out in seconds. You have one.', mods: { regenPct: 0.005, essencePct: 0.2, hpPct: 0.1 } },
+      desc: 'Dungeon relic (Saiki\'s Daily Disasters). Limited edition, one per customer, sold out in seconds. You have one. Someone pink-haired sighs behind you: YARE YARE.', mods: { regenPct: 0.005, essencePct: 0.2, hpPct: 0.1 } },
     kusukeLimiter: { id: 'kusukeLimiter', name: 'Kusuke\'s Limiter Mk. II', slot: 'artifact', rarity: 'god', realm: 'saiki', source: 'dungeon', dungeonOnly: 'dailyDisasters',
       desc: 'Dungeon secret (Saiki\'s Daily Disasters, floor 100). Upgraded limiters: they hold back just enough. Probably.', mods: { dmgPct: 0.15, attentionGainPct: -0.25, cooldownPct: 0.08 } }
   });

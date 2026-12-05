@@ -89,7 +89,7 @@
         PU.cds[p.id] = (PU.cds[p.id] == null ? cd * (0.3 + 0.2 * (p.id % 3)) : PU.cds[p.id]) - dt;
         if (PU.cds[p.id] > 0 || en.hp <= 0) continue;
         PU.cds[p.id] = cd;
-        Cb.hitEnemy(PU.biteMult(p), PU.biteElement(p), { name: '🐺 ' + p.name + ' bites', source: 'ally' });
+        Cb.hitEnemy(PU.biteMult(p), PU.biteElement(p), { name: '🐺 ' + p.name + ' bites', source: 'ally', meter: '🐺 Pups' });
       }
     },
     /** Expected pack bite damage (Σ mult / cooldown) for the odds model. */

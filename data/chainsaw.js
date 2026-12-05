@@ -154,7 +154,7 @@
     akiSword: { id: 'akiSword', name: 'Aki\'s Cursed Sword', slot: 'weapon', rarity: 'god', realm: 'chainsaw', source: 'raid', raidOnly: 'gunDevil',
       desc: 'Raid-exclusive. The sword with the Curse Devil\'s nail in its blade. Three cuts and anything dies.', mods: { atkPct: 0.45, crit: 0.08, critMult: 0.4 } },
     starterCord: { id: 'starterCord', name: 'Chainsaw Starter Cord', slot: 'artifact', rarity: 'god', realm: 'chainsaw', source: 'raid', raidOnly: 'controlDevil',
-      desc: 'Raid-exclusive. Pull it. VRRRRRRM.', mods: { atkPct: 0.3, dmgPct: 0.2, lifesteal: 0.05 } },
+      desc: 'Raid-exclusive. Pull it. VRRRRRRM. Somewhere, a small devil dog answers: WOOF.', mods: { atkPct: 0.3, dmgPct: 0.2, lifesteal: 0.05 } },
     publicSafetyBadge: { id: 'publicSafetyBadge', name: 'Public Safety Badge', slot: 'accessory', rarity: 'legend', realm: 'chainsaw', source: 'dungeon', dungeonOnly: 'eternityHotel',
       desc: 'Dungeon relic (The Eternity Hotel). Devil Hunter, Division 4. The pay is bad; the bonuses are good.', mods: { essencePct: 0.2, bossDmgPct: 0.1, hpPct: 0.1 } },
     pochitaHeart: { id: 'pochitaHeart', name: 'Pochita', slot: 'artifact', rarity: 'god', realm: 'chainsaw', source: 'dungeon', dungeonOnly: 'eternityHotel',

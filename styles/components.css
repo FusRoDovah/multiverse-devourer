@@ -681,3 +681,39 @@ body.reduce-motion .ct-node.avail .ct-dot, body.reduce-motion .ct-node.run .ct-d
 .tech-node.locked { opacity: .65; }
 .tech-node.available { border-color: var(--accent, #6ee7b7); }
 .tech-node.done { border-color: rgba(110, 231, 183, .35); }
+
+/* ---------- Fun codes ---------- */
+/* TO-BE-CONTINUED: sepia freeze-frame with the arrow */
+.tbc { position: fixed; inset: 0; z-index: 9000; pointer-events: none; backdrop-filter: sepia(.95) contrast(1.1) brightness(.85); -webkit-backdrop-filter: sepia(.95) contrast(1.1) brightness(.85); animation: tbc-fade 2.6s ease forwards; }
+.tbc-arrow { position: absolute; left: 32px; bottom: 56px; display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 22px; background: #f2e6c9; color: #3b2a12; font: 700 26px/1.1 Georgia, 'Times New Roman', serif; font-style: italic; letter-spacing: .5px; border: 3px solid #3b2a12; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0); box-shadow: 4px 4px 0 #3b2a12; animation: tbc-slide .5s cubic-bezier(.2, .9, .3, 1.2) both; }
+.tbc-arrow span { font-size: 34px; font-style: normal; }
+.tbc.still, .tbc.still .tbc-arrow { animation: none; }
+@keyframes tbc-slide { from { transform: translateX(-120%); } to { transform: none; } }
+@keyframes tbc-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+/* MENACING: ゴゴゴ around bosses */
+.fighter.menacing { position: relative; }
+.fighter.menacing::before, .fighter.menacing::after { content: 'ゴ ゴ ゴ'; position: absolute; font: 900 22px/1 sans-serif; color: #c084fc; text-shadow: 0 0 6px rgba(192, 132, 252, .6); pointer-events: none; animation: menace 2.4s ease-in-out infinite; }
+.fighter.menacing::before { top: -14px; right: 8px; transform: rotate(-8deg); }
+.fighter.menacing::after { bottom: -10px; left: 6px; animation-delay: -1.2s; transform: rotate(6deg); }
+@keyframes menace { 0%, 100% { opacity: .35; translate: 0 0; } 50% { opacity: 1; translate: 0 -6px; } }
+/* DPS-METER */
+.dps-total { font-size: 13px; margin-bottom: 6px; color: var(--muted); }
+.dps-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) auto 3.5em; gap: 8px; align-items: center; font-size: 12.5px; padding: 2px 0; }
+.dps-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dps-row b { font-variant-numeric: tabular-nums; text-align: right; }
+.dps-row .dim { text-align: right; }
+.dps-bar { height: 6px; background: var(--panel-3); border-radius: 3px; overflow: hidden; }
+.dps-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+/* PHOTO-MODE: only the background */
+body.photo-mode #app, body.photo-mode #toasts, body.photo-mode #hdr-ver, body.photo-mode .skip-link, body.photo-mode #modal-root { visibility: hidden; }
+body.photo-mode { cursor: zoom-out; }
+/* RETRO: monochrome green terminal */
+body.retro { --bg: #020802; --bg-2: #031003; --panel: #041204; --panel-2: #061806; --panel-3: #0a220a; --line: #0f3a0f; --line-2: #155015;
+  --text: #8dff8d; --muted: #5fd35f; --dim: #4cb84c; --accent: #39ff14; --accent-deep: #1f8f0f; --mana: #6dff6d; --essence: #b5ff6d; --research: #6dffa0; --hp: #9dff6d; --danger: #c8ff3d; --warn: #b5ff6d; --good: #6dff6d;
+  font-family: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace; text-shadow: 0 0 3px rgba(57, 255, 20, .35); }
+body.retro #bg-canvas { filter: grayscale(1) sepia(1) hue-rotate(60deg) saturate(3) brightness(.7); }
+body.retro img, body.retro .avatar { filter: grayscale(1) sepia(1) hue-rotate(60deg) saturate(2.5); }
+body.retro .card, body.retro .fighter, body.retro .slot, body.retro .item-row { background: rgba(3, 16, 3, .92); }
+body.retro .bar > i { background: linear-gradient(90deg, #1f8f0f, #39ff14) !important; }
+body.retro { --r-common: #8dff8d; --r-intrinsic: #6dff6d; --r-extra: #9dff9d; --r-magic: #b5ff6d; --r-resistance: #6dffa0; --r-stand: #c8ff3d; --r-servant: #c8ff3d;
+  --r-unique: #d4ff6d; --r-protection: #e0ff9d; --r-ultimate: #f0ffb0; --r-manas: #f0ffb0; --r-low: #4cb84c; --r-normal: #8dff8d; --r-special: #6dff6d; --r-rare: #9dff9d; --r-legend: #d4ff6d; --r-god: #f0ffb0; }

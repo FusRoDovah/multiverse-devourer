@@ -159,7 +159,7 @@
     lionsBookRelic: { id: 'lionsBookRelic', name: 'The Winged Lion\'s Book', slot: 'artifact', rarity: 'god', realm: 'delicious', source: 'raid', raidOnly: 'wingedLion',
       desc: 'Raid-exclusive. The book that held the demon. Empty now — but it remembers every wish it ate.', mods: { abilityDmgPct: 0.3, bossDmgPct: 0.15, essencePct: 0.2 } },
     adamantitePot: { id: 'adamantitePot', name: 'Senshi\'s Adamantite Pot', slot: 'accessory', rarity: 'legend', realm: 'delicious', source: 'dungeon', dungeonOnly: 'dungeonDepths',
-      desc: 'Dungeon relic (The Dungeon Depths). Senshi\'s cooking pot is an adamantite shield. Or his shield is a pot. Both.', mods: { defPct: 0.2, mealPowerPct: 0.25, hpPct: 0.1 } },
+      desc: 'Dungeon relic (The Dungeon Depths). Senshi\'s cooking pot is an adamantite shield. Or his shield is a pot. Both. The handle is stamped DUNGEON MESHI.', mods: { defPct: 0.2, mealPowerPct: 0.25, hpPct: 0.1 } },
     marcilleStaff: { id: 'marcilleStaff', name: 'Marcille\'s Staff', slot: 'weapon', rarity: 'god', realm: 'delicious', source: 'dungeon', dungeonOnly: 'dungeonDepths',
       desc: 'Dungeon secret (The Dungeon Depths, floor 100). An elf\'s staff of living wood. It grows when she is happy and when you cast.', mods: { atkPct: 0.4, abilityDmgPct: 0.25, manaPct: 0.25, tieredDmgPct: 0.1 } }
   });

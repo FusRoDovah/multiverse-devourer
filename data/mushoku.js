@@ -180,7 +180,7 @@
     zenithCrystal: { id: 'zenithCrystal', name: 'Mana Crystal Shard', slot: 'artifact', rarity: 'legend', realm: 'mushoku', source: 'dungeon', dungeonOnly: 'teleportLabyrinth',
       desc: 'Dungeon relic (Teleportation Labyrinth). A splinter of the crystal at the bottom of the labyrinth. It feels faintly warm, like someone is inside.', mods: { manaPct: 0.3, regenPct: 0.003, hpPct: 0.1 } },
     aquaHeartia: { id: 'aquaHeartia', name: 'Aqua Heartia', slot: 'weapon', rarity: 'god', realm: 'mushoku', source: 'dungeon', dungeonOnly: 'teleportLabyrinth',
-      desc: 'Dungeon secret (Teleportation Labyrinth, floor 100). The staff given to a water mage for coming of age: a great magic stone that amplifies every spell.', mods: { abilityDmgPct: 0.3, manaPct: 0.3, manaCostPct: 0.1, resist: { water: 0.2 } } }
+      desc: 'Dungeon secret (Teleportation Labyrinth, floor 100). The staff given to a water mage for coming of age: a great magic stone that amplifies every spell. Carved very small near the grip, in a familiar hand: ROXY IS GOD.', mods: { abilityDmgPct: 0.3, manaPct: 0.3, manaCostPct: 0.1, resist: { water: 0.2 } } }
   });
   Object.assign(MD.data.recipes, {
     calamityCompass: { out: { item: 'calamityCompass' }, cost: { magicStone: 14, swordScroll: 4, essence: 4e9 }, discover: [{ type: 'boss', enemy: 'badigadi' }] },

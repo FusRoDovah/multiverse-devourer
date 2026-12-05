@@ -151,7 +151,7 @@
 
   Object.assign(MD.data.equipment, {
     turtleGi: { id: 'turtleGi', name: 'Turtle School Gi', slot: 'armor', rarity: 'unique', realm: 'dragonball', source: 'craft',
-      desc: 'Orange training clothes with the Turtle Hermit\'s kanji. Weighted, of course.', mods: { hpPct: 0.2, xpPct: 0.15, speedPct: 0.05 } },
+      desc: 'Orange training clothes with the Turtle Hermit\'s kanji. Weighted, of course. Someone wrote KAMEHAMEHA inside the collar, to practise the spelling.', mods: { hpPct: 0.2, xpPct: 0.15, speedPct: 0.05 } },
     capsuleKit: { id: 'capsuleKit', name: 'Hoi-Poi Capsule Kit', slot: 'artifact', rarity: 'legend', realm: 'dragonball', source: 'craft',
       desc: 'A case of capsules: a house, a lab, a motorbike. You carry everything you find home.', mods: { materialPct: 0.25, essencePct: 0.15, offlineEffAdd: 0.03 } },
     saiyanBattleArmor: { id: 'saiyanBattleArmor', name: 'Saiyan Battle Armor', slot: 'armor', rarity: 'god', realm: 'dragonball', source: 'raid', raidOnly: 'friezaNamek',

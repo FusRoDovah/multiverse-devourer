@@ -10,7 +10,7 @@
   MD.data.statuses.calmed = { name: 'Calmed', icon: '🍘', desc: 'Happily munching a deer cracker: does nothing, takes ×3 damage.' };
 
   Object.assign(MD.data.items, {
-    deerCracker: { id: 'deerCracker', name: 'Deer Cracker', icon: '🍘', desc: 'Shika senbei. Deer love them. One particular deer girl loves them more than anything — they are the only thing that calms her down.' },
+    deerCracker: { id: 'deerCracker', name: 'Deer Cracker', icon: '🍘', desc: 'Shika senbei. Deer love them. One particular deer girl loves them more than anything — they are the only thing that calms her down. The packet has a song printed on it: SHIKANOKO NOKONOKO KOSHITANTAN.' },
     banana: { id: 'banana', name: 'Antler Banana', icon: '🍌', desc: 'Found inside a deer girl\'s antlers. Do not ask how it got there. Do not ask how many more there are.' },
     chalkDust: { id: 'chalkDust', name: 'Chalk Dust', icon: '🧂', desc: 'Tsucchi\'s favourite food. Collect it before Tsucchi does.' },
     deerClubForm: { id: 'deerClubForm', name: 'Deer Club Application', icon: '📝', desc: 'Raid key: a signed application to the Deer Club. The student council will object. Consumed on entry.' },

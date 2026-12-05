@@ -147,7 +147,7 @@
     silverWings: { id: 'silverWings', name: 'Silver Wings Assault Badge', slot: 'artifact', rarity: 'god', realm: 'youjo', source: 'raid', raidOnly: 'norden',
       desc: 'Raid-exclusive. Awarded to living heroes who saved their comrades. It earned its bearer the name "the Rusted Silver".', mods: { atkPct: 0.25, dmgPct: 0.15, hpPct: 0.15 } },
     type95: { id: 'type95', name: 'Elinium Type 95', slot: 'artifact', rarity: 'god', realm: 'youjo', source: 'raid', raidOnly: 'beingX',
-      desc: 'Raid-exclusive. Schugel\'s masterpiece: four cores synchronised by a miracle. It works only if you pray. It makes you say things.', mods: { abilityDmgPct: 0.4, manaPct: 0.4, hpPct: -0.1 } },
+      desc: 'Raid-exclusive. Schugel\'s masterpiece: four cores synchronised by a miracle. It works only if you pray. It makes you say things. Mostly DEUS LO VULT, at volume.', mods: { abilityDmgPct: 0.4, manaPct: 0.4, hpPct: -0.1 } },
     type97: { id: 'type97', name: 'Elinium Type 97', slot: 'artifact', rarity: 'legend', realm: 'youjo', source: 'dungeon', dungeonOnly: 'rhineTrenches',
       desc: 'Dungeon relic (The Rhine Trenches). The production model: two cores, no prayers required. Reliable.', mods: { abilityDmgPct: 0.2, manaPct: 0.2, speedPct: 0.05 } },
     goldenWings: { id: 'goldenWings', name: 'Golden Wings Sword Diamond Badge', slot: 'accessory', rarity: 'god', realm: 'youjo', source: 'dungeon', dungeonOnly: 'rhineTrenches',

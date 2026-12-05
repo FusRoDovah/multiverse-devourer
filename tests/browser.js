@@ -833,6 +833,26 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.codes.on('hardcore')), 'Challenge: switching it on asks first, then applies');
   await page.evaluate(() => { MD.codes.toggle('hardcore'); MD.stats.invalidate(); });
+  // Visual fun codes: RETRO, PHOTO-MODE, DPS-METER, MENACING, TO-BE-CONTINUED
+  await page.evaluate(() => { for (const c of ['RETRO', 'PHOTO-MODE', 'DPS-METER', 'MENACING', 'TO-BE-CONTINUED']) MD.codes.redeem(c); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => document.body.classList.contains('retro') && getComputedStyle(document.body).getPropertyValue('--accent').trim() === '#39ff14'), 'RETRO: the terminal theme applies');
+  await page.keyboard.press('p'); await page.waitForTimeout(150);
+  const photoOn = await page.evaluate(() => document.body.classList.contains('photo-mode') && getComputedStyle(document.getElementById('app')).visibility === 'hidden');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  ok(photoOn && await page.evaluate(() => !document.body.classList.contains('photo-mode')), 'PHOTO-MODE: P hides the interface, Esc brings it back');
+  await page.waitForFunction(() => /Basic attacks|Total/.test((document.querySelector('[data-k="dps"]') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
+  ok(await page.evaluate(() => !!document.querySelector('[data-k="dps"]') && /Total|No damage/.test(document.querySelector('[data-k="dps"]').textContent)), 'DPS-METER: the card shows on the Combat tab');
+  await page.evaluate(() => { const C = MD.combat; C.spawn('direWolfLeader', 1); C.rt.phase = 'fighting'; MD.ui.render(); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => document.querySelector('[data-k="efighter"]').classList.contains('menacing')), 'MENACING: ゴゴゴ around a boss');
+  await page.screenshot({ path: path.join(out, '59-retro-menacing.png') });
+  await page.evaluate(() => { MD.state.player.hp = 0; MD.combat.defeat(); });
+  await page.waitForTimeout(250);
+  ok(await page.evaluate(() => !!document.querySelector('.tbc .tbc-arrow')), 'TO-BE-CONTINUED: the arrow appears on a defeat');
+  await page.screenshot({ path: path.join(out, '60-to-be-continued.png') });
+  await page.evaluate(() => { for (const id of ['retro', 'photoMode', 'dpsMeter', 'menacing', 'toBeContinued']) MD.codes.toggle(id); });
+  await page.waitForTimeout(2600);
   // Save slots: start a new game in slot 2, then go back to slot 1
   const slotName = await page.evaluate(() => { MD.state.player.name = 'SlotOne'; MD.saveManager.save(); MD.ui.setTab('settings'); MD.ui.markDirty('*'); return MD.state.player.name; });
   await page.waitForSelector('[data-action="slotSwitch"][data-n="2"]', { timeout: 5000 });

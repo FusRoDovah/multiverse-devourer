@@ -51,14 +51,14 @@
       const Cb = MD.combat;
       if (SH.soldiers() > 0) {
         SH.cds._army = (SH.cds._army == null ? C().army.cd * 0.5 : SH.cds._army) - dt;
-        if (SH.cds._army <= 0 && en.hp > 0) { SH.cds._army = C().army.cd; Cb.hitEnemy(SH.volleyMult(), 'arcane', { name: MD.codes.soldierName() || '🌑 Your shadow soldiers (' + SH.soldiers() + ') strike', source: 'ally' }); }
+        if (SH.cds._army <= 0 && en.hp > 0) { SH.cds._army = C().army.cd; Cb.hitEnemy(SH.volleyMult(), 'arcane', { name: MD.codes.soldierName() || '🌑 Your shadow soldiers (' + SH.soldiers() + ') strike', source: 'ally', meter: '🌑 Shadow soldiers' }); }
       }
       for (const id of SH.named()) {
         const n = N()[id];
         SH.cds[id] = (SH.cds[id] == null ? n.cd * 0.6 : SH.cds[id]) - dt;
         if (SH.cds[id] > 0 || en.hp <= 0) continue;
         SH.cds[id] = n.cd;
-        Cb.hitEnemy(n.mult * SH.power(), n.element, { name: MD.codes.namedFlourish(n) || n.icon + ' ' + n.name + ' strikes', source: 'ally' });
+        Cb.hitEnemy(n.mult * SH.power(), n.element, { name: MD.codes.namedFlourish(n) || n.icon + ' ' + n.name + ' strikes', source: 'ally', meter: n.icon + ' ' + n.name });
         if (n.stun && en.hp > 0) Cb.addEnemyStatus('stun', n.stun);
       }
     },
