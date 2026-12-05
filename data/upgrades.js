@@ -222,6 +222,8 @@
       desc: '+5% meal power, +0.1% HP regeneration.' },
     worldLine16: { id: 'worldLine16', name: 'Worldline Theory XVI', group: 'realm', kind: 'minor', sage: 23, cost: 3e9, time: 4600, req: ['worldLine15'], needs: [{ type: 'realm', realm: 'jujutsu' }], mods: { simpleDomain: 0.05, crit: 0.02 },
       desc: '+0.05 Simple Domain, +2% critical chance.' },
+    worldLine17: { id: 'worldLine17', name: 'Worldline Theory XVII', group: 'realm', kind: 'minor', sage: 24, cost: 8e9, time: 4800, req: ['worldLine16'], needs: [{ type: 'realm', realm: 'frieren' }], mods: { manaCostPct: 0.03, tieredDmgPct: 0.04 },
+      desc: '−3% mana costs, +4% tiered-magic damage.' },
     depthSense: { id: 'depthSense', name: 'Depth Sense', group: 'dungeon', kind: 'minor', sage: 8, cost: 3000, time: 600, req: ['worldLine1'], mods: { materialPct: 0.05 },
       desc: '+5% materials.' },
     battlePlanning: { id: 'battlePlanning', name: 'Battle Planning', group: 'raid', kind: 'minor', sage: 8, cost: 3000, time: 600, req: ['worldLine1'], mods: { raidDmgPct: 0.05 },

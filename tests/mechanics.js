@@ -1225,6 +1225,16 @@ const b0=MD.stats.get().basicMult,a0=MD.stats.get().abilityDmgPct;MD.realms.trav
 const ch=N.chance;N.chance=()=>true;C.reset(true);C.spawn('examMage',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;C.hitEnemy(1,'physical',{basic:true});ok(C.rt.fight.enemy.statuses.some(x=>x.id==='disarmed'),'a basic hit can snap a caster\'s wand (Disarmed)');
 C.spawn('examGolem',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;C.hitEnemy(1,'physical',{basic:true});ok(!C.rt.fight.enemy.statuses.some(x=>x.id==='disarmed'),'… golems have no wand');N.chance=ch;
 ok(MD.tower.pool?!MD.tower.pool(400).some(e=>e.id==='examMage'||e==='examMage'):true,'secret realm stays out of the Tower');}
+// ---------- Frieren: Mana Suppression ----------
+{fresh();const st=MD.state,C=MD.combat,N=MD.num;st.raids.cleared.sukuna=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('frieren'),'Frieren opens after Ryomen Sukuna');
+MD.realms.travel('frieren');st.player.hp=1e12;C.reset(true);C.spawn('lesserDemon',1);C.rt.phase='fighting';const en=C.rt.fight.enemy;en.hp=en.maxHp=1e15;en.armor=0;
+const ch=N.chance,rd=N.rand;N.chance=()=>false;N.rand=()=>1;st.player.hp=1e12;const h0=st.player.hp;C.enemyAttack(1);const unaware=h0-st.player.hp;
+const d1=C.hitEnemy(1,'arcane',{source:'waterBlade',name:'x'});ok(C.rt.fight.manaReleased&&en.statuses.some(x=>x.id==='stun'),'your first spell releases your mana and shocks the demon');
+const d2=C.hitEnemy(1,'arcane',{source:'waterBlade',name:'x'});ok(Math.abs(d1/d2-3)<0.01,'… ×3 damage, once ('+(d1/d2).toFixed(2)+')');
+st.player.hp=1e12;const h1=st.player.hp;en.statuses=[];C.enemyAttack(1);const aware=h1-st.player.hp;ok(aware>0&&unaware<aware*0.85&&unaware>aware*0.4,'until then the demon underestimates you (less damage: '+(unaware/aware).toFixed(2)+'×)');
+C.spawn('lesserDemon',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;const b=C.hitEnemy(1,'physical',{basic:true});ok(!C.rt.fight.manaReleased,'basic attacks do not release it');
+C.spawn('mimic',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;C.hitEnemy(1,'arcane',{source:'waterBlade',name:'x'});ok(!C.rt.fight.enemy.statuses.some(x=>x.id==='stun'),'mimics are not demons: no release');
+N.chance=ch;N.rand=rd;}
 // ---------- Later skill evolutions ----------
 {fresh();const st=MD.state,A=MD.abilities;A.acquire('kaioken');st.abilities.kaioken.mastery=1e9;st.resources.evoPoints=50;const m0=A.activeInfo('kaioken').mult;ok(A.canEvolveSkill('kaioken').ok&&A.evolveSkill('kaioken'),'Kaioken evolves at mastery 10 for EP');
 ok(A.view('kaioken').name==='Kaioken ×20'&&A.activeInfo('kaioken').mult>m0&&(A.view('kaioken').active.tags||[]).includes('recoil'),'… into Kaioken ×20: harder hits, still recoil');

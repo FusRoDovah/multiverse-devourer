@@ -199,6 +199,9 @@
       }
       const crit = N.chance(Math.min(0.95, critChance)); if (crit) dmg *= s.critMult;
       if (myDomain) dmg *= 1 + MD.data.jujutsuConfig.domainDmg;                     // inside your own domain
+      if (en.def.traits.manaReader && !rt.fight.manaReleased && opts.source && opts.source !== 'ally' && MD.data.abilities[opts.source] && MD.realms.has('manaSuppression') && !MD.tower.active()) { // Frieren: the release
+        rt.fight.manaReleased = true; dmg *= MD.data.manaSuppression.release; addStatus(en.statuses, 'stun', MD.data.manaSuppression.shock, 0, 0);
+        clog('✨ You release your suppressed mana. ' + en.name + ' realises it misjudged you — far too late.', 'crit'); }
       if (MD.jujutsu.blackFlash()) { dmg *= MD.data.jujutsuConfig.blackFlash.mult; clog('⚫ BLACK FLASH! Cursed energy hits within a millionth of a second.', 'crit'); }
       dmg *= N.rand(0.9, 1.1);
       if (MD.sage.analysis(en.id) >= 100) dmg *= 1 + s.analysedBonus;
@@ -281,6 +284,7 @@
       if (MD.realms.has('prepared') && MD.sage.analysis(en.id) < 50) raw *= 1.25;
       if (has(en.statuses, 'disarmed')) raw *= 0.6;
       if (dom) raw *= MD.jujutsu.domainMult(en, s);
+      if (en.def.traits.manaReader && !f.manaReleased && MD.realms.has('manaSuppression') && !MD.tower.active()) raw *= 1 - MD.data.manaSuppression.unaware; // it underestimates you
       if (label) raw *= 1 - Math.min(0.6, s.chargeReduce);
       { const fl = C.flatStacks(en); if (fl) raw *= Math.max(0, 1 - MD.data.flattenConfig.dmgDealt * fl); } // X's Flattened
       if (has(en.statuses, 'weaken')) raw *= 0.7;
@@ -958,6 +962,7 @@
       if (crackers) { counters = true; pDps *= 1 + 2 * tr.cracker.dur / (d.interval * tr.charge.every); }
       if (MD.state.realm && MD.data.realms[MD.state.realm.current].modifiers && MD.realms.has('deerLogic')) pDps *= 1 + 2 * C.DEER_LOGIC;
       if (MD.realms.has('cursedEnergy') && !MD.tower.active()) pDps *= 1 + MD.data.jujutsuConfig.blackFlash.chance * (MD.data.jujutsuConfig.blackFlash.mult - 1); // Black Flash
+      if (d.traits.manaReader && MD.realms.has('manaSuppression') && !MD.tower.active()) { pDps *= 1.08; } // Frieren: the first spell
       pDps -= hp * (tr.regen || 0);
       let eDps = 0;
       if (d.interval > 0) {
@@ -965,6 +970,7 @@
         const ch = tr.charge && !crackers ? (tr.charge.every - 1 + tr.charge.mult * (1 - Math.min(0.6, s.chargeReduce))) / tr.charge.every : tr.charge ? (tr.charge.every - 1) / tr.charge.every * (1 - tr.cracker.dur / (d.interval * tr.charge.every + tr.cracker.dur)) : 1;
         eDps = per * ch / d.interval * (MD.realms.has('deerLogic') ? 1 - C.DEER_LOGIC : 1) * Math.max(0.2, 1 - 0.06 * ins) * ((tr.unseen || (tr.standUser && !MD.state.stand)) && s.spiritSight < 1 ? 1 : 1 - s.playerEvasion);
         if (tr.enrage) eDps *= 1 + (tr.enrage.atkMult * tr.enrage.speedMult - 1) * tr.enrage.below;
+        if (tr.manaReader && MD.realms.has('manaSuppression') && !MD.tower.active()) eDps *= 0.95; // it underestimates you until your first spell
         if (tr.domain) { // Domain Expansion: share of the fight under the domain; your own domain cuts it short
           const ownDomain = MD.state.loadout.concat([MD.state.stand, MD.state.hero]).some(id => id && MD.data.abilities[id] && MD.data.abilities[id].active && (MD.abilities.activeInfo(id).active.tags || []).includes('domain'));
           const share = tr.domain.dur / (tr.domain.every + tr.domain.dur) * (ownDomain ? 0.4 : 1), m = 1 + (tr.domain.mult - 1) * Math.max(0, 1 - Math.min(1, s.simpleDomain || 0));

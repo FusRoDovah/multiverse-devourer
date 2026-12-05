@@ -9,8 +9,9 @@ standing rules → version history → tests → feature log (newest first) → 
 - **Realm queue** (owner, Dec 5, in order): ✅ **Solo Leveling** (Shadow Extraction: a shadow army) · ✅ **Delicious in Dungeon**
   (cooking monsters, tied to Shion's Kitchen) · ✅ **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · ✅ **Mashle: Magic and
   Muscles** as a *secret* silly realm (muscles beat magic).
-- **Realm ideas for later** (owner noted them, not scheduled): **Frieren: Beyond Journey's End** (Mana Suppression — demons
-  judge you by visible mana; Zoltraak; Aura) · **Mob Psycho 100** (the ???% emotion gauge) · **Hunter × Hunter** (Nen vows:
+- **Realm queue (Dec 5, later):** ✅ **Frieren: Beyond Journey's End** · **The Disastrous Life of Saiki K.** (secret: Keep a Low
+  Profile — an attention gauge; Coffee Jelly unlock).
+- **Realm ideas for later** (owner noted them, not scheduled): **Mob Psycho 100** (the ???% emotion gauge) · **Hunter × Hunter** (Nen vows:
   self-imposed restrictions for power) · **Made in Abyss** (Curse of the Abyss: descending is easy, ascending hurts) ·
   **Demon Slayer** (Breathing styles, dawn deadline).
 - **Open loose ends:** Google Drive cloud save is experimental (owner's sign-in failed; needs the exact Google error) · the
@@ -48,6 +49,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.44.0** (2026-12-05) — realm Frieren: Mana Suppression (demons misjudge you until your first spell), Aura, Qual and Zoltraak, the Replica of Serie, the Northern Ruins.
 - **v1.43.1** (2026-12-05) — polish after the four new realms: enemy card shows an open domain (and the countdown), Drops of Diablos; Great Sage advice for wands, named shadows and Senshi's tastes; small wording fixes.
 - **v1.43.0** (2026-12-05) — secret realm Mashle: Magic and Muscles (basic ×3, skills ×0.5, wand snapping), Abel Walker, Domina, Innocent Zero, Easton's Underground.
 - **v1.42.0** (2026-12-05) — realm Jujutsu Kaisen: Domain Expansion (enemy domains, your domain, Simple Domain), Black Flash, Sukuna's fingers, Mahito, Jogo, Sukuna, the Culling Game.
@@ -97,6 +99,25 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Realm: Frieren: Beyond Journey's End (v1.44.0, save v29)
+- `data/frieren.js`. Lore: Yamada & Abe's manga (Frieren, Fern, Stark, Himmel's memory, Flamme, Serie; demons who speak to hunt
+  and judge by mana; Aura the Guillotine and her Scales of Obedience, Linie, the headless army; Qual and Zoltraak becoming
+  "Ordinary Offensive Magic"; the First-Class Mage Exam with Übel (Reelseiden) and Denken (Waldgose); the Dungeon of Spiegel and
+  its replicas, the Replica of Serie; Macht of Golden Land, Diagolze and the golden city of Weise; mimics; the spell to make a
+  field of flowers; the mirror lotus ring). Order 20, opens after Ryomen Sukuna; `towerFrom: 210`.
+- **Realm rule Mana Suppression (`manaSuppression`)** and **new trait `manaReader`** (demons): until your first ability hit in
+  the fight they deal −30% damage; that first hit releases your mana: ×3 damage and a 1.2 s stun (`rt.fight.manaReleased`).
+  Basic attacks and allies do not release it. In the odds model (small) and Great Sage's advice.
+- Zones: The Northern Plateau (4250), The First-Class Mage Exam (4320), The Dungeon of Spiegel (4400), Graf Granat's Domain (4550,
+  boss **Aura the Guillotine**, 42 EP); secret **The Golden Land of Weise** (4480; fully analyse a Mimic). Raids **Qual the
+  Corruptor** (4700; Zoltraak + Stark's Axe) and **The Replica of Serie** (4900; Release of a Thousand Years + Frieren's Staff).
+  Dungeon **The Northern Ruins** (×4300; relic Mirror Lotus Ring; F40 Spell to Make a Field of Flowers; F100 Flamme's Grimoire).
+- Skills Treasure Sense (absorb Mimic), Reelseiden, Waldgose, Diagolze, Scales of Obedience (copies); evolution Zoltraak: Volley;
+  synergy A Thousand Years of Practice (Zoltraak + Chantless Magic); Worldline XVII; materials Grimoire Page, First-Class Mage
+  Crest, Shard of Weise; craft Northern Travelling Cloak, First-Class Mage Staff; upgrades Grimoire Study, Golden Ward; research
+  Mana Concealment + Grimoire Collection; technology Grimoire Library; caravan route The Northern Lands; 4 achievements (title
+  Great Mage). Tuned on the curve: regulars ~117, Aura 296, raids 735/945.
 
 ## Secret realm: Mashle: Magic and Muscles (v1.43.0, save v29)
 - `data/mashle.js`. Lore: Hajime Komoto's manga (Mash Burnedead with no magic, cream puffs, Easton Magic Academy and its entrance
