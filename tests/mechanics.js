@@ -1158,4 +1158,13 @@ ok(MD.data.enemies.kashimotoCultist.drops.some(d=>d.item==='goldenBall'),'golden
 {fresh();const st=MD.state,C=MD.combat;st.raids.cleared.kitoKaiju=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('youjo'),'Youjo Senki opens after the Space Kaiju');
 const a=MD.stats.get().abilityDmgPct;MD.realms.travel('youjo');ok(Math.abs(MD.stats.get().abilityDmgPct-a-0.3)<1e-9,'Elinium Type 95: +30% ability damage in the realm');
 MD.abilities.acquire('waterBlade');st.loadout[0]='waterBlade';st.player.hp=MD.stats.get().maxHp;st.player.mana=1e4;C.reset(true);C.spawn('ententeRifleman',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e9;const h0=st.player.hp;C.cast('waterBlade',true);ok(st.player.hp<h0,'… and every cast costs HP (mental pollution)');}
+// ---------- Gachiakuta ----------
+{fresh();const st=MD.state,C=MD.combat;st.raids.cleared.beingX=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('gachiakuta'),'Gachiakuta opens after Being X\'s champion');
+MD.abilities.acquire('waterBlade');st.abilities.waterBlade.mastery=1e12;const ml=MD.abilities.masteryLevel('waterBlade');MD.stats.invalidate();const p0=MD.stats.abilityPower('waterBlade');
+MD.realms.travel('gachiakuta');MD.stats.invalidate();const p1=MD.stats.abilityPower('waterBlade');ok(ml>0&&Math.abs(p1/p0-(1+0.03*ml))<1e-9,'Vital Instruments: +3% ability power per mastery level in the realm');
+st.player.hp=MD.stats.get().maxHp;C.reset(true);C.spawn('scavenger',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e12;C.rt.fight.enemy.armor=0;
+const N=MD.num,r=N.rand,ch=N.chance;N.rand=()=>1;N.chance=()=>false;const d0=C.hitEnemy(1,'physical',{basic:true});C.spawn('trashling',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e12;C.rt.fight.enemy.armor=0;
+const d1=C.hitEnemy(1,'physical',{basic:true}),d2=C.hitEnemy(1,'physical',{});N.rand=r;N.chance=ch;
+ok(d0>0&&Math.abs(d1/d0-0.5)<0.01&&d2>d1*1.9,'Trash Beasts take half damage from basic attacks, full from skills');
+ok(MD.combat.estimate(MD.data.enemies.trashling,1,1,{}).ttk>MD.combat.estimate(Object.assign({},MD.data.enemies.trashling,{traits:{regen:0.002}}),1,1,{}).ttk,'… and the odds model knows it');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

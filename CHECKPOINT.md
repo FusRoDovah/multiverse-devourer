@@ -72,7 +72,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
     Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
 - **Realm queue** (owner, Dec 5, in order): ✅ **My Deer Friend Nokotan** (secret) · ✅ **Chainsaw Man** · ✅ **Dan Da Dan** · ✅ **Youjo Senki (Saga of
-  Tanya the Evil)** · **Gachiakuta** · **The Eminence in Shadow**.
+  Tanya the Evil)** · ✅ **Gachiakuta** · **The Eminence in Shadow**.
 - **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
 - **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
@@ -80,6 +80,24 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## Realm: Gachiakuta (v1.36.0, save v29)
+- `data/gachiakuta.js`. Lore: Kei Urana's manga (the Sphere and the Pit, Trash Beasts born from Anima, Givers and Vital
+  Instruments/Jinki, the Cleaners, the Raiders under Zodyl Typhon, the Watchman Series, Rudo, Enjin's Umbreaker, Riyo's
+  Ripper, Semiu's glasses, Tamsy's Tokushin, Jabber, Noerde, Bundus). Order 14, opens after Being X's champion;
+  `towerFrom: 160`. **Realm rule Vital Instruments (`jinki`):** in the realm, every ability's power is ×(1 + 3% × its
+  mastery level) (`stats.abilityPower`). **New trait `trashBeast`:** basic attacks deal half damage (`combat.hitEnemy` and
+  the odds model); Trash Beasts also regenerate.
+- Zones: The Edge of the Pit (2300), The Canal Town (2350), No Man's Land (2400), The Raiders' Hideout (2500, boss **Jabber**,
+  32 EP); secret **The Sphere** (2450; fully analyse a small Trash Beast): Sphere guards, the Watchman's echo.
+- Skills: Electrified Hair, Six Arms (copies), Anima Regeneration (absorb), Neurotoxin Claws (Jabber); raid-exclusive
+  Umbreaker and Give Life (Rudo's power); dungeon secret Tokushin (F40).
+- Raids: **The Artificial Trash Beast** (2600: swarm ×4 → the beast; Riyo's Ripper) and **Zodyl Typhon** (2700: Raider elite
+  ×3 → Zodyl: barrier, counters, erasing Judgement; Watchman Gloves).
+- Dungeon **The Trash Mountain** (×2350; relic Semiu's Glasses; F100 Watchman Boots).
+- Materials Pit Scrap, Anima Shard, Trash Beast Core; craft Cleaner's Uniform, Loved Keepsake; upgrades Anima Tempering, Scrap
+  Plating; research Giver Training + Anima Theory; technology Jinki Forge; caravan route The Canal Town; 4 achievements.
+  Tuning: floor stats like Youjo, zone multipliers set so regulars land ~1.2–1.8× Youjo's and bosses/raids ~1.2× (odds model).
 
 ## Realm: Youjo Senki (v1.35.0, save v29)
 - `data/youjo.js`. Lore: Carlo Zen's light novels (the Empire, aerial mages and computation orbs, the 203rd, Norden, Dacia,
@@ -444,6 +462,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.36.0** (2026-12-05) — realm Gachiakuta: Vital Instruments, Trash Beasts, Jabber, the Artificial Trash Beast, Zodyl Typhon, the Trash Mountain.
 - **v1.35.0** (2026-12-05) — realm Youjo Senki: Elinium Type 95, Mary Sue, Anson Sue, Being X's champion, the Rhine Trenches.
 - **v1.34.0** (2026-12-05) — realm Dan Da Dan: Turbo Granny's Curse, the Evil Eye, Turbo Granny, the Space Kaiju, the Golden Ball Hunt.
 - **v1.33.0** (2026-12-05) — realm Chainsaw Man: Blood, contracts with a price, Reze, the Gun Devil, Makima, the Eternity Hotel.
