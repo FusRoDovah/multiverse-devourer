@@ -65,6 +65,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.54.2** (2026-12-05) — "Reset all progress" is now "Reset this slot (slot N)" and says the other slots stay; deleting or resetting a slot can also delete its Google Drive copy (checkbox, only when connected and there is one).
 - **v1.54.1** (2026-12-05) — Google Drive cloud save covers all three save slots: one file per slot, "Save all slots", a load dialog per slot, automatic saves only for slots that changed; the old single file becomes slot 1.
 - **v1.54.0** (2026-12-05) — Hunt: the research Scent Tracking lets you pick an enemy of a zone; about 70% of encounters become it (85% with Ranga or a Keen Nose pup), live and offline.
 - **v1.53.7** (2026-12-05) — the "From realm" filter (Abilities, Gear collection) is a row of selection bubbles like the skill classes; the dropdown kept closing when the panel redrew.

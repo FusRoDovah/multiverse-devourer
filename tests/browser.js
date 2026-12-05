@@ -986,7 +986,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.fill('#reborn-word', 'reborn'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => MD.state.prestige.count === 1 && MD.state.player.level === 1 && MD.state.evolution.species === 0 && MD.ui.tab === 'combat'), 'reincarnate via UI');
   await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /Reset this slot \(slot \d\)/.test(document.querySelector('[data-action="resetGame"]').textContent)), 'the reset button says it resets this slot');
   await page.click('[data-action="resetGame"]');
+  ok(await page.evaluate(() => /other save slots are not touched/i.test(document.querySelector('.modal').textContent)), '… and its dialog says the other slots stay');
   await page.click('.modal footer .btn.danger');
   ok(await page.$('.modal') !== null && (await page.textContent('#reset-err')).includes('DEVOUR'), 'reset refuses without confirmation word');
   await page.fill('#reset-word', 'devour');

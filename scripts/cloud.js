@@ -118,6 +118,13 @@
     },
     /** Short summary of a save text: { level, name, t, version } (no state change). */
     peek(text) { try { const o = JSON.parse(text), d = o.data || o; return { level: d.player && d.player.level, name: d.player && d.player.name, t: o.t || (d.meta && d.meta.lastSave) || 0, version: o.v || d.version }; } catch (e) { return null; } },
+    /** Delete slot n's file from Google Drive (when it has one). Resolves to true if a file was deleted. */
+    deleteSlot(n) {
+      return CL.list().then(files => { const f = files[n]; if (!f) return false;
+        return CL.req(API + '/files/' + f.id, { method: 'DELETE' }).then(() => { const c = CL.st(); if (c.slots) delete c.slots[n]; return CL.list(); }).then(() => true); });
+    },
+    /** Is there a cloud copy of slot n (from the last listing, while connected)? */
+    hasCopy(n) { return CL.connected() && !!(CL.cache && CL.cache[n]); },
     /** Load a cloud save text into slot n (the active slot: replaces this game). */
     load(text, n) { return MD.saveManager.writeSlot(n || MD.saveManager.active(), text); },
 
