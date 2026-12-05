@@ -884,10 +884,10 @@
     },
     swordSaint: {
       id: 'swordSaint', name: 'Divine Protection of the Sword Saint', rarity: 'protection', category: 'passive', element: null, dungeonOnly: 'watchtower',
-      description: 'Dungeon secret (Pleiades Watchtower, floor 40). The blessing of the strongest swordsman alive: your blade finds every opening.',
+      description: 'Dungeon secret (Pleiades Watchtower, floor 40). The blessing of the strongest swordsman alive: your blade finds every opening. Reid is drawn: +35% damage against bosses — the Dragon Sword only leaves its sheath for a worthy foe.',
       source: { type: 'dungeon', dungeon: 'watchtower' },
-      active: null, passive: { crit: 0.08, critMult: 0.4, accuracy: 0.12, atkPct: 0.1 }, slottable: false,
-      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 8e6, growth: 1.7, maxLevel: 10 },
+      active: null, passive: { crit: 0.08, critMult: 0.6, accuracy: 0.12, atkPct: 0.2 }, slottable: false, reid: 0.35,
+      scaling: { perLevel: 0.1, perMastery: 0.03 }, upgrade: { base: 8e6, growth: 1.7, maxLevel: 10 },
       counters: ['Evasive enemies'], synergies: [], restrictions: ['Dungeon secret'], evolutionBranches: []
     },
     starPlatinum: {

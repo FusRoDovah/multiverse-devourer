@@ -1359,7 +1359,7 @@
         '<div class="bar-label"><span>Experience</span><b>' + fmt(st.player.xp) + ' / ' + fmt(MD.stats.xpToLevel(st.player.level)) + '</b></div>' + bar('xp', 'xp') +
         '<dl class="kv kv-2" style="margin-top:10px">' +
         '<dt>Max HP</dt><dd>' + fmt(s.maxHp) + '</dd><dt>Attack</dt><dd>' + fmt(s.atk, 1) + '</dd><dt>Defence</dt><dd>' + fmt(s.def, 1) + '</dd>' +
-        '<dt>Interval</dt><dd>' + s.interval.toFixed(2) + 's</dd><dt>Critical</dt><dd>' + MD.fmtPct(s.crit, 1) + ' ×' + (+s.critMult).toFixed(2) + '</dd>' +
+        '<dt>Interval</dt><dd>' + s.interval.toFixed(2) + 's</dd><dt>Critical</dt><dd' + (s.critOverflow > 0 ? ' data-tip="' + MD.fmtPct(s.critOverflow, 1) + ' crit chance over the 75% cap became +' + (2 * s.critOverflow).toFixed(2) + ' crit damage."' : '') + '>' + MD.fmtPct(s.crit, 1) + ' ×' + (+s.critMult).toFixed(2) + (s.critOverflow > 0 ? '*' : '') + '</dd>' +
         '<dt>Accuracy</dt><dd>' + MD.fmtPct(s.accuracy, 1) + '</dd><dt>Lifesteal</dt><dd>' + MD.fmtPct(s.lifesteal, 1) + '</dd>' +
         '<dt>Regen</dt><dd>' + fmt(s.regen + s.regenPct * s.maxHp, 2) + '/s</dd><dt>Mana</dt><dd>' + fmt(s.maxMana) + ' (+' + fmt(s.manaRegen, 2) + '/s)</dd>' +
         '<dt>Luck</dt><dd>' + fmt(s.luck || 0) + '</dd><dt>Evasion</dt><dd>' + MD.fmtPct(s.playerEvasion || 0, 1) + '</dd>' +

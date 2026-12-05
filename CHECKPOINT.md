@@ -114,6 +114,10 @@ Also for every new realm/system:
   setting), *Command Seal Tactics* (spend a seal when any boss fight starts if the gauge is not full), *Grail Shard Ledger*
   (restock Command Seals and buy Grail Blessing levels above a shard reserve). `state.grailWar.auto = { enter, seals,
   ledger, reserve, period, warned }`.
+- **Divine Protection of the Sword Saint buffed** (owner picked options 1, 2, 5): ATK +10% → +20%, crit damage +0.4 → +0.6,
+  scaling 8% → 10% per level; new **Reid is drawn**: +35% damage against bosses (zone/raid bosses, dungeon guardians,
+  tournament aces; flat, `def.reid` → stat `bossDmgPct`, also in the odds model). **Global:** crit chance over the 75% cap
+  becomes crit damage (+0.02 per 1%, `critOverflow`; shown with * in the Overview).
 - **Realm repeatables** (`modsPer`, applied generically in stats.js): Forest Ecology (Jura, +5% materials), Fortune Calculus
   (KonoSuba, +1 luck), Tier Compendium (Overlord, +4% tiered magic), Loop Archive (Re:Zero, +3% vs analysed), Stand
   Resonance (JoJo, existing), Throne of Heroes Records (Fate, +4% NP gain), Trust Network (To Be Hero X, +3% Hero slot power;
@@ -256,7 +260,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
-- **v1.25.0** (2026-12-05) — realm checklist + realm repeatables, Holy Grail War automation, "what is missing" tooltips, raids travel for you, reworked Overview/Upgrades/Materials/Duplicates.
+- **v1.25.0** (2026-12-05) — realm checklist + realm repeatables, Holy Grail War automation, Sword Saint buff + crit overflow, "what is missing" tooltips, raids travel for you, reworked Overview/Upgrades/Materials/Duplicates.
 - **v1.24.0** (2026-12-04) — Masterwork Servants (Servant ascension); Searchlight → Spotlight; hero mastery no longer shared.
 - **v1.23.0** (2026-12-04) — the Walpurgis Banquet: Demon Lord council, favour and patronage, Clayman's trial.
 - **v1.22.0** (2026-12-04) — Cabbage Season (KonoSuba event) and Tempest Trade Caravans.

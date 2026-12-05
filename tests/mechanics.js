@@ -1007,4 +1007,13 @@ MD.abilities.acquire('cuChulainn');MD.fate.summon('cuChulainn');st.sage.research
 MD.combat.reset(true);MD.combat.spawn('heracles',1);MD.combat.rt.fight.enemy.boss=true;MD.combat.rt.phase='fighting';GW.sealTick();GW.sealTick();ok(st.fate.seals===1&&MD.fate.np>=100,'Command Seal Tactics: one seal when a boss fight starts');}
 {fresh();const st=MD.state;st.evolution.species=3;st.prestige.tree.akashicRecords=1;['grailProtocol','sealTactics','shardLedger','trustDynamics'].forEach(id=>st.sage.research.done[id]=true);st.sage.research.levels.fortuneCalculus=4;MD.prestige.reincarnate();
 const R=st.sage.research;ok(R.done.grailProtocol&&R.done.sealTactics&&R.done.shardLedger&&R.done.classAnalysis&&!R.done.trustDynamics&&!(R.levels.fortuneCalculus),'reincarnation: Akashic Records I keeps Grail automation (with its path); realm research and repeatables reset');}
+// ---------- Sword Saint: Reid is drawn; crit over the cap becomes crit damage ----------
+{fresh();const st=MD.state,C=MD.combat;const b0=MD.stats.get();MD.abilities.acquire('swordSaint');MD.stats.invalidate();const b1=MD.stats.get();
+ok(Math.abs(b1.bossDmgPct-b0.bossDmgPct-0.35)<1e-9,'Sword Saint: +35% damage against bosses (not scaled by level)');
+const est=boss=>C.estimate(MD.data.enemies.giantBat,1,null,{boss,abilities:false}).ttk;ok(Math.abs(est(false)/est(true)-1.35)<0.02,'odds model counts Reid against bosses');
+C.reset(true);C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;const r0=Math.random;Math.random=()=>0.99;const h=()=>{const before=en.hp;C.hitEnemy(1,'physical',{});return before-en.hp;};
+const nb=h();en.boss=true;const yb=h();Math.random=r0;ok(Math.abs(yb/nb-(1+b1.dmgPct+0.35)/(1+b1.dmgPct))<1e-6,'Reid applies in combat only against bosses');
+const R=MD.data.research.cogitation1,had=R.mods;st.sage.research.done.cogitation1=true;MD.stats.invalidate();const a=MD.stats.get();
+R.mods=Object.assign({},had||{});R.mods.crit=(R.mods.crit||0)+(0.85-a.crit);MD.stats.invalidate();const b=MD.stats.get();R.mods=had;MD.stats.invalidate();
+ok(b.crit===0.75&&Math.abs(b.critOverflow-0.10)<1e-9&&Math.abs(b.critMult-(a.critMult+0.2))<1e-9,'crit over the 75% cap turns into crit damage (+0.02 per 1%)');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

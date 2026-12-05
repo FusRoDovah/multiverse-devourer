@@ -143,7 +143,7 @@
     /** Great Sage's odds for a whole match (each Servant at full HP — HP carries over, so this is optimistic). */
     matchOdds(masterId, round) {
       const team = GW.team(masterId); let worst = Infinity;
-      team.forEach((e, i) => { const o = MD.combat.estimate(MD.data.enemies[e], CFG().mult[round] * (i === 2 ? 1.1 : 1)); worst = Math.min(worst, o.tte / Math.max(1e-6, o.ttk)); });
+      team.forEach((e, i) => { const o = MD.combat.estimate(MD.data.enemies[e], CFG().mult[round] * (i === 2 ? 1.1 : 1), null, { boss: i === 2 }); worst = Math.min(worst, o.tte / Math.max(1e-6, o.ttk)); });
       return worst;
     }
   };

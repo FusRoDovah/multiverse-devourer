@@ -189,7 +189,7 @@
       const crit = N.chance(Math.min(0.95, critChance)); if (crit) dmg *= s.critMult;
       dmg *= N.rand(0.9, 1.1);
       if (MD.sage.analysis(en.id) >= 100) dmg *= 1 + s.analysedBonus;
-      dmg *= 1 + s.dmgPct + (rt.raid ? s.raidDmgPct : 0);
+      dmg *= 1 + s.dmgPct + (rt.raid ? s.raidDmgPct : 0) + (en.boss ? s.bossDmgPct : 0);
       dmg *= 1 + 0.06 * C.insight(en.id);
       if (en.def.traits.standUser && !MD.state.stand) dmg *= 0.5;          // Stand Rules: only a Stand can face a Stand
       if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).deal; // Holy Grail War: class affinity / no Servant
@@ -834,7 +834,7 @@
       const pRaw = s.atk * power;
       const affPhys = d.affinity.physical == null ? 1 : d.affinity.physical;
       const hitChance = 1 - Math.max(0, (tr.evasion || 0) - s.accuracy);
-      const dmgMult = (1 + s.dmgPct) * (MD.sage.analysis(d.id) >= 100 ? 1 + s.analysedBonus : 1);
+      const dmgMult = (1 + s.dmgPct + ((d.boss || opts.boss) ? s.bossDmgPct : 0)) * (MD.sage.analysis(d.id) >= 100 ? 1 + s.analysedBonus : 1);
       let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval;
       let counters = false;
       // Equipped damage abilities, assuming they are cast on cooldown at 70% uptime

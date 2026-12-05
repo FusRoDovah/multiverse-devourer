@@ -49,7 +49,7 @@
       // Phase 4c
       masteryPct: 0, gearCostPct: 0, craftQuality: 0,
       // Fate
-      npGainPct: 0, fearResist: 0, heroPowerPct: 0
+      npGainPct: 0, fearResist: 0, heroPowerPct: 0, bossDmgPct: 0, critOverflow: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -264,6 +264,9 @@
     s.maxMana *= Math.max(0.1, 1 + manaPct);
     s.manaRegen *= 1 + manaRegenPct;
     s.interval = BASE.interval / Math.max(0.2, 1 + s.speedPct);
+    if (MD.abilities.owned('swordSaint') && !MD.abilities.merged('swordSaint')) s.bossDmgPct += MD.data.abilities.swordSaint.reid; // Reid is drawn (flat, not scaled)
+    // Crit above the 75% cap is not wasted: every 1% over the cap becomes +0.02 crit damage
+    if (s.crit > 0.75) { s.critOverflow = s.crit - 0.75; s.critMult += 2 * s.critOverflow; }
     s.crit = Math.min(0.75, s.crit);
     for (const el in s.resist) s.resist[el] = Math.min(0.8, s.resist[el]);
     s.absorbCostPct = Math.max(-0.85, s.absorbCostPct);
