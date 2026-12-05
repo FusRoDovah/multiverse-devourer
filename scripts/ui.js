@@ -752,6 +752,7 @@
       U.czoom = Math.max(0.3, Math.min(1.4, d.v === 'fit' ? fit : U.czoom + (d.v === 'in' ? 0.15 : -0.15))); U.markDirty('sage'); },
     resFilter: d => { U.rf = d.v; U.markDirty('sage'); },
     abView: d => { U.abView = d.v; U.markDirty('abilities'); },
+    realmChip: d => { const fn = CHANGES[d.target]; if (fn) fn(d.v); },
     achView: d => { U.achView = d.v; U.markDirty('achievements'); },
     presetSave: () => { if (MD.presets.save()) U.toast('Current setup saved as a preset.', 'good'); else U.toast('All ' + MD.presets.MAX + ' preset places are used — overwrite or delete one.', 'warn'); },
     presetApply: d => { const r = MD.presets.apply(+d.i); if (!r.ok) return; const p = MD.presets.list()[+d.i];
@@ -1077,10 +1078,12 @@
     return null;
   };
   /** A compact "From realm" select for a list of ids. */
+  /** "From realm" filter as selection bubbles (like the skill-class chips): no form control, so a panel redraw never closes it. */
   function realmSelect(change, kind, ids, cur) {
     const n = {}; let other = 0; ids.forEach(id => { const r = U.homeRealm(kind, id); if (r) n[r] = (n[r] || 0) + 1; else other++; });
-    const opts = MD.data.realmOrder.filter(r => n[r]).map(r => '<option value="' + r + '"' + (cur === r ? ' selected' : '') + '>' + esc(MD.data.realms[r].name) + ' (' + n[r] + ')</option>').join('') + (other ? '<option value="_other"' + (cur === '_other' ? ' selected' : '') + '>Fusions & technology (' + other + ')</option>' : '');
-    return '<label class="row" style="gap:8px;margin:2px 0 10px"><span class="dim">From</span><select class="btn sm" data-change="' + change + '" aria-label="From realm"><option value="all">All realms (' + ids.length + ')</option>' + opts + '</select></label>';
+    const chip = (v, label, k) => '<button class="chip-btn' + (cur === v ? ' on' : '') + '" data-action="realmChip" data-target="' + change + '" data-v="' + v + '" aria-pressed="' + (cur === v) + '">' + label + ' <span class="dim">' + k + '</span></button>';
+    return '<div class="filter-row" role="group" aria-label="From realm"><span class="dim" style="margin-right:2px">From</span>' + chip('all', 'All realms', ids.length) +
+      MD.data.realmOrder.filter(r => n[r]).map(r => chip(r, esc(MD.data.realms[r].name), n[r])).join('') + (other ? chip('_other', kind === 'gear' ? 'Other (Technology, Rift)' : 'Fusions & technology', other) : '') + '</div>';
   }
   const realmPass = (kind, id, f) => f === 'all' || (f === '_other' ? !U.homeRealm(kind, id) : U.homeRealm(kind, id) === f);
 

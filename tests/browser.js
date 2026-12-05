@@ -808,8 +808,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all', realm: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);
   const nAll = await page.evaluate(() => document.querySelectorAll('.panel.active .card.ability:not(.locked)').length);
-  await page.selectOption('.panel.active [data-change="abRealm"]', 'jura'); await page.waitForTimeout(300);
-  ok(await page.evaluate(n => { const c = document.querySelectorAll('.panel.active .card.ability:not(.locked)').length; return c > 0 && c < n; }, nAll), 'Abilities: the From-realm filter narrows the list');
+  await page.click('.panel.active [data-action="realmChip"][data-target="abRealm"][data-v="jura"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(n => { const c = document.querySelectorAll('.panel.active .card.ability:not(.locked)').length; return c > 0 && c < n; }, nAll), 'Abilities: the From-realm bubbles narrow the list');
+  await page.evaluate(() => MD.ui.markDirty('abilities')); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => { const b = document.querySelector('.panel.active [data-action="realmChip"][data-v="jura"]'); return !!b && b.classList.contains('on') && !document.querySelector('.panel.active [data-change="abRealm"]'); }), 'Abilities: the realm choice survives a redraw (bubbles, no dropdown)');
   await page.evaluate(() => { MD.ui.abf.realm = 'all'; MD.ui.rqView = 'raids'; MD.ui.raidRealm = 'here'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);
   ok(await page.evaluate(() => { const cur = MD.state.realm.current, cards = [...document.querySelectorAll('.panel.active .raid-card')]; return cards.length > 0 && cards.length === Object.values(MD.data.raids).filter(r => r.realm === cur).length; }), 'Raids: "This realm" shows only the current realm\'s raids');

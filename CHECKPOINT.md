@@ -65,6 +65,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.53.7** (2026-12-05) — the "From realm" filter (Abilities, Gear collection) is a row of selection bubbles like the skill classes; the dropdown kept closing when the panel redrew.
 - **v1.53.6** (2026-12-05) — research and Technology projects of a secret realm you have not found show as ??? (list, constellation and network views; names in "Needs").
 - **v1.53.5** (2026-12-05) — Settings → Preferences → About: buttons to the game's GitHub repository and its issues (`MD.REPO_URL`).
 - **v1.53.4** (2026-12-05) — every achievement of a secret realm is secret (??? until earned, no progress bar), in its usual category.
