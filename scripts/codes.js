@@ -31,7 +31,7 @@
     glassSlime: { code: 'GLASS-SLIME', kind: 'challenge', icon: '🍷', name: 'Glass Slime', desc: '−75% max HP. In return: +50% damage.' },
     elinium: { code: 'ELINIUM', kind: 'challenge', icon: '🔮', name: 'Elinium Everywhere', desc: 'The Elinium Type 95 rule follows you to every realm and the Tower: every ability you cast costs 1% of your max HP, and abilities deal +30% damage (no extra inside Youjo Senki).' },
     beingXTrial: { code: 'BEING-X-TRIAL', kind: 'challenge', icon: '⚖', name: 'Being X\'s Trial', desc: 'Every fight outside the Tower gets a random Tower floor rule (Giant, Swift, Brutal, Iron Hide, Regenerating, Time Limit, Magic Seal, Glass Cannon or Fog), shown on the enemy card.' },
-    ironman: { code: 'IRONMAN', kind: 'challenge', icon: '⛓', name: 'Ironman', desc: 'One defeat ends the life: you are reincarnated at once (Souls as usual; also before reincarnation is normally open). Abilities, gear and everything reincarnation keeps stay. Try it on a copied save slot.' }
+    ironman: { code: 'IRONMAN', kind: 'challenge', icon: '⛓', name: 'Ironman', permadeath: true, desc: 'Permadeath. One defeat — anywhere: zones, raids, dungeons, the Tower, the Rift — and this save slot\'s game is deleted for good: levels, abilities, gear, achievements, everything. A new slime starts from nothing (your preferences and codes stay, Ironman stays on). Other save slots are not touched.' }
   };
   // Lore codes: phrases in CAPITALS hidden in item, ability, enemy and achievement texts. Redeeming one is permanent and earns
   // a secret achievement with a title (data/achievements.js `lore`). state.flags.lore = { id: true }.
@@ -182,11 +182,22 @@
       if (MD.raids.active() || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active()) return; // their failure handling finishes first
       st.flags.ironmanDeath = false;
       if (!NC.on('ironman')) return;
-      if (MD.prestige.reincarnate(true)) { MD.log('⛓ Ironman: one defeat, one life. You are reborn.', 'warn'); MD.bus.emit('codes:ironman', {}); }
+      NC.permadeath();
+    },
+    /** IRONMAN: the game in this save slot (and its backup) is deleted; preferences and codes carry over to the new slime. */
+    permadeath() {
+      const st = MD.state, c = st.challenge || {}, fallen = { name: st.player.name, level: st.player.level, playtime: st.meta.playtime, streak: (c.best && c.best.ironman) || 0,
+        kills: st.stats.kills, realm: (MD.data.realms[st.realm.current] || {}).name, reincarnations: st.prestige.count, slot: MD.saveManager.active() };
+      const keep = MD.deepClone(st.settings);
+      MD.saveManager.reset();                       // deletes the slot's save and backup, starts a new game
+      MD.state.settings = keep; MD.state.player.name = fallen.name;
+      MD.log('⛓ Ironman: ' + fallen.name + ' fell at level ' + fallen.level + '. Nothing remains. A new slime awakens in the sealed cave.', 'warn');
+      MD.bus.emit('state:loaded', { source: 'permadeath' }); MD.saveManager.save();
+      MD.bus.emit('codes:ironman', fallen);
     },
     onDefeat() {
       if (NC.on('beingX')) MD.combat.log('✝ Being X: "' + BX_DIE[Math.floor(Math.random() * BX_DIE.length)] + '"', 'info');
-      if (NC.on('ironman')) { MD.state.flags.ironmanDeath = true; const c = MD.state.challenge; if (c && c.streak) c.streak.ironman = 0; }
+      if (NC.on('ironman')) { MD.state.flags.ironmanDeath = true; MD.saveManager.save(); } // saved at once: closing the tab does not undo it
     },
     /** NOTICE: Great Sage's voice for a log line. */
     noticeText(text) {
