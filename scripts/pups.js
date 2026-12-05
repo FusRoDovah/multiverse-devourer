@@ -13,13 +13,14 @@
     packed() { return PU.st().pack.map(PU.get).filter(Boolean); },
     power(p) { return 1 + C().perLevel * (p.level - 1); },
     xpToLevel(l) { return Math.ceil(C().xpBase * Math.pow(C().xpGrowth, l - 1)); },
-    parentTraits(id) { return +id === 0 ? MD.data.pupFounder.traits : ((PU.get(id) || {}).traits || []); },
-    parentName(id) { return +id === 0 ? MD.data.pupFounder.name : ((PU.get(id) || {}).name || '?'); },
+    founder(id) { return +id === 0 ? MD.data.pupFounder : +id === -1 ? MD.data.pupPackWolf : null; }, // Ranga (0) and his pack (−1) are always there
+    parentTraits(id) { const f = PU.founder(id); return f ? f.traits : ((PU.get(id) || {}).traits || []); },
+    parentName(id) { const f = PU.founder(id); return f ? f.name : ((PU.get(id) || {}).name || '?'); },
     cost() { const c = C().cost, g = Math.pow(C().costGrowth, PU.st().bred); return { essence: Math.ceil(c.essence * g), wolfFang: Math.ceil(c.wolfFang * Math.sqrt(g)) }; },
     room() { return C().kennel - PU.st().list.length; },
     canBreed(a, b) {
       if (!PU.unlocked() || PU.st().litter || PU.room() < 1) return false;
-      a = +a; b = +b; if (a === b || (a !== 0 && !PU.get(a)) || (b !== 0 && !PU.get(b))) return false;
+      a = +a; b = +b; if (a === b || (!PU.founder(a) && !PU.get(a)) || (!PU.founder(b) && !PU.get(b))) return false;
       const c = PU.cost(); return MD.resources.canAfford('essence', c.essence) && MD.resources.itemCount('wolfFang') >= c.wolfFang;
     },
     breed(a, b) {
@@ -49,7 +50,7 @@
     tick(now) {
       const st = PU.st(), L = st.litter; if (!L || (now || Date.now()) < L.end) return;
       st.litter = null;
-      const cfg = C(), n = cfg.litter[0] + Math.floor(Math.random() * (cfg.litter[1] - cfg.litter[0] + 1)), gen = Math.max(L.a ? (PU.get(L.a) || {}).gen || 0 : 0, L.b ? (PU.get(L.b) || {}).gen || 0 : 0) + 1;
+      const cfg = C(), n = cfg.litter[0] + Math.floor(Math.random() * (cfg.litter[1] - cfg.litter[0] + 1)), gen = Math.max(L.a > 0 ? (PU.get(L.a) || {}).gen || 0 : 0, L.b > 0 ? (PU.get(L.b) || {}).gen || 0 : 0) + 1;
       const born = [];
       for (let i = 0; i < n && PU.room() > 0; i++) {
         const p = { id: st.nextId++, name: PU.nextName(), traits: PU.rollTraits(L.a, L.b), gen, level: 1, xp: 0, born: L.end };
