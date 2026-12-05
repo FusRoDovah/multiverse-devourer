@@ -888,6 +888,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { delete MD.state.achievements.done.abelBoss; delete MD.state.achievements.done.trustMax; MD.ui.achView = 'list'; MD.ui.setTab('achievements'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);
   ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').textContent; return !t.includes('Cut the Strings') && !t.includes('Defeat Abel Walker') && !t.includes('maximum Trust'); }), 'Achievements: a secret realm\'s achievements stay ??? until earned');
+  // Settings → About: a link to the game's GitHub (new tab)
+  await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => { const a = [...document.querySelectorAll('.panel.active a.btn')].find(x => /GitHub/.test(x.textContent)); return !!a && a.href === MD.REPO_URL && a.target === '_blank' && /noopener/.test(a.rel); }), 'Settings: a button opens the game\'s GitHub in a new tab');
   // IRONMAN: switching it on warns and needs the word PERMADEATH
   await page.evaluate(() => { MD.codes.redeem('IRONMAN'); MD.ui.setTab('settings'); MD.ui.markDirty('*'); });
   await page.waitForSelector('[data-action="codeSwitch"][data-id="ironman"]', { timeout: 5000 });

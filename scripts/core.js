@@ -44,7 +44,8 @@
   }
   /** Game version shown in the header and Settings. Bump it with every merged change (minor: content, patch: fixes),
       and add a matching line to CHECKPOINT.md's version history (a test checks that). */
-  MD.VERSION = '1.53.4';
+  MD.VERSION = '1.53.5';
+  MD.REPO_URL = 'https://github.com/FusRoDovah/multiverse-devourer'; // Settings → About
   MD.VERSION_DATE = '2026-12-05';
 
   MD.fmt = function (v, decimals) {
