@@ -888,6 +888,16 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { delete MD.state.achievements.done.abelBoss; delete MD.state.achievements.done.trustMax; MD.ui.achView = 'list'; MD.ui.setTab('achievements'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);
   ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').textContent; return !t.includes('Cut the Strings') && !t.includes('Defeat Abel Walker') && !t.includes('maximum Trust'); }), 'Achievements: a secret realm\'s achievements stay ??? until earned');
+  // Research and Technology of an undiscovered secret realm are ??? (Saiki K. is closed for the check, then restored)
+  await page.evaluate(() => { const st = MD.state; window._sk = { un: st.realm.unlocked.saiki, done: Object.assign({}, st.sage.research.done), tech: Object.assign({}, st.tech.done) };
+    if (st.realm.current === 'saiki') MD.realms.travel('jura'); delete st.realm.unlocked.saiki; delete st.sage.research.done.psychicCamouflage; delete st.sage.research.done.coffeeJellyStudy; delete st.tech.done.limiterLab;
+    MD.ui.rf = 'all'; MD.ui.resView = 'sage'; MD.ui.setTab('sage'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  const resTxt = await page.evaluate(() => { document.querySelectorAll('.panel.active details').forEach(d => d.open = true); return document.querySelector('.panel.active').textContent; });
+  ok(!/Saiki|Psychic Camouflage|Coffee Jelly Appreciation/.test(resTxt) && /✧ \?\?\?/.test(resTxt), 'Research: a secret realm\'s research is ??? until the realm is found');
+  await page.evaluate(() => { MD.ui.resView = 'tech'; MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').textContent; return !/Limiter Lab|Saiki/.test(t) && (!MD.tech.unlocked() || /✧ \?\?\?/.test(t)); }), 'Technology: a secret realm\'s project is ??? until the realm is found');
+  await page.evaluate(() => { MD.ui.resView = 'sage'; const b = window._sk, st = MD.state; if (b.un) st.realm.unlocked.saiki = b.un; st.sage.research.done = b.done; st.tech.done = b.tech; MD.ui.rf = 'available'; });
   // Settings → About: a link to the game's GitHub (new tab)
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => { const a = [...document.querySelectorAll('.panel.active a.btn')].find(x => /GitHub/.test(x.textContent)); return !!a && a.href === MD.REPO_URL && a.target === '_blank' && /noopener/.test(a.rel); }), 'Settings: a button opens the game\'s GitHub in a new tab');

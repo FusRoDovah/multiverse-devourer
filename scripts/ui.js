@@ -1944,8 +1944,9 @@
       if (!TE.unlocked()) return head + '<div class="card dashed"><p class="dim" style="margin:0">Reach a second realm and build the <b>Research Institute</b> in Tempest. Its dwarves want to know what happens when you mix magic ore with steel from another world.</p></div>';
       const outText = o => [o.item ? '◈ material: ' + MD.data.items[o.item].name : '', o.recipe ? '⚒ recipe: ' + MD.data.equipment[MD.data.recipes[o.recipe].out.equip].name : '', o.ability ? '✦ skill: ' + MD.data.abilities[o.ability].name : '', o.mods ? '★ permanent: ' + modText(o.mods).join(', ') : ''].filter(Boolean).join(' · ');
       const card = id => { const n = N[id], sti = TE.state(id), a = TE.active(id);
+        if (TE.spoiler(id)) return '<div class="tech-node locked"><div class="row between"><b>✧ ???</b><span class="chip">🔒</span></div><div class="row" style="gap:4px;flex-wrap:wrap;margin:4px 0">' + n.realms.map(r => '<span class="chip' + (MD.realms.unlocked(r) ? '' : ' bad') + '">' + esc(MD.realms.secretHidden(r) ? '???' : MD.data.realms[r].name) + '</span>').join(' ') + '</div><div class="ds dim">The dwarves need something from a world you have not found yet.</div></div>';
         const realms = n.realms.map(r => '<span class="chip' + (MD.realms.unlocked(r) ? '' : ' bad') + '">' + esc(MD.realms.unlocked(r) || !MD.data.realms[r].secret ? MD.data.realms[r].name : '???') + '</span>').join(' ');
-        const req = n.req.length ? '<div class="ds">Needs: ' + n.req.map(q => '<span class="' + (TE.done(q) ? 'c-good' : 'c-warn') + '">' + esc(N[q].name) + '</span>').join(', ') + '</div>' : '';
+        const req = n.req.length ? '<div class="ds">Needs: ' + n.req.map(q => '<span class="' + (TE.done(q) ? 'c-good' : 'c-warn') + '">' + esc(TE.spoiler(q) ? '???' : N[q].name) + '</span>').join(', ') + '</div>' : '';
         const act = sti === 'done' ? '<span class="chip weak">✓ Done</span>' : a ? '<span class="chip">⏳ <span class="mono" data-until="' + a.end + '">' + MD.fmtTime(Math.max(0, a.end - Date.now()) / 1000) + '</span></span>'
           : '<button class="btn sm' + (sti === 'available' ? ' primary' : '') + '" data-action="techStart" data-id="' + id + '" data-can="tech:' + id + '">Build · ' + MD.fmtTime(TE.minutes(id) * 60) + '</button>';
         return '<div class="tech-node ' + sti + '"><div class="row between"><b>' + n.icon + ' ' + esc(n.name) + '</b>' + act + '</div><div class="row" style="gap:4px;flex-wrap:wrap;margin:4px 0">' + realms + '</div>' +
@@ -1962,6 +1963,7 @@
       const st = MD.state, sg = st.sage, R = sg.research, name = MD.evolution.uniqueName('greatSage');
       const row = id => {
         const r = MD.data.research[id], state = MD.sage.researchState(id), lvl = MD.sage.rlevel(id);
+        if (MD.sage.spoiler(id)) return '<div class="item-row"><div class="body"><div class="nm">✧ ???</div><div class="ds dim">Research about a world Great Sage has not seen yet.</div></div><span class="chip">🔒</span></div>';
         const right = PANELS.sage.action(id);
         return '<div class="item-row ' + (state === 'done' ? 'done' : state === 'active' || state === 'queued' ? 'active' : '') + '"><div class="body"><div class="nm">' + esc(r.name) + (r.repeatable ? ' <span class="lv">Lv ' + lvl + '</span>' : '') + '</div><div class="ds">' + esc(r.desc) + '</div></div>' + right + '</div>';
       };
@@ -2033,7 +2035,7 @@
       let det = '<p class="muted">Pick a node.</p>';
       if (pick) {
         const r = RS[pick], st = MD.sage.researchState(pick), ln = PANELS.sage.LINES.find(l => l[0] === (r.group || 'core'));
-        const secret = (r.group === 'veldora') && pick !== 'stormEcho' && hiddenVeldora && st !== 'done';
+        const secret = ((r.group === 'veldora') && pick !== 'stormEcho' && hiddenVeldora && st !== 'done') || MD.sage.spoiler(pick);
         const reqs = r.req.map(q => '<li class="' + (R.done[q] ? 'ok' : '') + '">' + (R.done[q] ? '✓' : '✗') + ' ' + esc(RS[q].name) + '</li>').join('') +
           (r.sage > 1 ? '<li class="' + (MD.state.sage.level >= r.sage ? 'ok' : '') + '">' + (MD.state.sage.level >= r.sage ? '✓' : '✗') + ' Great Sage level ' + r.sage + '</li>' : '') +
           (r.needs ? MD.sage.needsStatus(pick).list.map(x => '<li class="' + (x.ok ? 'ok' : '') + '">' + (x.ok ? '✓' : '✗') + ' ' + esc(x.text) + '</li>').join('') : '');
@@ -2094,7 +2096,7 @@
           const a = T.pos[q], cls = R.done[q] && R.done[id] ? 'on' : R.done[q] ? 'next' : 'off';
           edges += '<line class="ct-edge ' + cls + '" x1="' + a.x + '" y1="' + a.y + '" x2="' + p.x + '" y2="' + p.y + '"/>';
         }
-        const r = RS[id], g = r.group || 'core', kind = r.kind || 'notable', st = state(id), secret = g === 'veldora' && id !== 'stormEcho' && hiddenV && st !== 'done';
+        const r = RS[id], g = r.group || 'core', kind = r.kind || 'notable', st = state(id), secret = (g === 'veldora' && id !== 'stormEcho' && hiddenV && st !== 'done') || MD.sage.spoiler(id);
         const size = kind === 'minor' ? 8 : kind === 'keystone' ? 20 : 13, name = secret ? '???' : r.name;
         nodes += '<g class="ct-node ' + kind + ' ' + st + (U.rsel === id ? ' sel' : '') + '" data-action="resSelect" data-id="' + id + '" tabindex="0" role="button" aria-label="' + esc(name + ' (' + kind + ', ' + ({ done: 'complete', avail: 'available', run: 'in progress', locked: 'locked' })[st] + ')') + '" transform="translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')" style="--c:' + LC[g] + '">' +
           '<title>' + esc(name + (secret ? '' : ' — ' + r.desc)) + '</title><circle class="ct-hit" r="' + (size + 8) + '"/>' +
@@ -2162,7 +2164,7 @@
         svg += '<line class="mx-line" x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="' + c + '" stroke-opacity=".35"/>';
         if (lastDone > 0) svg += '<line class="mx-line" x1="' + x0 + '" y1="' + y + '" x2="' + pos[ids[lastDone]].x + '" y2="' + y + '" stroke="' + c + '"/>';
         ids.forEach((id, i) => {
-          const r = RS[id], p = pos[id], st = MD.sage.researchState(id), secret = g === 'veldora' && id !== 'stormEcho' && hiddenVeldora && st !== 'done';
+          const r = RS[id], p = pos[id], st = MD.sage.researchState(id), secret = (g === 'veldora' && id !== 'stormEcho' && hiddenVeldora && st !== 'done') || MD.sage.spoiler(id);
           const cls = st === 'done' ? 'done' : st === 'available' ? 'avail' : st === 'active' || st === 'queued' ? 'run' : 'locked';
           const sel = U.rsel === id ? ' sel' : '', name = secret ? '???' : r.name, short = name.length > 24 ? name.slice(0, 23) + '…' : name;
           const transfer = r.req.some(q => pos[q] && pos[q].g !== g) || Object.keys(pos).some(o => RS[o].req.indexOf(id) >= 0 && pos[o].g !== g);

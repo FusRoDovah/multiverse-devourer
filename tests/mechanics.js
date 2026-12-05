@@ -1285,6 +1285,17 @@ SM.switchTo(1);SM.switching=false;SM.load();ok(MD.state.player.name==='Rimuru'&&
 SM.reset();ok(!!mem.md_save_s2&&MD.state.player.level===1,'… reset only clears the active slot');
 mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slot 1');
 delete ctx.localStorage;}
+// ---------- Research and Technology of secret realms stay ??? (v1.53.6) ----------
+{fresh();const st=MD.state,D=MD.data,secR=Object.keys(D.realms).filter(r=>D.realms[r].secret);
+const names=[];for(const r of secR){names.push(D.realms[r].name);const short=D.realms[r].name.split(/[:.]/)[0].trim();if(short.length>4)names.push(short);}
+names.push('Saiki','Nokotan','Mashle','Hero X','Glimmer Lab','Kusuke','Coffee Jelly','Deer Cracker');
+const leakR=Object.keys(D.research).filter(id=>!MD.sage.spoiler(id)&&names.some(n=>(D.research[id].name+' '+D.research[id].desc).includes(n)));
+ok(!leakR.length,'Research: nothing visible names a secret realm you have not found'+(leakR.length?' ('+leakR+')':''));
+const leakT=Object.keys(D.techNodes).filter(id=>!MD.tech.spoiler(id)&&names.some(n=>JSON.stringify([D.techNodes[id].name,D.techNodes[id].desc]).includes(n)));
+ok(!leakT.length,'Technology: likewise'+(leakT.length?' ('+leakT+')':''));
+ok(MD.sage.spoiler('psychicCamouflage')&&MD.sage.spoiler('coffeeJellyStudy')&&MD.tech.spoiler('limiterLab'),'… Saiki K.\'s research and Limiter Lab are ??? at first');
+st.realm.unlocked.saiki=true;ok(!MD.sage.spoiler('psychicCamouflage')&&!MD.sage.spoiler('coffeeJellyStudy')&&!MD.tech.spoiler('limiterLab'),'… and readable once the realm is found');
+delete st.realm.unlocked.saiki;st.sage.research.done.psychicCamouflage=true;ok(!MD.sage.spoiler('psychicCamouflage'),'… research you already finished (an earlier life) stays readable');}
 // ---------- Secret realms' achievements are secret (v1.53.4) ----------
 {const D=MD.data,secR=Object.keys(D.realms).filter(r=>D.realms[r].secret),A=D.achievements;
 ok(secR.every(r=>Object.keys(A).some(id=>A[id].realm===r)),'Achievements: every secret realm has achievements tagged with it');

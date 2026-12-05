@@ -57,12 +57,15 @@ Also for every new realm/system:
   (data/trade.js `goods`) and kitchen ingredients where it fits.
 - **Raids** travel to their realm on entry (like dungeons); add the realm to `realmOrder`, caravan routes and the Overview.
 - **Secret realms:** every achievement of a secret realm gets `secret: true` and `realm: id` (it stays in its category; tested,
-  including a guard that no visible achievement names a secret realm's boss, raid or dungeon); its dungeon is ??? until the realm opens.
+  including a guard that no visible achievement names a secret realm's boss, raid or dungeon); its dungeon is ??? until the realm opens;
+  its research (`realm` tag or realm requirement: `MD.sage.spoiler`) and Technology projects (`MD.tech.spoiler`) are ??? too
+  (`MD.realms.secretHidden(id)`; tested with a guard that no visible research/tech text names a secret realm).
 - **Infinite Tower:** give a new (non-secret) realm `towerFrom` (e.g. 100+) so existing floors do not change.
 
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.53.6** (2026-12-05) — research and Technology projects of a secret realm you have not found show as ??? (list, constellation and network views; names in "Needs").
 - **v1.53.5** (2026-12-05) — Settings → Preferences → About: buttons to the game's GitHub repository and its issues (`MD.REPO_URL`).
 - **v1.53.4** (2026-12-05) — every achievement of a secret realm is secret (??? until earned, no progress bar), in its usual category.
 - **v1.53.3** (2026-12-05) — dungeons of secret realms stay ??? in the Dungeons tab until their realm opens (or you have been inside in an earlier life).
