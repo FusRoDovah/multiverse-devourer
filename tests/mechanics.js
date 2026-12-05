@@ -1235,6 +1235,16 @@ st.player.hp=1e12;const h1=st.player.hp;en.statuses=[];C.enemyAttack(1);const aw
 C.spawn('lesserDemon',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;const b=C.hitEnemy(1,'physical',{basic:true});ok(!C.rt.fight.manaReleased,'basic attacks do not release it');
 C.spawn('mimic',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;C.hitEnemy(1,'arcane',{source:'waterBlade',name:'x'});ok(!C.rt.fight.enemy.statuses.some(x=>x.id==='stun'),'mimics are not demons: no release');
 N.chance=ch;N.rand=rd;}
+// ---------- Saiki K.: Keep a Low Profile (secret realm) ----------
+{fresh();const st=MD.state,C=MD.combat,SK=MD.saiki;st.realm.progress.frieren={frontier:'granat',zoneKills:{},bossesDefeated:{granat:true},lastZone:'granat'};st.stats.killsBy.aura=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('saiki'),'Saiki K. stays hidden without Coffee Jelly');
+st.items.coffeeJelly=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('saiki')&&MD.data.realms.saiki.secret,'… and opens (secret) after Aura with a Coffee Jelly');
+const d0=MD.stats.get().dmgPct,e0=MD.stats.get().essencePct;MD.realms.travel('saiki');MD.stats.invalidate();ok(Math.abs(MD.stats.get().dmgPct-d0-2)<1e-9&&Math.abs(MD.stats.get().essencePct-e0-1)<1e-9,'unnoticed: +200% damage and +100% Essence');
+C.reset(true);C.spawn('nendou',1);C.rt.phase='fighting';C.rt.fight.elapsed=1;C.rt.fight.enemy.hp=0;C.victory();ok(st.saiki.attention===6,'a quick win draws attention (+6)');
+C.spawn('nendou',1);C.rt.phase='fighting';C.rt.fight.elapsed=20;C.rt.fight.enemy.hp=0;C.victory();ok(st.saiki.attention===7,'a slow win barely any (+1)');
+MD.stats.invalidate();ok(MD.stats.get().dmgPct<d0+2,'attention lowers the bonus');
+st.saiki.attention=99;SK.add(5);MD.stats.invalidate();ok(SK.noticed()&&st.saiki.noticed===1&&Math.abs(MD.stats.get().dmgPct-(d0-0.5))<1e-9,'at 100 everyone noticed: −50% damage');
+SK.tick(40);MD.stats.invalidate();ok(st.saiki.attention===90&&MD.stats.get().dmgPct>d0,'attention calms down by itself');
+MD.realms.travel('jura');MD.stats.invalidate();ok(Math.abs(MD.stats.get().dmgPct-d0)<1e-9,'only in Saiki\'s world');}
 // ---------- Later skill evolutions ----------
 {fresh();const st=MD.state,A=MD.abilities;A.acquire('kaioken');st.abilities.kaioken.mastery=1e9;st.resources.evoPoints=50;const m0=A.activeInfo('kaioken').mult;ok(A.canEvolveSkill('kaioken').ok&&A.evolveSkill('kaioken'),'Kaioken evolves at mastery 10 for EP');
 ok(A.view('kaioken').name==='Kaioken ×20'&&A.activeInfo('kaioken').mult>m0&&(A.view('kaioken').active.tags||[]).includes('recoil'),'… into Kaioken ×20: harder hits, still recoil');
