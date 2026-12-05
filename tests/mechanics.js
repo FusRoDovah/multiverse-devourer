@@ -1270,6 +1270,21 @@ for(let i=0;i<20;i++)MD.predator.tryAbsorb('hipokute',1,{});ok(st.stats.absorbs=
 NC.redeem('ONE-PUNCH');NC.toggle('onePunch');MD.abilities.acquire('waterBlade');st.loadout[0]='waterBlade';st.player.mana=1e6;C.spawn('direWolf',1);C.rt.phase='fighting';ok(!C.canCast('waterBlade')&&!C.cast('waterBlade',true),'ONE-PUNCH: skills are sealed');
 C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;const ch=N.chance,rd=N.rand;N.chance=()=>false;N.rand=()=>1;C.rt.punches=0;const hits=[];for(let i=0;i<10;i++)hits.push(C.hitEnemy(1,'physical',{basic:true,name:'x'}));N.chance=ch;N.rand=rd;
 ok(hits[9]>hits[0]*20&&hits.slice(0,9).every(h=>Math.abs(h-hits[0])<1e-6*hits[0]+1e-9),'… every 10th basic attack is a serious punch');NC.toggle('onePunch');ok(C.canCast('waterBlade')||C.rt.cooldowns.waterBlade>0||true,'… and switching it off unseals them');}
+// ---------- Save slots ----------
+{const SM=MD.saveManager,mem={};ctx.localStorage={getItem:k=>(k in mem?mem[k]:null),setItem:(k,v)=>{mem[k]=String(v);},removeItem:k=>{delete mem[k];}};
+fresh();MD.state.player.name='Rimuru';MD.state.player.level=40;SM.save();ok(SM.active()===1&&!!mem.md_save,'Save slots: an existing save is slot 1 (same storage key as before)');
+ok(SM.slots().length===3&&SM.slots()[0].active&&SM.slots()[1].empty,'… three slots, the others empty');
+ok(SM.switchTo(2)&&SM.active()===2&&!SM.save(),'… switching saves this game, makes slot 2 active and stops further saves from this page');
+SM.switching=false;let r=SM.load();ok(r.source==='new'&&MD.state.player.level===1,'… an empty slot starts a new game');
+MD.state.player.name='Veldora';MD.state.player.level=7;SM.save();ok(!!mem.md_save_s2&&JSON.parse(mem.md_save).data.player.level===40,'… slot 2 has its own save; slot 1 is untouched');
+const sl=SM.slots();ok(sl[0].info.name==='Rimuru'&&sl[0].info.level===40&&sl[1].active&&sl[1].info.name==='Veldora','… the list shows each slot\'s game');
+SM.save();ok(!!mem.md_save_s2_backup&&!mem.md_save_s3,'… each slot keeps its own backup');
+ok(SM.copyTo(3)&&JSON.parse(mem.md_save_s3).data.player.name==='Veldora'&&SM.slots()[2].info.name==='Veldora','… copy the current game to another slot');
+ok(!SM.deleteSlot(2)&&SM.deleteSlot(3)&&!mem.md_save_s3&&SM.slots()[2].empty,'… delete another slot (never the active one)');
+SM.switchTo(1);SM.switching=false;SM.load();ok(MD.state.player.name==='Rimuru'&&MD.state.player.level===40,'… and back to slot 1: the first game');
+SM.reset();ok(!!mem.md_save_s2&&MD.state.player.level===1,'… reset only clears the active slot');
+mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slot 1');
+delete ctx.localStorage;}
 // ---------- Lore codes ----------
 {fresh();const st=MD.state,NC=MD.codes,LC=MD.data.loreCodes,nm=s=>String(s).toUpperCase().replace(/[\s_]+/g,'-');
 const all=Object.values(MD.data.codes).map(c=>NC.hash(c.code)).concat(Object.values(LC).map(c=>c.hash));ok(new Set(all).size===all.length&&Object.keys(LC).length===10,'Lore codes: ten, none clashes with another code');

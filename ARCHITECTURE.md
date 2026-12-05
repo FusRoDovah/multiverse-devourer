@@ -86,7 +86,7 @@ scripts/achievements.js    achievements, points bonus, titles
 scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties and guild rank bonuses
 scripts/admin.js           admin mode (code in Settings): Admin tab tools, god mode, game speed, raw state editor
 scripts/codes.js           fun, challenge and lore codes (Settings → Code; see CODES.md): effects, switches, splits, challenge rules, flags.lore
-scripts/saveManager.js     localStorage, backup slot, export/import, corruption recovery
+scripts/saveManager.js     localStorage, save slots (3) with a backup each, export/import, corruption recovery
 scripts/cloud.js           optional Google Drive cloud save (app-data folder, browser-only OAuth token)
 scripts/offline.js         offline/away progress simulation + summary
 scripts/gameLoop.js        the one interval; fixed-step simulation, throttled render, autosave
@@ -324,8 +324,11 @@ Raids (`data/raids.js`) are ordered phases of waves, run by `raids.js` on top of
 
 ## 8. Save architecture
 
-`localStorage['md_save']` holds `{v, t, data}` JSON. Before each write, the previous good save is
-copied to `md_save_backup`. Loading tries main → backup → fresh game; a save that fails to parse is
+**Save slots:** 3 games side by side. The active slot is `localStorage['md_slot']` (default 1); slot 1 uses `md_save`, slot n
+`md_save_s<n>`, each with its own `_backup`; `md_slots_meta` keeps a summary per slot for the list. Switching saves, blocks
+further saves from the page (`saveManager.switching`) and reloads, so boot runs normally for the other slot.
+The active slot's key holds `{v, t, data}` JSON. Before each write, the previous good save is
+copied to its backup key. Loading tries main → backup → fresh game; a save that fails to parse is
 preserved in `md_save_corrupt` (time in `md_save_corrupt_at`) and the player is told; Settings can restore, export, download or delete it.
 Anything in `sanitize` that needs live-state helpers must point `MD.state` at the save being sanitised first (it is undefined at boot). Export is base64 of the JSON; import validates,
 migrates, sanitises, then replaces the state. Reset requires typing a confirmation word.

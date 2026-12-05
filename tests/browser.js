@@ -375,7 +375,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.reload();
   await page.waitForTimeout(800);
   const after = await page.evaluate(() => ({ e: MD.state.resources.essence, k: MD.state.stats.kills, ab: Object.keys(MD.state.abilities).length }));
-  ok(after.k >= before.k && after.ab === before.ab && after.e >= before.e * 0.99, 'state persists across reload');
+  ok(after.k >= before.k && after.ab >= before.ab && after.e >= before.e * 0.99, 'state persists across reload'); // the unload save may add a kill or an absorbed ability
   ok(await page.$('.modal') === null || (await page.textContent('.modal h2')) !== 'Reincarnated as a slime', 'no intro modal on returning');
 
   // Offline progress: rewind the saved timestamp 2 hours
@@ -833,6 +833,20 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.codes.on('hardcore')), 'Challenge: switching it on asks first, then applies');
   await page.evaluate(() => { MD.codes.toggle('hardcore'); MD.stats.invalidate(); });
+  // Save slots: start a new game in slot 2, then go back to slot 1
+  const slotName = await page.evaluate(() => { MD.state.player.name = 'SlotOne'; MD.saveManager.save(); MD.ui.setTab('settings'); MD.ui.markDirty('*'); return MD.state.player.name; });
+  await page.waitForSelector('[data-action="slotSwitch"][data-n="2"]', { timeout: 5000 });
+  await page.click('[data-action="slotSwitch"][data-n="2"]'); await page.waitForTimeout(250);
+  await Promise.all([page.waitForNavigation({ timeout: 15000 }), page.click('.modal footer .btn.primary')]); await page.waitForTimeout(1200);
+  ok(await page.evaluate(() => MD.saveManager.active() === 2 && MD.state.player.level === 1 && MD.state.player.name !== 'SlotOne'), 'Save slots: a new game starts in slot 2');
+  await page.evaluate(() => { document.querySelectorAll('#modal-root .modal footer .btn').forEach(b => b.click()); MD.ui.setTab('settings'); MD.ui.markDirty('*'); });
+  await page.waitForSelector('[data-action="slotSwitch"][data-n="1"]', { timeout: 5000 });
+  ok(await page.evaluate(() => /SlotOne/.test(document.querySelector('.save-slots').textContent)), 'Save slots: the list shows the game in slot 1');
+  await page.click('[data-action="slotSwitch"][data-n="1"]'); await page.waitForTimeout(250);
+  await Promise.all([page.waitForNavigation({ timeout: 15000 }), page.click('.modal footer .btn.primary')]); await page.waitForTimeout(1200);
+  ok(await page.evaluate(n => MD.saveManager.active() === 1 && MD.state.player.name === n, slotName), 'Save slots: switching back restores the first game');
+  await page.evaluate(() => { document.querySelectorAll('#modal-root .modal footer .btn').forEach(b => b.click()); localStorage.removeItem('md_save_s2'); localStorage.removeItem('md_save_s2_backup'); MD.ui.setTab('settings'); MD.ui.markDirty('*'); });
+  await page.waitForSelector('#admin-code', { timeout: 5000 });
   // Lore codes: redeem one in Settings
   const loreCode = await page.evaluate(() => MD.codes.capsPhrases(MD.data.enemies.crimsonDemon.desc).find(c => MD.codes.hash(c) === MD.data.loreCodes.crimson.hash));
   await page.fill('#admin-code', loreCode.toLowerCase()); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(400);

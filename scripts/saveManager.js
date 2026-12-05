@@ -1,7 +1,12 @@
-/* saveManager.js — localStorage persistence, backup slot, export/import, reset, corruption recovery. */
+/* saveManager.js — localStorage persistence, save slots, backups, export/import, reset, corruption recovery.
+   Save slots: SLOTS games side by side. Slot 1 uses the original keys (md_save, md_save_backup), so older saves are slot 1;
+   slot n uses md_save_s<n> (+ _backup). The active slot is in md_slot; md_slots_meta keeps a small summary per slot for the
+   list. Switching saves the current game, marks the manager as switching (no more saves from this page) and the UI
+   reloads the page, so the normal boot (load, offline progress) runs for the other slot. */
 (function (MD) {
   'use strict';
-  const KEY = 'md_save', BACKUP = 'md_save_backup', CORRUPT = 'md_save_corrupt', CORRUPT_AT = 'md_save_corrupt_at';
+  const SLOTS = 3, ACTIVE = 'md_slot', META = 'md_slots_meta', CORRUPT = 'md_save_corrupt', CORRUPT_AT = 'md_save_corrupt_at';
+  const keyOf = n => (n === 1 ? 'md_save' : 'md_save_s' + n), backupOf = n => keyOf(n) + '_backup';
 
   // Storage that falls back to memory when localStorage is unavailable (private mode, tests).
   const memory = {};
@@ -31,17 +36,66 @@
     return MD.stateSchema.sanitize(data);
   }
 
+  /** A small summary of a game for the slot list (works on raw, unsanitised data too). */
+  function summary(d) {
+    const D = MD.data, sp = d.evolution && D.species[d.evolution.species], r = d.realm && D.realms[d.realm.current];
+    return { name: String((d.player && d.player.name) || 'Slime').slice(0, 24), level: (d.player && d.player.level) || 1,
+      species: sp ? sp.name : 'Slime', realm: r ? r.name : '?', playtime: (d.meta && d.meta.playtime) || 0,
+      t: (d.meta && d.meta.lastSave) || 0, reincarnations: (d.prestige && d.prestige.count) || 0, admin: !!(d.flags && d.flags.adminUsed),
+      challenges: Object.keys((d.settings && d.settings.codes) || {}).filter(id => d.settings.codes[id] && D.codes && D.codes[id] && D.codes[id].kind === 'challenge') };
+  }
+  function readMeta(s) { try { const m = JSON.parse(s.getItem(META) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } }
+
   const SM = MD.saveManager = {
     usingMemory: false,
+    SLOTS,
+    switching: false,
+    keyOf, backupOf,
+    /** The active slot (1…SLOTS). */
+    active() { try { const n = parseInt(store().getItem(ACTIVE), 10); return n >= 1 && n <= SLOTS ? n : 1; } catch (e) { return 1; } },
+    /** Every slot: { n, active, empty, info: summary | null }. */
+    slots() {
+      const s = store(), meta = readMeta(s), a = SM.active(), out = [];
+      for (let n = 1; n <= SLOTS; n++) {
+        const raw = s.getItem(keyOf(n)); let info = null;
+        if (n === a && MD.state) info = summary(MD.state);
+        else if (raw) { info = meta[n] || null; if (!info) { try { const o = JSON.parse(raw); info = summary(o && o.data ? o.data : o); } catch (e) { info = { damaged: true }; } } }
+        out.push({ n, active: n === a, empty: !raw && !(n === a && MD.state), info });
+      }
+      return out;
+    },
+    /** Save this game, make slot n active. The caller reloads the page (an empty slot starts a new game). */
+    switchTo(n) {
+      n = n | 0; if (n < 1 || n > SLOTS || n === SM.active() || SM.switching) return false;
+      if (!SM.save()) return false;
+      store().setItem(ACTIVE, String(n)); SM.switching = true;
+      return true;
+    },
+    /** Copy the current game into another slot (replacing what is there). */
+    copyTo(n) {
+      n = n | 0; const a = SM.active(); if (n < 1 || n > SLOTS || n === a) return false;
+      if (!SM.save()) return false;
+      const s = store(); s.setItem(keyOf(n), s.getItem(keyOf(a))); s.removeItem(backupOf(n));
+      const m = readMeta(s); m[n] = m[a]; s.setItem(META, JSON.stringify(m));
+      MD.bus.emit('save:slots', {}); return true;
+    },
+    /** Delete another slot's game (the active one is reset with reset()). */
+    deleteSlot(n) {
+      n = n | 0; if (n < 1 || n > SLOTS || n === SM.active()) return false;
+      const s = store(); s.removeItem(keyOf(n)); s.removeItem(backupOf(n));
+      const m = readMeta(s); delete m[n]; s.setItem(META, JSON.stringify(m));
+      MD.bus.emit('save:slots', {}); return true;
+    },
     save() {
-      const st = MD.state; if (!st) return false;
+      const st = MD.state; if (!st || SM.switching) return false;
       try {
-        const s = store();
+        const s = store(), n = SM.active(), KEY = keyOf(n);
         st.meta.lastSave = Date.now();
         const json = JSON.stringify({ v: MD.SAVE_VERSION, t: st.meta.lastSave, data: st });
         const prev = s.getItem(KEY);
-        if (prev) { try { JSON.parse(prev); s.setItem(BACKUP, prev); } catch (e) { /* keep older backup */ } }
+        if (prev) { try { JSON.parse(prev); s.setItem(backupOf(n), prev); } catch (e) { /* keep older backup */ } }
         s.setItem(KEY, json);
+        try { const m = readMeta(s); m[n] = summary(st); s.setItem(META, JSON.stringify(m)); } catch (e) { /* summary is optional */ }
         MD.bus.emit('save:done', { t: st.meta.lastSave });
         return true;
       } catch (e) {
@@ -53,8 +107,8 @@
 
     /** Load main → backup → new game. Returns { source, warning }. Sets MD.state. */
     load() {
-      const s = store(); let warning = null;
-      const main = s.getItem(KEY);
+      const s = store(), n = SM.active(); let warning = null;
+      const main = s.getItem(keyOf(n));
       if (main) {
         try { MD.state = parse(main); return { source: 'main' }; }
         catch (e) {
@@ -63,7 +117,7 @@
           warning = 'Your save could not be read (' + (e.message || e) + '). ';
         }
       }
-      const backup = s.getItem(BACKUP);
+      const backup = s.getItem(backupOf(n));
       if (backup) {
         try {
           MD.state = parse(backup);
@@ -121,12 +175,12 @@
 
     reset() {
       const s = store();
-      s.removeItem(KEY); s.removeItem(BACKUP);
+      s.removeItem(keyOf(SM.active())); s.removeItem(backupOf(SM.active()));
       MD.newGame();
       MD.combat.reset();
       MD.bus.emit('state:loaded', { source: 'reset' });
       SM.save();
     },
-    _encode: encode, _decode: decode
+    _encode: encode, _decode: decode, _summary: summary
   };
 })(window.MD);
