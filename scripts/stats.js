@@ -104,7 +104,7 @@
       else if (k in s) s[k] += v;
     }
     // Shion's Kitchen (meal) and the Grail Blessing
-    for (const src of [MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods()]) for (const k in src) {
+    for (const src of [MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods()]) for (const k in src) {
       const v = src[k];
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
       else if (k in s) s[k] += v;
@@ -262,6 +262,7 @@
     s.atk *= Math.max(0.1, 1 + atkPct);
     s.def *= 1 + defPct;
     s.maxMana *= Math.max(0.1, 1 + manaPct);
+    if (MD.state.zenkai && MD.state.zenkai.stacks && MD.combat.zenkaiHere() && !MD.tower.active()) { const z = MD.state.zenkai.stacks * MD.data.zenkaiConfig.per; s.dmgPct += z; hpPct += z; } // Dragon Ball: Zenkai
     if (MD.realms.has('chantless') && !MD.tower.active()) { s.manaCostPct += 0.3; manaRegenPct += 0.5; } // Mushoku Tensei: Chantless Magic
     s.manaRegen *= 1 + manaRegenPct;
     s.interval = BASE.interval / Math.max(0.2, 1 + s.speedPct);

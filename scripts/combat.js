@@ -371,6 +371,7 @@
       if ((act.tags || []).indexOf('steal') >= 0) C.trySteal(en, s);
       if ((act.tags || []).indexOf('death') >= 0) C.deathSpell(id, en, s, info);
       if ((act.tags || []).indexOf('flatten') >= 0 && en.hp > 0) C.flatten(en);
+      if ((act.tags || []).indexOf('recoil') >= 0) { const p = MD.state.player; p.hp = Math.max(1, p.hp - s.maxHp * 0.06); } // Kaioken
       if ((act.tags || []).indexOf('erase') >= 0) {
         if (en.charging) { clog('The fog erases ' + en.charging.name + ' from its mind.', 'good'); en.charging = null; en.timer = 0; }
         en.enraged = false; en.atkStacks = 0; en.statuses = en.statuses.filter(x => x.id !== 'regen');
@@ -830,9 +831,12 @@
     /** Resurrection Bracelet: revive once every REVIVE_CD seconds of play. */
     REVIVE_CD: 180,
     reviveReady() { const s = MD.stats.get(); return s.revive > 0 && (rt.reviveAt == null || MD.state.meta.playtime - rt.reviveAt >= C.REVIVE_CD || MD.state.meta.playtime < rt.reviveAt); },
+    /** Dragon Ball's Zenkai: is this fight in the realm (zones or its raids)? */
+    zenkaiHere() { return MD.realms.has('zenkai') || !!(rt.raid && MD.data.raids[rt.raid.id].realm === 'dragonball'); },
     defeat(reason) {
       const st = MD.state, en = rt.fight.enemy;
       st.stats.deaths++;
+      if (C.zenkaiHere() && !MD.tower.active() && st.zenkai.stacks < MD.data.zenkaiConfig.max) { st.zenkai.stacks++; st.zenkai.best = Math.max(st.zenkai.best, st.zenkai.stacks); MD.stats.invalidate(); clog('💪 Zenkai! You come back stronger (' + st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ').', 'good'); }
       C.gainInsight(en);
       if (rt.raid) {
         MD.sage.analyze(en.id, en.def.analysisRate * MD.stats.get().defeatAnalysis * (C.learning() ? 3 : 1));

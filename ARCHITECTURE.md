@@ -23,6 +23,8 @@ data/tower.js              Infinite Tower configuration and floor rules
 data/tempest.js            Tempest buildings and named allies
 data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies, Demon Lord's Haki)
 data/trade.js              Cabbage Season config, Season's Cabbage, trade routes, goods values, escorts
+data/onepunch.js           realm One Punch Man (Hero Association: scripts/heroassoc.js)
+data/dragonball.js         realm Dragon Ball: zones, Zenkai, skills (recoil), raids, Gravity Chamber, gear, research, tech
 data/mushoku.js            realm Mushoku Tensei: zones, enemies (counter trait), skills, raids, dungeon, gear, research, tech
 data/herox.js              secret realm To Be Hero X: zones, enemies, hero powers, raids, Hero Tower, gear, upgrades
 data/den.js                Den config, soul dolls, Den Stands, Soul Chip item and prizes
@@ -82,7 +84,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 All planned systems are present; Phase 5 is polish. Content batch: one secret zone per realm, two raids per realm, 3 more Tempest buildings, 5 duplicate slots (`MD.expeditions.slotSources()`), Research tab (panel id `sage`) with filter chips `U.rf` and collapsible `details.rgroup[data-dk]`.
 
-## 2. Game-state schema (save version 26)
+## 2. Game-state schema (save version 28)
 
 ```js
 {
@@ -132,6 +134,8 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   pups:{ list:[{ id, name, traits, gen, level, xp, born }], pack:[id], litter: null|{ a, b, end }, bred, nextId, nameI }   // v25
   loops:{ best:{ scenario: stars }, run: null|{ id, step, deaths, known, last }, solved, deaths }   // v25
   tech:{ done:{ id: true }, active:[{ id, end }] }   // v26 Technology tree
+  zenkai:{ stacks, best }   // v27 Dragon Ball
+  heroAssoc:{ points, best }   // v28 One Punch Man
   combat.calib:{ 'realm:zone': ratio }   // offline calibration from live play
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
 Realms may be `secret` (hidden until unlocked, excluded from the Tower) or carry `towerFrom` (Tower floors from which their enemies appear); dungeons may carry their own `pool`.
