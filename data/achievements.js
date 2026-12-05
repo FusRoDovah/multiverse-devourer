@@ -169,7 +169,7 @@
     beingXRaid: { cat: 'raids', name: 'I Still Do Not Believe', desc: 'Defeat Being X\'s champion.', pts: 30, title: 'Devil of the Rhine', check: st => !!(st.achievements.raidsEver.beingX || st.raids.cleared.beingX) },
     gachiakuta: { cat: 'realms', name: 'Thrown Away', desc: 'Reach the world of Gachiakuta.', pts: 10, check: st => !!st.realm.unlocked.gachiakuta },
     jabberBoss: { cat: 'realms', name: 'Not Strong Enough For Him', desc: 'Defeat Jabber.', pts: 15, check: st => !!(st.realm.progress.gachiakuta && st.realm.progress.gachiakuta.bossesDefeated.raiderHideout) },
-    sphereFound: { cat: 'secret', secret: true, name: 'Look Up', desc: 'Find the way into the Sphere.', pts: 10, check: st => !!(st.realm.progress.gachiakuta && (st.realm.progress.gachiakuta.secretsFound || {}).theSphere) },
+    sphereFound: { cat: 'secret', secret: true, name: 'Look Up', desc: 'Win a fight in the Sphere.', pts: 10, check: st => !!(st.realm.progress.gachiakuta && (st.realm.progress.gachiakuta.zoneKills || {}).theSphere > 0) },
     zodylRaid: { cat: 'raids', name: 'Treasure From Trash', desc: 'Defeat Zodyl Typhon.', pts: 30, title: 'Giver', check: st => !!(st.achievements.raidsEver.zodyl || st.raids.cleared.zodyl) },
     astolfoFound: { cat: 'secret', secret: true, name: 'Hippogriff Racing', desc: 'Contract with Astolfo.', pts: 10, check: st => !!st.abilities.astolfo && !st.abilities.astolfo.temp },
     sevenClasses: { cat: 'secret', secret: true, name: 'Seven Classes', desc: 'Have a Servant of every class: Saber, Archer, Lancer, Rider, Caster, Assassin and Berserker.', pts: 20, title: 'Master of the Holy Grail',
