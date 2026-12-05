@@ -57,6 +57,7 @@
       stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0,
         deathsBy: {}, bossKills: 0, crits: 0, raidClears: 0, bestHit: { dmg: 0, source: '', enemy: '', t: 0 }, realmTime: {} }, // v1.51.0 Statistics page (default-filled)
       presets: [],   // loadout presets (presets.js)
+      rift: { week: -1, best: 0, bestEver: 0, runs: 0, shards: 0, totalShards: 0, bought: {}, history: [] }, // v1.53.0 Multiverse Rift
       dragon: { count: 0, factors: 0, totalFactors: 0, tree: {}, souls0: 0, lives0: 0, auto: { on: false, target: 100 }, best: {} }, // v1.52.0 True Dragon Ascension (state.ascension = Servant ascension)
       evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, branches: {}, branchOwned: {}, branchSpent: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
       automation: { autoBuy: {}, autoSynth: true, autoModes: true, autoKeys: true },
@@ -149,7 +150,8 @@
       for (const b in tp.posts) if (!MD.data.buildings[b] || !tp.allies[tp.posts[b]] || tp.party.indexOf(tp.posts[b]) >= 0) delete tp.posts[b]; }
     { const ac = st.achievements; for (const k in ac.done) if (!MD.data.achievements[k]) delete ac.done[k]; if (ac.title && !(ac.done[ac.title] && MD.data.achievements[ac.title].title)) ac.title = null; for (const k in ac.raidsEver) if (!MD.data.raids[k]) delete ac.raidsEver[k]; }
     for (const k in st.prestige.tree) if (!MD.data.soulTree[k]) delete st.prestige.tree[k]; else st.prestige.tree[k] = MD.num.clamp(Math.floor(st.prestige.tree[k]), 0, MD.data.soulTree[k].max);
-    { const tw = st.tower; tw.best = Math.max(0, Math.floor(tw.best)); if (tw.climb && !(tw.climb.floor >= 1)) tw.climb = null; else if (tw.climb) tw.climb.floor = Math.floor(tw.climb.floor);
+    { const tw = st.tower; tw.best = Math.max(0, Math.floor(tw.best)); if (tw.climb && !(tw.climb.floor >= 1)) tw.climb = null; else if (tw.climb) { tw.climb.floor = Math.floor(tw.climb.floor); if (tw.climb.rift && !(tw.climb.week >= 0)) tw.climb = null; }
+      if (!Array.isArray(st.rift.history)) st.rift.history = []; st.rift.history = st.rift.history.filter(h => h && h.week >= 0 && h.best >= 0).slice(0, 8);
       // Tower-borrowed abilities never outlive the climb (e.g. a save from mid-climb that lost its climb)
       if (!tw.climb) for (const id in st.abilities) if (st.abilities[id] && st.abilities[id].temp === 'tower') { delete st.abilities[id]; if (st.stand === id) st.stand = null; if (st.servant === id) st.servant = null; } }
     if (st.servant && !(st.abilities[st.servant] && MD.data.abilities[st.servant] && MD.data.abilities[st.servant].servant)) st.servant = null;

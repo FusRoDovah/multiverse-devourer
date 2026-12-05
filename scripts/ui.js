@@ -49,7 +49,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', preView: 'life', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', preView: 'life', towerView: 'tower', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -85,6 +85,7 @@
       B.on('loadout:changed', () => U.markDirty('abilities', 'combat'));
       B.on('presets:changed', () => U.markDirty('abilities', 'combat'));
       B.on('ascension:changed', () => U.markDirty('prestige', 'overview'));
+      B.on('rift:changed', () => U.markDirty('tower', 'overview', 'prestige'));
       B.on('upgrade:bought', () => U.markDirty('upgrades', 'inventory', 'overview'));
       B.on('dungeon:secret', p => { U.markDirty('dungeons', 'abilities', 'inventory', 'combat'); U.modal({ title: '✧ Dungeon secret', html: '<p>At the bottom of <b>' + esc(MD.data.dungeons[p.id].name) + '</b> you find <b>' + esc(p.name) + '</b>.</p>', buttons: [{ label: 'Wonderful', cls: 'primary' }] }); });
       B.on('ciel:changed', () => U.markDirty('dungeons', 'raids'));
@@ -498,6 +499,8 @@
      Capability checks for data-can
      ====================================================================== */
   const CAN = {
+    riftStart: f => MD.rift.canStart(+f),
+    riftBuy: id => MD.rift.canBuy(id),
     dragonBuy: id => MD.ascension.canBuy(id),
     presetSave: () => MD.presets.list().length < MD.presets.MAX,
     upgrade: id => MD.resources.canBuyUpgrade(id),
@@ -563,6 +566,8 @@
   const busyWhy = () => MD.raids.active() ? 'a raid is in progress' : MD.dungeons.active() ? 'a dungeon run is in progress' : MD.tower.active() ? 'you are climbing the Infinite Tower' : MD.grailWar.active() ? 'you are in the Holy Grail War' : '';
   const reqsWhy = reqs => (reqs || []).map(q => MD.evolution.check(q)).filter(c => !c.ok).map(c => c.text);
   const LACK = {
+    riftStart: () => [MD.tower.active() ? 'you are already climbing' : 'finish your raid, dungeon or Grail War match first'],
+    riftBuy: id => MD.rift.soldOut(id) ? ['owned'] : ['needs ' + MD.rift.cost(id) + ' Rift Shards (you have ' + fmt(MD.rift.st().shards) + ')'],
     dragonBuy: id => { const n = MD.data.dragonTree[id]; return MD.ascension.level(id) >= n.max ? ['maxed'] : ['needs ' + MD.ascension.cost(id) + ' Dragon Factors (you have ' + fmt(MD.ascension.factors()) + ')']; },
     presetSave: () => ['all ' + MD.presets.MAX + ' places used — use “Save here” on one or delete one'],
     upgrade: id => { const u = MD.data.upgrades[id]; if (MD.resources.upgradeMaxed(id)) return ['maxed']; const c = MD.resources.upgradeCost(id); return lackCost(u.cost.item ? { [u.cost.item]: c } : { [u.cost.res]: c }); },
@@ -885,6 +890,9 @@
     tpLeave: d => MD.tempest.leave(d.id),
     towerStart: d => { if (MD.tower.start(+d.f)) U.setTab('combat'); else U.toast('You cannot start a climb right now.', 'warn'); },
     towerLeave: () => U.modal({ title: 'Stop climbing?', html: '<p>The climb ends. Your record and everything you earned stay.</p>', buttons: [{ label: 'Keep climbing' }, { label: 'Stop', cls: 'danger', onClick: () => { MD.tower.leave(); } }] }),
+    towerView: d => { if (d.v === 'rift' && !MD.rift.unlocked()) return; U.towerView = d.v; U.markDirty('tower'); },
+    riftStart: d => { if (MD.rift.start(+d.f)) U.setTab('combat'); else U.toast('You cannot enter the Rift right now.', 'warn'); },
+    riftBuy: d => { if (MD.rift.buy(d.id)) U.toast('Bought: ' + esc(MD.data.riftShop[d.id].name || MD.data.equipment[MD.data.riftShop[d.id].equip].name) + '.', 'good'); },
     towerAutoRetry: () => { MD.state.tower.autoRetry = !MD.state.tower.autoRetry; U.markDirty('tower'); },
     dgEnter: d => { if (MD.dungeons.enter(d.id)) U.markDirty('*'); else U.toast('You cannot enter right now (finish your raid first).', 'warn'); },
     dgChoose: d => { MD.dungeons.choose(+d.i); const r = MD.dungeons.run(); if (r && r.room) U.setTab('combat'); },
@@ -1051,7 +1059,7 @@
   }
   U.homeRealm = (kind, id) => {
     const D = MD.data;
-    if (kind === 'gear') { const g = D.equipment[id]; return g ? (g.realm || (g.raidOnly && D.raids[g.raidOnly] ? D.raids[g.raidOnly].realm : g.dungeonOnly && D.dungeons[g.dungeonOnly] ? D.dungeons[g.dungeonOnly].realm : 'jura')) : null; }
+    if (kind === 'gear') { const g = D.equipment[id]; return g ? (g.riftOnly ? null : g.realm || (g.raidOnly && D.raids[g.raidOnly] ? D.raids[g.raidOnly].realm : g.dungeonOnly && D.dungeons[g.dungeonOnly] ? D.dungeons[g.dungeonOnly].realm : 'jura')) : null; }
     const a = D.abilities[id]; if (!a) return null; const s = a.source || {};
     if (s.enemy && enemyRealm(s.enemy)) return enemyRealm(s.enemy);
     const BY_TYPE = { drop: s.realm || 'onepunch', quest: 'jura', tournament: 'fate', loops: 'rezero', arrow: 'jojo', den: 'jojo', hero: 'herox' };
@@ -1368,6 +1376,9 @@
       } else if (MD.grailWar.active()) {
         const c = MD.grailWar.current(), m = MD.data.grailMasters[c.master], cfg = MD.data.grailWarConfig;
         setHTML(k.raidbar, '<div class="raid-banner grail-banner"><div><div class="kicker">Holy Grail War · ' + cfg.rounds[c.round] + ' (' + (c.round + 1) + '/3)</div><b>' + m.icon + ' ' + esc(m.name) + '</b> — Servant ' + (c.wave + 1) + '/3' + (c.wave === 2 ? ' (ace)' : '') + ' · ' + esc(MD.data.enemies[c.enemy].name) + '</div><button class="btn sm danger" data-action="gwForfeit">Forfeit</button></div>');
+      } else if (MD.rift.active()) {
+        const c = MD.state.tower.climb, fl = MD.tower.cur(c.floor), wk = MD.rift.weekly(c.week), bn = MD.data.riftBoons[wk.boon];
+        setHTML(k.raidbar, '<div class="raid-banner tower-banner rift-banner"><div><div class="kicker">Multiverse Rift · this week\'s best ' + MD.rift.st().best + ' · 💠 ' + fmt(MD.rift.st().shards) + '</div><b>🌀 Floor ' + fl.floor + '</b>' + (fl.boss ? ' — guardian' : '') + ' — ' + fl.rules.map(r => MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name)).join(' · ') + ' · ' + bn.icon + ' ' + esc(bn.name) + '</div><button class="btn sm danger" data-action="towerLeave">Leave the Rift</button></div>');
       } else if (MD.tower.active()) {
         const fl = MD.tower.floor(MD.state.tower.climb.floor);
         setHTML(k.raidbar, '<div class="raid-banner tower-banner"><div><div class="kicker">Infinite Tower · record ' + MD.state.tower.best + '</div><b>♜ Floor ' + fl.floor + '</b>' + (fl.rules.length ? ' — ' + fl.rules.map(r => MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name)).join(', ') : '') + '</div><button class="btn sm danger" data-action="towerLeave">Stop climbing</button></div>');
@@ -2178,7 +2189,9 @@
   /* ---------------- Inventory ---------------- */
   const MOD_LABELS = {
     atkPct: v => '+' + MD.fmtPct(v) + ' ATK', hpPct: v => '+' + MD.fmtPct(v) + ' max HP', defPct: v => '+' + MD.fmtPct(v) + ' DEF',
-    crit: v => '+' + MD.fmtPct(v, 1) + ' crit chance', critMult: v => '+' + v.toFixed(2) + '× crit damage', luck: v => '+' + v.toFixed(1) + ' luck',
+    bossDmgPct: v => '+' + MD.fmtPct(v) + ' damage to bosses',
+    revive: () => 'revive at 50% HP once every 3 minutes of play', heroPowerPct: v => '+' + MD.fmtPct(v) + ' Hero slot power', shadowPowerPct: v => '+' + MD.fmtPct(v) + ' Shadow Army power',
+    mealPowerPct: v => '+' + MD.fmtPct(v) + ' meal power (Senshi)', simpleDomain: v => '+' + MD.fmtPct(v) + ' Simple Domain', attentionGainPct: v => (v < 0 ? '−' : '+') + MD.fmtPct(Math.abs(v)) + ' attention gained (Saiki K.)', crit: v => '+' + MD.fmtPct(v, 1) + ' crit chance', critMult: v => '+' + v.toFixed(2) + '× crit damage', luck: v => '+' + v.toFixed(1) + ' luck',
     regenPct: v => 'Regenerate ' + MD.fmtPct(v, 2) + ' max HP/s', manaPct: v => '+' + MD.fmtPct(v) + ' max mana', manaRegenPct: v => '+' + MD.fmtPct(v) + ' mana regen',
     statusTakenPct: v => 'Harmful statuses ' + MD.fmtPct(v) + ' shorter', chargeReduce: v => 'Charged attacks −' + MD.fmtPct(v), lifesteal: v => MD.fmtPct(v, 1) + ' lifesteal',
     basicPct: v => '+' + MD.fmtPct(v) + ' basic attack damage', abilityDmgPct: v => '+' + MD.fmtPct(v) + ' ability damage', curseTime: v => '+' + MD.fmtPct(v) + ' time against curses/deadlines',
@@ -2221,7 +2234,7 @@
       if (d.raidOnly) btns += '<button class="btn sm wrap" data-action="reforgeGear" data-id="' + id + '" data-can="reforge:' + id + '" data-tip="Re-roll its quality with materials from ' + esc(MD.data.raids[d.raidOnly].name) + '; the better roll is kept. Repeat clears also have a 50% chance to drop it again.">Reforge · ' + costText(MD.equipment.reforgeCost(id)) + '</button>';
       if (d.absorbTrait) btns += '<button class="btn sm danger" data-action="absorbGear" data-id="' + id + '" data-tip="' + esc(d.absorbTrait.text) + ' — destroys the item.">Absorb</button>';
       return '<div class="card ability gear ' + d.rarity + '"><div class="title"><h3>' + esc(d.name) + '</h3><span class="rarity ' + d.rarity + '">' + MD.data.gearGrades[d.rarity].name + '</span></div>' +
-        '<div class="tags"><span class="chip">' + MD.data.equipSlots[d.slot] + '</span><span class="chip">' + esc(MD.data.realms[d.realm].name) + '</span><span class="chip">Lv ' + o.level + '/' + EQ.maxLevel() + '</span><span class="chip">' + EQ.qText(o.quality) + '</span>' + (d.raidOnly ? '<span class="chip weak">Raid-exclusive</span>' : '') + '</div>' +
+        '<div class="tags"><span class="chip">' + MD.data.equipSlots[d.slot] + '</span><span class="chip">' + (d.riftOnly ? '🌀 Multiverse Rift' : esc((MD.data.realms[d.realm] || { name: '—' }).name)) + '</span><span class="chip">Lv ' + o.level + '/' + EQ.maxLevel() + '</span><span class="chip">' + EQ.qText(o.quality) + '</span>' + (d.raidOnly ? '<span class="chip weak">Raid-exclusive</span>' : d.riftOnly ? '<span class="chip weak">Rift shop</span>' : '') + '</div>' +
         '<p class="desc">' + esc(d.desc) + '</p><ul class="fx">' + modText(d.mods, f).map(x => '<li>' + esc(x) + '</li>').join('') +
         (d.hidden ? '<li class="' + (o.analysed ? 'c-good' : 'dim') + '">' + (o.analysed ? esc(d.hidden.text) : 'Hidden effect: ??? (analyse to reveal)') + '</li>' : '') +
         (d.absorbTrait ? '<li class="c-accent">' + esc(d.absorbTrait.text) + '</li>' : '') + '</ul>' +
@@ -2942,14 +2955,47 @@
     }
   };
   PANELS.tower = {
-    floorRow(f, cur) {
-      const fl = MD.tower.floor(f), e = MD.data.enemies[fl.enemy], k = MD.tower.k(), known = MD.sage.analysis(e.id) > 0 || MD.state.stats.killsBy[e.id];
+    floorRow(f, cur, given) {
+      const fl = given || MD.tower.floor(f), e = MD.data.enemies[fl.enemy], k = MD.tower.k(), known = MD.sage.analysis(e.id) > 0 || MD.state.stats.killsBy[e.id];
       const o = MD.combat.estimate(e, fl.mult);
-      return '<div class="item-row' + (cur ? ' active' : '') + '"><div class="ic">' + (fl.boss ? '★' : f) + '</div><div class="body"><div class="nm">' + (fl.boss ? 'Floor ' + f + ' — guardian: ' : 'Floor ' + f + ': ') + (known ? e.icon + ' ' + esc(e.name) : '❔ Unknown foe') + ' <span class="chip">×' + fl.mult + '</span></div>' +
+      return '<div class="item-row' + (cur ? ' active' : '') + '"><div class="ic">' + (fl.boss ? '★' : f) + '</div><div class="body"><div class="nm">' + (fl.boss ? 'Floor ' + f + ' — guardian: ' : 'Floor ' + f + ': ') + (known ? e.icon + ' ' + esc(e.name) : '❔ Unknown foe') + (fl.rift ? '' : ' <span class="chip">×' + fl.mult + '</span>') + '</div>' +
         '<div class="ds">' + (fl.rules.length ? fl.rules.map(r => '<span class="chip status bad" title="' + esc(MD.data.towerRules[r].text(k)) + '">' + MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name) + ': ' + esc(MD.data.towerRules[r].text(k)) + '</span>').join(' ') : '<span class="dim">no rules</span>') + '</div>' +
         '<div class="ds ' + (o.win ? '' : 'c-bad') + '">Great Sage (before rules): ' + (o.win ? (o.margin > 2 ? 'a safe win' : 'winnable') : 'you would probably lose') + '</div></div></div>';
     },
     build() {
+      const RF = MD.rift, open = RF.unlocked();
+      if (MD.tower.rift()) U.towerView = 'rift'; else if (MD.tower.active()) U.towerView = 'tower';
+      const V = open ? U.towerView : 'tower';
+      const tabs = '<div class="subtabs">' + [['tower', '♜ Infinite Tower'], ['rift', '🌀 Multiverse Rift' + (open ? '' : ' 🔒')]].map(t => '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="towerView" data-v="' + t[0] + '"' + (t[0] === 'rift' && !open ? ' data-tip="Defeat the final boss of the last realm (' + esc(MD.data.enemies[MD.ascension.finalBoss().boss].name) + ') to tear the Rift open."' : '') + '>' + t[1] + '</button>').join('') + '</div>';
+      return tabs + (V === 'rift' ? PANELS.tower.rift() : PANELS.tower.towerView());
+    },
+    rift() {
+      const RF = MD.rift, s = RF.st(), cfg = MD.data.riftConfig, wk = RF.weekly(), bn = MD.data.riftBoons[wk.boon], k = MD.tower.k();
+      RF.roll();
+      const rules = wk.rules.map(r => '<span class="chip status bad" title="' + esc(MD.data.towerRules[r].text(1)) + '">' + MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name) + ': ' + esc(MD.data.towerRules[r].text(1)) + '</span>').join(' ');
+      const head = '<div class="card"><div class="card-head"><h2>🌀 Multiverse Rift</h2><span class="kicker">this week: floor ' + s.best + ' · best ever: ' + s.bestEver + ' · 💠 ' + fmt(s.shards) + ' Rift Shards</span></div>' +
+        '<p class="muted" style="font-size:13px">Space tears open beyond the last realm. Enemies from every world, one per floor, starting where the last realm ends (×' + fmt(RF.base()) + ', +' + +((cfg.GROWTH - 1) * 100).toFixed(1) + '% per floor); every ' + cfg.BOSS_EVERY + 'th floor a guardian. One life per run; you recover ' + Math.round(RF.heal() * 100) + '% HP between floors. Every floor gives Rift Shards (' + cfg.SHARDS(1) + ' + 1 per 10 floors, guardians ×' + cfg.BOSS_SHARDS + ').</p>' +
+        '<div class="section-title"><h3>This week</h3><span class="dim" data-until="' + RF.weekEnds() + '">new set in ' + MD.fmtTime((RF.weekEnds() - Date.now()) / 1000) + '</span></div>' +
+        '<div class="row" style="flex-wrap:wrap;gap:6px">' + rules + ' <span class="chip status good">' + bn.icon + ' ' + esc(bn.name) + ': ' + esc(bn.text) + '</span></div>' +
+        (s.history.length ? '<p class="dim" style="font-size:12.5px;margin:8px 0 0">Earlier weeks: ' + s.history.map(h => 'floor ' + h.best + ' (' + new Date(RF.weekStart(h.week)).toLocaleDateString() + ')').join(' · ') + '</p>' : '') + '</div>';
+      let body;
+      if (RF.active()) {
+        const c = MD.state.tower.climb, rows = []; for (let f = c.floor; f < c.floor + 3; f++) rows.push(PANELS.tower.floorRow(f, f === c.floor, RF.floor(f, c.week)));
+        body = '<div class="section-title"><h2>In the Rift — floor ' + c.floor + '</h2><span class="dim">started at floor ' + c.start + '</span></div><div class="list">' + rows.join('') + '</div>' +
+          '<div class="row" style="margin-top:10px"><button class="btn" data-action="tab" data-tab="combat">Go to combat</button><button class="btn danger" data-action="towerLeave">Leave the Rift</button></div>';
+      } else {
+        const starts = RF.starts(), rows = []; for (let f = s.best + 1; f < s.best + 3; f++) rows.push(PANELS.tower.floorRow(f, false, RF.floor(f)));
+        body = '<div class="section-title"><h2>Enter the Rift</h2><span class="dim">from floor 1 or a checkpoint of this week (every ' + cfg.CHECKPOINT + ')</span></div>' +
+          '<div class="row" style="flex-wrap:wrap">' + starts.map(f => '<button class="btn' + (f === starts[starts.length - 1] ? ' primary' : '') + '" data-action="riftStart" data-f="' + f + '" data-can="riftStart:' + f + '">Floor ' + f + '</button>').join('') + '</div>' +
+          '<div class="section-title"><h2>Next floors</h2></div><div class="list">' + rows.join('') + '</div>';
+      }
+      const SH = MD.data.riftShop, shop = Object.keys(SH).map(id => { const it = SH[id], g = it.kind === 'gear' ? MD.data.equipment[it.equip] : null, out = RF.soldOut(id), lv = RF.level(id);
+        const name = g ? g.name : it.name, desc = g ? g.desc + ' ' + modText(g.mods, 1).join(' · ') : typeof it.text === 'function' ? it.text(lv + 1) : (it.text || (it.kind === 'title' ? 'A title for your name (Achievements tab).' : ''));
+        return '<div class="item-row' + (out ? ' active' : '') + '"><div class="body"><div class="nm">' + esc(name) + (g ? ' <span class="rarity ' + g.rarity + '">' + esc(MD.data.gearGrades[g.rarity].name) + '</span>' : '') + (it.kind === 'level' ? ' <span class="lv">' + lv + '/' + it.max + '</span>' : it.kind === 'factor' && lv ? ' <span class="dim">bought ' + lv + '×</span>' : '') + '</div><div class="ds">' + esc(desc) + '</div></div>' +
+          (out ? '<span class="chip weak">' + (it.kind === 'level' ? 'Max' : 'Owned') + '</span>' : '<button class="btn sm" data-action="riftBuy" data-id="' + id + '" data-can="riftBuy:' + id + '">💠 ' + RF.cost(id) + '</button>') + '</div>'; }).join('');
+      return '<div class="grid grid-2"><div class="stack">' + head + '<div class="card">' + body + '</div></div><div class="card"><div class="card-head"><h2>Rift shop</h2><span class="kicker">💠 ' + fmt(s.shards) + ' Rift Shards</span></div><div class="list">' + shop + '</div></div></div>';
+    },
+    towerView() {
       const T = MD.tower, st = MD.state, tw = st.tower, c = MD.data.towerConfig;
       if (!T.unlocked()) return '<div class="card"><div class="card-head"><h2>♜ Infinite Tower</h2><span class="chip">Locked</span></div><p class="muted">Endless floors. Each one has a single opponent drawn from every realm, and from floor ' + c.RULES_FROM + ' on, rules that change how the fight works.</p>' +
         '<ul class="reqs">' + c.unlock.map(q => { const r = MD.evolution.check(q); return '<li class="' + (r.ok ? 'ok' : '') + '">' + (r.ok ? '✓' : '✗') + ' ' + esc(r.text) + '</li>'; }).join('') + '</ul></div>';

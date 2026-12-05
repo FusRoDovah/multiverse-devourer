@@ -1285,6 +1285,24 @@ SM.switchTo(1);SM.switching=false;SM.load();ok(MD.state.player.name==='Rimuru'&&
 SM.reset();ok(!!mem.md_save_s2&&MD.state.player.level===1,'… reset only clears the active slot');
 mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slot 1');
 delete ctx.localStorage;}
+// ---------- Multiverse Rift (v1.53.0) ----------
+{fresh();const st=MD.state,RF=MD.rift,T=MD.tower,C=MD.combat,fb=MD.ascension.finalBoss();
+ok(!RF.unlocked(),'Rift: closed at first');st.realm.progress[fb.realm]={frontier:fb.zone,lastZone:fb.zone,zoneKills:{},bossesDefeated:{[fb.zone]:true}};ok(RF.unlocked(),'… opens with the last realm\'s final boss');
+const w=RF.week(),a=RF.weekly(w),b=RF.weekly(w);ok(JSON.stringify(a)===JSON.stringify(b)&&a.rules.length===2&&!!MD.data.riftBoons[a.boon],'… the weekly set is deterministic: two rules and a boon');
+ok(JSON.stringify(RF.floor(7,w))===JSON.stringify(RF.floor(7,w))&&RF.floor(5,w).boss&&!RF.floor(4,w).boss,'… floors are deterministic, every 5th a guardian');
+ok(RF.weekStart(w)<=Date.now()&&RF.weekEnds()>Date.now()&&new Date(RF.weekStart(w)).getUTCDay()===1,'… weeks start on Monday (UTC)');
+let harmless=0;for(let f=1;f<=120;f++){const d=MD.data.enemies[RF.floor(f,w).enemy];if(!(d.atk>0)||d.kind==='object'||d.traits.flee)harmless++;}ok(!harmless,'… no harmless or fleeing enemies');
+const tb=st.tower.best;ok(RF.start(1)&&T.active()&&T.rift()&&st.rift.runs===1,'… a run starts on the Tower engine');
+C.nextEncounter&&C.nextEncounter();if(!C.rt.fight)T.spawnPending();const en=C.rt.fight.enemy,fl1=RF.floor(1,w);ok(en.id===fl1.enemy,'… floor 1 spawns its enemy');
+const sh0=st.rift.shards;C.rt.phase='fighting';en.hp=0;C.victory();ok(st.rift.shards>sh0&&st.rift.best===1&&st.rift.bestEver===1&&st.tower.climb.floor===2&&st.tower.best===tb,'… a floor gives Rift Shards and a weekly best; the Tower record is untouched');
+MD.stats.invalidate();const bm=MD.data.riftBoons[a.boon].mods;ok(!bm||Object.keys(bm).every(k=>MD.rift.mods()[k]===bm[k]),'… the boon applies during the run');
+if(!C.rt.fight)T.spawnPending();C.rt.phase='fighting';st.player.hp=0;C.defeat();ok(!T.active()&&Object.keys(RF.mods()).length===0,'… one defeat ends the run');
+st.rift.week=w-1;st.rift.best=12;RF.roll();ok(st.rift.week===w&&st.rift.best===0&&st.rift.history[0].best===12,'… a new week keeps last week\'s best in the history');
+st.rift.shards=1000;ok(RF.buy('riftBlade')&&MD.equipment.owned('riftBlade')&&!RF.canBuy('riftBlade'),'Rift shop: Rift gear (once)');
+const df=st.dragon.factors;ok(RF.buy('dragonEssence')&&st.dragon.factors===df+1&&RF.cost('dragonEssence')>25,'… Dragon Essence: +1 Dragon Factor, gets dearer');
+ok(RF.buy('titleDevourer')&&(MD.achievements.check(true),MD.achievements.has('riftTitleDevourer'))&&MD.data.achievements.riftTitleDevourer.title==='Multiverse Devourer','… the title Multiverse Devourer');
+ok(RF.buy('resonance')&&RF.level('resonance')===1,'… Rift Resonance levels');
+ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(Object.assign({},st,{tower:Object.assign({},st.tower,{climb:{floor:3,rift:true}})})))).tower.climb===null,'… a broken Rift run is dropped on load');}
 // ---------- True Dragon Ascension (v1.52.0) ----------
 {fresh();const st=MD.state,AS=MD.ascension,P=MD.prestige,fb=AS.finalBoss();
 ok(!MD.data.realms[fb.realm].secret&&!!MD.data.enemies[fb.boss],'Ascension: the final boss is in the last main realm ('+fb.realm+', '+fb.boss+')');

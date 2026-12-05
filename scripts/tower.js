@@ -62,6 +62,9 @@
       return { floor: f, enemy, mult, rules, boss };
     },
 
+    /** The floor being climbed: a Tower floor, or a Rift floor when the climb is a Rift run. */
+    cur(f) { const c = T.st().climb; return c && c.rift ? MD.rift.floor(f, c.week) : T.floor(f); },
+    rift() { const c = T.st().climb; return !!(c && c.rift); },
     /* ---------- Climb lifecycle ---------- */
     canStart(from) { return T.unlocked() && !T.active() && !MD.raids.active() && !MD.dungeons.active() && !MD.grailWar.active() && T.starts().indexOf(from || 1) >= 0; },
     start(from) {
@@ -80,7 +83,8 @@
     },
     leave(reason) {
       const c = T.st().climb; if (!c) return false;
-      MD.log('Tower climb ended on floor ' + c.floor + (reason ? ' — ' + reason : '') + '. Record: floor ' + T.st().best + '.', reason ? 'warn' : 'info');
+      if (c.rift) MD.log('🌀 Rift run ended on floor ' + c.floor + (reason ? ' — ' + reason : '') + '. This week\'s best: floor ' + MD.rift.st().best + '.', reason ? 'warn' : 'info');
+      else MD.log('Tower climb ended on floor ' + c.floor + (reason ? ' — ' + reason : '') + '. Record: floor ' + T.st().best + '.', reason ? 'warn' : 'info');
       T.endTemp(c);
       T.st().climb = null;
       MD.combat.reset(true);
@@ -91,10 +95,10 @@
     /** Called by combat when it needs the next enemy during a climb. */
     spawnPending() {
       const c = T.st().climb; if (!c) return;
-      const fl = T.floor(c.floor), C = MD.combat;
+      const fl = T.cur(c.floor), C = MD.combat;
       C.spawn(fl.enemy, fl.mult);
       T.applyRules(C.rt.fight.enemy, fl.rules);
-      C.clog('TOWER floor ' + fl.floor + (fl.rules.length ? ' — ' + fl.rules.map(x => MD.data.towerRules[x].name).join(', ') : ''), 'boss');
+      C.clog((c.rift ? '🌀 RIFT floor ' : 'TOWER floor ') + fl.floor + (fl.rules.length ? ' — ' + fl.rules.map(x => MD.data.towerRules[x].name).join(', ') : ''), 'boss');
       MD.stats.invalidate(); // player-side rules (Magic Seal, Glass Cannon)
     },
     applyRules(en, rules) {
@@ -113,14 +117,15 @@
     /** Player-side rule modifiers for the current floor (read by stats.js). */
     mods() {
       const out = {}; if (!T.active()) return out;
-      const fl = T.floor(T.st().climb.floor), k = T.k();
+      const fl = T.cur(T.st().climb.floor), k = T.k();
       if (fl.rules.indexOf('sealed') >= 0) out.abilityDmgPct = -0.5 * k;
       if (fl.rules.indexOf('glass') >= 0) out.dmgPct = 0.5;
       return out;
     },
     onVictory() {
-      const st = T.st(), c = st.climb, f = c.floor, fl = T.floor(f), d = MD.data.enemies[fl.enemy];
-      if (f > st.best) {
+      const st = T.st(), c = st.climb, f = c.floor, fl = T.cur(f), d = MD.data.enemies[fl.enemy];
+      if (c.rift) MD.rift.onVictory(c);
+      else if (f > st.best) {
         st.best = f;
         const ess = d.essence * fl.mult * 3;
         MD.resources.add('essence', ess); MD.resources.add('fragments', fl.boss ? 3 : 1);
@@ -129,7 +134,7 @@
         MD.bus.emit('tower:record', { floor: f });
       }
       c.floor++;
-      const s = MD.stats.get(), heal = T.R().ascentMomentum ? 0.5 : CFG().HEAL_BETWEEN;
+      const s = MD.stats.get(), heal = c.rift ? MD.rift.heal() : T.R().ascentMomentum ? 0.5 : CFG().HEAL_BETWEEN;
       MD.combat.healPlayer(s.maxHp * heal);
       MD.resources.addMana(s.maxMana * CFG().MANA_BETWEEN);
       MD.combat.rt.fight = null; MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 1.2;
@@ -139,8 +144,9 @@
     /** Defeat: the climb ends. With Climbing Routine (and the toggle on) a new climb starts from the best checkpoint. */
     fail(reason) {
       const c = T.st().climb; if (!c) return;
+      const rift = !!c.rift;
       T.leave('defeated on floor ' + c.floor + (reason ? ' by ' + reason : ''));
-      if (T.R().towerAutomation && T.st().autoRetry) T.retryAt = Date.now();
+      if (!rift && T.R().towerAutomation && T.st().autoRetry) T.retryAt = Date.now();
     },
     /** Called each combat step while not climbing: auto-retry once recovered. */
     tick() {

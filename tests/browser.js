@@ -849,6 +849,15 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.ascension.level('dragonHeart') === 1), 'Ascension: buy a Dragon Tree node');
   await page.evaluate(() => { MD.saveManager.importString(window._preAscend); for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
   await page.waitForTimeout(300);
+  // Multiverse Rift via the UI
+  await page.evaluate(() => { const st = MD.state, fb = MD.ascension.finalBoss(); st.flags.riftOpen = true; st.rift.shards = 500; MD.ui.towerView = 'rift'; MD.ui.setTab('tower'); MD.ui.markDirty('*'); });
+  await page.waitForSelector('[data-action="riftStart"][data-f="1"]', { timeout: 5000 });
+  await page.screenshot({ path: path.join(out, '63-rift.png'), fullPage: true });
+  await page.click('[data-action="riftBuy"][data-id="riftCore"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.equipment.owned('riftCore') && MD.state.rift.shards === 400), 'Rift: buy Rift gear with Rift Shards');
+  await page.click('[data-action="riftStart"][data-f="1"]'); await page.waitForTimeout(600);
+  ok(await page.evaluate(() => MD.rift.active() && /Multiverse Rift/.test(document.querySelector('[data-k="raidbar"]').textContent)), 'Rift: enter from the Tower tab; the combat banner shows the run');
+  await page.evaluate(() => MD.tower.leave()); await page.waitForTimeout(200);
   // Loadout presets, Abilities search, Statistics page
   await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
   await page.waitForSelector('[data-action="presetSave"]', { timeout: 5000 });
@@ -878,11 +887,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(photoOn && await page.evaluate(() => !document.body.classList.contains('photo-mode')), 'PHOTO-MODE: P hides the interface, Esc brings it back');
   await page.waitForFunction(() => /Basic attacks|Total/.test((document.querySelector('[data-k="dps"]') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => !!document.querySelector('[data-k="dps"]') && /Total|No damage/.test(document.querySelector('[data-k="dps"]').textContent)), 'DPS-METER: the card shows on the Combat tab');
-  await page.evaluate(() => { const C = MD.combat; C.spawn('direWolfLeader', 1); C.rt.phase = 'fighting'; MD.ui.render(); });
+  await page.evaluate(() => { const C = MD.combat; C.spawn('direWolfLeader', 1); C.rt.phase = 'fighting'; C.rt.fight.enemy.hp = C.rt.fight.enemy.maxHp = 1e18; MD.ui.render(); }); // cannot die during the check
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => document.querySelector('[data-k="efighter"]').classList.contains('menacing')), 'MENACING: ゴゴゴ around a boss');
   await page.screenshot({ path: path.join(out, '59-retro-menacing.png') });
-  await page.evaluate(() => { MD.state.player.hp = 0; MD.combat.defeat(); });
+  await page.evaluate(() => { const C = MD.combat; if (!C.rt.fight) { C.spawn('direWolfLeader', 1); C.rt.phase = 'fighting'; } MD.state.player.hp = 0; C.defeat(); });
   await page.waitForTimeout(250);
   ok(await page.evaluate(() => !!document.querySelector('.tbc .tbc-arrow')), 'TO-BE-CONTINUED: the arrow appears on a defeat');
   await page.screenshot({ path: path.join(out, '60-to-be-continued.png') });

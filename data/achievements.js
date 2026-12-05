@@ -121,6 +121,11 @@
     ascend1: { cat: 'soul', name: 'True Dragon', desc: 'Ascend as a True Dragon once.', pts: 50, title: 'True Dragon', check: st => !!(st.dragon && st.dragon.count >= 1) },
     ascend3: { cat: 'soul', name: 'Storm That Never Ends', desc: 'Ascend 3 times.', pts: 50, title: 'Storm Dragon\'s Equal', check: st => !!(st.dragon && st.dragon.count >= 3), progress: st => n((st.dragon && st.dragon.count) || 0, 3) },
     dragonHeart10: { cat: 'soul', name: 'Heart of a Dragon', desc: 'Raise Dragon Heart to level 10.', pts: 30, check: st => !!(st.dragon && (st.dragon.tree.dragonHeart || 0) >= 10), progress: st => n((st.dragon && st.dragon.tree.dragonHeart) || 0, 10) },
+    riftEnter: { cat: 'depths', name: 'Through the Tear', desc: 'Clear a floor of the Multiverse Rift.', pts: 15, check: st => !!(st.rift && st.rift.bestEver >= 1) },
+    rift25: { cat: 'depths', name: 'Rift Diver', desc: 'Reach floor 25 of the Multiverse Rift in one week.', pts: 30, check: st => !!(st.rift && st.rift.bestEver >= 25), progress: st => n((st.rift && st.rift.bestEver) || 0, 25) },
+    rift50: { cat: 'depths', name: 'Lord of the Rift', desc: 'Reach floor 50 of the Multiverse Rift in one week.', pts: 50, title: 'Rift Lord', check: st => !!(st.rift && st.rift.bestEver >= 50), progress: st => n((st.rift && st.rift.bestEver) || 0, 50) },
+    riftTitleWalker: { cat: 'secret', secret: true, name: 'Rift Walker', desc: 'Buy the title in the Rift shop.', pts: 5, title: 'Rift Walker', check: st => !!(st.rift && st.rift.bought.titleWalker) },
+    riftTitleDevourer: { cat: 'secret', secret: true, name: 'Multiverse Devourer', desc: 'Buy the title in the Rift shop. You earned the name of the game.', pts: 10, title: 'Multiverse Devourer', check: st => !!(st.rift && st.rift.bought.titleDevourer) },
     reborn5: { cat: 'soul', name: 'Wheel of Souls', desc: 'Reincarnate 5 times.', pts: 25, title: 'Eternal Slime', check: st => st.prestige.count >= 5, progress: st => n(st.prestige.count, 5) },
     /* Secrets */
     stormCavern: { cat: 'secret', secret: true, name: 'Behind the Seal', desc: 'Find the Storm Cavern.', pts: 5, check: st => !!st.sage.research.done.seal1 || (st.achievements.flags || {}).seal1 },
