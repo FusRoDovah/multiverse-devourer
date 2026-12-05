@@ -730,6 +730,14 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   for (let i = 0; i < 3; i++) { const gi = await page.evaluate(i => MD.data.loopScenarios.lootHouse.steps[i].options.findIndex(o => o.ok), i); await page.click('[data-action="loopChoose"][data-i="' + gi + '"]'); await page.waitForTimeout(200); }
   ok(await page.evaluate(() => MD.state.loops.best.lootHouse === 3 && !!document.querySelector('#modal-root .modal')), 'Loops: solved via the UI (★★★)');
   await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
+  // Technology tree
+  await page.evaluate(() => { const st = MD.state; st.realm.unlocked.konosuba = true; st.tempest.buildings.institute = Math.max(1, st.tempest.buildings.institute || 0); st.resources.research = 1e9; st.items.magicOre = 99; st.items.cursedSteel = 99; MD.ui.setTab('sage'); MD.ui.markDirty('*'); });
+  await page.click('[data-action="resView"][data-v="tech"]');
+  await page.waitForFunction(() => { const b = document.querySelector('[data-action="techStart"][data-id="magisteelAlloy"]'); return b && !b.disabled; }, null, { timeout: 5000 });
+  await page.click('[data-action="techStart"][data-id="magisteelAlloy"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => MD.tech.active('magisteelAlloy') && !!document.querySelector('.tech-node.active [data-until]')), 'Technology: start a project from the tree');
+  await page.screenshot({ path: path.join(out, '59-tech.png'), fullPage: true });
+  await page.click('[data-action="resView"][data-v="sage"]'); await page.waitForTimeout(200);
 
   // ---- Phase 4b: reincarnation ----
   await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.player.level = 50; MD.state.resources.prestige = 100; MD.ui.markDirty('*'); });

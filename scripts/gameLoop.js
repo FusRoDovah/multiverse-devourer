@@ -24,6 +24,7 @@
       MD.cabbage.tick();
       MD.caravans.tick();
       MD.pups.tick();
+      MD.tech.tick();
       MD.cloud.tick(dt);
       MD.ciel.tick(dt);
       MD.grailWar.tick(dt); MD.grailWar.sealTick(); // Grail War automation research (live only)

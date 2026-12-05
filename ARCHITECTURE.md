@@ -28,6 +28,7 @@ data/den.js                Den config, soul dolls, Den Stands, Soul Chip item an
 data/stands.js             Arrow/tarot Stands, fated Stand users, Major Arcana, arrow/tarot config
 data/pups.js               Ranga's Pups: config, traits, founder
 data/loops.js              Return by Death Loops: scenarios, Witch's Scent
+data/tech.js               Technology tree: projects, new materials/recipes/gear/skills
 data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard shop
 data/fate.js               Servant classes (class skills, affinity) and Fate configuration
 data/achievements.js       achievement definitions (checks are pure functions of state)
@@ -55,6 +56,7 @@ scripts/den.js             Gamblers' Den: poker with D'Arby, Terence's game room
 scripts/stands.js          Stand Arrow (Awakening Trials) and Avdol's tarot readings (fated encounters)
 scripts/pups.js            Ranga's Pups: breeding, pack mods, bites, growth
 scripts/loops.js           Return by Death Loops: runs, deaths, stars, rewards
+scripts/tech.js            Technology tree: workshops, real-time projects, outputs, permanent mods
 scripts/minigames.js       Kaijin's Forge (timing strikes for crafting), Shion's Kitchen (meals), Grail Shard shop
 scripts/ciel.js            Raphael's guidance (auto room/boon/event choices) and Ciel's operations (dungeon delves, raid farming)
 scripts/fate.js            Servant slot: Noble Phantasm gauge, Command Seals, class affinity (Fate)
@@ -79,7 +81,7 @@ another file's internals at load time, only inside functions, so there are no ci
 
 All planned systems are present; Phase 5 is polish. Content batch: one secret zone per realm, two raids per realm, 3 more Tempest buildings, 5 duplicate slots (`MD.expeditions.slotSources()`), Research tab (panel id `sage`) with filter chips `U.rf` and collapsible `details.rgroup[data-dk]`.
 
-## 2. Game-state schema (save version 25)
+## 2. Game-state schema (save version 26)
 
 ```js
 {
@@ -128,6 +130,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   ascension:{ servantId: stage 0..4 }   // v24 (Masterwork Servants)
   pups:{ list:[{ id, name, traits, gen, level, xp, born }], pack:[id], litter: null|{ a, b, end }, bred, nextId, nameI }   // v25
   loops:{ best:{ scenario: stars }, run: null|{ id, step, deaths, known, last }, solved, deaths }   // v25
+  tech:{ done:{ id: true }, active:[{ id, end }] }   // v26 Technology tree
   combat.calib:{ 'realm:zone': ratio }   // offline calibration from live play
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
 Realms may be `secret` (hidden until unlocked, excluded from the Tower); dungeons may carry their own `pool`.
