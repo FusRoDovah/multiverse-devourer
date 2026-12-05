@@ -465,6 +465,10 @@
           setTimeout(again, 0);
         } }, { label: 'OK', cls: 'primary' }] });
     },
+    /** Delete/reset dialogs: offer to delete the slot's Google Drive copy too (only when connected and there is one). */
+    cloudCopyOption(n) { return MD.cloud && MD.cloud.hasCopy(n) ? '<label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" id="del-cloud"><span>Also delete the <b>Google Drive copy</b> of slot ' + n + ' <span class="dim">(otherwise it stays in your Drive as a backup)</span></span></label>' : ''; },
+    cloudCopyChecked(m) { const c = m && m.querySelector('#del-cloud'); return !!(c && c.checked); },
+    deleteCloudCopy(n) { MD.cloud.deleteSlot(n).then(did => { if (did) U.toast('☁ The Google Drive copy of slot ' + n + ' was deleted.'); U.markDirty('settings'); }, e => U.toast('☁ Could not delete the Google Drive copy: ' + esc(e.message), 'warn')); },
     /** Abilities search: filter the cards in place while typing (the next rebuild filters the same way). */
     abSearch(v) {
       U.abf.q = String(v || '');
@@ -1029,8 +1033,8 @@
       if (sl.empty) go(); else U.modal({ title: 'Replace slot ' + n + '?', html: '<p>Slot ' + n + ' holds <b>' + esc(sl.info && sl.info.name || 'a game') + '</b>' + (sl.info && sl.info.level ? ' (level ' + sl.info.level + ')' : '') + '. Copying your current game there replaces it for good.</p>',
         buttons: [{ label: 'Keep it' }, { label: 'Replace', cls: 'danger', onClick: go }] }); },
     slotDelete: d => { const n = +d.n, sl = MD.saveManager.slots()[n - 1]; if (!sl || sl.active || sl.empty) return;
-      U.modal({ title: 'Delete save slot ' + n + '?', html: '<p><b>' + esc(sl.info && sl.info.name || 'This game') + '</b>' + (sl.info && sl.info.level ? ' (level ' + sl.info.level + ')' : '') + ' is deleted for good. Export it first if you might want it back.</p>',
-        buttons: [{ label: 'Keep it' }, { label: 'Delete', cls: 'danger', onClick: () => { MD.saveManager.deleteSlot(n); U.toast('Slot ' + n + ' deleted.'); U.markDirty('settings'); } }] }); },
+      U.modal({ title: 'Delete save slot ' + n + '?', html: '<p><b>' + esc(sl.info && sl.info.name || 'This game') + '</b>' + (sl.info && sl.info.level ? ' (level ' + sl.info.level + ')' : '') + ' is deleted from this device for good. Export it first if you might want it back. The slot is then free for a new game.</p>' + U.cloudCopyOption(n),
+        buttons: [{ label: 'Keep it' }, { label: 'Delete', cls: 'danger', onClick: m => { const cloud = U.cloudCopyChecked(m); MD.saveManager.deleteSlot(n); U.toast('Slot ' + n + ' deleted.'); U.markDirty('settings'); if (cloud) U.deleteCloudCopy(n); } }] }); },
     importSave: () => U.modal({
       title: 'Import save',
       html: '<p>Paste exported save text (or the contents of a downloaded save file). <b>This replaces your current game.</b> Export first if you want to keep it.</p><textarea id="import-text" placeholder="Paste here…"></textarea><label class="btn sm" style="margin-top:6px">📂 Load a save file… <input type="file" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="(f=>{if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById(\'import-text\').value=r.result;};r.readAsText(f);})(this.files[0])"></label><div class="err" id="import-err"></div>',
@@ -1064,16 +1068,15 @@
     },
     cloudAuto: () => { const c = MD.cloud.st(); c.auto = !c.auto; U.markDirty('settings'); },
     cloudDisconnect: () => { MD.cloud.disconnect(); U.toast('Disconnected from Google Drive.'); U.markDirty('settings'); },
-    resetGame: () => U.modal({
-      title: 'Reset all progress?',
-      html: '<p>This permanently deletes your save, including the backup. It cannot be undone.</p><p>Type <b>DEVOUR</b> to confirm.</p><input type="text" id="reset-word" autocomplete="off"><div class="err" id="reset-err"></div>',
+    resetGame: () => { const n = MD.saveManager.active(); U.modal({
+      title: 'Reset save slot ' + n + '?',
+      html: '<p>This permanently deletes the game in <b>save slot ' + n + '</b> (the one you are playing), including its backup, and starts a new slime there. It cannot be undone. <b>Your other save slots are not touched.</b></p>' + U.cloudCopyOption(n) + '<p>Type <b>DEVOUR</b> to confirm.</p><input type="text" id="reset-word" autocomplete="off"><div class="err" id="reset-err"></div>',
       buttons: [{ label: 'Cancel' }, {
-        label: 'Reset everything', cls: 'danger', onClick: m => {
+        label: 'Reset slot ' + n, cls: 'danger', onClick: m => {
           if (m.querySelector('#reset-word').value.trim().toUpperCase() !== 'DEVOUR') { m.querySelector('#reset-err').textContent = 'Type DEVOUR to confirm.'; return false; }
-          MD.saveManager.reset(); U.toast('A new slime is born.');
+          const cloud = U.cloudCopyChecked(m); MD.saveManager.reset(); U.toast('A new slime is born in slot ' + n + '.'); if (cloud) U.deleteCloudCopy(n);
         }
-      }]
-    })
+      }] }); }
   };
   /* Home realm of an ability or a piece of gear (for "From realm" filters). Cached enemy → realm map. */
   let ENEMY_REALM = null;
@@ -3198,7 +3201,7 @@
           '<div class="corrupt-box" role="note"><div class="section-title"><h3>⚠ Damaged save stored</h3></div>' +
           '<p class="muted" style="margin:0 0 8px">A save that could not be loaded was kept' + (c.at ? ' on ' + esc(new Date(c.at).toLocaleString()) : '') + ' (' + fmt(c.bytes) + ' characters). <b>Restore it</b> tries to load it again (a loading bug that caused this has been fixed). <b>Show export code</b> gives you the save as text you can share for diagnosis.</p>' +
           '<div class="row"><button class="btn primary" data-action="restoreCorrupt">Restore it…</button><button class="btn" data-action="exportCorrupt">Show export code</button><button class="btn" data-action="downloadCorrupt">Download</button><button class="btn ghost" data-action="discardCorrupt">Delete it…</button></div></div>'; })() +
-        '<div class="section-title"><h3 class="c-bad">Danger zone</h3></div><button class="btn danger" data-action="resetGame">Reset all progress…</button></div>' +
+        '<div class="section-title"><h3 class="c-bad">Danger zone</h3></div><button class="btn danger" data-action="resetGame">Reset this slot (slot ' + MD.saveManager.active() + ')…</button><p class="dim" style="font-size:12px;margin:6px 0 0">Starts a new game in the slot you are playing. Your other save slots stay as they are.</p></div>' +
         '<div class="card"><div class="card-head"><h2>Preferences</h2></div><div class="stack">' +
         '<label class="row between"><span>Your name</span><input class="btn" style="text-align:left" data-change="playerName" maxlength="24" value="' + esc(st.player.name) + '"></label>' +
         '<label class="row between"><span>Number format</span>' + sel('numberFormat', se.numberFormat, [['suffix', '1.23M (suffixes)'], ['sci', '1.23e6 (scientific)']]) + '</label>' +

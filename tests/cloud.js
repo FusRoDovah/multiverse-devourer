@@ -32,6 +32,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + 
       const body = req.postData() || '', parts = body.split('\r\n--mdsave'), meta = parts[0] ? JSON.parse(parts[0].split('\r\n\r\n')[1]) : {}, content = parts[1] ? parts[1].split('\r\n\r\n').slice(1).join('\r\n\r\n') : '';
       if (u.pathname === '/upload/drive/v3/files' && req.method() === 'POST') { const id = 'f' + (++drive.seq); drive.files[id] = { id, meta, content }; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id }) }); }
       const m = u.pathname.match(/^\/upload\/drive\/v3\/files\/(\w+)$/); if (m && req.method() === 'PATCH') { const f = drive.files[m[1]]; f.content = content; f.meta = Object.assign({}, f.meta, meta); return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); }
+      const del = u.pathname.match(/^\/drive\/v3\/files\/(\w+)$/); if (del && req.method() === 'DELETE') { delete drive.files[del[1]]; return r.fulfill({ status: 204, body: '' }); }
       const g = u.pathname.match(/^\/drive\/v3\/files\/(\w+)$/); if (g && u.searchParams.get('alt') === 'media') return r.fulfill({ status: 200, contentType: 'application/json', body: drive.files[g[1]].content });
       return r.fulfill({ status: 404, body: '' });
     }
@@ -66,6 +67,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + 
   await p.click('[data-action="cloudLoad"]'); await p.waitForTimeout(700);
   await p.click('[data-action="cloudLoadSlot"][data-n="1"]'); await p.waitForTimeout(600);
   ok(await p.evaluate(() => MD.state.player.level === 43 && MD.state.resources.essence >= 12345 && MD.state.resources.essence < 20000), '… loading your active slot replaces the game');
+  // Deleting slot 2 can delete its Google Drive copy too (a checkbox in the dialog)
+  await p.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await p.waitForTimeout(300);
+  await p.click('[data-action="slotDelete"][data-n="2"]'); await p.waitForTimeout(200);
+  const hasBox = await p.evaluate(() => !!document.querySelector('#del-cloud'));
+  await p.check('#del-cloud'); await p.click('#modal-root footer .btn.danger'); await p.waitForTimeout(800);
+  ok(hasBox && await p.evaluate(() => !localStorage.getItem('md_save_s2')) && !byName('multiverse-devourer-slot2.json') && !!byName('multiverse-devourer-slot1.json'), 'deleting a slot can also delete its Google Drive copy (and only that one)');
   await p.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await p.waitForTimeout(300);
   await p.click('[data-action="cloudAuto"]'); await p.waitForTimeout(200);
   const before = drive.calls.filter(c => c.startsWith('PATCH')).length;
