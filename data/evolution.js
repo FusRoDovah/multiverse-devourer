@@ -319,6 +319,8 @@
       desc: 'Todo claps, a shadow swaps: nobody knows where you are any more. +6% evasion and +5% critical chance.', mods: { playerEvasion: 0.06, crit: 0.05 } },
     muscleBros: { name: 'Normal Punch, Muscle Punch', pair: ['justAPunch', 'onePunch'], need: 8,
       desc: 'A bald hero and a boy with no magic agree: it is just a punch. +30% basic damage and +0.3× critical damage.', mods: { basicMult: 0.3, critMult: 0.3 } },
+    thousandYears: { name: 'A Thousand Years of Practice', pair: ['zoltraak', 'chantlessMagic'], need: 8,
+      desc: 'Rudeus never chants; Frieren never shows her mana. Spells cost 8% less and hit 10% harder.', mods: { manaCostPct: 0.08, abilityDmgPct: 0.1 } },
     deerThoughts: { name: 'Deep Deer Thoughts', pair: ['overthinking', 'greatSage'], need: 6,
       desc: 'Great Sage, overthinking: +15% analysis speed and +10% XP. Nobody knows why.', mods: { analysisPct: 0.15, xpPct: 0.1 } }
   };

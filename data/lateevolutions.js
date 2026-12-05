@@ -70,6 +70,11 @@
       description: 'Mash stops holding back. It is still just a punch. The sun Innocent Zero made would like a word, but it is gone.',
       active: { kind: 'damage', cost: 30, cooldown: 22, mult: 26, pierce: 1, element: 'physical', statuses: [{ id: 'stun', dur: 2 }], tags: ['burst', 'interrupt'] },
       passive: { basicMult: 0.6, critMult: 0.2 }, scaling: S(0.1, 0.04), upgrade: { base: 2e18, growth: 1.7, maxLevel: 10 } },
+    // Frieren
+    zoltraak: { name: 'Zoltraak: Volley', rarity: 'magic', ep: 6,
+      description: 'Ordinary Offensive Magic, the way Fern casts it: fast, many, and every one aimed. Eighty years of study in each bolt.',
+      active: { kind: 'damage', cost: 18, cooldown: 3, mult: 1.1, hits: 4, pierce: 0.6, element: 'arcane', statuses: [], tags: [] },
+      passive: { abilityDmgPct: 0.08, manaCostPct: 0.03 }, scaling: S(0.12, 0.05), upgrade: { base: 1e19, growth: 1.6, maxLevel: 10 } },
     // My Deer Friend Nokotan
     wannabeDeer: { name: 'Actual Deer (Probably)', rarity: 'extra', ep: 3,
       description: 'Great Sage is no longer sure you are a slime. Neither are you. The deer accept you anyway.',
