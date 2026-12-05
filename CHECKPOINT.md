@@ -50,6 +50,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.53.0** (2026-12-05) — the Multiverse Rift: weekly endless mixed-realm floors, Rift Shards and the Rift shop.
 - **v1.52.0** (2026-12-05) — True Dragon Ascension: a second prestige layer above reincarnation (Dragon Factors, Dragon Tree, automatic reincarnation).
 - **v1.51.0** (2026-12-05) — Statistics page (Achievements → Statistics), loadout presets (Abilities tab + quick buttons on Combat), desktop notifications for long timers, ability search.
 - **v1.50.0** (2026-12-05) — 8 fun codes (NOTICE, TO-BE-CONTINUED, MENACING, DPS-METER, BEING-X, SHION-COOKING, PHOTO-MODE, RETRO), 5 challenges (NO-SAGE, GLASS-SLIME, ELINIUM, BEING-X-TRIAL, IRONMAN), 10 more lore codes (20 in total).
@@ -110,6 +111,28 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Multiverse Rift (v1.53.0)
+- `data/rift.js` (`riftConfig`, `riftBoons`, 3 Rift gear pieces with `source: 'rift'`, `riftOnly`, `riftShop`), `scripts/rift.js`
+  (`MD.rift`), state `rift = { week, best, bestEver, runs, shards, totalShards, bought, history }` (default-filled).
+- **Engine:** a Rift run is a Tower climb with `climb.rift = true` and `climb.week`, so every rule for climbs applies (no realm
+  rules, no resting heal, live only, borrowed abilities). `MD.tower.cur(f)` picks Rift or Tower floors; `tower.onVictory` hands
+  Rift floors to `MD.rift.onVictory` (shards, Essence, weekly best) and never touches the Tower record; no Climbing Routine retry.
+- **Floors:** one enemy per floor from every main realm (the Tower's pools minus harmless/fleeing/thief enemies); every 5th a
+  guardian (zone and raid bosses). Threat: the last main realm's final zone multiplier (`ascension.finalBoss`) × 1.045^(floor−1)
+  × **a per-enemy scale** (reference power ÷ the enemy's power, power = √(HP × ATK ÷ interval); reference = median regular of the
+  last main realm / its final boss). Without that scale early-realm enemies were up to ~90× harder. Measured with a build that
+  beats the last realm (Linie odds 0.5): floors 1–10 median 0.42, 11–30 median 1.3 → a wall around floor 15–25.
+- **Weeks** start Monday 00:00 UTC (`week()`): two Tower rules on every floor (not Time Limit) + one boon (Bounty Week +50%
+  shards, Focused Mind, Second Wind 60% heal, Overflow, Dragon Scales), same for everyone. Weekly best resets; the last 8 weeks
+  are kept. Checkpoints every 10 floors of this week's best. Shards: 1 + floor/10 (guardians ×3).
+- **Shop:** Rift-Torn Blade, Mantle of Many Skies, Heart of the Multiverse (God gear, once), titles Rift Walker and **Multiverse
+  Devourer** (achievements), Dragon Essence (+1 Dragon Factor, 25 × 1.5ⁿ), Rift Resonance (+5% damage and HP in the Rift, 10 levels).
+- **Unlock:** the last main realm's final boss defeated once (`flags.riftOpen`), or any ascension. UI: Tower tab subtabs
+  ♜ Infinite Tower / 🌀 Multiverse Rift, combat banner. Achievements Through the Tear, Rift Diver (25), Lord of the Rift (50,
+  title Rift Lord), the two shop titles.
+- Also: gear tooltips had raw stat keys for `bossDmgPct`, `revive`, `heroPowerPct`, `shadowPowerPct`, `mealPowerPct`, `simpleDomain`,
+  `attentionGainPct` (added to `MOD_LABELS`); the gear card crashed for gear without a home realm (Rift gear).
 
 ## True Dragon Ascension (v1.52.0)
 - `scripts/ascension.js` (`MD.ascension`, `MD.data.dragonTree`, `MD.data.ascensionRules`), state **`dragon`** = { count, factors,

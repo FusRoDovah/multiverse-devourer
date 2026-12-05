@@ -20,6 +20,7 @@ data/equipment.js          equipment & artifacts, realm set bonuses, crafting re
 data/raids.js              raids: phases, keys, raid-exclusive rewards
 data/dungeons.js           dungeons, boons, dungeon events, dungeon rules
 data/tower.js              Infinite Tower configuration and floor rules
+data/rift.js               Multiverse Rift config, weekly boons, Rift gear, Rift shop
 data/tempest.js            Tempest buildings and named allies
 data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies, Demon Lord's Haki)
 data/trade.js              Cabbage Season config, Season's Cabbage, trade routes, goods values, escorts
@@ -64,6 +65,7 @@ scripts/expeditions.js     Duplicate: duplicates farming cleared zones at a shar
 scripts/dungeons.js        roguelike delves: run state, rooms, boons, satchel, events, milestones (combat via MD.combat)
 scripts/tower.js           Infinite Tower: deterministic floors, floor rules, climbs, checkpoints, records
 scripts/prestige.js        Reincarnation: Souls preview, reset, Soul Tree (MD.data.soulTree lives here)
+scripts/rift.js            Multiverse Rift: weekly endless mixed-realm floors on the Tower climb engine (climb.rift), shards, shop
 scripts/ascension.js       True Dragon Ascension (second prestige layer): Dragon Factors, Dragon Tree, auto-reincarnation (state.dragon)
 scripts/grailwar.js        Holy Grail War Tournament: rotating bracket, matches, prizes (Fate)
 scripts/walpurgis.js       Walpurgis Banquet: debates, Demon Lord favour, patronage
@@ -166,6 +168,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   jujutsu:{ fingers }   // Jujutsu Kaisen: Sukuna's fingers eaten (default-filled, kept on reincarnation)
   saiki:{ attention, noticed, quietWins }   // Saiki K. (default-filled)
   combat.calib:{ 'realm:zone': ratio }   // offline calibration from live play
+  rift:{ week, best, bestEver, runs, shards, totalShards, bought, history }; tower.climb.rift/week for a Rift run   // v1.53.0
   dragon:{ count, factors, totalFactors, tree, souls0, lives0, auto:{ on, target }, best }   // v1.52.0 True Dragon Ascension (not `ascension`: that is Servant ascension)
   stats.{ deathsBy, bossKills, crits, raidClears, bestHit, realmTime } · presets:[{ name, loadout, stand, hero, servant, gear }] · settings.notify   // v1.51.0 (default-filled)
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
