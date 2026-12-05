@@ -42,7 +42,7 @@
       parts.push({ label: 'Tower record: floor ' + st.tower.best, n: Math.floor(st.tower.best / 5) });
       parts.push({ label: 'Dungeon depths (sum ' + dsum + ')', n: Math.floor(dsum / 5) });
       const base = parts.reduce((a, b) => a + b.n, 0);
-      const mult = 1 + (MD.evolution.tier('predator') >= 2 ? 0.2 : 0) + (MD.evolution.tier('predator') >= 3 ? 0.5 : 0);
+      const mult = (1 + (MD.evolution.tier('predator') >= 2 ? 0.2 : 0) + (MD.evolution.tier('predator') >= 3 ? 0.5 : 0)) * MD.ascension.soulMult(); // Soul Forge (Dragon Tree)
       return { parts, base, mult, total: Math.floor(base * mult) };
     },
 
@@ -61,12 +61,12 @@
       st.resources.evoPoints += refund;
       // The world resets
       const sw = P.level('swiftAscent'), hs = P.level('headStart');
-      st.player.level = 1 + 5 * sw; st.player.xp = 0;
+      st.player.level = 1 + 5 * sw + MD.ascension.startLevels(); st.player.xp = 0; // True Dragon Form
       st.resources.essence = hs ? Math.pow(10, 3 + hs) : 0; st.resources.research = 0;
       st.upgrades = {}; st.items = {};
       st.predator.level = 1; st.predator.xp = 0;
       st.sage.level = Math.min(st.sage.level, 1 + 3 * P.level('sageEcho')); st.sage.xp = 0; // Great Sage's Echo keeps some of its levels
-      const R = st.sage.research, ak = P.level('akashicRecords');
+      const R = st.sage.research, ak = Math.max(P.level('akashicRecords'), MD.ascension.keepAutomation() ? 1 : 0); // Eternal Memory
       R.slots = []; R.queue = [];
       if (ak < 2) {
         const keep = {}; if (ak >= 1) for (const id of AUTOMATION_RESEARCH) if (R.done[id]) keep[id] = true;
@@ -75,7 +75,7 @@
         const close = id => { for (const q of MD.data.research[id].req) if (!R.done[q]) { R.done[q] = true; close(q); } };
         for (const id in keep) close(id);
       }
-      const unlocked = P.level('realmMemory') ? st.realm.unlocked : { jura: true };
+      const unlocked = P.level('realmMemory') || MD.ascension.keepRealms() ? st.realm.unlocked : { jura: true };
       st.realm = { current: 'jura', zone: 'sealedCave', unlocked: Object.assign({}, unlocked, { jura: true }), progress: { jura: { frontier: 'sealedCave', zoneKills: {}, bossesDefeated: {}, lastZone: 'sealedCave' } } };
       st.raids.cleared = {}; st.raids.best = {}; st.raids.inProgress = null;
       st.expeditions.slots = [];

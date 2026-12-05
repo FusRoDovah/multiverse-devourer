@@ -50,6 +50,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.52.0** (2026-12-05) — True Dragon Ascension: a second prestige layer above reincarnation (Dragon Factors, Dragon Tree, automatic reincarnation).
 - **v1.51.0** (2026-12-05) — Statistics page (Achievements → Statistics), loadout presets (Abilities tab + quick buttons on Combat), desktop notifications for long timers, ability search.
 - **v1.50.0** (2026-12-05) — 8 fun codes (NOTICE, TO-BE-CONTINUED, MENACING, DPS-METER, BEING-X, SHION-COOKING, PHOTO-MODE, RETRO), 5 challenges (NO-SAGE, GLASS-SLIME, ELINIUM, BEING-X-TRIAL, IRONMAN), 10 more lore codes (20 in total).
 - **v1.49.0** (2026-12-05) — three save slots in Settings → Save: play, start a new game, copy the current game into a slot, delete; existing saves become slot 1.
@@ -109,6 +110,25 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## True Dragon Ascension (v1.52.0)
+- `scripts/ascension.js` (`MD.ascension`, `MD.data.dragonTree`, `MD.data.ascensionRules`), state **`dragon`** = { count, factors,
+  totalFactors, tree, souls0, lives0, auto: { on, target }, best } (default-filled). **Not `state.ascension`** — that is Servant
+  ascension (Masterwork Servants); an earlier draft collided with it.
+- **Requirements:** `REQ_LIVES` (5) reincarnations since the last ascension (`prestige.count − dragon.lives0`) and the final boss
+  of the last main realm defeated in this life (`finalBoss()`: last non-secret realm in `realmOrder`, its last main zone boss —
+  currently Aura in Frieren; moves automatically with new realms), and not in a raid/dungeon/Tower/Grail War match.
+- **Dragon Factors** = ⌊√(Souls since the last ascension, this life included ÷ 10)⌋. **Ascend:** Souls and the Soul Tree are
+  cleared first, then `prestige.reincarnate(true)` runs (so the new life starts without Swift Ascent, Realm Memory, Expanded
+  Soul, Akashic Records, Great Sage's Echo); the final life's Souls are cleared too. Counts as a reincarnation. Confirm word ASCEND.
+- **Dragon Tree:** Dragon Heart (ATK and max HP ×(1 + 0.5/level), multiplicative after everything else), Storm Breath (+100%
+  Essence/level), Soul Forge (+25% Souls/level, in `prestige.preview` mult), Dragon's Hoard (+50% materials), Ancient Wisdom
+  (+30% research speed/data/analysis), True Dragon Form (+10 start levels and +10% damage/level), Eternal Memory (1: keep
+  automation research, 2: also realm unlocks — permanent), Dragon Vessel (+1 slot, `evolution.slotCount`), Cycle of Rebirth
+  (automatic reincarnation at a Souls target, live play, `MD.ascension.tick`).
+- UI: Reincarnation tab subtabs ☯ Reincarnation / 🐉 Ascension (`U.preView`; shown after the first reincarnation), Overview
+  objective, Statistics line, speedrun splits `ascension:n`. Achievements True Dragon (title), Storm That Never Ends (title
+  Storm Dragon's Equal), Heart of a Dragon.
 
 ## Statistics, loadout presets, notifications, ability search (v1.51.0)
 - **Owner's plan (Dec 5):** four systems in order — this QoL batch → **True Dragon Ascension** (second prestige layer: resets what

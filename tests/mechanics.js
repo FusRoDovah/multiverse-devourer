@@ -1285,6 +1285,29 @@ SM.switchTo(1);SM.switching=false;SM.load();ok(MD.state.player.name==='Rimuru'&&
 SM.reset();ok(!!mem.md_save_s2&&MD.state.player.level===1,'… reset only clears the active slot');
 mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slot 1');
 delete ctx.localStorage;}
+// ---------- True Dragon Ascension (v1.52.0) ----------
+{fresh();const st=MD.state,AS=MD.ascension,P=MD.prestige,fb=AS.finalBoss();
+ok(!MD.data.realms[fb.realm].secret&&!!MD.data.enemies[fb.boss],'Ascension: the final boss is in the last main realm ('+fb.realm+', '+fb.boss+')');
+ok(!AS.canAscend()&&AS.reqs().length===3,'… not possible at first');
+st.prestige.count=5;st.prestige.totalSouls=2000;st.resources.prestige=300;st.prestige.tree={magiculeDensity:5,extraSlot:1,realmMemory:1};st.loadout.push(null);MD.abilities.acquire('waterBlade');
+st.realm.progress[fb.realm]={frontier:fb.zone,lastZone:fb.zone,zoneKills:{},bossesDefeated:{[fb.zone]:true}};st.realm.unlocked[fb.realm]=true;st.evolution.species=3;
+ok(AS.canAscend(),'… with 5 reincarnations and the final boss defeated in this life');
+const pv=AS.preview();ok(pv.total===Math.floor(Math.sqrt((2000+pv.life)/MD.data.ascensionRules.DIVISOR))&&pv.total>0,'… Dragon Factors = √(Souls since the last ascension ÷ '+MD.data.ascensionRules.DIVISOR+') ('+pv.total+')');
+const n0=Object.keys(st.abilities).length,cnt=st.prestige.count;const g=AS.ascend();const s2=MD.state;
+ok(g===pv.total&&s2.dragon.count===1&&s2.dragon.factors===g,'… ascend: the factors are yours');
+ok(s2.resources.prestige===0&&Object.keys(s2.prestige.tree).length===0,'… Souls and the Soul Tree are gone');
+ok(Object.keys(s2.abilities).length>=n0&&s2.abilities.waterBlade&&s2.prestige.count===cnt+1,'… abilities stay; it counts as a reincarnation');
+ok(!s2.realm.unlocked[fb.realm]&&s2.loadout.length===MD.evolution.slotCount()&&s2.player.level===1,'… realm unlocks, the extra slot and Swift Ascent went with the Soul Tree');
+ok(!AS.canAscend()&&AS.livesSince()===0,'… the next ascension needs 5 new lives');
+// Dragon Tree
+s2.dragon.factors=1000;MD.stats.invalidate();const a0=MD.stats.get().atk,h0=MD.stats.get().maxHp;ok(AS.buy('dragonHeart')&&AS.buy('dragonHeart'),'Dragon Tree: buy Dragon Heart twice');MD.stats.invalidate();
+ok(Math.abs(MD.stats.get().atk/a0-2)<1e-9&&Math.abs(MD.stats.get().maxHp/h0-2)<1e-9,'… ATK and max HP ×2 (multiplicative)');
+const l0=MD.evolution.slotCount();AS.buy('dragonVessel');ok(MD.evolution.slotCount()===l0+1&&s2.loadout.length===l0+1,'… Dragon Vessel: +1 slot');
+AS.buy('soulForge');s2.evolution.species=3;s2.player.level=50;const base=Math.round(P.preview().base);ok(P.preview().total===Math.floor(base*1.25)||P.preview().mult>=1.25,'… Soul Forge: +25% Souls');
+AS.buy('trueDragonForm');AS.buy('eternalMemory');AS.buy('eternalMemory');s2.realm.unlocked.konosuba=true;s2.sage.research.done.autocast=true;P.reincarnate();
+ok(MD.state.player.level===11&&MD.state.realm.unlocked.konosuba&&MD.state.sage.research.done.autocast,'… True Dragon Form and Eternal Memory work on reincarnation');
+AS.buy('cycleOfRebirth');const s3=MD.state;s3.dragon.auto={on:true,target:1};s3.evolution.species=3;s3.player.level=60;const c0=s3.prestige.count;AS._acc=10;AS.tick(1);ok(MD.state.prestige.count===c0+1,'… Cycle of Rebirth reincarnates on its own at the target');
+{const o=JSON.parse(JSON.stringify(MD.state));delete o.dragon;let r=null,er='';try{r=MD.stateSchema.sanitize(o);}catch(e){er=e.message;}ok(r&&r.dragon&&r.dragon.count===0&&r.dragon.auto.target===100,'… older saves get the ascension state'+(er?' ('+er+')':' '+JSON.stringify(r&&r.dragon)));}}
 // ---------- Statistics, presets, notifications (v1.51.0) ----------
 {fresh();const st=MD.state,C=MD.combat,S=st.stats;
 C.reset(true);C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(S.bossKills===1&&S.killsBy.direWolfLeader===1,'Statistics: boss kills are counted');

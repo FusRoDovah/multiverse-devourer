@@ -105,7 +105,7 @@
       else if (k in s) s[k] += v;
     }
     // Shion's Kitchen (meal) and the Grail Blessing
-    for (const src of [MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.codes.mods()]) for (const k in src) {
+    for (const src of [MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.codes.mods(), MD.ascension.mods()]) for (const k in src) {
       const v = src[k];
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
       else if (k in s) s[k] += v;
@@ -269,7 +269,8 @@
     if (MD.realms.has('muscles') && !MD.tower.active()) { s.basicMult += MD.data.musclesConfig.basic; s.abilityDmgPct += MD.data.musclesConfig.ability; } // Mashle: muscles, not magic // Delicious in Dungeon: fighting on an empty stomach
     s.maxHp *= Math.max(0.1, 1 + hpPct);
     s.maxHp *= MD.codes.glassHp(); // GLASS-SLIME
-    s.atk *= Math.max(0.1, 1 + atkPct);
+    { const dm = MD.ascension.mult(); s.maxHp *= dm; } // Dragon Heart (multiplicative)
+    s.atk *= Math.max(0.1, 1 + atkPct); s.atk *= MD.ascension.mult(); // Dragon Heart
     s.def *= 1 + defPct;
     s.maxMana *= Math.max(0.1, 1 + manaPct);
     if (MD.realms.has('chantless') && !MD.tower.active()) { s.manaCostPct += 0.3; manaRegenPct += 0.5; } // Mushoku Tensei: Chantless Magic
