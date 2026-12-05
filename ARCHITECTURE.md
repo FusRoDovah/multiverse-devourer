@@ -1,4 +1,4 @@
-# Multiverse Devourer — Architecture (Phase 0)
+# Multiverse Devourer — Architecture
 
 This is the single source of truth for structure. Change it only by the rules in the master prompt §2:
 explain why, update every affected system, and keep old saves loading.
@@ -81,7 +81,10 @@ scripts/offline.js         offline/away progress simulation + summary
 scripts/gameLoop.js        the one interval; fixed-step simulation, throttled render, autosave
 scripts/ui.js              DOM rendering, delegated input, modals, toasts
 scripts/main.js            boot sequence
-tests/sim.js               headless Node test + pacing simulation (not loaded by the game)
+tests/mechanics.js         Node: data integrity, system rules, realm checklist, migrations (not loaded by the game)
+tests/browser.js           Playwright: every main control, realm travel checks, phone layout
+tests/sim.js               headless bot: pacing simulation, offline, save round-trip
+tests/cloud.js             Google Drive cloud save against mocks
 ```
 
 **Deviation from the suggested structure:** scripts are classic `<script>` files sharing one namespace
@@ -314,10 +317,7 @@ migrates, sanitises, then replaces the state. Reset requires typing a confirmati
 
 ## 9. Development sequence
 
-0. Architecture (this file)
-1. Playable core: state, resources, idle generation, auto combat, stats, Predator, Great Sage, ability
-   acquisition, save/load, offline progress, UI
-2. Progression: mastery effects, evolution branches, archetypes, synergies, economy, automation
-3. Realm framework + KonoSuba, Overlord, Re:Zero, JoJo
-4. Infinite Tower, prestige, advanced evolution
-5. Polish, accessibility, full review
+Phases 0–5 are done (architecture → playable core → progression → realms → Tower/prestige/Tempest → polish). Since then,
+content arrives in batches: one branch per batch, each realm one data file plus engine hooks only for genuinely new rules
+(`MD.realms.has(ruleId)` in stats.js / combat.js, new traits in `hitEnemy` / `fightStep` / `estimate`). CHECKPOINT.md holds the
+status, the realm queue, the new-realm checklist and the version history.
