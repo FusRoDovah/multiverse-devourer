@@ -1284,6 +1284,10 @@ ok(!SM.deleteSlot(2)&&SM.deleteSlot(3)&&!mem.md_save_s3&&SM.slots()[2].empty,'�
 SM.switchTo(1);SM.switching=false;SM.load();ok(MD.state.player.name==='Rimuru'&&MD.state.player.level===40,'… and back to slot 1: the first game');
 SM.reset();ok(!!mem.md_save_s2&&MD.state.player.level===1,'… reset only clears the active slot');
 mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slot 1');
+{const c=JSON.parse(JSON.stringify(MD.state));c.player.name='Cloudy';c.player.level=12;const txt=JSON.stringify({v:MD.SAVE_VERSION,t:5,data:c});const live=MD.state;
+ ok(SM.writeSlot(3,txt)&&MD.state===live&&JSON.parse(mem.md_save_s3).data.player.name==='Cloudy'&&SM.slots()[2].info.name==='Cloudy','… writeSlot fills another slot without touching the game you play');
+ let er='';try{SM.writeSlot(3,'{"nope":1}');}catch(e){er=e.message;}ok(/damaged|another game/.test(er)&&JSON.parse(mem.md_save_s3).data.player.name==='Cloudy','… and refuses a broken save');
+ ok(JSON.parse(SM.rawSlot(3)).data.player.level===12&&SM.rawSlot(9)===null,'… rawSlot reads a slot\'s stored save');}
 delete ctx.localStorage;}
 // ---------- Hunt: Scent Tracking (v1.54.0) ----------
 {fresh();const st=MD.state,C=MD.combat,R=MD.data.realms;C.selectZone(1);const z=C.zone(),ids=[...new Set(z.pool.map(p=>p.enemy))],t=ids[0],o=ids[1];
