@@ -1175,8 +1175,11 @@
         if (tr.possession && en.possessions) bits.push('Possessed ' + en.possessions + '/' + tr.possession.times + ' times');
         if (tr.servantClass) { const sc = MD.data.servantClasses[tr.servantClass], fa = MD.fate.affinity(en.def); bits.push(sc.icon + ' ' + sc.name + ' class — ' + fa.text); }
         if (en.charging && !MD.combat.chargeVisible(en)) bits.push('…something is building up');
+        if (tr.domain && !MD.jujutsu.domainOn(en)) bits.push('🌀 Domain in ' + Math.max(0, tr.domain.every - (en.domainT || 0)).toFixed(0) + 's');
+        if (tr.diablosDrop && !en.dropped) bits.push('🩸 Drop of Diablos below ' + MD.fmtPct(tr.diablosDrop.below));
         setText(E.tm, bits.join(' · '));
-        setHTML(E.st, statusChips(en.statuses, false) + (en.enraged ? '<span class="chip status bad">⚡ Enraged' + (en.statuses.some(x => x.id === 'weaken') ? ' (suppressed)' : '') + '</span>' : '') + (en.reforms ? '<span class="chip status bad">Reformed ' + en.reforms + '×</span>' : ''));
+        setHTML(E.st, statusChips(en.statuses, false) + (en.enraged ? '<span class="chip status bad">⚡ Enraged' + (en.statuses.some(x => x.id === 'weaken') ? ' (suppressed)' : '') + '</span>' : '') + (en.reforms ? '<span class="chip status bad">Reformed ' + en.reforms + '×</span>' : '') +
+          (MD.jujutsu.domainOn(en) ? '<span class="chip status bad">🌀 ' + esc(tr.domain.name) + ' · sure-hit ×' + MD.jujutsu.domainMult(en, s2).toFixed(1) + ' · ' + Math.max(0, en.domainUntil - f.elapsed).toFixed(1) + 's</span>' : ''));
         if (en.charging && MD.combat.chargeVisible(en)) {
           if (E.tele._c !== en.charging) {
             E.tele._c = en.charging;

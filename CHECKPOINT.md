@@ -48,6 +48,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.43.1** (2026-12-05) — polish after the four new realms: enemy card shows an open domain (and the countdown), Drops of Diablos; Great Sage advice for wands, named shadows and Senshi's tastes; small wording fixes.
 - **v1.43.0** (2026-12-05) — secret realm Mashle: Magic and Muscles (basic ×3, skills ×0.5, wand snapping), Abel Walker, Domina, Innocent Zero, Easton's Underground.
 - **v1.42.0** (2026-12-05) — realm Jujutsu Kaisen: Domain Expansion (enemy domains, your domain, Simple Domain), Black Flash, Sukuna's fingers, Mahito, Jogo, Sukuna, the Culling Game.
 - **v1.41.0** (2026-12-05) — realm Delicious in Dungeon: Dungeon Hunger and Senshi's cooking, the Red Dragon, Falin the Chimera, the Winged Lion, the Dungeon Depths.

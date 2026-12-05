@@ -774,6 +774,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.raids.cleared.wingedLion = 1; MD.realms.checkUnlocks(); MD.realms.travel('jujutsu'); MD.ui.setTab('realms'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'jujutsu' && /Black Flash/.test(document.body.textContent)), 'Jujutsu Kaisen: travel there; Cursed Energy is explained');
+  await page.evaluate(() => { MD.state.settings.adminGod = true; MD.combat.spawn('mahito'); const en = MD.combat.rt.fight.enemy; en.hp = en.maxHp = 1e30; en.domainUntil = MD.combat.rt.fight.elapsed + 30; MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => /Self-Embodiment of Perfection · sure-hit/.test(document.querySelector('.panel.active').textContent)), 'Combat: an open enemy domain shows on its card');
+  await page.evaluate(() => { MD.state.settings.adminGod = false; MD.combat.reset(true); });
   await page.evaluate(() => { MD.state.items.creamPuff = 1; MD.state.stats.killsBy.mahito = 1; MD.state.realm.progress.jujutsu = MD.state.realm.progress.jujutsu || { frontier: 'shibuya', zoneKills: {}, bossesDefeated: {}, lastZone: 'shibuya' }; MD.state.realm.progress.jujutsu.bossesDefeated.shibuya = true; MD.realms.checkUnlocks(); MD.realms.travel('mashle'); MD.ui.setTab('realms'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'mashle' && /Muscles/.test(document.body.textContent)), 'Mashle (secret): opens with a Cream Puff; Muscles is explained');
