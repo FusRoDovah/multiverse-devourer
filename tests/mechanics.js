@@ -972,4 +972,48 @@ MD.abilities.acquire('waterBlade');ok(Math.abs(MD.stats.abilityPower('waterBlade
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.ascension.cuChulainn===AC.max&&MD.SAVE_VERSION===24,'ascension survives save/load (save v24)');
 const bad=JSON.parse(JSON.stringify(st));bad.ascension.cuChulainn=99;bad.ascension.waterBlade=2;const sb=MD.stateSchema.sanitize(bad);ok(sb.ascension.cuChulainn===AC.max&&!('waterBlade' in sb.ascension),'damaged ascension data is repaired');
 st.evolution.species=3;MD.prestige.reincarnate();ok(FT.ascension('cuChulainn')===AC.max,'reincarnation keeps ascension (Servants are abilities)');}
+// ---------- Realm checklist: every realm gets the full set of content ----------
+{const D=MD.data;for(const r of D.realmOrder){const R=D.realms[r],nm=R.name;
+const raids=Object.values(D.raids).filter(x=>x.realm===r).length,dung=Object.values(D.dungeons).filter(x=>x.realm===r).length,sec=R.zones.filter(z=>z.secret).length;
+const mup=Object.values(D.upgrades).filter(u=>u.group==='material'&&(u.realm===r||(r==='jura'&&!u.realm))).length;
+const inRealm=x=>x.realm===r||(x.needs||[]).some(n=>n.type==='realm'&&n.realm===r);
+const rep=Object.values(D.research).filter(x=>x.repeatable&&x.realm===r).length,one=Object.values(D.research).filter(x=>!x.repeatable&&inRealm(x)).length;
+const craft=Object.keys(D.recipes).filter(k=>{const o=D.recipes[k].out,e=o.equip&&D.equipment[o.equip];return e&&e.realm===r;}).length;
+ok(raids>=2&&dung>=1&&sec>=1&&mup>=2&&rep>=1&&one>=1&&craft>=1,'realm checklist '+nm+': '+raids+' raids, '+dung+' dungeon, '+sec+' secret zone, '+mup+' material upgrades, '+rep+' repeatable + '+one+' one-time research, '+craft+' gear recipes');}
+// every slot kind (Stand, Servant, hero power): only the slotted one trains from kills
+fresh();const kinds={stand:['emperor','towerOfGray',id=>MD.abilities.equipStand(id)],servant:['cuChulainn','hassan',id=>MD.fate.summon(id)],hero:['lightningPunch','lifeLick',id=>{MD.state.hero=id;}]};
+for(const k in kinds){const[a,b,eq]=kinds[k];MD.abilities.acquire(a);MD.abilities.acquire(b);eq(a);}
+const m0={};for(const id in MD.state.abilities)m0[id]=MD.state.abilities[id].mastery;MD.combat.reset(true);MD.combat.spawn('giantBat',1);MD.combat.rt.fight.enemy.hp=0;MD.combat.victory();
+for(const k in kinds){const[a,b]=kinds[k];ok(MD.state.abilities[a].mastery>m0[a]&&MD.state.abilities[b].mastery===m0[b],'slot rule ('+k+'): only the slotted one trains mastery');}}
+// ---------- Realm repeatables (modsPer) and Trust Dynamics ----------
+{fresh();const st=MD.state,L=st.sage.research.levels=st.sage.research.levels||{};const l0=MD.stats.get().luck,m0=MD.stats.get().materialPct,n0=MD.stats.get().npGainPct;
+L.fortuneCalculus=3;L.forestEcology=2;L.throneRecords=5;MD.stats.invalidate();const s=MD.stats.get();
+ok(s.luck===l0+3&&Math.abs(s.materialPct-m0-0.1)<1e-9&&Math.abs(s.npGainPct-n0-0.2)<1e-9,'realm repeatables apply per level');
+const h0=MD.heroX.heroMult();L.trustNetwork=10;MD.stats.invalidate();ok(Math.abs(MD.heroX.heroMult()/h0-1.3)<1e-9,'Trust Network: +3% hero power per level');
+st.trust.value=500;st.sage.research.done.trustDynamics=true;MD.heroX.add(-40,'defeat');MD.heroX.add(20,'win');ok(st.trust.value===500-20+25,'Trust Dynamics: +25% gains, losses halved');}
+// ---------- Raids travel to their realm like dungeons ----------
+{fresh();const st=MD.state;st.realm.unlocked.konosuba=true;MD.realms.ensureProgress('konosuba');st.raids.cleared.orcDisaster=1;for(const q of MD.data.raids.destroyer.unlock){}MD.resources.addItem(MD.data.raids.destroyer.key,1);
+const un=MD.raids.unlocked('destroyer');if(!un){st.realm.progress.konosuba.bossesDefeated={};for(const q of MD.data.raids.destroyer.unlock)if(q.type==='boss'){const rz=MD.data.realms.konosuba.zones.find(z=>z.boss===q.enemy);if(rz)st.realm.progress.konosuba.bossesDefeated[rz.id]=true;}}
+ok(st.realm.current==='jura'&&MD.raids.canEnter('destroyer')&&MD.raids.enter('destroyer')&&st.realm.current==='konosuba','entering a raid in another realm travels there');MD.raids.abandon&&MD.raids.abandon();}
+// ---------- Holy Grail War automation ----------
+{fresh();const st=MD.state,GW=MD.grailWar;st.realm.unlocked.fate=true;MD.realms.ensureProgress('fate');st.realm.progress.fate.bossesDefeated[MD.data.realms.fate.zones.find(z=>z.boss==='heracles').id]=true;
+ok(GW.unlocked()&&GW.autoEnterCheck()==='off','Grail War Protocol: off without the research');
+st.sage.research.done.grailProtocol=true;GW.auto().enter=true;st.player.level=9999;st.upgrades.viscousStrike=5000;st.upgrades.membrane=5000;MD.stats.invalidate();
+const mo=GW.matchOdds;GW.matchOdds=()=>0.5;ok(GW.autoEnterCheck()==='unsafe','Grail War Protocol waits when a match is unsafe for the risk setting');GW.matchOdds=()=>99;
+{GW.autoAcc=10;GW.tick(0);ok(GW.active()&&GW.auto().period===GW.period(),'Grail War Protocol enters once per rotation');GW.forfeit();ok(GW.autoEnterCheck()==='done','… and not again in the same rotation');}GW.matchOdds=mo;
+st.sage.research.done.shardLedger=true;GW.auto().ledger=true;GW.auto().reserve=5;st.items.grailShard=30;st.fate.seals=1;GW.autoAcc=10;GW.auto().enter=false;GW.tick(0);
+ok(st.fate.seals===MD.data.fateConfig.seals&&MD.resources.itemCount('grailShard')>=5&&MD.grailShop.blessing()>=1,'Shard Ledger restocks Command Seals and buys Grail Blessing above the reserve');
+MD.abilities.acquire('cuChulainn');MD.fate.summon('cuChulainn');st.sage.research.done.sealTactics=true;GW.auto().seals=true;MD.fate.np=0;st.fate.seals=2;
+MD.combat.reset(true);MD.combat.spawn('heracles',1);MD.combat.rt.fight.enemy.boss=true;MD.combat.rt.phase='fighting';GW.sealTick();GW.sealTick();ok(st.fate.seals===1&&MD.fate.np>=100,'Command Seal Tactics: one seal when a boss fight starts');}
+{fresh();const st=MD.state;st.evolution.species=3;st.prestige.tree.akashicRecords=1;['grailProtocol','sealTactics','shardLedger','trustDynamics'].forEach(id=>st.sage.research.done[id]=true);st.sage.research.levels.fortuneCalculus=4;MD.prestige.reincarnate();
+const R=st.sage.research;ok(R.done.grailProtocol&&R.done.sealTactics&&R.done.shardLedger&&R.done.classAnalysis&&!R.done.trustDynamics&&!(R.levels.fortuneCalculus),'reincarnation: Akashic Records I keeps Grail automation (with its path); realm research and repeatables reset');}
+// ---------- Sword Saint: Reid is drawn; crit over the cap becomes crit damage ----------
+{fresh();const st=MD.state,C=MD.combat;const b0=MD.stats.get();MD.abilities.acquire('swordSaint');MD.stats.invalidate();const b1=MD.stats.get();
+ok(Math.abs(b1.bossDmgPct-b0.bossDmgPct-0.35)<1e-9,'Sword Saint: +35% damage against bosses (not scaled by level)');
+const est=boss=>C.estimate(MD.data.enemies.giantBat,1,null,{boss,abilities:false}).ttk;ok(Math.abs(est(false)/est(true)-1.35)<0.02,'odds model counts Reid against bosses');
+C.reset(true);C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;const r0=Math.random;Math.random=()=>0.99;const h=()=>{const before=en.hp;C.hitEnemy(1,'physical',{});return before-en.hp;};
+const nb=h();en.boss=true;const yb=h();Math.random=r0;ok(Math.abs(yb/nb-(1+b1.dmgPct+0.35)/(1+b1.dmgPct))<1e-6,'Reid applies in combat only against bosses');
+const R=MD.data.research.cogitation1,had=R.mods;st.sage.research.done.cogitation1=true;MD.stats.invalidate();const a=MD.stats.get();
+R.mods=Object.assign({},had||{});R.mods.crit=(R.mods.crit||0)+(0.85-a.crit);MD.stats.invalidate();const b=MD.stats.get();R.mods=had;MD.stats.invalidate();
+ok(b.crit===0.75&&Math.abs(b.critOverflow-0.10)<1e-9&&Math.abs(b.critMult-(a.critMult+0.2))<1e-9,'crit over the 75% cap turns into crit damage (+0.02 per 1%)');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

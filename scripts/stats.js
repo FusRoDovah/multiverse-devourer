@@ -49,7 +49,7 @@
       // Phase 4c
       masteryPct: 0, gearCostPct: 0, craftQuality: 0,
       // Fate
-      npGainPct: 0, fearResist: 0
+      npGainPct: 0, fearResist: 0, heroPowerPct: 0, bossDmgPct: 0, critOverflow: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -240,6 +240,11 @@
       for (const k in rs.mods) { const v = rs.mods[k];
         if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
         else if (k === 'manaRegenPct') manaRegenPct += v; else if (k in s) s[k] += v; } }
+    // Repeatable research with per-level stat effects (`modsPer`, e.g. the realm repeatables)
+    for (const id in MD.data.research) { const rs = MD.data.research[id]; if (!rs.modsPer) continue; const lv = RL(id); if (!lv) continue;
+      for (const k in rs.modsPer) { const v = rs.modsPer[k] * lv;
+        if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
+        else if (k === 'manaRegenPct') manaRegenPct += v; else if (k in s) s[k] += v; } }
     // Synergies with plain stat effects
     for (const id in MD.data.synergies) { const sy = MD.data.synergies[id]; if (sy.mods && E.synergy(id)) for (const k in sy.mods) if (k in s) s[k] += sy.mods[k]; }
 
@@ -259,6 +264,9 @@
     s.maxMana *= Math.max(0.1, 1 + manaPct);
     s.manaRegen *= 1 + manaRegenPct;
     s.interval = BASE.interval / Math.max(0.2, 1 + s.speedPct);
+    if (MD.abilities.owned('swordSaint') && !MD.abilities.merged('swordSaint')) s.bossDmgPct += MD.data.abilities.swordSaint.reid; // Reid is drawn (flat, not scaled)
+    // Crit above the 75% cap is not wasted: every 1% over the cap becomes +0.02 crit damage
+    if (s.crit > 0.75) { s.critOverflow = s.crit - 0.75; s.critMult += 2 * s.critOverflow; }
     s.crit = Math.min(0.75, s.crit);
     for (const el in s.resist) s.resist[el] = Math.min(0.8, s.resist[el]);
     s.absorbCostPct = Math.max(-0.85, s.absorbCostPct);

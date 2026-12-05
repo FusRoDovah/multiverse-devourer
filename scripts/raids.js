@@ -14,11 +14,12 @@
     active() { return MD.combat.rt.raid || null; },
     unlocked(id) { return MD.evolution.checkAll(RD.def(id).unlock).ok && MD.realms.unlocked(RD.def(id).realm); },
     canEnter(id) {
-      return RD.unlocked(id) && !RD.active() && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active() && MD.state.realm.current === RD.def(id).realm && MD.resources.itemCount(RD.def(id).key) >= 1;
+      return RD.unlocked(id) && !RD.active() && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active() && MD.resources.itemCount(RD.def(id).key) >= 1;
     },
     enter(id) {
       if (!RD.canEnter(id)) return false;
       const r = RD.def(id);
+      if (MD.state.realm.current !== r.realm && !MD.realms.travel(r.realm)) return false; // like dungeons: travel there first
       MD.resources.spendItem(r.key, 1);
       RD.st().inProgress = id;
       MD.combat.rt.raid = { id, phase: 0, wave: 0, corpses: 0, reinforce: 0 };

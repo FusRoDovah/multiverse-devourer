@@ -24,7 +24,7 @@
       stand: null,                                   // v9: the Stand slot (JoJo), separate from the loadout
       servant: null,                                 // v15: the Servant slot (Fate)
       fate: { seals: 3, sealT: 0, used: 0 },
-      grailWar: { run: null, titles: 0, matches: 0, best: 0, blessing: 0, reroll: null },  // v17: Holy Grail War Tournament (v18: shop)
+      grailWar: { run: null, titles: 0, matches: 0, best: 0, blessing: 0, reroll: null, auto: { enter: false, seals: false, ledger: false, reserve: 20, period: -1, warned: -1 } },  // v17: Holy Grail War Tournament (v18: shop)
       kitchen: { meal: null, cooked: 0, disasters: 0, book: {} },  // v18: Shion's Kitchen
       arrow: { attempts: 0, awakened: 0, rejections: 0, streak: 0, rejectedUntil: 0 },  // v19: Stand Arrow
       tarot: { readings: 0, progress: {}, fated: {}, last: [] },  // v19: Avdol's tarot readings

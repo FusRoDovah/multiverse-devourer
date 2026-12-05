@@ -529,9 +529,18 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   const vs0 = await page.evaluate(() => MD.resources.upgradeLevel('viscousStrike'));
   await page.click('[data-action="buyUpgradeN"][data-id="viscousStrike"][data-n="10"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(v => MD.resources.upgradeLevel('viscousStrike') === v + 10, vs0), 'upgrade ×10 via UI');
+  ok(await page.evaluate(() => !document.querySelector('[data-id="familiarBinding"]')), 'Upgrades: material upgrades live in their own subtab');
+  await page.click('[data-action="upView"][data-v="material"]'); await page.waitForTimeout(250);
+  await page.click('[data-action="upRealm"][data-v="fate"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => !!document.querySelector('[data-id="familiarBinding"]') && [...document.querySelectorAll('.panel.active .up-row [data-action="buyUpgrade"]')].every(b => MD.data.upgrades[b.dataset.id].realm === 'fate')), 'Material Upgrades: the realm filter shows one realm');
   await page.click('[data-action="buyUpgradeN"][data-id="familiarBinding"][data-n="max"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.resources.upgradeLevel('familiarBinding') === 15), 'realm upgrade appears with its material; Max buys to the cap');
   await page.screenshot({ path: path.join(out, '41-upgrades.png'), fullPage: true });
+  await page.click('[data-action="upRealm"][data-v="all"]'); await page.waitForTimeout(250);
+  await page.evaluate(() => { MD.state.items.wolfFang = 0; MD.ui.markDirty('upgrades'); }); await page.waitForTimeout(300);
+  await page.hover('[data-action="buyUpgrade"][data-id="fangEdge"]', { force: true }); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => /Missing: \d+ Wolf Fang \(have 0\)/.test(document.querySelector('#tooltip').textContent)), 'a disabled buy button says what is missing');
+  await page.click('[data-action="upView"][data-v="essence"]');
   await page.evaluate(() => MD.realms.travel('jura'));
 
   // ---- Damaged save: download and delete from Settings ----

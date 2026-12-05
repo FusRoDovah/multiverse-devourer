@@ -71,6 +71,9 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
     Hierophant Green, Silver Chariot, Justice, Lovers, Sun, Wheel of Fortune, Strength.
   - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
     Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
+- **X's "Flattened" debuff** (owner's note): X, the Number One Hero — his Fingertip Dimension (the snap) should apply its own
+  enemy debuff, *Flattened*, unique to him, that represents his power scaling in some way (e.g. grows with Trust / the
+  Hero rank, or with how far above the target he is). Design TBD.
 - **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
 - **Planned batch order** (owner agreed, updated): 1) ✅ Kaijin's Forge timing + Shion's Kitchen + Grail Shard shop ·
@@ -78,6 +81,47 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## New-realm checklist (standing rule, enforced by tests/mechanics.js)
+Every realm — existing and future — must ship with **at least**: 2 raids · 1 dungeon · 1 secret zone · 2 material upgrades ·
+1 realm repeatable research (`repeatable` + `realm` tag, effect via `modsPer`) · 1 one-time realm research (`realm` tag or a
+`needs: realm` requirement) · 1 craftable gear recipe. The "realm checklist" tests fail until all of it exists.
+Also for every new realm/system:
+- **Slots:** a new slot kind (like Stand, Servant, Hero) must only train/level the ability that is *in the slot*: kills train
+  passives through `MD.abilities.passiveTrains(id)`; add the kind there and to the generic "slot rule" test.
+- **Reincarnation:** decide for every new state field whether it resets, is kept or is forfeited (prestige.js), warn in the
+  confirm dialog about held materials/currencies, and add new automation research to `AUTOMATION_RESEARCH` (Akashic I).
+- **Gear crafting:** realm gear (`realm` tag) with recipes discovered in the realm; realm materials as trade goods
+  (data/trade.js `goods`) and kitchen ingredients where it fits.
+- **Raids** travel to their realm on entry (like dungeons); add the realm to `realmOrder`, caravan routes and the Overview.
+
+## QoL batch: realm checklist, Grail automation, layouts (v1.25.0, save v24)
+- **Raids travel for you:** entering a raid in another realm travels there first (like dungeons); no manual realm switch.
+- **"What am I missing?"** Every disabled buy/enter button (`data-can`) explains itself in its tooltip: `LACK` map in
+  ui.js next to `CAN` (missing Essence/Research/Fragments/materials/EP/Souls, requirements, busy states, slot limits).
+- **Upgrades** split into subtabs *◆ Essence Upgrades* / *◈ Material Upgrades*; three-column grid; material upgrades in one
+  grid with realm filter chips (realm name on each card, hidden ones as a dashed placeholder).
+- **Gear & Crafting › Materials:** compact tiles grouped by home realm (`PANELS.inventory.itemHome()`), raid keys apart; the
+  tooltip lists what a material is used for (upgrades, known recipes, buildings).
+- **Duplicates:** zone cards in a responsive grid, one foldable group per realm (remembered), risk as a chip with details.
+- **Overview** reorganised in three columns: you (stats, slots, unique skills) · Objectives + *Running & timers* (research,
+  duplicates, Cabbage Season, Walpurgis, Grail War rotation/prize, Command Seals, meal, caravans, Den, Arrow, Trust; live
+  countdowns via `data-until`) · Progress (realms, raids, dungeons, Tower, collection, achievements, reincarnation, Grail
+  War) + Recent Events. Objectives also know Walpurgis, a new Grail prize, ascension, Cabbage Season, caravans, kitchen,
+  guild bounties and tarot.
+- **Holy Grail War automation** (research, Fate, toggles on the tournament card; live play only; kept by Akashic Records I):
+  *Grail War Protocol* (enter once per rotation when idle and every match on the path meets the risk margin of Ciel's risk
+  setting), *Command Seal Tactics* (spend a seal when any boss fight starts if the gauge is not full), *Grail Shard Ledger*
+  (restock Command Seals and buy Grail Blessing levels above a shard reserve). `state.grailWar.auto = { enter, seals,
+  ledger, reserve, period, warned }`.
+- **Divine Protection of the Sword Saint buffed** (owner picked options 1, 2, 5): ATK +10% → +20%, crit damage +0.4 → +0.6,
+  scaling 8% → 10% per level; new **Reid is drawn**: +35% damage against bosses (zone/raid bosses, dungeon guardians,
+  tournament aces; flat, `def.reid` → stat `bossDmgPct`, also in the odds model). **Global:** crit chance over the 75% cap
+  becomes crit damage (+0.02 per 1%, `critOverflow`; shown with * in the Overview).
+- **Realm repeatables** (`modsPer`, applied generically in stats.js): Forest Ecology (Jura, +5% materials), Fortune Calculus
+  (KonoSuba, +1 luck), Tier Compendium (Overlord, +4% tiered magic), Loop Archive (Re:Zero, +3% vs analysed), Stand
+  Resonance (JoJo, existing), Throne of Heroes Records (Fate, +4% NP gain), Trust Network (To Be Hero X, +3% Hero slot power;
+  new stat `heroPowerPct`). One-time: **Trust Dynamics** (To Be Hero X: +25% Trust gained, defeats cost half).
 
 ## Masterwork Servants (save v24, v1.24.0)
 - Servants ascend through four stages (`MD.data.ascensionConfig` in data/fate.js, logic in scripts/fate.js `ascend*`).
@@ -216,6 +260,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.25.0** (2026-12-05) — realm checklist + realm repeatables, Holy Grail War automation, Sword Saint buff + crit overflow, "what is missing" tooltips, raids travel for you, reworked Overview/Upgrades/Materials/Duplicates.
 - **v1.24.0** (2026-12-04) — Masterwork Servants (Servant ascension); Searchlight → Spotlight; hero mastery no longer shared.
 - **v1.23.0** (2026-12-04) — the Walpurgis Banquet: Demon Lord council, favour and patronage, Clayman's trial.
 - **v1.22.0** (2026-12-04) — Cabbage Season (KonoSuba event) and Tempest Trade Caravans.

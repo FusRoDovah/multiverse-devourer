@@ -105,10 +105,45 @@
     forfeit() { if (!GW.active()) return false; MD.combat.rt.fight = null; GW.fail('forfeit'); MD.combat.reset(true); return true; },
     /** Offline or a long pause: the current fight restarts when you return. */
     pause() { if (!GW.active()) return; MD.combat.rt.fight = null; MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.5; },
+    /* ---------- Automation (research) ---------- */
+    auto() { const g = GW.st(); if (!g.auto || typeof g.auto !== 'object') g.auto = { enter: false, seals: false, ledger: false, reserve: 20, period: -1, warned: -1 }; return g.auto; },
+    /** Grail War Protocol: enter once per rotation when idle and every match is safe by the risk setting. Returns why not (or 'entered'). */
+    autoEnterCheck() {
+      const a = GW.auto();
+      if (!MD.sage.has('grailProtocol') || !a.enter) return 'off';
+      if (a.period === GW.period()) return 'done';
+      if (!GW.canEnter()) return 'busy';
+      if (MD.combat.rt.raid || MD.ciel.busy() || (MD.state.ciel && ((MD.state.ciel.dungeon && MD.state.ciel.dungeon.on) || (MD.state.ciel.raid && MD.state.ciel.raid.on)))) return 'busy';
+      const margin = (MD.ciel.RISK[MD.state.ciel.risk] || MD.ciel.RISK.balanced).margin, b = GW.bracket();
+      if (!b.path.every((m, r) => GW.matchOdds(m, r) >= margin)) return 'unsafe';
+      return 'ok';
+    },
+    autoAcc: 0,
+    tick(dt) {
+      if (!MD.state || !GW.unlocked()) return;
+      GW.autoAcc += dt; if (GW.autoAcc < 5) return; GW.autoAcc = 0;
+      const a = GW.auto();
+      // Shard Ledger: restock Command Seals, then Grail Blessing above the reserve
+      if (MD.sage.has('shardLedger') && a.ledger) {
+        while (MD.state.fate.seals < MD.data.fateConfig.seals && MD.grailShop.can('seal') && MD.grailShop.shards() - MD.grailShop.cost('seal') >= (a.reserve || 0)) if (!MD.grailShop.buy('seal')) break;
+        while (MD.grailShop.can('blessing') && MD.grailShop.shards() - MD.grailShop.cost('blessing') >= (a.reserve || 0)) if (!MD.grailShop.buy('blessing')) break;
+      }
+      const why = GW.autoEnterCheck();
+      if (why === 'ok') {
+        if (GW.enter()) { a.period = GW.period(); MD.log('Great Sage: every match on the path is safe — entering the Holy Grail War.', 'sage'); MD.bus.emit('grailwar:changed'); }
+      } else if (why === 'unsafe' && a.warned !== GW.period()) { a.warned = GW.period(); MD.log('Great Sage: this rotation\'s Grail War path is too dangerous for your risk setting. Waiting.', 'sage'); }
+    },
+    /** Command Seal Tactics: spend a seal when a boss fight starts (called from fate.tick). */
+    sealTick() {
+      const a = GW.auto(); if (!MD.sage.has('sealTactics') || !a.seals) return;
+      const C = MD.combat, f = C.rt.fight; if (!f || C.rt.phase !== 'fighting' || !f.enemy.boss || f.enemy.sealed) return;
+      f.enemy.sealed = true;
+      if (MD.fate.canSeal()) MD.fate.useSeal();
+    },
     /** Great Sage's odds for a whole match (each Servant at full HP — HP carries over, so this is optimistic). */
     matchOdds(masterId, round) {
       const team = GW.team(masterId); let worst = Infinity;
-      team.forEach((e, i) => { const o = MD.combat.estimate(MD.data.enemies[e], CFG().mult[round] * (i === 2 ? 1.1 : 1)); worst = Math.min(worst, o.tte / Math.max(1e-6, o.ttk)); });
+      team.forEach((e, i) => { const o = MD.combat.estimate(MD.data.enemies[e], CFG().mult[round] * (i === 2 ? 1.1 : 1), null, { boss: i === 2 }); worst = Math.min(worst, o.tte / Math.max(1e-6, o.ttk)); });
       return worst;
     }
   };

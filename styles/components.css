@@ -303,6 +303,7 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 /* ---------- Tooltip ---------- */
 #tooltip { position: fixed; z-index: 200; pointer-events: none; background: #0d0d19; border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 7px 10px; font-size: 12.5px; max-width: 280px; box-shadow: var(--shadow); opacity: 0; transition: opacity .12s; }
 #tooltip.show { opacity: 1; }
+#tooltip .tip-lack { color: #fca5a5; display: inline-block; margin-top: 3px; }
 
 @media (max-width: 760px) {
   .arena { grid-template-columns: 1fr; }
@@ -617,3 +618,44 @@ body.reduce-motion .ct-node.avail .ct-dot, body.reduce-motion .ct-node.run .ct-d
 .ciel-op { border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--bg-2); }
 .ciel-op.on { border-color: rgba(110, 231, 168, .55); box-shadow: 0 0 0 1px rgba(110, 231, 168, .15) inset; }
 .ciel-log { list-style: none; margin: 8px 0 0; padding: 8px 10px; border-top: 1px solid var(--line); font-size: 12.5px; display: grid; gap: 3px; }
+/* Upgrades: compact multi-column grid */
+.list.cols-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.list.cols-3 > .item-row { height: 100%; }
+.list.cols-3 > p { grid-column: 1 / -1; }
+@media (max-width: 1280px) { .list.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .list.cols-3 { grid-template-columns: minmax(0, 1fr); } }
+.up-grid .up-row { align-items: stretch; padding: 8px 10px; }
+.up-grid .up-row .ds { font-size: 12px; line-height: 1.35; }
+.up-grid .up-buy { justify-content: center; }
+/* Materials: compact tiles grouped by realm */
+.mat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { .mat-layout { grid-template-columns: minmax(0, 1fr); } }
+.mat-group { margin-bottom: 12px; }
+.mat-group > .kicker { margin-bottom: 6px; }
+.mat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.mat-tile { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 13px; min-width: 0; }
+.mat-tile .ic { font-size: 16px; flex: 0 0 auto; }
+.mat-tile .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mat-tile b { flex: 0 0 auto; color: var(--text); }
+/* Duplicates: compact zone cards */
+.dup-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.dup-zone { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.dup-zone .nm { font-size: 13.5px; }
+.dup-zone .ds { font-size: 12px; color: var(--muted); }
+.dup-zone .btn, .dup-zone > .chip { margin-top: auto; align-self: flex-start; }
+.dup-zone.busy { border-color: var(--accent, #6ee7b7); }
+.dup-zone.risky { border-color: rgba(248, 113, 113, .35); }
+/* Overview */
+.ov-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 1300px) { .ov-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ov-grid > :last-child { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .ov-grid { grid-template-columns: minmax(0, 1fr); } }
+.kv.kv-2 { grid-template-columns: auto 1fr auto 1fr; column-gap: 12px; }
+@media (max-width: 480px) { .kv.kv-2 { grid-template-columns: auto 1fr; } }
+.ov-acts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.ov-acts li { display: grid; grid-template-columns: 22px 120px 1fr; gap: 6px; align-items: baseline; }
+.ov-acts .ic { text-align: center; }
+.ov-prog dd { font-size: 12.5px; text-align: left; font-family: inherit; }
+.ov-log { max-height: 340px; overflow-y: auto; }
+.up-grid .up-realm { font-size: 10.5px; margin-bottom: 1px; }
+.up-hidden { border-style: dashed; opacity: .8; }
+.gw-auto { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }

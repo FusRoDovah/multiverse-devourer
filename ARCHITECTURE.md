@@ -122,7 +122,11 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   cabbage:{ checked, caught, seasons, lastSeason, consolation } · caravans:{ list:[{ id, dest, cargo, qty, ret, escort, start, end }], log, trips, earned, ambushed, nextId }   // v22
   walpurgis:{ period, sessions, favour:{ lord: favour+100 }, current: null|{ period, topics, idx, picks }, log }   // v23
   ascension:{ servantId: stage 0..4 }   // v24 (Masterwork Servants)
+  grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
 Realms may be `secret` (hidden until unlocked, excluded from the Tower); dungeons may carry their own `pool`.
+Research may carry `realm` (classification) and, if repeatable, `modsPer` (stat bonus × level, generic in stats.js). Every realm must pass the
+realm checklist test (2 raids, dungeon, secret zone, 2 material upgrades, realm repeatable + one-time research, gear recipe).
+UI: disabled `data-can` buttons explain what is missing via the `LACK` map (ui.js) in their tooltip.
   ciel:{ rooms, risk, dungeon:{ on, id, target }, raid:{ on, id }, log, stats }   // Raphael/Ciel automation                                // v16
   servant: abilityId|null · fate:{ seals, sealT, used }   // the Servant slot (Fate)                                                     // v15
   stand: abilityId|null      // the Stand slot (JoJo); only abilities with `stand: true`                                                       // v9

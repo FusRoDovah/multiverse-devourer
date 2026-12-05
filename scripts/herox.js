@@ -13,6 +13,7 @@
     frac() { return Math.max(0, Math.min(1, HX.value() / C().max)); },
     add(n, why) {
       const t = HX.st(), before = t.value;
+      if (MD.sage.has('trustDynamics')) n = n > 0 ? n * 1.25 : n * 0.5; // Trust Dynamics research
       t.value = Math.max(0, Math.min(C().max, t.value + n));
       t.best = Math.max(t.best, t.value);
       if (n > 0) t.gained += t.value - before;
@@ -27,7 +28,7 @@
       return { dmgPct: lerp(C().realmDmg, f), hpPct: lerp(C().realmHp, f) };
     },
     /** The Hero slot's active power multiplier (anywhere). */
-    heroMult() { return lerp(C().heroPower, HX.frac()); },
+    heroMult() { return lerp(C().heroPower, HX.frac()) * (1 + (MD.stats.get().heroPowerPct || 0)); },
 
     /* ---------- The Hero slot ---------- */
     isHero(id) { const d = MD.data.abilities[id]; return !!(d && d.hero); },
