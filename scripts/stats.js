@@ -50,7 +50,7 @@
       // Phase 4c
       masteryPct: 0, gearCostPct: 0, craftQuality: 0,
       // Fate
-      npGainPct: 0, fearResist: 0, heroPowerPct: 0, bossDmgPct: 0, critOverflow: 0, revive: 0
+      npGainPct: 0, fearResist: 0, heroPowerPct: 0, bossDmgPct: 0, critOverflow: 0, revive: 0, shadowCap: 0, shadowPowerPct: 0, mealPowerPct: 0, simpleDomain: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -105,7 +105,7 @@
       else if (k in s) s[k] += v;
     }
     // Shion's Kitchen (meal) and the Grail Blessing
-    for (const src of [MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods()]) for (const k in src) {
+    for (const src of [MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods()]) for (const k in src) {
       const v = src[k];
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
       else if (k in s) s[k] += v;
@@ -265,6 +265,8 @@
     if (MD.realms.has('elinium') && !MD.tower.active()) s.abilityDmgPct += 0.3; // Youjo Senki: Elinium Type 95
     if (MD.realms.has('turboCurse') && !MD.tower.active()) { s.speedPct += 0.2; hpPct -= 0.1; } // Dan Da Dan: Turbo Granny's Curse
     if (MD.realms.has('shadowGarden') && !MD.tower.active()) s.bossDmgPct += 0.25; // The Eminence in Shadow
+    if (MD.senshi.hungry()) s.dmgPct -= MD.data.senshiConfig.hunger;
+    if (MD.realms.has('muscles') && !MD.tower.active()) { s.basicMult += MD.data.musclesConfig.basic; s.abilityDmgPct += MD.data.musclesConfig.ability; } // Mashle: muscles, not magic // Delicious in Dungeon: fighting on an empty stomach
     s.maxHp *= Math.max(0.1, 1 + hpPct);
     s.atk *= Math.max(0.1, 1 + atkPct);
     s.def *= 1 + defPct;

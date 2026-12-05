@@ -4,10 +4,10 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 standing rules → version history → tests → feature log (newest first) → early phases.
 
 ## Status and what is next
-- **All phases done** (0 architecture … 5 polish) plus every content batch since: 16 realms (2 secret), minigames, Technology
+- **All phases done** (0 architecture … 5 polish) plus every content batch since: 20 realms (3 secret), minigames, Technology
   tree, Pups, Loops, Walpurgis, Gamblers' Den, Holy Grail War, Tower, dungeons with F40/F100 secrets.
-- **Realm queue** (owner, Dec 5, in order): **Solo Leveling** (Shadow Extraction: a shadow army) · **Delicious in Dungeon**
-  (cooking monsters, tied to Shion's Kitchen) · **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · **Mashle: Magic and
+- **Realm queue** (owner, Dec 5, in order): ✅ **Solo Leveling** (Shadow Extraction: a shadow army) · ✅ **Delicious in Dungeon**
+  (cooking monsters, tied to Shion's Kitchen) · ✅ **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · ✅ **Mashle: Magic and
   Muscles** as a *secret* silly realm (muscles beat magic).
 - **Realm ideas for later** (owner noted them, not scheduled): **Frieren: Beyond Journey's End** (Mana Suppression — demons
   judge you by visible mana; Zoltraak; Aura) · **Mob Psycho 100** (the ???% emotion gauge) · **Hunter × Hunter** (Nen vows:
@@ -48,6 +48,10 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.43.0** (2026-12-05) — secret realm Mashle: Magic and Muscles (basic ×3, skills ×0.5, wand snapping), Abel Walker, Domina, Innocent Zero, Easton's Underground.
+- **v1.42.0** (2026-12-05) — realm Jujutsu Kaisen: Domain Expansion (enemy domains, your domain, Simple Domain), Black Flash, Sukuna's fingers, Mahito, Jogo, Sukuna, the Culling Game.
+- **v1.41.0** (2026-12-05) — realm Delicious in Dungeon: Dungeon Hunger and Senshi's cooking, the Red Dragon, Falin the Chimera, the Winged Lion, the Dungeon Depths.
+- **v1.40.0** (2026-12-05) — realm Solo Leveling: Arise and the Shadow Army (named shadows Igris, Tank, Tusk, Kaisel, Beru), the Demon Castle, Jeju Island, the Gate Rush.
 - **v1.39.0** (2026-12-05) — balance pass for the late realms (smooth curve, −6…−19% from One Punch Man on), Great Sage's Echo (Soul Tree), honest heavy-armour advice, 11 evolved forms for later-realm skills.
 - **v1.38.0** (2026-12-05) — the shared systems catch up with the later realms: 9 cross-realm synergies (Mushoku Tensei → The Eminence in Shadow, Nokotan), Worldline Theory VI–XIII, Reincarnation lists/confirm dialog cover every newer system.
 - **v1.37.1** (2026-12-05) — polish after the realm batch: Abilities-tab crash fix (copy skills at 75–99% analysis), Great Sage advice for the new traits, shorter counter advice, Overview rows for Zenkai / Hero Association / Deer Crackers, realm count in Realms, Dragon God Scale gets a use, two flaky tests fixed.
@@ -92,6 +96,99 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Secret realm: Mashle: Magic and Muscles (v1.43.0, save v29)
+- `data/mashle.js`. Lore: Hajime Komoto's manga (Mash Burnedead with no magic, cream puffs, Easton Magic Academy and its entrance
+  exam golem, Adler House, Lance Crown's gravity, Dot Barrett's explosions, Divine Visionaries and Rayne Ames' swords, coins
+  for great deeds, Magia Lupus and Abel Walker's dolls, headmaster Wahlberg Baigan, the Cell War, Domina, Innocent Zero's time
+  magic, Grandpa Regro). **Secret** (order 19, out of the Tower). Opens after Mahito **and** carrying a Cream Puff (recipe after
+  Mahito: 3 per craft).
+- **Realm rule Muscles (`muscles`):** basic attacks +200% (`basicMult`), skills −50% (`abilityDmgPct`) in the realm; a basic hit
+  on an enemy with trait **`wand`** has a 10% chance to snap it (Disarmed 10 s; 50% a Snapped Wand). Many realm rewards use
+  `basicMult`/`basicPct` (Golem-Grade Muscles, Muscle Sprint, Just a Punch, Muscle Flight, uniform, weights, dumbbell, research).
+- Zones: The Entrance Exam (3900), Adler House (3960), The Divine Visionary Selection (4040), Magia Lupus (4200, boss **Abel Walker**,
+  40 EP); secret **The Headmaster's Office** (4120; fully analyse Rayne Ames). Raids **The Cell War: Domina** (4350; Muscle Sprint +
+  Divine Visionary Coat) and **Innocent Zero** (4550: his sons ×3 → Innocent Zero, Chronostasis stops time; Just a Punch +
+  Innocent Zero's Clock). Dungeon **Easton's Underground** (×3950; relic Box of Cream Puffs; F40 Muscle Flight; F100 Grandpa
+  Regro's Dumbbell).
+- Skills Golem-Grade Muscles (absorb), Gravity Magic, Dot's Explosion Magic, Sword Magic, The Headmaster's Approval (copies);
+  evolution Just a Punch (Full Power); synergy Normal Punch, Muscle Punch (Just a Punch + Normal Punch); materials Cream Puff,
+  Snapped Wand, Easton Coin, Magia Lupus Mark; craft Easton Uniform, Training Weights; upgrades One-Arm Handstand Push-ups, Coin
+  Collection; research Muscle Science + Daily Training Menu; technology Protein Synthesizer; caravan route Easton; 4
+  achievements (title Muscle Mage). Tuned with the rule active: regulars ~85, Abel 210, raids 515/680.
+
+## Realm: Jujutsu Kaisen (v1.42.0, save v29)
+- `data/jujutsu.js`, `scripts/jujutsu.js` (`MD.jujutsu`, `state.jujutsu = { fingers }`, default-filled). Lore: Gege Akutami's
+  manga (cursed energy, grades, Sugisawa Third High, the Eishu cursed womb, Yasohachi Bridge and the Death Paintings, the
+  Goodwill Event with Todo and Miwa, Shibuya on Halloween, Mahito, Jogo, Mahoraga, Ryomen Sukuna and his twenty fingers,
+  Simple Domain, Black Flash, the Culling Game, Gojo's blindfold, the Prison Realm, the Inverted Spear of Heaven). Order 18,
+  opens after the Winged Lion; `towerFrom: 200`.
+- **Realm rule Cursed Energy (`cursedEnergy`):** Black Flash — 5% of your hits ×2.5 (also in the odds model).
+- **New enemy trait `domain: { name, every, dur, mult }`** (Mahito, Jogo, Sukuna): every `every` s the domain opens for `dur` s:
+  enemy attacks are sure-hit (no evasion, no evade) and ×mult. Answers: **your own domain** (abilities tagged `domain` give the
+  player status `domain`: sure-hit for you, +30% damage; casting it collapses an open enemy domain; theirs cannot open while
+  yours stands) and **Simple Domain** (new stat `simpleDomain`: removes that share of the extra damage; at 1 you can dodge again;
+  sources: Simple Domain (copy Miwa), Jujutsu Theory research, Jujutsu High Uniform, Inverted Spear, Prison Realm, Cursed Tool
+  Forge, Worldline XVI). Odds model: share of the fight under the domain, cut to 40% if you carry a domain. Great Sage advice.
+- **Sukuna's fingers** (item): 0.4% from the realm's curses, Mahito 50%, raid repeats. Predator eats every finger you pick up
+  (max 20; `jujutsu.tick`): +2% damage and +1% max HP each; all twenty +10% ATK (King of Curses, secret achievement + title).
+  Kept through reincarnation. Overview row.
+- Zones: Sugisawa Third High (3750), Eishu Detention Center (3820), Yasohachi Bridge (3900), Shibuya Station (4050, boss **Mahito**,
+  domain, a second body unless fully analysed; 40 EP); secret **The Goodwill Event** (3980; fully analyse Eso). Raids **The
+  Disaster Curses** (4200 → Jogo; Black Flash + Straw Doll Hammer) and **Ryomen Sukuna** (4400: Mahoraga ×2 → Sukuna; Malevolent
+  Shrine + Inverted Spear of Heaven). Dungeon **The Culling Game** (×3800; relic Gojo's Blindfold; F40 Chimera Shadow Garden;
+  F100 the Prison Realm).
+- Skills Cursed Spirit Manipulation (absorb), Rot Technique, Boogie Woogie, Simple Domain, Self-Embodiment of Perfection
+  (domain; copies); evolution Black Flash → The Zone; synergy Brothers in Swapping (Boogie Woogie + Shadow Exchange); Worldline XVI;
+  materials Cursed Energy Residue, Cursed Tool Fragment, Curse Core; craft Jujutsu High Uniform, Grade-1 Cursed Tool; upgrades
+  Cursed Energy Flow, Cursed Tool Smithing; research Jujutsu Theory: Barriers + Reverse Cursed Technique; technology Cursed Tool
+  Forge; caravan route Tokyo Jujutsu High; 5 achievements. Tuned on the curve: regulars ~95, Mahito 230, raids 564/729.
+
+## Realm: Delicious in Dungeon (v1.41.0, save v29)
+- `data/delicious.js`, `scripts/senshi.js` (`MD.senshi`, `state.senshi = { eaten, wins, meal, meals }`, default-filled).
+  Lore: Ryoko Kui's Dungeon Meshi (Laios, Marcille, Chilchuck, Senshi, Falin and the Red Dragon, the Golden Kingdom, Thistle,
+  the Winged Lion, walking mushrooms, giant scorpions, kelpies, mermaids, living armour (molluscs), mandrakes and basilisk
+  omelettes, the Shapeshifter in the snow, Kensuke, Senshi's adamantite pot, golem farming). Order 17, opens after the Jeju
+  Island raid; `towerFrom: 190`.
+- **Realm rule Dungeon Hunger (`dungeonHunger`):** non-sapient monsters carry `taste` (Shion's tastes) and `dishName`. Every win
+  in the realm puts one in Senshi's pot; at 12 he cooks the two eaten most (top ×2 units, second ×1; × meal power 1.5 ×
+  (1 + `mealPowerPct`)) into a named dish ("Walking Mushroom and Giant Scorpion Hot Pot"), 10 minutes real time, works in every
+  realm next to Shion's meal. Without a meal: −15% damage in the realm (stats.js). Tower wins do not count. UI: Tempest card
+  (Senshi's Pot), Overview row. New stat `mealPowerPct` (Senshi's Recipes, research, Golem Farm, Bestiary, Adamantite Pot,
+  tech). Kept through reincarnation.
+- Zones: The Ruined Town (3300), The Underground Lake (3360), The Golden Castle (3420), The Fifth Floor (3550, boss **the Red
+  Dragon**, 38 EP); secret **The Snowfield** (3480; fully analyse a Living Armour): the Shapeshifter. Raids **Falin, the
+  Chimera** (3700; Ancient Magic: Revival + Kensuke) and **The Winged Lion** (3850; Eat the Demon + the Winged Lion's Book).
+  Dungeon **The Dungeon Depths** (×3350; relic Senshi's Adamantite Pot; F40 Golem Farm; F100 Marcille's Staff).
+- Skills Mollusc Plating (absorb), Siren Song, Shapeshift, Red Dragon Flame (copies); evolution Red Dragon Flame (Well Done);
+  synergy Two Bottomless Stomachs (Eat the Demon + Predator); Worldline XV; materials Monster Meat, Mandrake Root, Living Armour
+  Shell, Red Dragon Meat; craft Adventurer's Pack, Laios's Bestiary; upgrades Senshi's Recipes, Mollusc-Shell Polish; research
+  Dungeon Ecology + Monster Cuisine; technology Adamantite Cookware; caravan route The Island Town; 5 achievements (title Dungeon
+  Gourmet). Tuned on the curve *while hungry*: regulars ~69, Red Dragon 176, raids 434/557.
+
+## Realm: Solo Leveling (v1.40.0, save v29)
+- `data/sololeveling.js`, `scripts/shadows.js` (`MD.shadows`, `state.shadows = { soldiers, named, extracted, failed }`,
+  default-filled). Lore: Chugong's web novel / manhwa / anime (Gates and Hunter ranks, the Double Dungeon and the Cartenon
+  Temple, the System and its Daily Quest, the Job Change and Igris, Kasaka, High Orcs and Tusk, the Red Gate and its ice elves,
+  Tank, the Demon Castle and Baran with Kaisel, the Jeju Island ants and Beru, Ruler's Authority, Kamish's Wrath, the Orb of
+  Avarice). Order 16, opens after the Knights of the Round; `towerFrom: 180`.
+- **Realm rule Arise (`arise`):** every victory in the realm (zones, raids, its dungeon; never the Tower) may extract a
+  shadow: regulars 8% → a **shadow soldier** (cap 10, +2 per Shadow Legion level); enemies with `arise: id` → a **named
+  shadow**, three tries of 40% per defeat (Igris, Tank from the Ice Bear Chief, Tusk from the High Orc Shaman, Kaisel from
+  Baran, Beru from the Ant King). The System: +50% XP in the realm.
+- **Shadow Army** fights in **every** realm: a volley of soldiers × 0.06 ATK every 3 s, each named shadow its own strike
+  (×1.6–3.2, 5–8 s; Tank stuns) and a flat bonus while commanded. Power = 1 + `shadowPowerPct` (Shadow Legion, research, gear,
+  Ruler's Authority, Shadow Exchange, Orb of Avarice, Mana Crystal Reactor). In the odds model (`assistDps`). Kept through
+  reincarnation. UI: Tempest tab card, Overview row. New stats `shadowCap`, `shadowPowerPct`.
+- Zones: A Low-Rank Gate (2900), Kasaka's Cave (2960), The Double Dungeon (3020), The Job Change: Hall of Knights (3120, boss
+  **Igris**, 36 EP); secret **The Red Gate** (3080; fully analyse a Cartenon statue). Raids **The Demon Castle** (3250 → Baran;
+  Dagger Rush + Demon King's Daggers) and **The Jeju Island Raid** (3400 → the Ant King, devours; Ruler's Authority + Kamish's
+  Wrath). Dungeon **The Gate Rush** (×2950; relic Kasaka's Venom Fang; F40 Shadow Exchange; F100 Orb of Avarice).
+- Skills Kasaka's Venom (absorb), Bloodlust, Stealth, Blood-Red Swordsmanship (copies); evolution Dagger Rush → Mutilation;
+  synergy Knight's Oath (Blood-Red Swordsmanship + Sword Saint); Worldline Theory XIV; materials Mana Crystal, Shadow Essence,
+  Ant Carapace, Demon Soul; craft S-Rank Hunter Gear, Hunter License; upgrades Shadow Legion, Mana Crystal Infusion; research
+  The System Interface + Daily Quest; technology Mana Crystal Reactor; caravan route Seoul; 5 achievements (title Shadow
+  Monarch). Tuned on the curve: regulars ~51, Igris 140, raids 333/430.
 
 ## Balance pass + late skill evolutions (v1.39.0, save v29)
 - **Curve:** odds ratio at the fixed end-of-Fate reference build (regulars median / zone boss / raid final bosses) now

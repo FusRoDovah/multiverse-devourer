@@ -26,6 +26,7 @@
   }
 
   const C = MD.combat = {
+    log: (text, type) => clog(text, type),
     rt, clog,
     realm() { return MD.data.realms[MD.state.realm.current]; },
     progress(realmId) { const st = MD.state; return st.realm.progress[realmId || st.realm.current]; },
@@ -160,7 +161,8 @@
     /* ---------- Damage ---------- */
     hitEnemy(mult, element, opts) {
       const en = rt.fight.enemy, s = MD.stats.get(), Ev = MD.evolution; opts = opts || {};
-      if (opts.canMiss) {
+      const myDomain = MD.jujutsu.playerDomain();
+      if (opts.canMiss && !myDomain) {
         const ev = Math.max(0, (en.def.traits.evasion || 0) - s.accuracy);
         if (ev > 0 && N.chance(ev)) { clog(en.name + ' evaded your attack.', 'miss'); return 0; }
       }
@@ -170,6 +172,9 @@
       if (opts.basic) {
         mult *= s.basicMult;
         if (en.def.traits.trashBeast) mult *= 0.5; // Gachiakuta: only a Vital Instrument truly hurts a Trash Beast
+        if (en.def.traits.wand && MD.realms.has('muscles') && !MD.tower.active() && !has(en.statuses, 'disarmed') && N.chance(MD.data.musclesConfig.wandSnap)) { // Mashle: snap the wand
+          addStatus(en.statuses, 'disarmed', MD.data.musclesConfig.disarm, 0, 0); clog('💪 You snap ' + en.name + '\'s wand in half.', 'good');
+          if (N.chance(0.5)) MD.resources.addItem('brokenWand', 1); }
         const amb = rt.playerStatuses.find(x => x.id === 'ambush');
         if (amb) { mult *= 2.5; rt.playerStatuses.splice(rt.playerStatuses.indexOf(amb), 1); opts.name = 'Ambush! You strike'; }
       }
@@ -193,6 +198,8 @@
         clog('💥 The barrier SHATTERS!', 'crit');
       }
       const crit = N.chance(Math.min(0.95, critChance)); if (crit) dmg *= s.critMult;
+      if (myDomain) dmg *= 1 + MD.data.jujutsuConfig.domainDmg;                     // inside your own domain
+      if (MD.jujutsu.blackFlash()) { dmg *= MD.data.jujutsuConfig.blackFlash.mult; clog('⚫ BLACK FLASH! Cursed energy hits within a millionth of a second.', 'crit'); }
       dmg *= N.rand(0.9, 1.1);
       if (MD.sage.analysis(en.id) >= 100) dmg *= 1 + s.analysedBonus;
       dmg *= 1 + s.dmgPct + (rt.raid ? s.raidDmgPct : 0) + (en.boss ? s.bossDmgPct : 0);
@@ -250,7 +257,8 @@
     },
     enemyAttack(mult, label, instantDeath) {
       const f = rt.fight, en = f.enemy, s = MD.stats.get(), p = MD.state.player;
-      const unseen = ((en.def.traits.unseen || C.standHidden(en)) && s.spiritSight < 1) || f.timeStopping;
+      const dom = MD.jujutsu.domainOn(en), sure = dom && (s.simpleDomain || 0) < 1; // Jujutsu Kaisen: a domain's attacks are sure-hit
+      const unseen = ((en.def.traits.unseen || C.standHidden(en)) && s.spiritSight < 1) || f.timeStopping || sure;
       if (has(en.statuses, 'blind') && N.chance(0.5)) { clog(en.name + ' swings blindly and misses.', 'good'); return 0; }
       if (!unseen && s.playerEvasion > 0 && N.chance(s.playerEvasion)) { clog('You dodge ' + (label || en.name + '\'s attack') + ' on instinct.', 'good'); MD.state.stats.tempo++; return 0; }
       const evade = !unseen && rt.playerStatuses.find(x => x.id === 'evade');
@@ -272,6 +280,7 @@
       let raw = en.atk * mult * (1 + en.atkStacks) * (1 - s.enemyAtkReduce) * Math.max(0.2, 1 - 0.06 * C.insight(en.id));
       if (MD.realms.has('prepared') && MD.sage.analysis(en.id) < 50) raw *= 1.25;
       if (has(en.statuses, 'disarmed')) raw *= 0.6;
+      if (dom) raw *= MD.jujutsu.domainMult(en, s);
       if (label) raw *= 1 - Math.min(0.6, s.chargeReduce);
       { const fl = C.flatStacks(en); if (fl) raw *= Math.max(0, 1 - MD.data.flattenConfig.dmgDealt * fl); } // X's Flattened
       if (has(en.statuses, 'weaken')) raw *= 0.7;
@@ -413,6 +422,7 @@
         if (sx.id === 'exhausted' && (s.explosionMult > 0 || echo)) continue; // Overload: no exhaustion
         const dur = sx.id === 'exhausted' ? sx.dur * (MD.evolution.branch(id) && MD.evolution.branch(id).id === 'rapidChant' ? 0.5 : 1) : sx.dur * durScale;
         addStatus(rt.playerStatuses, sx.id, dur, 0, 0);
+        if (sx.id === 'domain') MD.jujutsu.onPlayerDomain(en); // Jujutsu Kaisen: domain clash
       }
       if (act.heal) { const h = s.maxHp * act.heal * info.power; C.healPlayer(h); clog(name + ': you recover ' + MD.fmt(h) + ' HP.', 'good'); }
       if (!echo && act.kind === 'damage' && s.spellEcho && en.hp > 0 && N.chance(s.spellEcho)) C.applyAbility(id, info, true);
@@ -655,6 +665,7 @@
       // Named allies' assist skills (Tempest)
       if (en.hp > 0) MD.tempest.combatTick(dt, en);
       if (en.hp > 0) MD.pups.combatTick(dt, en);
+      if (en.hp > 0) MD.shadows.combatTick(dt, en); // Solo Leveling: the Shadow Army
 
       // Player basic attack
       if (!disabled() && en.hp > 0) {
@@ -684,6 +695,7 @@
           }
         }
       }
+      if (tr.domain) MD.jujutsu.step(dt, en); // Jujutsu Kaisen: Domain Expansion
       // Drop of Diablos (The Eminence in Shadow): heal once when losing — unless stunned, then the vial breaks
       if (tr.diablosDrop && !en.dropped && en.hp > 0 && en.hp / en.maxHp < tr.diablosDrop.below) {
         en.dropped = true;
@@ -728,10 +740,10 @@
       if (rt.cal && !en.boss) rt.cal.k++;
       if (MD.realms.has('blood') && !MD.tower.active()) C.healPlayer(s.maxHp * 0.1); // Chainsaw Man: Blood
       const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult, 'combat');
-      MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult);
+      MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult * (MD.shadows.active() ? 1 + MD.data.shadowConfig.xpBonus : 1)); // Solo Leveling: the System
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d);
-      MD.tempest.onKill(); MD.pups.onKill();
+      MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en);
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1;
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
@@ -937,7 +949,7 @@
       if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
       const ins = C.insight(d.id);
       pDps *= 1 + 0.06 * ins;
-      { const ad = MD.tempest.assistDps(d.affinity) + MD.pups.assistDps(d.affinity); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult; } // party assists (ad = Σ mult/cooldown)
+      { const ad = MD.tempest.assistDps(d.affinity) + MD.pups.assistDps(d.affinity) + MD.shadows.assistDps(d.affinity); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult; } // party assists (ad = Σ mult/cooldown)
       if (opts.abilities !== false && MD.fate.servant()) { const ad = MD.data.abilities[MD.fate.servant()], raw = pRaw * MD.abilities.activeInfo(ad.id).mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element]; pDps += MD.fate.npRate(s.interval) / Math.max(1e-9, MD.abilities.activeInfo(ad.id).mult) * raw * raw / (raw + armor * (1 - (ad.active.pierce || 0))) * aff * dmgMult; }
       if (tr.standUser && !MD.state.stand) pDps *= 0.5;
       const fa = tr.servantClass ? MD.fate.affinity(d) : null; if (fa) pDps *= fa.deal;
@@ -945,6 +957,7 @@
       const crackers = tr.cracker && tr.charge && MD.resources.itemCount('deerCracker') > ((d.boss || opts.boss || MD.combat.rt.raid) ? 0 : C.CRACKER_RESERVE);
       if (crackers) { counters = true; pDps *= 1 + 2 * tr.cracker.dur / (d.interval * tr.charge.every); }
       if (MD.state.realm && MD.data.realms[MD.state.realm.current].modifiers && MD.realms.has('deerLogic')) pDps *= 1 + 2 * C.DEER_LOGIC;
+      if (MD.realms.has('cursedEnergy') && !MD.tower.active()) pDps *= 1 + MD.data.jujutsuConfig.blackFlash.chance * (MD.data.jujutsuConfig.blackFlash.mult - 1); // Black Flash
       pDps -= hp * (tr.regen || 0);
       let eDps = 0;
       if (d.interval > 0) {
@@ -952,6 +965,10 @@
         const ch = tr.charge && !crackers ? (tr.charge.every - 1 + tr.charge.mult * (1 - Math.min(0.6, s.chargeReduce))) / tr.charge.every : tr.charge ? (tr.charge.every - 1) / tr.charge.every * (1 - tr.cracker.dur / (d.interval * tr.charge.every + tr.cracker.dur)) : 1;
         eDps = per * ch / d.interval * (MD.realms.has('deerLogic') ? 1 - C.DEER_LOGIC : 1) * Math.max(0.2, 1 - 0.06 * ins) * ((tr.unseen || (tr.standUser && !MD.state.stand)) && s.spiritSight < 1 ? 1 : 1 - s.playerEvasion);
         if (tr.enrage) eDps *= 1 + (tr.enrage.atkMult * tr.enrage.speedMult - 1) * tr.enrage.below;
+        if (tr.domain) { // Domain Expansion: share of the fight under the domain; your own domain cuts it short
+          const ownDomain = MD.state.loadout.concat([MD.state.stand, MD.state.hero]).some(id => id && MD.data.abilities[id] && MD.data.abilities[id].active && (MD.abilities.activeInfo(id).active.tags || []).includes('domain'));
+          const share = tr.domain.dur / (tr.domain.every + tr.domain.dur) * (ownDomain ? 0.4 : 1), m = 1 + (tr.domain.mult - 1) * Math.max(0, 1 - Math.min(1, s.simpleDomain || 0));
+          eDps *= 1 + share * (m * (1 + ((s.simpleDomain || 0) < 1 ? s.playerEvasion : 0)) - 1); }
         if (fa) eDps *= fa.take;
         if (tr.drain) pDps -= eDps * tr.drain.pct;
       }

@@ -51,6 +51,7 @@
     fear: { name: 'Fear', icon: '😱', desc: 'Paralysed by terror. Cannot act.' },
     flattened: { name: 'Flattened', icon: '▱', desc: 'X\'s Fingertip Dimension is folding it into two dimensions. Per stack: less armour, less damage dealt, more damage taken. At 10 stacks it becomes two-dimensional.' },
     timeStop: { name: 'Time Stop', icon: '⏱', desc: 'Frozen in stopped time: cannot act. A time-stopped enemy takes 50% more damage.' },
+    domain: { name: 'Domain Expansion', icon: '🌀', desc: 'Your own domain: your attacks are sure-hit and deal 30% more; an enemy domain collapses or cannot open.' },
     doom: { name: 'Death Sentence', icon: '☠', desc: 'When this expires the target takes a large share of its max HP as damage.' }
   };
 
