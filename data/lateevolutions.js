@@ -50,6 +50,11 @@
       description: '"I am… all-range… atomic." The blast reaches everything at once. Cid has been saving this line.',
       active: { kind: 'damage', cost: 90, cooldown: 80, mult: 42, pierce: 1, element: 'arcane', statuses: [{ id: 'stun', dur: 1.5 }], selfStatuses: [{ id: 'exhausted', dur: 3 }], tags: ['burst', 'interrupt'] },
       passive: { bossDmgPct: 0.05 }, scaling: S(0.1, 0.04), upgrade: { base: 1.6e15, growth: 1.7, maxLevel: 10 } },
+    // Solo Leveling
+    daggerRush: { name: 'Dagger Rush: Mutilation', rarity: 'unique', ep: 6,
+      description: 'Jinwoo stops throwing and starts cutting: a storm of slashes too fast to count. Every hit staggers.',
+      active: { kind: 'damage', cost: 30, cooldown: 9, mult: 1.3, hits: 12, element: 'physical', statuses: [{ id: 'stun', dur: 0.8 }, { id: 'armorBreak', dur: 4 }], tags: ['interrupt'] },
+      passive: { speedPct: 0.08, critMult: 0.2 }, scaling: S(0.1, 0.04), upgrade: { base: 1.2e16, growth: 1.6, maxLevel: 10 } },
     // My Deer Friend Nokotan
     wannabeDeer: { name: 'Actual Deer (Probably)', rarity: 'extra', ep: 3,
       description: 'Great Sage is no longer sure you are a slime. Neither are you. The deer accept you anyway.',

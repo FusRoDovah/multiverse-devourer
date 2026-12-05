@@ -33,6 +33,7 @@
       pups: { list: [], pack: [], litter: null, bred: 0, nextId: 1, nameI: 0 },  // v25: Ranga's Pups
       loops: { best: {}, run: null, solved: 0, deaths: 0 },                    // v25: Return by Death Loops
       tech: { done: {}, active: [] },                                         // v26: Technology tree
+      shadows: { soldiers: 0, named: {}, extracted: 0, failed: 0 },          // Solo Leveling: the Shadow Army (default-filled)
       zenkai: { stacks: 0, best: 0 },                                         // v27: Dragon Ball's Zenkai
       heroAssoc: { points: 0, best: 0 },                                      // v28: One Punch Man's Hero Association
       walpurgis: { period: -1, sessions: 0, favour: {}, current: null, log: [] },  // v23: Walpurgis Banquet

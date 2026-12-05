@@ -311,6 +311,8 @@
       desc: 'Rudo sees value in junk; Predator eats it. +25% materials and +10% mastery gain.', mods: { materialPct: 0.25, masteryPct: 0.1 } },
     iAmExplosion: { name: 'I Am… Explosion', pair: ['iAmAtomic', 'explosion'], need: 8,
       desc: 'Shadow and Megumin argue about who has the better finisher. You win: +15% damage to bosses and +30% Explosion damage.', mods: { bossDmgPct: 0.15, explosionMult: 0.3 } },
+    knightsOath: { name: 'Knight\'s Oath', pair: ['igrisSword', 'swordSaint'], need: 8,
+      desc: 'Igris kneels to the Sword Saint\'s blessing: +5% critical chance and +12% damage to bosses.', mods: { crit: 0.05, bossDmgPct: 0.12 } },
     deerThoughts: { name: 'Deep Deer Thoughts', pair: ['overthinking', 'greatSage'], need: 6,
       desc: 'Great Sage, overthinking: +15% analysis speed and +10% XP. Nobody knows why.', mods: { analysisPct: 0.15, xpPct: 0.1 } }
   };
