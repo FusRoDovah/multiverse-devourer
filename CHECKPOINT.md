@@ -82,6 +82,23 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
 
+## Realm: One Punch Man (v1.31.0, save v28)
+- `data/onepunch.js`, `scripts/heroassoc.js` (`MD.heroAssoc`). Lore: ONE's webcomic / Murata's manga. Order 9, opens after the
+  Cell Games; `towerFrom: 120`. **Realm rule Hero Association:** wins in the realm's zones give hero points (+1, bosses +25,
+  realm raid clears +60); Class C/B/A/S at 0/300/1,200/4,000 → +4% damage and HP everywhere per class above C
+  (`state.heroAssoc = { points, best }`, save v28; reincarnation resets points, best kept).
+- Zones: City Z Outskirts (900), City J in the Rain (960), Hero Association HQ (1020), Monster Association Lair (1100, boss
+  **Orochi**, 22 EP); secret **Z-City Ghost Town** (1050; fully analyse a Subterranean): Speed-o'-Sound Sonic and King.
+- Skills: Speed-o'-Sound Ninjutsu, King Engine (fear aura enemy → you scare them), Water Stream Rock Smashing Fist (copies),
+  Monster Cell Body (absorb), raid-exclusive Collapsing Star Roaring Cannon and Martial Arts Adaptation; dungeon secrets
+  Machine Gun Blow (F40) and **Normal Punch** (F100: ×60, ignores armour, 2-minute cooldown).
+- Raids: **The Dark Matter Thieves** (1150: crew ×4 → Boros) and **The Hero Hunter** (1260: Psykorochi → Garou, Cosmic Fear
+  Mode; counters). Dungeon **Monster Association Lair** (×950; relic Genos's Spare Core).
+- Materials Monster Cell, Seafolk Scale, Hero Badge, Dark Matter Shard; craft Silver Fang's Gi, Hero License; upgrades Monster
+  Cell Infusion, The Workout; research Disaster Level Analysis + Limiter Theory; technology Cyborg Retrofit; caravan route
+  Z-City; 4 achievements. Tuning note: at ×900+ several regulars sit at the odds tuner's floor stats (the reference build is
+  the end of Fate); real players arrive much stronger — **needs real-play feedback**.
+
 ## Realm: Dragon Ball (v1.30.0, save v27)
 - `data/dragonball.js`. Lore: Dragon Ball / Z manga (Red Ribbon Army, Saiyans, Namek/Frieza, Androids, Cell). Order 8,
   opens after the Orsted raid; `towerFrom: 110`. **Realm rule Zenkai:** every defeat in the realm (zones or its raids) gives a
@@ -353,6 +370,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.31.0** (2026-12-05) — realm One Punch Man: Hero Association classes, Orochi, Boros, Garou, the Monster Association Lair, Normal Punch (save v28).
 - **v1.30.0** (2026-12-05) — realm Dragon Ball: Zenkai, Kaioken, Cell, Frieza and the Cell Games, the Gravity Chamber (save v27).
 - **v1.29.0** (2026-12-05) — realm Mushoku Tensei: 4 zones + The White Space, Badigadi, 2 raids, the Teleportation Labyrinth, Water God counters.
 - **v1.28.0** (2026-12-05) — Technology tree: 13 cross-realm projects (materials, skills, gear recipes, a permanent engine) (save v26).

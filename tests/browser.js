@@ -739,6 +739,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.waitForTimeout(500);
   ok(await page.evaluate(() => MD.state.realm.current === 'dragonball' && /Zenkai/.test(document.body.textContent)), 'Dragon Ball: travel there; Zenkai is explained');
   await page.screenshot({ path: path.join(out, '61-dragonball.png'), fullPage: true });
+  await page.evaluate(() => { MD.state.raids.cleared.cellGames = 1; MD.realms.checkUnlocks(); MD.realms.travel('onepunch'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.realm.current === 'onepunch' && /Hero Association/.test(document.body.textContent)), 'One Punch Man: travel there; the Hero Association is explained');
   await page.evaluate(() => { MD.realms.travel('jura'); });
   // Technology tree
   await page.evaluate(() => { const st = MD.state; st.realm.unlocked.konosuba = true; st.tempest.buildings.institute = Math.max(1, st.tempest.buildings.institute || 0); st.resources.research = 1e9; st.items.magicOre = 99; st.items.cursedSteel = 99; MD.ui.setTab('sage'); MD.ui.markDirty('*'); });

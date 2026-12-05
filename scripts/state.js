@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 27;
+  const SAVE_VERSION = 28;
 
   function createState() {
     const now = Date.now();
@@ -34,6 +34,7 @@
       loops: { best: {}, run: null, solved: 0, deaths: 0 },                    // v25: Return by Death Loops
       tech: { done: {}, active: [] },                                         // v26: Technology tree
       zenkai: { stacks: 0, best: 0 },                                         // v27: Dragon Ball's Zenkai
+      heroAssoc: { points: 0, best: 0 },                                      // v28: One Punch Man's Hero Association
       walpurgis: { period: -1, sessions: 0, favour: {}, current: null, log: [] },  // v23: Walpurgis Banquet
       cabbage: { checked: -1, caught: 0, seasons: 0, lastSeason: -1, consolation: 0 },  // v22: Cabbage Season
       caravans: { list: [], log: [], trips: 0, earned: 0, ambushed: 0, nextId: 1 },  // v22: Trade Caravans
@@ -297,6 +298,7 @@
     // v22 → v23: the Walpurgis Banquet — filled by defaults.
     22() {},
     // v23 → v24: Servant ascension — filled by defaults.
+    27() {}, // v27 → v28: Hero Association points — filled by defaults.
     26() {}, // v26 → v27: Zenkai — filled by defaults.
     25() {}, // v25 → v26: Technology tree — filled by defaults.
     24() {}, // v24 → v25: Ranga's Pups, Return by Death Loops — filled by defaults.
