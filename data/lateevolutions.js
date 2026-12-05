@@ -55,6 +55,11 @@
       description: 'Jinwoo stops throwing and starts cutting: a storm of slashes too fast to count. Every hit staggers.',
       active: { kind: 'damage', cost: 30, cooldown: 9, mult: 1.3, hits: 12, element: 'physical', statuses: [{ id: 'stun', dur: 0.8 }, { id: 'armorBreak', dur: 4 }], tags: ['interrupt'] },
       passive: { speedPct: 0.08, critMult: 0.2 }, scaling: S(0.1, 0.04), upgrade: { base: 1.2e16, growth: 1.6, maxLevel: 10 } },
+    // Delicious in Dungeon
+    redDragonFlame: { name: 'Red Dragon Flame (Well Done)', rarity: 'unique', ep: 6,
+      description: 'Laios learned the dragon from the inside. The flame now sears the enemy and roasts it evenly — Senshi approves.',
+      active: { kind: 'damage', cost: 30, cooldown: 9, mult: 6.2, element: 'fire', statuses: [{ id: 'burn', dur: 6, power: 0.8 }, { id: 'armorBreak', dur: 4 }], tags: [] },
+      passive: { mealPowerPct: 0.1 }, scaling: S(0.12, 0.05), upgrade: { base: 8e16, growth: 1.6, maxLevel: 10 } },
     // My Deer Friend Nokotan
     wannabeDeer: { name: 'Actual Deer (Probably)', rarity: 'extra', ep: 3,
       description: 'Great Sage is no longer sure you are a slime. Neither are you. The deer accept you anyway.',

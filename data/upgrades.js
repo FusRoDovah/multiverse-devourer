@@ -218,6 +218,8 @@
       desc: '+5% Essence, +5% materials.' },
     worldLine14: { id: 'worldLine14', name: 'Worldline Theory XIV', group: 'realm', kind: 'minor', sage: 21, cost: 5e8, time: 4200, req: ['worldLine13'], needs: [{ type: 'realm', realm: 'sololeveling' }], mods: { shadowPowerPct: 0.05, xpPct: 0.05 },
       desc: '+5% Shadow Army power, +5% XP.' },
+    worldLine15: { id: 'worldLine15', name: 'Worldline Theory XV', group: 'realm', kind: 'minor', sage: 22, cost: 1.2e9, time: 4400, req: ['worldLine14'], needs: [{ type: 'realm', realm: 'delicious' }], mods: { mealPowerPct: 0.05, regenPct: 0.001 },
+      desc: '+5% meal power, +0.1% HP regeneration.' },
     depthSense: { id: 'depthSense', name: 'Depth Sense', group: 'dungeon', kind: 'minor', sage: 8, cost: 3000, time: 600, req: ['worldLine1'], mods: { materialPct: 0.05 },
       desc: '+5% materials.' },
     battlePlanning: { id: 'battlePlanning', name: 'Battle Planning', group: 'raid', kind: 'minor', sage: 8, cost: 3000, time: 600, req: ['worldLine1'], mods: { raidDmgPct: 0.05 },

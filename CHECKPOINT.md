@@ -6,7 +6,7 @@ standing rules → version history → tests → feature log (newest first) → 
 ## Status and what is next
 - **All phases done** (0 architecture … 5 polish) plus every content batch since: 16 realms (2 secret), minigames, Technology
   tree, Pups, Loops, Walpurgis, Gamblers' Den, Holy Grail War, Tower, dungeons with F40/F100 secrets.
-- **Realm queue** (owner, Dec 5, in order): ✅ **Solo Leveling** (Shadow Extraction: a shadow army) · **Delicious in Dungeon**
+- **Realm queue** (owner, Dec 5, in order): ✅ **Solo Leveling** (Shadow Extraction: a shadow army) · ✅ **Delicious in Dungeon**
   (cooking monsters, tied to Shion's Kitchen) · **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · **Mashle: Magic and
   Muscles** as a *secret* silly realm (muscles beat magic).
 - **Realm ideas for later** (owner noted them, not scheduled): **Frieren: Beyond Journey's End** (Mana Suppression — demons
@@ -48,6 +48,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.41.0** (2026-12-05) — realm Delicious in Dungeon: Dungeon Hunger and Senshi's cooking, the Red Dragon, Falin the Chimera, the Winged Lion, the Dungeon Depths.
 - **v1.40.0** (2026-12-05) — realm Solo Leveling: Arise and the Shadow Army (named shadows Igris, Tank, Tusk, Kaisel, Beru), the Demon Castle, Jeju Island, the Gate Rush.
 - **v1.39.0** (2026-12-05) — balance pass for the late realms (smooth curve, −6…−19% from One Punch Man on), Great Sage's Echo (Soul Tree), honest heavy-armour advice, 11 evolved forms for later-realm skills.
 - **v1.38.0** (2026-12-05) — the shared systems catch up with the later realms: 9 cross-realm synergies (Mushoku Tensei → The Eminence in Shadow, Nokotan), Worldline Theory VI–XIII, Reincarnation lists/confirm dialog cover every newer system.
@@ -93,6 +94,28 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Realm: Delicious in Dungeon (v1.41.0, save v29)
+- `data/delicious.js`, `scripts/senshi.js` (`MD.senshi`, `state.senshi = { eaten, wins, meal, meals }`, default-filled).
+  Lore: Ryoko Kui's Dungeon Meshi (Laios, Marcille, Chilchuck, Senshi, Falin and the Red Dragon, the Golden Kingdom, Thistle,
+  the Winged Lion, walking mushrooms, giant scorpions, kelpies, mermaids, living armour (molluscs), mandrakes and basilisk
+  omelettes, the Shapeshifter in the snow, Kensuke, Senshi's adamantite pot, golem farming). Order 17, opens after the Jeju
+  Island raid; `towerFrom: 190`.
+- **Realm rule Dungeon Hunger (`dungeonHunger`):** non-sapient monsters carry `taste` (Shion's tastes) and `dishName`. Every win
+  in the realm puts one in Senshi's pot; at 12 he cooks the two eaten most (top ×2 units, second ×1; × meal power 1.5 ×
+  (1 + `mealPowerPct`)) into a named dish ("Walking Mushroom and Giant Scorpion Hot Pot"), 10 minutes real time, works in every
+  realm next to Shion's meal. Without a meal: −15% damage in the realm (stats.js). Tower wins do not count. UI: Tempest card
+  (Senshi's Pot), Overview row. New stat `mealPowerPct` (Senshi's Recipes, research, Golem Farm, Bestiary, Adamantite Pot,
+  tech). Kept through reincarnation.
+- Zones: The Ruined Town (3300), The Underground Lake (3360), The Golden Castle (3420), The Fifth Floor (3550, boss **the Red
+  Dragon**, 38 EP); secret **The Snowfield** (3480; fully analyse a Living Armour): the Shapeshifter. Raids **Falin, the
+  Chimera** (3700; Ancient Magic: Revival + Kensuke) and **The Winged Lion** (3850; Eat the Demon + the Winged Lion's Book).
+  Dungeon **The Dungeon Depths** (×3350; relic Senshi's Adamantite Pot; F40 Golem Farm; F100 Marcille's Staff).
+- Skills Mollusc Plating (absorb), Siren Song, Shapeshift, Red Dragon Flame (copies); evolution Red Dragon Flame (Well Done);
+  synergy Two Bottomless Stomachs (Eat the Demon + Predator); Worldline XV; materials Monster Meat, Mandrake Root, Living Armour
+  Shell, Red Dragon Meat; craft Adventurer's Pack, Laios's Bestiary; upgrades Senshi's Recipes, Mollusc-Shell Polish; research
+  Dungeon Ecology + Monster Cuisine; technology Adamantite Cookware; caravan route The Island Town; 5 achievements (title Dungeon
+  Gourmet). Tuned on the curve *while hungry*: regulars ~69, Red Dragon 176, raids 434/557.
 
 ## Realm: Solo Leveling (v1.40.0, save v29)
 - `data/sololeveling.js`, `scripts/shadows.js` (`MD.shadows`, `state.shadows = { soldiers, named, extracted, failed }`,
