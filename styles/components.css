@@ -736,3 +736,4 @@ body.retro { --r-common: #8dff8d; --r-intrinsic: #6dff6d; --r-extra: #9dff9d; --
 .event-strip.iron-strip { border-color: rgba(255, 82, 102, .55); background: rgba(255, 82, 102, .08); color: #ffb3bd; }
 a.btn { text-decoration: none; }
 a.btn:hover { text-decoration: none; }
+.hunt-list .hunt-opt { justify-content: flex-start; text-align: left; width: 100%; }

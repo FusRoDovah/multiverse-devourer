@@ -84,6 +84,7 @@
       B.on('ability:fused', () => all());
       B.on('loadout:changed', () => U.markDirty('abilities', 'combat'));
       B.on('presets:changed', () => U.markDirty('abilities', 'combat'));
+      B.on('combat:hunt', () => U.markDirty('combat', 'overview'));
       B.on('ascension:changed', () => U.markDirty('prestige', 'overview'));
       B.on('rift:changed', () => U.markDirty('tower', 'overview', 'prestige'));
       B.on('upgrade:bought', () => U.markDirty('upgrades', 'inventory', 'overview'));
@@ -752,6 +753,15 @@
       U.czoom = Math.max(0.3, Math.min(1.4, d.v === 'fit' ? fit : U.czoom + (d.v === 'in' ? 0.15 : -0.15))); U.markDirty('sage'); },
     resFilter: d => { U.rf = d.v; U.markDirty('sage'); },
     abView: d => { U.abView = d.v; U.markDirty('abilities'); },
+    huntPick: () => {
+      const C = MD.combat, z = C.zone(), cur = C.huntTarget(z), E = MD.data.enemies, seen = new Set();
+      const rows = z.pool.filter(p => !seen.has(p.enemy) && seen.add(p.enemy)).map(p => { const d = E[p.enemy], ok = C.huntable(z, p.enemy), met = (MD.state.stats.killsBy[p.enemy] || 0) > 0 || MD.sage.analysis(p.enemy) > 0;
+        const why = !met ? 'not met yet' : d.boss ? 'a boss' : d.traits.flee ? 'flees' : '';
+        return '<button class="btn hunt-opt' + (cur === p.enemy ? ' primary' : '') + '" data-action="huntSet" data-id="' + p.enemy + '"' + (ok ? '' : ' disabled') + '>' + (met ? MD.codes.icon(d) + ' ' + esc(d.name) : '❔ ???') + (why ? ' <span class="dim">· ' + why + '</span>' : '') + (cur === p.enemy ? ' <span class="chip weak">hunting</span>' : '') + '</button>'; }).join('');
+      U.modal({ title: '🎯 Hunt in ' + esc(z.name), html: '<p class="muted" style="margin-top:0">About <b>' + Math.round(C.huntShare() * 100) + '%</b> of encounters here become the enemy you choose; the rest stay as usual. ' + (C.huntShare() > 0.7 ? 'Ranga\'s nose helps.' : 'Ranga in your party, or a pack pup with Keen Nose: 85%.') + ' Offline time follows your hunt too. Each zone remembers its own choice.</p><div class="stack hunt-list">' + rows + '</div>',
+        buttons: [{ label: 'Close' }].concat(cur ? [{ label: 'Stop hunting', cls: 'ghost', onClick: () => { C.setHunt(null); U.markDirty('combat'); } }] : []) });
+    },
+    huntSet: d => { if (MD.combat.setHunt(d.id)) { U.closeModal(); U.toast('🎯 Hunting ' + esc(MD.data.enemies[d.id].name) + ' in ' + esc(MD.combat.zone().name) + '.', 'good'); U.markDirty('combat'); } },
     realmChip: d => { const fn = CHANGES[d.target]; if (fn) fn(d.v); },
     achView: d => { U.achView = d.v; U.markDirty('achievements'); },
     presetSave: () => { if (MD.presets.save()) U.toast('Current setup saved as a preset.', 'good'); else U.toast('All ' + MD.presets.MAX + ' preset places are used — overwrite or delete one.', 'warn'); },
@@ -1245,6 +1255,7 @@
         (MD.cabbage.unlocked() && MD.cabbage.active() && !MD.combat.rt.raid ? '<div class="event-strip">🥬 <b>Cabbage Season</b> in KonoSuba — <span data-k="cabbageLeft"></span> left · ' + MD.state.cabbage.caught + ' caught' + (MD.state.realm.current !== 'konosuba' ? ' <button class="btn sm" data-action="goCabbage">Go to KonoSuba</button>' : '') + '</div>' : '') +
         '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
         '<div class="zp"><div class="bar-label"><span>' + esc(z.desc) + '</span><b data-k="zkills"></b></div>' + bar('xp', 'zbar') + '</div>' +
+        (MD.sage.has('scentTracking') ? (() => { const t = MD.combat.huntTarget(z); return '<button class="btn sm' + (t ? ' primary' : '') + '" data-action="huntPick" data-tip="' + (t ? 'Hunting ' + esc(MD.data.enemies[t].name) + ': about ' + Math.round(MD.combat.huntShare() * 100) + '% of encounters. Click to change or stop.' : 'Scent Tracking: choose an enemy of this zone to hunt.') + '">🎯 ' + (t ? esc(MD.data.enemies[t].name) : 'Hunt') + '</button>'; })() : '') +
         (z.boss ? '<button class="btn sm" data-action="boss" data-can="boss" data-k="bossbtn" data-tip="Challenge ' + esc(MD.data.enemies[z.boss].name) + '. Available after exploring the zone.">★ Challenge ' + esc(MD.data.enemies[z.boss].name) + '</button>' : '') +
         '</div>' +
         '<div class="arena">' +
@@ -1514,6 +1525,7 @@
       if (MD.loops.unlocked()) { const S = MD.data.loopScenarios, n = Object.keys(S).filter(id => (st.loops.best[id] || 0) >= 3).length; out.push({ icon: '⟲', name: 'Loops', text: st.loops.run ? '<b class="c-warn">a loop is in progress</b>' : n + '/' + Object.keys(S).length + ' at ★★★' }); }
       if (MD.den.unlocked()) out.push({ icon: '🎲', name: 'Gamblers\' Den', text: 'D\'Arby\'s patience ' + MD.den.patience() + '/' + MD.data.denConfig.handsPerHour });
       if (MD.arrow.unlocked() && MD.arrow.rejected()) out.push({ icon: '🏹', name: 'Stand Arrow', text: 'rejected for', until: MD.arrow.st().rejectedUntil });
+      { const ht = MD.combat.huntTarget(MD.combat.zone()); if (ht) out.push({ icon: '🎯', name: 'Hunt', text: esc(MD.data.enemies[ht].name) + ' in ' + esc(MD.combat.zone().name) + ' (~' + Math.round(MD.combat.huntShare() * 100) + '% of encounters)' }); }
       if (MD.realms.unlocked('dragonball') && st.zenkai) out.push({ icon: '🐉', name: 'Zenkai', text: st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ' stacks (+' + Math.round(100 * st.zenkai.stacks * MD.data.zenkaiConfig.per) + '% in Dragon Ball)' });
       if (MD.realms.unlocked('onepunch') && st.heroAssoc) { const nx = MD.heroAssoc.next(); out.push({ icon: '👊', name: 'Hero Association', text: 'Class ' + esc(MD.heroAssoc.className()) + ' · ' + fmt(MD.heroAssoc.points()) + ' points' + (nx ? ' · Class ' + esc(nx.id) + ' at ' + fmt(nx.at) : '') }); }
       if (MD.realms.unlocked('nokotan') || MD.resources.itemCount('deerCracker') > 0) out.push({ icon: '🦌', name: 'Deer Crackers', text: fmt(MD.resources.itemCount('deerCracker')) + ' carried' + (MD.resources.itemCount('deerCracker') <= MD.combat.CRACKER_RESERVE ? ' <span class="dim">(zone enemies only get them above ' + MD.combat.CRACKER_RESERVE + ')</span>' : '') });

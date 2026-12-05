@@ -62,7 +62,7 @@
     /* ---------- Encounter lifecycle ---------- */
     spawn(enemyId, multOverride) {
       const z = C.zone(), mult = multOverride || z.mult;
-      if (!enemyId) enemyId = MD.tarot.encounter() || MD.cabbage.encounter() || N.pickWeighted(z.pool).enemy; // tarot: fated Stand users in JoJo zones
+      if (!enemyId) enemyId = MD.tarot.encounter() || MD.cabbage.encounter() || N.pickWeighted(C.poolFor(z)).enemy; // tarot: fated Stand users in JoJo zones; Hunt changes the mix
       const d = MD.data.enemies[enemyId];
       const en = {
         def: d, id: d.id, name: d.name, boss: !!d.boss,
@@ -999,12 +999,33 @@
       if (tr.barrier && !MD.state.loadout.concat([MD.state.stand, MD.state.hero, MD.fate.servant()]).some(id => id && (MD.abilities.activeInfo(id) || {}).mult >= tr.barrier.minMult)) tte = 0;
       return { win: ttk < tte, ttk, tte, margin: tte / Math.max(ttk, 1e-6) };
     },
+    /* ---------- Hunt (research Scent Tracking): most encounters in a zone become one chosen enemy ---------- */
+    huntKey(z, realmId) { return (realmId || MD.state.realm.current) + ':' + z.id; },
+    /** Can this enemy be hunted in this zone? Met before, in the zone's pool, not a boss, does not flee. */
+    huntable(z, id) { const d = MD.data.enemies[id], st = MD.state;
+      return !!(d && z.pool.some(p => p.enemy === id) && !d.boss && !d.traits.flee && ((st.stats.killsBy[id] || 0) > 0 || MD.sage.analysis(id) > 0)); },
+    huntTarget(z, realmId) { const st = MD.state; if (!MD.sage.has('scentTracking') || !st.combat.hunt) return null;
+      const id = st.combat.hunt[C.huntKey(z, realmId)]; return id && C.huntable(z, id) ? id : null; },
+    huntShare() { const st = MD.state, wolf = st.tempest.party.indexOf('ranga') >= 0 || MD.pups.packed().some(p => p.traits.indexOf('keenNose') >= 0); return wolf ? 0.85 : 0.7; },
+    setHunt(id) { const st = MD.state, z = C.zone(); if (!st.combat.hunt) st.combat.hunt = {}; const k = C.huntKey(z);
+      if (!id) { delete st.combat.hunt[k]; MD.bus.emit('combat:hunt', { id: null }); return true; }
+      if (!MD.sage.has('scentTracking') || !C.huntable(z, id)) return false;
+      st.combat.hunt[k] = id; MD.bus.emit('combat:hunt', { id }); return true; },
+    /** The encounter mix of a zone: its pool, or (hunting) the target at huntShare and the rest by their weights. */
+    poolFor(z, realmId) {
+      if (MD.tower.active() || rt.raid || MD.dungeons.active() || MD.grailWar.active()) return z.pool;
+      const t = C.huntTarget(z, realmId); if (!t) return z.pool;
+      const rest = z.pool.filter(p => p.enemy !== t), rw = rest.reduce((a, p) => a + p.w, 0), sh = C.huntShare();
+      if (!rest.length || rw <= 0) return [{ enemy: t, w: 1 }];
+      return [{ enemy: t, w: sh }].concat(rest.map(p => ({ enemy: p.enemy, w: (1 - sh) * p.w / rw })));
+    },
     /** Expected per-second gains while auto-fighting in a zone (no bosses). */
     zoneRates(zi, realmId, power) {
       const z = realmId ? MD.data.realms[realmId].zones[zi] : C.zone(zi), s = MD.stats.get(); let tw = 0;
-      for (const e of z.pool) tw += e.w;
+      const pool = power && power < 1 ? z.pool : C.poolFor(z, realmId); // your own fights (live and offline) follow your Hunt; duplicates do not
+      for (const e of pool) tw += e.w;
       let time = 0, ess = 0, xp = 0; const kills = {};
-      for (const e of z.pool) {
+      for (const e of pool) {
         const d = MD.data.enemies[e.enemy], est = C.estimate(d, z.mult, power, { abilities: !power || power >= 1 }), w = e.w / tw;
         if (est.win) {
           time += w * (est.ttk + REST_TIME);

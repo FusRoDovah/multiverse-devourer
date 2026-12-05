@@ -126,6 +126,8 @@
       desc: '+15% attack speed and −10% ability cooldowns.' },
     autoAdvance: { id: 'autoAdvance', name: 'Combat Routine: Auto-Advance', sage: 3, cost: 75, time: 180, req: ['cogitation3'],
       desc: 'Automation. Moves to the next zone when one is cleared and challenges bosses automatically (toggle in Combat). Retreats after 3 defeats in a row.' },
+    scentTracking: { id: 'scentTracking', name: 'Scent Tracking', sage: 4, cost: 120, time: 300, req: ['autoAdvance'],
+      desc: 'Automation. Great Sage learns to follow one scent through a zone: choose an enemy you have met to hunt (Combat tab, 🎯 next to the zone). About 70% of encounters become that enemy — 85% with Ranga in your party or a pack pup with Keen Nose. Bosses, fleeing enemies and events cannot be hunted.' },
     prediction: { id: 'prediction', name: 'Combat Prediction', sage: 4, cost: 110, time: 240, req: ['autocast'],
       desc: 'Automation. Auto-cast holds interrupt and dodge skills for telegraphed attacks, and saves finishers for enemies that must be finished with a specific element.' },
     isolation: { id: 'isolation', name: 'Isolation Processing', sage: 4, cost: 140, time: 300, req: ['cogitation3'],

@@ -65,6 +65,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.54.0** (2026-12-05) — Hunt: the research Scent Tracking lets you pick an enemy of a zone; about 70% of encounters become it (85% with Ranga or a Keen Nose pup), live and offline.
 - **v1.53.7** (2026-12-05) — the "From realm" filter (Abilities, Gear collection) is a row of selection bubbles like the skill classes; the dropdown kept closing when the panel redrew.
 - **v1.53.6** (2026-12-05) — research and Technology projects of a secret realm you have not found show as ??? (list, constellation and network views; names in "Needs").
 - **v1.53.5** (2026-12-05) — Settings → Preferences → About: buttons to the game's GitHub repository and its issues (`MD.REPO_URL`).
@@ -133,6 +134,16 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Hunt (v1.54.0)
+- Research **Scent Tracking** (`scentTracking`: Sage 4, needs Combat Routine; kept by Akashic Records I as automation). Combat tab
+  zone bar: 🎯 button → dialog with the zone's enemies (met ones by name, unmet as ???, bosses/fleeing disabled with the reason).
+- `MD.combat.poolFor(z, realmId)`: with a hunt target the zone's mix becomes target `huntShare()` (0.7; 0.85 with Ranga in the
+  party or a pack pup with Keen Nose) and the rest by their normal weights. Used by `combat.spawn` (after tarot/Cabbage events)
+  and `zoneRates` (offline, calibration) — not for duplicates (`power < 1`) and never during a raid, dungeon, Tower/Rift climb or
+  Grail War match. Huntable (`huntable`): in the zone's pool, met (killed or analysed), not a boss, does not flee; thieves are fine.
+  State `combat.hunt = { 'realm:zoneId': enemyId }` (default-filled), one choice per zone; no cost (owner's choice).
+- Overview "Running & timers" row while hunting in the current zone.
 
 ## Multiverse Rift (v1.53.0)
 - `data/rift.js` (`riftConfig`, `riftBoons`, 3 Rift gear pieces with `source: 'rift'`, `riftOnly`, `riftShop`), `scripts/rift.js`

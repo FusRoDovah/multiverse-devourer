@@ -900,6 +900,15 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.ui.resView = 'tech'; MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
   ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').textContent; return !/Limiter Lab|Saiki/.test(t) && (!MD.tech.unlocked() || /✧ \?\?\?/.test(t)); }), 'Technology: a secret realm\'s project is ??? until the realm is found');
   await page.evaluate(() => { MD.ui.resView = 'sage'; const b = window._sk, st = MD.state; if (b.un) st.realm.unlocked.saiki = b.un; st.sage.research.done = b.done; st.tech.done = b.tech; MD.ui.rf = 'available'; });
+  // Hunt (Scent Tracking): pick an enemy of the zone from the 🎯 dialog
+  const huntId = await page.evaluate(() => { const st = MD.state, C = MD.combat; st.sage.research.done.scentTracking = true; MD.realms.travel('jura'); C.selectZone(0);
+    const id = C.zone().pool.map(p => p.enemy).find(e => !MD.data.enemies[e].boss && !MD.data.enemies[e].traits.flee); st.stats.killsBy[id] = Math.max(1, st.stats.killsBy[id] || 0); MD.ui.setTab('combat'); MD.ui.markDirty('*'); return id; });
+  await page.waitForSelector('[data-action="huntPick"]', { timeout: 5000 });
+  await page.click('[data-action="huntPick"]'); await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(out, '64-hunt.png') });
+  await page.click('[data-action="huntSet"][data-id="' + huntId + '"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(id => MD.combat.huntTarget(MD.combat.zone()) === id && /🎯/.test(document.querySelector('[data-action="huntPick"]').textContent) && !MD.ui.modalOpen, huntId), 'Hunt: choose an enemy from the 🎯 dialog; the zone bar shows it');
+  await page.evaluate(() => MD.combat.setHunt(null));
   // Settings → About: a link to the game's GitHub (new tab)
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => { const a = [...document.querySelectorAll('.panel.active a.btn')].find(x => /GitHub/.test(x.textContent)); return !!a && a.href === MD.REPO_URL && a.target === '_blank' && /noopener/.test(a.rel); }), 'Settings: a button opens the game\'s GitHub in a new tab');
