@@ -49,7 +49,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all' }, abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -65,6 +65,7 @@
       document.addEventListener('pointerup', () => { setTimeout(() => { U.pointerDown = false; }, 0); });
       document.addEventListener('pointercancel', () => { U.pointerDown = false; });
       document.addEventListener('change', U.onChange);
+      document.addEventListener('input', e => { const t = e.target; if (t && t.id === 'ab-search') U.abSearch(t.value); });
       document.addEventListener('keydown', U.onKey);
       document.addEventListener('mouseover', U.onTipOver);
       document.addEventListener('mouseout', U.onTipOut);
@@ -82,6 +83,7 @@
       B.on('ability:evolved', p => { all(); U.toast('Evolved: <b>' + esc(MD.abilities.view(p.id).name) + '</b>', 'level'); });
       B.on('ability:fused', () => all());
       B.on('loadout:changed', () => U.markDirty('abilities', 'combat'));
+      B.on('presets:changed', () => U.markDirty('abilities', 'combat'));
       B.on('upgrade:bought', () => U.markDirty('upgrades', 'inventory', 'overview'));
       B.on('dungeon:secret', p => { U.markDirty('dungeons', 'abilities', 'inventory', 'combat'); U.modal({ title: '✧ Dungeon secret', html: '<p>At the bottom of <b>' + esc(MD.data.dungeons[p.id].name) + '</b> you find <b>' + esc(p.name) + '</b>.</p>', buttons: [{ label: 'Wonderful', cls: 'primary' }] }); });
       B.on('ciel:changed', () => U.markDirty('dungeons', 'raids'));
@@ -458,6 +460,14 @@
           setTimeout(again, 0);
         } }, { label: 'OK', cls: 'primary' }] });
     },
+    /** Abilities search: filter the cards in place while typing (the next rebuild filters the same way). */
+    abSearch(v) {
+      U.abf.q = String(v || '');
+      const q = U.abf.q.trim().toLowerCase();
+      document.querySelectorAll('.panel.active [data-search]').forEach(c => { c.hidden = !!q && c.dataset.search.indexOf(q) < 0; });
+      const n = document.querySelectorAll('.panel.active .grid-cards [data-search]:not([hidden])').length, el = document.getElementById('ab-search-n');
+      if (el) el.textContent = q ? n + ' match' + (n === 1 ? '' : 'es') : '';
+    },
     /** TO-BE-CONTINUED: a sepia freeze-frame and the arrow (2.6 s). */
     toBeContinued() {
       if (document.querySelector('.tbc')) return;
@@ -487,6 +497,7 @@
      Capability checks for data-can
      ====================================================================== */
   const CAN = {
+    presetSave: () => MD.presets.list().length < MD.presets.MAX,
     upgrade: id => MD.resources.canBuyUpgrade(id),
     ablevel: id => MD.abilities.canLevel(id),
     research: id => MD.sage.canStart(id),
@@ -550,6 +561,7 @@
   const busyWhy = () => MD.raids.active() ? 'a raid is in progress' : MD.dungeons.active() ? 'a dungeon run is in progress' : MD.tower.active() ? 'you are climbing the Infinite Tower' : MD.grailWar.active() ? 'you are in the Holy Grail War' : '';
   const reqsWhy = reqs => (reqs || []).map(q => MD.evolution.check(q)).filter(c => !c.ok).map(c => c.text);
   const LACK = {
+    presetSave: () => ['all ' + MD.presets.MAX + ' places used — use “Save here” on one or delete one'],
     upgrade: id => { const u = MD.data.upgrades[id]; if (MD.resources.upgradeMaxed(id)) return ['maxed']; const c = MD.resources.upgradeCost(id); return lackCost(u.cost.item ? { [u.cost.item]: c } : { [u.cost.res]: c }); },
     ablevel: id => { const d = MD.abilities.view(id), a = MD.state.abilities[id]; if (d && d.upgrade && a && a.level >= d.upgrade.maxLevel) return ['max level']; return lackCost({ essence: MD.abilities.levelCost(id) }); },
     research: id => { const r = MD.data.research[id], S = MD.sage, st = S.researchState(id);
@@ -730,6 +742,21 @@
       U.czoom = Math.max(0.3, Math.min(1.4, d.v === 'fit' ? fit : U.czoom + (d.v === 'in' ? 0.15 : -0.15))); U.markDirty('sage'); },
     resFilter: d => { U.rf = d.v; U.markDirty('sage'); },
     abView: d => { U.abView = d.v; U.markDirty('abilities'); },
+    achView: d => { U.achView = d.v; U.markDirty('achievements'); },
+    presetSave: () => { if (MD.presets.save()) U.toast('Current setup saved as a preset.', 'good'); else U.toast('All ' + MD.presets.MAX + ' preset places are used — overwrite or delete one.', 'warn'); },
+    presetApply: d => { const r = MD.presets.apply(+d.i); if (!r.ok) return; const p = MD.presets.list()[+d.i];
+      U.toast('Preset “' + esc(p.name) + '” applied.' + (r.missing.length ? ' Not available: ' + esc(r.missing.join(', ')) + '.' : ''), r.missing.length ? 'warn' : 'good'); },
+    presetOverwrite: d => { const p = MD.presets.list()[+d.i]; if (!p) return; U.modal({ title: 'Overwrite “' + esc(p.name) + '”?', html: '<p>The preset is replaced by your current abilities, Stand, Hero, Servant and gear.</p>',
+      buttons: [{ label: 'Cancel' }, { label: 'Overwrite', cls: 'primary', onClick: () => { MD.presets.save(p.name, +d.i); U.toast('Preset updated.', 'good'); } }] }); },
+    presetRename: d => { const p = MD.presets.list()[+d.i]; if (!p) return; U.modal({ title: 'Rename preset', html: '<input class="btn" style="text-align:left;width:100%" id="preset-name" maxlength="24" value="' + esc(p.name) + '">',
+      buttons: [{ label: 'Cancel' }, { label: 'Rename', cls: 'primary', onClick: m => { const v = (m && m.querySelector ? m.querySelector('#preset-name') : document.getElementById('preset-name')).value; MD.presets.rename(+d.i, v); } }] }); },
+    presetDelete: d => { const p = MD.presets.list()[+d.i]; if (!p) return; U.modal({ title: 'Delete “' + esc(p.name) + '”?', html: '<p>Only the preset is deleted; your current setup does not change.</p>',
+      buttons: [{ label: 'Keep it' }, { label: 'Delete', cls: 'danger', onClick: () => MD.presets.remove(+d.i) }] }); },
+    notifyToggle: () => { const se = MD.state.settings;
+      if (se.notify) { se.notify = false; U.markDirty('settings'); return; }
+      if (!MD.notify.supported()) { U.toast('This browser does not offer notifications here (a page opened from a file usually cannot).', 'warn'); return; }
+      MD.notify.request().then(perm => { if (perm === 'granted') { se.notify = true; U.toast('Notifications on: you hear from Great Sage when long timers finish while the game is in the background.', 'good'); } else U.toast('Notifications are blocked for this page. Allow them in the browser\'s site settings, then try again.', 'warn'); U.markDirty('settings'); }); },
+    notifyTest: () => { if (!MD.notify.test()) U.toast('Could not show a notification (permission missing or not supported here).', 'warn'); },
     pupBreed: () => { const s = U.pupSel || {}; if (MD.pups.breed(s.a, s.b)) { U.pupSel.b = ''; U.markDirty('tempest'); } },
     pupPack: d => { MD.pups.togglePack(d.id); U.markDirty('tempest', 'combat'); },
     pupRelease: d => { const p = MD.pups.get(d.id); if (!p) return; U.modal({ title: 'Release ' + esc(p.name) + '?', html: '<p>' + esc(p.name) + ' (level ' + p.level + ') will join a wild pack. This cannot be undone.</p>', buttons: [{ label: 'Keep' }, { label: 'Release', cls: 'danger', onClick: () => { MD.pups.release(d.id); U.markDirty('tempest'); } }] }); },
@@ -1201,6 +1228,7 @@
         (!auto ? '<p class="dim" style="margin:8px 0 0;font-size:12.5px">Abilities are manual (click or number keys) until Great Sage researches <b>Parallel Thought: Auto-Cast</b>. Manual casts always train mastery twice as fast.</p>' : '') +
         (st.tempest.party.length ? '<div class="party-row" data-k="party"></div>' : '') +
         (st.realm.current === 'herox' ? '<div class="trust-row" data-tip="Trust is your power in this realm (−30% to +50% damage). Wins raise it; defeats cost ' + (-MD.data.trustConfig.perDefeat) + '.">🤝 Trust <b data-k="trustc"></b> / ' + MD.data.trustConfig.max + '</div>' : '') +
+        (MD.presets.list().length ? '<div class="preset-row"><span class="dim">Presets</span>' + MD.presets.list().map((p, i) => '<button class="chip-btn' + (MD.presets.matches(i) ? ' on' : '') + '" data-action="presetApply" data-i="' + i + '">' + esc(p.name) + '</button>').join('') + '</div>' : '') +
         '<div class="actions-sub">' +
         toggle(st.predator.autoAbsorb, 'toggleAbsorb', 'Auto-absorb (costs mana)') +
         (routine ? toggle(st.combat.autoAdvance, 'toggleAutoAdvance', 'Auto-advance zones') + toggle(st.combat.autoBoss, 'toggleAutoBoss', 'Auto-challenge bosses') : '<span class="dim" style="font-size:12.5px" data-tip="Research Combat Routine: Auto-Advance to automate zone progression.">Zone automation: not yet researched</span>') +
@@ -1552,7 +1580,7 @@
         foot += eq ? '<button class="btn sm on" data-action="unequip" data-id="' + id + '">Equipped · remove</button>' : '<button class="btn sm" data-action="equip" data-id="' + id + '">Equip</button>';
         if (auto && eq) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
       }
-      return '<div class="card ability ' + cls + '">' +
+      return '<div class="card ability ' + cls + '" data-search="' + esc(PANELS.abilities.searchText(id)) + '">' +
         '<div class="title"><h3>' + esc(MD.abilities.displayName(id)) + '</h3><span class="rarity ' + cls + '">' + MD.data.skillClasses[cls].name + '</span></div>' +
         (MD.evolution.branch(id) ? '<div class="dim" style="font-size:12px;margin-top:-4px">Evolved from ' + esc(d.name) + '</div>' : '') +
         (MD.abilities.stage(id) ? '<div class="dim" style="font-size:12px;margin-top:-4px">Evolved from ' + esc(MD.data.abilities[id].name) + '</div>' : '') +
@@ -1692,12 +1720,14 @@
       const special = id => { const d = MD.data.abilities[id]; return !!(d && (d.stand || d.servant || d.hero)); };
       const all = Object.keys(st.abilities).filter(id => !st.abilities[id].mergedInto && !special(id)).sort((a, b) => order(a) - order(b));
       const F = U.abf, kindOf = id => { const d = MD.abilities.view(id); return d.active ? 'active' : d.passive ? 'passive' : 'other'; };
-      const owned = all.filter(id => (F.cls === 'all' || MD.abilities.skillClass(id) === F.cls) && (F.kind === 'all' || kindOf(id) === F.kind) && realmPass('ability', id, F.realm || 'all'));
+      const q = (F.q || '').trim().toLowerCase();
+      const owned = all.filter(id => (F.cls === 'all' || MD.abilities.skillClass(id) === F.cls) && (F.kind === 'all' || kindOf(id) === F.kind) && realmPass('ability', id, F.realm || 'all') && (!q || PANELS.abilities.searchText(id).indexOf(q) >= 0));
       const clsKeys = Object.keys(MD.data.skillClasses).filter(k => all.some(id => MD.abilities.skillClass(id) === k));
       const chip = (act, v, cur, label, n) => '<button class="chip-btn' + (cur === v ? ' on' : '') + '" data-action="' + act + '" data-v="' + v + '">' + label + (n != null ? ' <span class="dim">' + n + '</span>' : '') + '</button>';
       const filters = '<div class="filter-row">' + chip('abCls', 'all', F.cls, 'All classes', all.length) + clsKeys.map(k => chip('abCls', k, F.cls, '<span class="rarity-text ' + k + '">' + MD.data.skillClasses[k].name + '</span>', all.filter(id => MD.abilities.skillClass(id) === k).length)).join('') + '</div>' +
         '<div class="filter-row">' + [['all', 'Active & passive'], ['active', 'Active'], ['passive', 'Passive']].map(o => chip('abKind', o[0], F.kind, o[1], o[0] === 'all' ? null : all.filter(id => kindOf(id) === o[0]).length)).join('') + '</div>' +
-        realmSelect('abRealm', 'ability', all, F.realm || 'all');
+        realmSelect('abRealm', 'ability', all, F.realm || 'all') +
+        '<label class="row" style="gap:8px;margin:2px 0 10px"><span class="dim">Search</span><input class="btn" style="text-align:left;min-width:240px" id="ab-search" type="search" autocomplete="off" spellcheck="false" placeholder="Name, effect or class…" value="' + esc(F.q || '') + '" aria-label="Search abilities"><span class="dim" id="ab-search-n"></span></label>';
       const locked = Object.keys(MD.data.abilities).filter(id => !st.abilities[id] && MD.data.abilities[id].source.type !== 'fusion' && !special(id) && realmPass('ability', id, F.realm || 'all'));
       const lo = st.loadout.map((id, i) => id ? '<div class="item-row"><div class="body"><div class="nm">' + (i + 1) + '. ' + esc(MD.abilities.displayName(id)) + '</div><div class="ds">' + fmt(MD.abilities.activeInfo(id).cost, 1) + ' MP · ' + MD.abilities.activeInfo(id).cooldown.toFixed(1) + 's cooldown</div></div><button class="btn sm ghost" data-action="unequip" data-id="' + id + '">Remove</button></div>'
         : '<div class="item-row" style="border-style:dashed"><div class="body"><div class="nm dim">' + (i + 1) + '. Empty</div><div class="ds">Equip an active ability below</div></div></div>').join('');
@@ -1718,10 +1748,22 @@
       if (V === 'heroes') return tabs + PANELS.abilities.heroSection(heroAll);
       if (V === 'synergies') return tabs + PANELS.abilities.synergySection();
       if (V === 'fusions') return tabs + PANELS.abilities.fusionSection();
-      return tabs + '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (MD.state.stand ? ' · Stand: 「' + esc(MD.abilities.displayName(MD.state.stand)) + '」' : '') + '</span></div><div class="loadout-row">' + lo + '</div>' +
+      return tabs + PANELS.abilities.presetsCard() + '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (MD.state.stand ? ' · Stand: 「' + esc(MD.abilities.displayName(MD.state.stand)) + '」' : '') + '</span></div><div class="loadout-row">' + lo + '</div>' +
         '<div class="section-title"><h2>Acquired</h2><span class="dim">' + (owned.length === all.length ? all.length + ' abilities' : owned.length + ' of ' + all.length + ' shown') + '</span></div>' + filters +
         (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No abilities match this filter.</p>') +
         (locked.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + locked.length + ' still to find</span></div><div class="grid grid-cards">' + locked.map(PANELS.abilities.lockedCard).join('') + '</div>' : '');
+    },
+    searchText(id) { const d = MD.abilities.view(id); return (MD.abilities.displayName(id) + ' ' + (d.description || '') + ' ' + MD.data.skillClasses[MD.abilities.skillClass(id)].name).toLowerCase(); },
+    /** Loadout presets card (Abilities tab). */
+    presetsCard() {
+      const L = MD.presets.list(), nm = id => (id ? esc(MD.abilities.displayName(id)) : '');
+      const rows = L.map((p, i) => { const sum = p.loadout.filter(Boolean).map(nm).concat([p.stand && '「' + nm(p.stand) + '」', p.hero && '⭐ ' + nm(p.hero), p.servant && '⚜ ' + nm(p.servant)].filter(Boolean));
+        const g = Object.keys(p.gear).length, on = MD.presets.matches(i);
+        return '<div class="item-row' + (on ? ' active' : '') + '"><div class="body"><div class="nm">' + esc(p.name) + (on ? ' <span class="chip weak">in use</span>' : '') + '</div><div class="ds">' + (sum.join(' · ') || '<span class="dim">no abilities</span>') + ' · ' + g + ' gear</div></div>' +
+          '<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm' + (on ? '' : ' primary') + '" data-action="presetApply" data-i="' + i + '">Apply</button><button class="btn sm" data-action="presetOverwrite" data-i="' + i + '" data-tip="Replace this preset with your current setup">Save here</button><button class="btn sm ghost" data-action="presetRename" data-i="' + i + '">Rename</button><button class="btn sm ghost" data-action="presetDelete" data-i="' + i + '" aria-label="Delete preset">✕</button></div></div>'; }).join('');
+      return '<details class="card presets-card" data-dk="presets" open><summary class="card-head"><h2>Loadout presets</h2><span class="dim" style="font-size:12px">' + L.length + ' / ' + MD.presets.MAX + ' · abilities, Stand, Hero, Servant and gear</span></summary>' +
+        (L.length ? '<div class="list">' + rows + '</div>' : '<p class="muted" style="margin:0 0 8px">Save your current setup to switch back to it with one click — e.g. a boss set and a farming set. Presets also show on the Combat tab.</p>') +
+        '<div class="row" style="margin-top:8px"><button class="btn" data-action="presetSave" data-can="presetSave">Save current setup as a new preset</button></div></details>';
     },
     /** Where a Stand or Servant comes from, without spoiling secrets. */
     sourceHint(id) { return PANELS.abilities.whereFrom(id); },
@@ -2447,6 +2489,34 @@
   /* ---------------- Achievements & titles ---------------- */
   PANELS.achievements = {
     build() {
+      const V = U.achView;
+      const tabs = '<div class="subtabs">' + [['list', '🏆 Achievements'], ['stats', '📈 Statistics']].map(t => '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="achView" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+      return tabs + (V === 'stats' ? PANELS.achievements.statsHTML() : PANELS.achievements.list());
+    },
+    statsHTML() {
+      const st = MD.state, S = st.stats, SX = MD.statistics, D = MD.data;
+      const kv = rows => '<dl class="kv">' + rows.filter(Boolean).map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl>';
+      const card = (title, body) => '<div class="card"><div class="card-head"><h2>' + title + '</h2></div>' + body + '</div>';
+      const b = S.bestHit, en = b.enemy && D.enemies[b.enemy];
+      const general = card('General', kv([['Playtime', MD.fmtTime(st.meta.playtime)], ['Started', new Date(st.meta.created).toLocaleDateString()], ['Enemies defeated', fmt(S.kills)], ['Bosses defeated', fmt(S.bossKills)],
+        ['Defeats', fmt(S.deaths)], ['Absorptions', fmt(S.absorbs)], ['Skills cast', fmt(S.spellCasts || 0)], ['Critical hits', fmt(S.crits)], ['Raids cleared', fmt(S.raidClears)],
+        ['Essence earned', fmt(S.essenceEarned)], ['Reincarnations', fmt(st.prestige.count)], ['Souls earned', fmt(st.prestige.totalSouls || 0)]]));
+      const dmax = Object.keys(st.dungeons.best).reduce((a, k) => Math.max(a, st.dungeons.best[k] || 0), 0);
+      const records = card('Records', kv([['Biggest hit', b.dmg > 0 ? '<b>' + fmt(b.dmg) + '</b> with ' + esc(SX.sourceName(b.source)) + (en ? ' on ' + esc(en.name) : '') + (b.t ? '<br><span class="dim">' + esc(new Date(b.t).toLocaleString()) + '</span>' : '') : '<span class="dim">tracked from v1.51.0 on</span>'],
+        ['Infinite Tower', 'floor ' + fmt(st.tower.best)], ['Deepest dungeon floor', dmax ? 'floor ' + fmt(dmax) : '—'], ['Holy Grail War titles', fmt(st.grailWar.titles || 0)],
+        ['Loops solved', fmt(st.loops.solved || 0)], ['Highest player level', fmt(Math.max(st.player.level, (st.prestige.best && st.prestige.best.level) || 0))],
+        ['Achievements', Object.keys(st.achievements.done).length + ' / ' + Object.keys(D.achievements).length]]));
+      const pr = SX.perRealm(), kmax = Math.max(1, ...pr.map(r => r.kills));
+      const realms = card('By realm', pr.length ? '<div class="stat-table"><div class="st-h"><span>Realm</span><span>Defeated</span><span></span><span>Time played</span></div>' + pr.map(r => '<div class="st-r"><span>' + esc(r.name) + '</span><b>' + fmt(r.kills) + '</b><span class="dps-bar"><i style="width:' + (100 * r.kills / kmax).toFixed(1) + '%"></i></span><span class="dim">' + (r.time ? MD.fmtTime(r.time) : '—') + '</span></div>').join('') + '</div><p class="dim" style="font-size:12px;margin:6px 0 0">Time counts live play since v1.51.0 (not offline time).</p>' : '<p class="dim">Nothing yet.</p>');
+      const list = (arr, unit) => arr.length ? '<ol class="stat-list">' + arr.map(x => '<li><span>' + esc(x.name) + '</span><b>' + fmt(x.n) + '</b>' + unit + '</li>').join('') + '</ol>' : '<p class="dim">Nothing yet.</p>';
+      const hunted = card('Most hunted', list(SX.top(S.killsBy, 10), ''));
+      const deadly = card('Deadliest enemies', list(SX.top(S.deathsBy, 10), '') + (Object.keys(S.deathsBy).length ? '' : '<p class="dim" style="font-size:12px">Defeats are tracked by enemy from v1.51.0 on.</p>'));
+      const NC = MD.codes, ch = Object.keys(D.codes).filter(NC.isChallenge), cb = (st.challenge && st.challenge.bosses) || {};
+      const codes = card('Codes & challenges', kv([['Fun codes found', NC.count() - ch.filter(NC.redeemed).length + ' / ' + (Object.keys(D.codes).length - ch.length)], ['Challenges found', ch.filter(NC.redeemed).length + ' / ' + ch.length], ['Lore secrets', NC.loreCount() + ' / ' + Object.keys(D.loreCodes).length]].concat(
+        ch.filter(id => NC.redeemed(id)).map(id => [D.codes[id].icon + ' ' + esc(D.codes[id].name), fmt(cb[id] || 0) + ' bosses' + (NC.on(id) ? ' <span class="chip bad">on</span>' : '')]))));
+      return '<div class="grid grid-2">' + general + records + '</div><div class="grid grid-2" style="margin-top:14px">' + realms + '<div class="stack">' + hunted + deadly + '</div></div><div class="grid grid-2" style="margin-top:14px">' + codes + '</div>';
+    },
+    list() {
       const AC = MD.achievements, st = MD.state, pts = AC.points(), tot = AC.totalPoints(), done = Object.keys(st.achievements.done).length, all = Object.keys(MD.data.achievements).length;
       const titles = AC.titles();
       const sel = '<select class="btn" data-change="setTitle" aria-label="Title"><option value="">— no title —</option>' + titles.map(id => '<option value="' + id + '"' + (st.achievements.title === id ? ' selected' : '') + '>' + esc(MD.data.achievements[id].title) + '</option>').join('') + '</select>';
@@ -2960,6 +3030,11 @@
         '<div style="margin-top:8px">' + toggle(!!c.auto, 'cloudAuto', 'Also save to Google Drive every ' + CL.AUTO_MIN + ' minutes while connected') + '</div>';
       return head + body + '</div>';
     },
+    notifyRow() {
+      const NT = MD.notify, perm = NT.permission(), on = !!MD.state.settings.notify && perm === 'granted';
+      const note = perm === 'unsupported' ? 'not available here (a page opened from a file usually cannot show them — the website can)' : perm === 'denied' ? 'blocked in the browser\'s site settings' : on ? 'when long timers finish while the game is in the background' : 'research, technology, pups, caravans, Cabbage Season, achievements — only while the game is in the background';
+      return '<div class="row between" style="gap:8px">' + toggle(on, 'notifyToggle', 'Desktop notifications') + (on ? '<button class="btn sm ghost" data-action="notifyTest">Test</button>' : '') + '</div><div class="dim" style="font-size:12px;margin:-6px 0 4px 44px">' + note + '</div>';
+    },
     slots() {
       const SMg = MD.saveManager;
       return '<div class="section-title" style="margin-top:14px"><h3>Save slots</h3><span class="dim" style="font-size:12px">' + SMg.SLOTS + ' games side by side · import and reset affect the active slot</span></div><div class="list save-slots">' +
@@ -2996,6 +3071,7 @@
         toggle(se.reduceMotion, 'toggleSetting', 'Reduce motion', 'data-key="reduceMotion"') +
         toggle(se.animatedBg !== false, 'toggleSetting', 'Animated background (' + ({ sage: 'Great Sage', raphael: 'Raphael', ciel: 'Ciel' })[MD.background ? MD.background.mode() : 'sage'] + ')', 'data-key="animatedBg"') +
         toggle(se.bgFlash !== false, 'toggleSetting', 'Background lights up on notifications', 'data-key="bgFlash"') +
+        PANELS.settings.notifyRow() +
         toggle(se.handForge !== false, 'toggleSetting', 'Forge gear by hand (Kaijin\'s timing strikes)', 'data-key="handForge"') +
         '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, H your Hero power, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs.</p>' +
         '</div></div>' +

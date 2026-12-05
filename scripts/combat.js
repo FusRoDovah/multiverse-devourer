@@ -200,7 +200,7 @@
         en.barrierUp = false;
         clog('💥 The barrier SHATTERS!', 'crit');
       }
-      const crit = N.chance(Math.min(0.95, critChance)); if (crit) { dmg *= s.critMult; if (opts.source !== 'ally') MD.codes.onCrit(); }
+      const crit = N.chance(Math.min(0.95, critChance)); if (crit) { dmg *= s.critMult; if (opts.source !== 'ally') { MD.codes.onCrit(); MD.statistics.onCrit(); } }
       if (myDomain) dmg *= 1 + MD.data.jujutsuConfig.domainDmg;                     // inside your own domain
       if (en.def.traits.manaReader && !rt.fight.manaReleased && opts.source && opts.source !== 'ally' && MD.data.abilities[opts.source] && MD.realms.has('manaSuppression') && !MD.tower.active()) { // Frieren: the release
         rt.fight.manaReleased = true; dmg *= MD.data.manaSuppression.release; addStatus(en.statuses, 'stun', MD.data.manaSuppression.shock, 0, 0);
@@ -236,7 +236,7 @@
     },
     dealEnemy(dmg, element, source, meter) {
       const en = rt.fight.enemy;
-      en.hp -= Math.max(0, dmg); MD.codes.meterAdd(source, meter, dmg); // DPS-METER
+      en.hp -= Math.max(0, dmg); MD.codes.meterAdd(source, meter, dmg); MD.statistics.hit(dmg, source, en); // DPS-METER, best hit
       if (dmg > 0) { en.killingElement = element; if (source) en.lastSource = source; }
     },
     healPlayer(v) {
@@ -753,7 +753,7 @@
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d);
       MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en); MD.saiki.onVictory(en, rt.fight.elapsed); MD.codes.onVictory(en);
-      st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1;
+      st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1; MD.statistics.onKill(en);
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
       for (const id in st.abilities) if (MD.abilities.passiveTrains(id)) MD.abilities.gainMastery(id, 1); // only passives that are working (heroes: only the one in the slot)
@@ -885,7 +885,7 @@
     zenkaiHere() { return MD.realms.has('zenkai') || !!(rt.raid && MD.data.raids[rt.raid.id].realm === 'dragonball'); },
     defeat(reason) {
       const st = MD.state, en = rt.fight.enemy;
-      st.stats.deaths++; MD.codes.onDefeat(); // BEING-X, IRONMAN
+      st.stats.deaths++; MD.statistics.onDefeat(en); MD.codes.onDefeat(); // BEING-X, IRONMAN
       if (C.zenkaiHere() && !MD.tower.active() && st.zenkai.stacks < MD.data.zenkaiConfig.max) { st.zenkai.stacks++; st.zenkai.best = Math.max(st.zenkai.best, st.zenkai.stacks); MD.stats.invalidate(); clog('💪 Zenkai! You come back stronger (' + st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ').', 'good'); }
       C.gainInsight(en);
       if (rt.raid) {

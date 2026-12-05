@@ -50,6 +50,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.51.0** (2026-12-05) — Statistics page (Achievements → Statistics), loadout presets (Abilities tab + quick buttons on Combat), desktop notifications for long timers, ability search.
 - **v1.50.0** (2026-12-05) — 8 fun codes (NOTICE, TO-BE-CONTINUED, MENACING, DPS-METER, BEING-X, SHION-COOKING, PHOTO-MODE, RETRO), 5 challenges (NO-SAGE, GLASS-SLIME, ELINIUM, BEING-X-TRIAL, IRONMAN), 10 more lore codes (20 in total).
 - **v1.49.0** (2026-12-05) — three save slots in Settings → Save: play, start a new game, copy the current game into a slot, delete; existing saves become slot 1.
 - **v1.48.0** (2026-12-05) — ten lore codes hidden in item, skill, enemy and achievement texts; each earns a secret achievement with a title, all ten: Lorekeeper.
@@ -108,6 +109,24 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Statistics, loadout presets, notifications, ability search (v1.51.0)
+- **Owner's plan (Dec 5):** four systems in order — this QoL batch → **True Dragon Ascension** (second prestige layer: resets what
+  reincarnation resets **plus Souls and the Soul Tree**; abilities, gear, achievements stay; new currency Dragon Factors and its
+  own tree) → **Multiverse Rift** (endless mixed-realm floors, weekly modifier set, personal best per week; rewards **Rift
+  Shards** for its own shop: Rift gear, titles, Ascension boosts).
+- **Statistics** (`scripts/statistics.js`, `MD.statistics`): new `stats` fields (default-filled, kept through reincarnation):
+  `deathsBy`, `bossKills`, `crits`, `raidClears`, `bestHit { dmg, source, enemy, t }` (from `combat.dealEnemy`), `realmTime`
+  (live play, loop tick); `prestige.best.level`. Achievements tab → subtabs 🏆 Achievements / 📈 Statistics (`U.achView`):
+  General, Records, By realm (kills via the enemy → realm map + time), Most hunted, Deadliest enemies, Codes & challenges.
+- **Loadout presets** (`scripts/presets.js`, `MD.presets`, `state.presets`, max 5, sanitised): ability slots, Stand, Hero,
+  Servant, gear. `apply` uses the normal equip functions, skips and reports what is not owned / slots you lack. Abilities tab
+  card (Apply, Save here, Rename, ✕) and preset chips on the Combat tab. Switching the Servant resets its NP gauge (as always).
+- **Desktop notifications** (`scripts/notify.js`, `MD.notify`, `settings.notify`, opt-in in Preferences; needs browser
+  permission, not available on file://): research, technology, pups, caravans, Cabbage Season, achievements — only while the
+  tab is hidden; events within 4 s become one notification.
+- **Ability search** (Abilities tab): name, effect text or class; filters cards in place while typing (`U.abSearch`,
+  `data-search` on cards) and in the next rebuild (`U.abf.q`).
 
 ## More codes (v1.50.0)
 - **Fun (scripts/codes.js, cosmetic/info; a test switches every fun code on and checks stats are identical):** NOTICE (wraps

@@ -85,6 +85,9 @@ scripts/background.js      animated backdrop (Great Sage / Raphael / Ciel), pres
 scripts/achievements.js    achievements, points bonus, titles
 scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties and guild rank bonuses
 scripts/admin.js           admin mode (code in Settings): Admin tab tools, god mode, game speed, raw state editor
+scripts/statistics.js      lifetime statistics (deaths by enemy, best hit, time per realm…) for the Statistics page
+scripts/presets.js         loadout presets (abilities, Stand, Hero, Servant, gear)
+scripts/notify.js          optional desktop notifications for long timers while the tab is hidden
 scripts/codes.js           fun, challenge and lore codes (Settings → Code; see CODES.md): effects, switches, splits, challenge rules, flags.lore
 scripts/saveManager.js     localStorage, save slots (3) with a backup each, export/import, corruption recovery
 scripts/cloud.js           optional Google Drive cloud save (app-data folder, browser-only OAuth token)
@@ -162,6 +165,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   jujutsu:{ fingers }   // Jujutsu Kaisen: Sukuna's fingers eaten (default-filled, kept on reincarnation)
   saiki:{ attention, noticed, quietWins }   // Saiki K. (default-filled)
   combat.calib:{ 'realm:zone': ratio }   // offline calibration from live play
+  stats.{ deathsBy, bossKills, crits, raidClears, bestHit, realmTime } · presets:[{ name, loadout, stand, hero, servant, gear }] · settings.notify   // v1.51.0 (default-filled)
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
 Realms may be `secret` (hidden until unlocked, excluded from the Tower) or carry `towerFrom` (Tower floors from which their enemies appear); dungeons may carry their own `pool`.
 Dungeons carry `secret` (F40/50) and `deep` (F100) rewards (`ability` | `equip` | `evolve`); threat growth halves past `dungeonRules.DEEP_FROM`.

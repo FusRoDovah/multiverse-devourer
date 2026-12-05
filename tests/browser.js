@@ -833,6 +833,25 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.codes.on('hardcore')), 'Challenge: switching it on asks first, then applies');
   await page.evaluate(() => { MD.codes.toggle('hardcore'); MD.stats.invalidate(); });
+  // Loadout presets, Abilities search, Statistics page
+  await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
+  await page.waitForSelector('[data-action="presetSave"]', { timeout: 5000 });
+  const lo0 = await page.evaluate(() => JSON.stringify(MD.state.loadout));
+  await page.click('[data-action="presetSave"]'); await page.waitForTimeout(250);
+  await page.evaluate(() => { MD.state.loadout = MD.state.loadout.map(() => null); MD.bus.emit('loadout:changed'); });
+  await page.waitForTimeout(250);
+  const pi = await page.evaluate(() => MD.presets.list().length - 1);
+  await page.click('.presets-card [data-action="presetApply"][data-i="' + pi + '"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(lo => JSON.stringify(MD.state.loadout) === lo && MD.presets.matches(MD.presets.list().length - 1), lo0), 'Presets: save the setup, clear it, apply it again via the UI');
+  await page.fill('#ab-search', 'zzzz-nothing'); await page.waitForTimeout(200);
+  const hid = await page.evaluate(() => [...document.querySelectorAll('.panel.active .grid-cards [data-search]')].every(c => c.hidden || getComputedStyle(c).display === 'none'));
+  await page.fill('#ab-search', ''); await page.waitForTimeout(200);
+  ok(hid && await page.evaluate(() => [...document.querySelectorAll('.panel.active .grid-cards [data-search]')].some(c => !c.hidden)), 'Abilities: the search hides cards that do not match and shows them again');
+  await page.evaluate(() => { MD.ui.achView = 'stats'; MD.ui.setTab('achievements'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /Biggest hit/.test(document.querySelector('.panel.active').textContent) && /Most hunted/.test(document.querySelector('.panel.active').textContent)), 'Statistics: the page shows records and the most hunted enemies');
+  await page.screenshot({ path: path.join(out, '61-statistics.png'), fullPage: true });
+  await page.evaluate(() => { MD.ui.achView = 'list'; });
   // Visual fun codes: RETRO, PHOTO-MODE, DPS-METER, MENACING, TO-BE-CONTINUED
   await page.evaluate(() => { for (const c of ['RETRO', 'PHOTO-MODE', 'DPS-METER', 'MENACING', 'TO-BE-CONTINUED']) MD.codes.redeem(c); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);

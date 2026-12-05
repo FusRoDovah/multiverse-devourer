@@ -52,7 +52,7 @@
       const st = MD.state, pr = P.st(), gain = P.preview().total, ev = st.evolution;
       // Souls
       st.resources.prestige += gain; pr.totalSouls += gain; pr.count++;
-      pr.best.souls = Math.max(pr.best.souls || 0, gain);
+      pr.best.souls = Math.max(pr.best.souls || 0, gain); pr.best.level = Math.max(pr.best.level || 0, st.player.level); // Statistics: highest level
       // Evolution: species and archetype nodes reset, every EP spent on them is refunded
       let refund = 0;
       for (let i = 1; i <= ev.species; i++) refund += MD.data.species[i].cost;

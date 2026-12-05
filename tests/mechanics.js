@@ -1285,6 +1285,27 @@ SM.switchTo(1);SM.switching=false;SM.load();ok(MD.state.player.name==='Rimuru'&&
 SM.reset();ok(!!mem.md_save_s2&&MD.state.player.level===1,'… reset only clears the active slot');
 mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slot 1');
 delete ctx.localStorage;}
+// ---------- Statistics, presets, notifications (v1.51.0) ----------
+{fresh();const st=MD.state,C=MD.combat,S=st.stats;
+C.reset(true);C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(S.bossKills===1&&S.killsBy.direWolfLeader===1,'Statistics: boss kills are counted');
+C.spawn('direWolf',1);C.rt.phase='fighting';st.player.hp=0;C.defeat();ok(S.deathsBy.direWolf===1,'… defeats by enemy');
+C.spawn('direWolf',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e12;C.dealEnemy(5000,'physical','waterBlade');C.dealEnemy(10,'physical','basic');ok(S.bestHit.dmg===5000&&S.bestHit.source==='waterBlade'&&S.bestHit.enemy==='direWolf','… the biggest hit, with its source and target');
+MD.statistics.tick(12);ok(S.realmTime.jura===12&&MD.statistics.perRealm().some(r=>r.id==='jura'&&r.kills>=1&&r.time===12),'… time and kills per realm');
+st.evolution.species=3;MD.prestige.reincarnate();ok(MD.state.stats.bossKills===1&&MD.state.stats.deathsBy.direWolf===1,'… statistics are kept through reincarnation');
+ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(Object.assign({},MD.state,{stats:Object.assign({},MD.state.stats,{bestHit:null})})))).stats.bestHit.dmg===0,'… a damaged record is repaired on load');
+// presets
+fresh();const s2=MD.state,A=MD.abilities,P=MD.presets;A.acquire('waterBlade');A.acquire('poisonBreath');A.equip('waterBlade',0);A.equip('poisonBreath',1);
+ok(P.save('Farm')&&P.list().length===1&&P.matches(0),'Presets: save the current setup');
+A.unequip('waterBlade');A.unequip('poisonBreath');A.equip('poisonBreath',0);ok(!P.matches(0),'… a changed setup no longer matches');
+let r=P.apply(0);ok(r.ok&&s2.loadout[0]==='waterBlade'&&s2.loadout[1]==='poisonBreath'&&!r.missing.length&&P.matches(0),'… apply puts every ability back in its slot');
+P.list()[0].loadout[2]='graspHeart';r=P.apply(0);ok(r.missing.length===1&&s2.loadout[2]===null,'… something you do not own is skipped and reported');
+for(let i=0;i<4;i++)P.save();ok(P.list().length===5&&!P.save(),'… at most five');ok(P.rename(1,'  Boss  ')&&P.list()[1].name==='Boss'&&P.remove(1)&&P.list().length===4,'… rename and delete');
+ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(Object.assign({},s2,{presets:[{name:'x',loadout:[1,'a']},'junk',{name:'y'}]})))).presets.length===1,'… broken presets are dropped on load');
+// notifications (mocked)
+const sent=[];ctx.setTimeout=()=>0;ctx.window.Notification=function(t,o){sent.push(o.body);};ctx.window.Notification.permission='granted';const hadDoc='document' in ctx,doc0=ctx.document;ctx.document={visibilityState:'hidden'};s2.settings.notify=true;
+MD.bus.emit('research:done',{id:Object.keys(MD.data.research)[0]});MD.bus.emit('pups:born',{born:[1,2]});MD.notify.flush();ok(sent.length===1&&/Research complete/.test(sent[0])&&/litter/.test(sent[0]),'Notifications: events while hidden become one notification');
+ctx.document.visibilityState='visible';MD.bus.emit('research:done',{id:Object.keys(MD.data.research)[0]});MD.notify.flush();ok(sent.length===1,'… none while you are looking at the game');
+s2.settings.notify=false;delete ctx.window.Notification;delete ctx.setTimeout;if(hadDoc)ctx.document=doc0;else delete ctx.document;}
 // ---------- More codes (v1.50.0) ----------
 {fresh();const st=MD.state,NC=MD.codes,C=MD.combat,N=MD.num,K=MD.data.challengeConfig;
 const fun=Object.keys(MD.data.codes).filter(id=>!NC.isChallenge(id));MD.stats.invalidate();const sOff=JSON.stringify(MD.stats.get());

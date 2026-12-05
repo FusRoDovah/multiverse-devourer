@@ -1,0 +1,42 @@
+/* presets.js — loadout presets: up to MAX named sets of ability slots, Stand, Hero, Servant and gear.
+   state.presets = [{ name, loadout: [id|null], stand, hero, servant, gear: { slot: equipId } }].
+   apply() uses the normal equip functions, skips what you no longer own (or a slot you do not have) and reports it. */
+(function (MD) {
+  'use strict';
+  const PR = MD.presets = {
+    MAX: 5,
+    list() { return MD.state.presets; },
+    snapshot(name) {
+      const st = MD.state;
+      return { name: String(name || 'Preset').slice(0, 24), loadout: st.loadout.slice(), stand: st.stand || null, hero: st.hero || null, servant: st.servant || null, gear: Object.assign({}, st.equipment.equipped) };
+    },
+    /** Save the current setup as a new preset, or over preset i. */
+    save(name, i) {
+      const L = PR.list();
+      if (i != null && L[i]) { L[i] = PR.snapshot(name || L[i].name); }
+      else { if (L.length >= PR.MAX) return false; L.push(PR.snapshot(name || 'Preset ' + (L.length + 1))); }
+      MD.bus.emit('presets:changed'); return true;
+    },
+    rename(i, name) { const p = PR.list()[i]; if (!p || !String(name || '').trim()) return false; p.name = String(name).trim().slice(0, 24); MD.bus.emit('presets:changed'); return true; },
+    remove(i) { const L = PR.list(); if (!L[i]) return false; L.splice(i, 1); MD.bus.emit('presets:changed'); return true; },
+    /** Apply preset i. Returns { ok, missing: [names] }. */
+    apply(i) {
+      const p = PR.list()[i], st = MD.state, A = MD.abilities, EQ = MD.equipment, missing = []; if (!p) return { ok: false, missing };
+      const nm = id => (MD.data.abilities[id] ? A.displayName(id) : MD.data.equipment[id] ? MD.data.equipment[id].name : id);
+      // abilities: clear, then place each in its slot
+      for (let s = 0; s < st.loadout.length; s++) st.loadout[s] = null;
+      p.loadout.forEach((id, s) => { if (!id) return; if (s >= st.loadout.length || !A.equip(id, s)) missing.push(nm(id)); });
+      if (p.stand) { if (!A.equipStand(p.stand)) missing.push(nm(p.stand)); } else A.unequipStand();
+      if (p.hero) { if (!MD.heroX.equip(p.hero)) missing.push(nm(p.hero)); } else MD.heroX.unequip();
+      if (p.servant) { if (st.servant !== p.servant && !MD.fate.summon(p.servant)) missing.push(nm(p.servant)); } else MD.fate.dismiss();
+      // gear: unequip what the preset does not wear there, then equip
+      const eq = st.equipment.equipped;
+      for (const s of Object.keys(eq)) if (eq[s] !== p.gear[s]) EQ.unequip(eq[s]);
+      for (const s in p.gear) { const id = p.gear[s]; if (id && eq[s] !== id && !EQ.equip(id, s)) missing.push(nm(id)); }
+      MD.stats.invalidate(); MD.bus.emit('loadout:changed'); MD.bus.emit('presets:changed');
+      return { ok: true, missing };
+    },
+    /** Does the current setup match preset i? */
+    matches(i) { const p = PR.list()[i]; if (!p) return false; const c = PR.snapshot(p.name); return JSON.stringify([c.loadout, c.stand, c.hero, c.servant, c.gear]) === JSON.stringify([p.loadout, p.stand, p.hero, p.servant, p.gear]); }
+  };
+})(window.MD);
