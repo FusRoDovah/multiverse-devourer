@@ -18,6 +18,14 @@ standing rules → version history → tests → feature log (newest first) → 
 - ✅ **Four systems** (owner, Dec 5): Statistics + loadout presets + notifications + ability search (v1.51.0) · **True Dragon
   Ascension** (v1.52.0) · **Multiverse Rift** (v1.53.0). Codes: 15 fun, 8 challenges, 20 lore (v1.50.0).
 - **IRONMAN = real permadeath** (owner, Dec 5, v1.53.2): a defeat deletes the slot's game and backup; settings, name and codes carry over. It stays switchable off at any time (owner: "leave it like that for now"; locking it once on was offered as an option).
+- **Ideas for later (owner, Dec 5, "keep it as an idea"):**
+  - **Hide the admin code** like the lore codes (store only its hash, drop it from CODES.md). True owner-only access is impossible
+    without a server: the game runs entirely in the player's browser, and anyone can edit a save with the developer tools.
+  - **Global leaderboards** — needs a small backend (GitHub Pages is static). Suggested: Cloudflare Workers + D1 (free tier; the
+    owner creates the account, Claude writes the Worker, the client and a setup guide). Best fit: the **weekly Multiverse Rift**
+    best floor (same floors for everyone, resets Monday); also Tower record, SPEEDRUN splits, achievement points. Opt-in with a
+    nickname and a random player id only, plus a short privacy note (owner is in Germany). Cheating cannot be fully prevented
+    (client-side game): reject admin-used saves, implausible values (floor vs playtime) and rate-limit submissions.
 - **Open loose ends:** Google Drive cloud save is experimental (owner's sign-in failed; needs the exact Google error) · the
   research Constellation/Network views are hidden pending a rework · balance past Re:Zero is odds-model tuned and **needs
   real-play feedback** (curve smoothed in v1.39.0); the Rift curve and Dragon Factor amounts are odds-model estimates too.
