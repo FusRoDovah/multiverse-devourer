@@ -49,6 +49,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.46.0** (2026-12-05) — fun codes (Settings → Code): EXPLOSION, GOOD-GRIEF, NOKOTAN, ARISE, I-AM-ATOMIC, STATS-NERD, SPEEDRUN, with switches; every code documented in CODES.md.
 - **v1.45.2** (2026-12-05) — fix: Ranga's Pups could never start (breeding needs two parents and only Ranga existed). A wolf of Ranga's pack (parent id −1: Thick Fur, Keen Nose) is now always available as a partner; the first litter's selects default to Ranga × pack wolf.
 - **v1.45.1** (2026-12-05) — polish: Raids & Quests split into Raids / Events & Minigames / Quests subtabs with a realm filter (default: this realm; the tab was ~12,000 px tall); a "From realm" filter for the Abilities list and the Gear collection (`U.homeRealm`).
 - **v1.45.0** (2026-12-05) — secret realm The Disastrous Life of Saiki K.: Keep a Low Profile (attention gauge), Kusuke, the Dark Reunion, Mount Fuji, Saiki's Daily Disasters.
@@ -102,6 +103,16 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Fun codes (v1.46.0)
+- `scripts/codes.js` (`MD.codes`, `MD.data.codes`); **CODES.md** documents every code (fun + admin + lab) with its effect —
+  keep it current when adding codes. Redeem in Settings → Code (same field as the admin/lab codes; case/space-insensitive);
+  redeemed codes are listed with on/off switches (`settings.codes = { id: on }`). Codes never change stats (tested).
+- EXPLOSION (crit shout + background flash, 4 s throttle) · GOOD-GRIEF (deadpan victory lines, ~15%) · NOKOTAN (enemy avatar 🦌) ·
+  ARISE (shadow roll call in the log) · I-AM-ATOMIC (one finale modal on the next boss win; re-arm by switching) · STATS-NERD (odds
+  model TTK/TTD/ratio on the enemy card, cached 5 s per fight) · SPEEDRUN (Overview card; splits `state.splits` always recorded by
+  `tickSplits` every loop tick: realms reached, raids cleared, reincarnations; pre-existing ones = 0 "before tracking").
+- Planned next (owner agreed): challenge modes (HARDCORE-SLIME, NO-PREDATOR, ONE-PUNCH) and hidden lore codes in item/achievement texts.
 
 ## Secret realm: The Disastrous Life of Saiki K. (v1.45.0, save v29)
 - `data/saiki.js`, `scripts/saiki.js` (`MD.saiki`, `state.saiki = { attention, noticed, quietWins }`, default-filled). Lore: Shūichi

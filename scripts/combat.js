@@ -197,7 +197,7 @@
         en.barrierUp = false;
         clog('💥 The barrier SHATTERS!', 'crit');
       }
-      const crit = N.chance(Math.min(0.95, critChance)); if (crit) dmg *= s.critMult;
+      const crit = N.chance(Math.min(0.95, critChance)); if (crit) { dmg *= s.critMult; if (opts.source !== 'ally') MD.codes.onCrit(); }
       if (myDomain) dmg *= 1 + MD.data.jujutsuConfig.domainDmg;                     // inside your own domain
       if (en.def.traits.manaReader && !rt.fight.manaReleased && opts.source && opts.source !== 'ally' && MD.data.abilities[opts.source] && MD.realms.has('manaSuppression') && !MD.tower.active()) { // Frieren: the release
         rt.fight.manaReleased = true; dmg *= MD.data.manaSuppression.release; addStatus(en.statuses, 'stun', MD.data.manaSuppression.shock, 0, 0);
@@ -748,7 +748,7 @@
       MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult * (MD.shadows.active() ? 1 + MD.data.shadowConfig.xpBonus : 1)); // Solo Leveling: the System
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d);
-      MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en); MD.saiki.onVictory(en, rt.fight.elapsed);
+      MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en); MD.saiki.onVictory(en, rt.fight.elapsed); MD.codes.onVictory(en);
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1;
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);

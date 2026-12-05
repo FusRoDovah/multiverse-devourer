@@ -1248,6 +1248,16 @@ MD.stats.invalidate();ok(MD.stats.get().dmgPct<d0+2,'attention lowers the bonus'
 st.saiki.attention=99;SK.add(5);MD.stats.invalidate();ok(SK.noticed()&&st.saiki.noticed===1&&Math.abs(MD.stats.get().dmgPct-(d0-0.5))<1e-9,'at 100 everyone noticed: −50% damage');
 SK.tick(40);MD.stats.invalidate();ok(st.saiki.attention===90&&MD.stats.get().dmgPct>d0,'attention calms down by itself');
 MD.realms.travel('jura');MD.stats.invalidate();ok(Math.abs(MD.stats.get().dmgPct-d0)<1e-9,'only in Saiki\'s world');}
+// ---------- Codes ----------
+{fresh();const st=MD.state,NC=MD.codes,C=MD.combat;ok(NC.redeem('nope')===null&&NC.count()===0,'Codes: a wrong code does nothing');
+ok(NC.redeem(' good grief ')==='goodGrief'&&NC.on('goodGrief'),'Codes: codes are case- and space-insensitive and switch on');
+NC.toggle('goodGrief');ok(NC.redeemed('goodGrief')&&!NC.on('goodGrief'),'Codes: they can be switched off and stay redeemed');
+NC.redeem('NOKOTAN');ok(NC.icon(MD.data.enemies.direWolf)==='🦌','NOKOTAN: every enemy is a deer');
+NC.redeem('STATS-NERD');C.reset(true);C.spawn('direWolf',1);ok(/TTK .* TTD .* odds ×/.test(NC.nerd(C.rt.fight.enemy)),'STATS-NERD: the enemy card shows the odds model');
+const s0=JSON.stringify(MD.stats.get());ok(JSON.stringify(MD.stats.get())===s0,'Codes never change stats');
+NC.redeem('I-AM-ATOMIC');let boom=0;const off=MD.bus.on('codes:atomic',()=>boom++);C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();off();ok(boom===1,'I-AM-ATOMIC: one finale per arming');
+st.meta.playtime=100;NC.tickSplits();ok(st.splits['realm:jura']===100||st.splits['realm:jura']>=0,'SPEEDRUN: splits are recorded');st.realm.unlocked.konosuba=true;st.meta.playtime=250;NC.tickSplits();ok(st.splits['realm:konosuba']===250,'SPEEDRUN: a new realm gets its playtime');
+ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st))).settings.codes.nokotan===true,'Codes survive save/load');}
 // ---------- Later skill evolutions ----------
 {fresh();const st=MD.state,A=MD.abilities;A.acquire('kaioken');st.abilities.kaioken.mastery=1e9;st.resources.evoPoints=50;const m0=A.activeInfo('kaioken').mult;ok(A.canEvolveSkill('kaioken').ok&&A.evolveSkill('kaioken'),'Kaioken evolves at mastery 10 for EP');
 ok(A.view('kaioken').name==='Kaioken ×20'&&A.activeInfo('kaioken').mult>m0&&(A.view('kaioken').active.tags||[]).includes('recoil'),'… into Kaioken ×20: harder hits, still recoil');

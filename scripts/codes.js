@@ -1,0 +1,75 @@
+/* codes.js — fun codes (Settings → Code). Each code, once redeemed, appears in Settings → Codes with an on/off switch.
+   They never skip progress: cosmetic effects and extra information only. Documented in CODES.md.
+   state.settings.codes = { codeId: true|false } (key present = redeemed; value = switched on).
+   state.splits = { key: playtime seconds | 0 (reached before tracking started; except realm:jura) } — always recorded, shown by SPEEDRUN.
+   Admin (RIMURU-TEMPEST) and lab (GREAT-SAGE-LAB) codes stay in admin.js. */
+(function (MD) {
+  'use strict';
+  const norm = s => String(s || '').trim().toUpperCase().replace(/[\s_]+/g, '-');
+
+  MD.data.codes = {
+    explosion: { code: 'EXPLOSION', icon: '💥', name: 'Explosion!', desc: 'Your critical hits shout "EXPLOSION!" in the combat log and light up the background (at most every 4 seconds).' },
+    goodGrief: { code: 'GOOD-GRIEF', icon: '😑', name: 'Good Grief', desc: 'A deadpan inner monologue comments on some of your victories, Saiki-style.' },
+    nokotan: { code: 'NOKOTAN', icon: '🦌', name: 'Everything Is a Deer', desc: 'Every enemy is shown as a deer. The Deer Club approves.' },
+    arise: { code: 'ARISE', icon: '🌑', name: 'Roll Call', desc: 'Your shadow soldiers call out their numbers in the combat log, and your named shadows strike with a flourish.' },
+    atomic: { code: 'I-AM-ATOMIC', icon: '☢', name: 'I Am Atomic', desc: 'The next boss you defeat gets a dramatic finale. Switch the code off and on again to arm it once more.' },
+    statsNerd: { code: 'STATS-NERD', icon: '⚙', name: 'Stats Nerd', desc: 'Shows Great Sage\'s raw odds on the enemy card: time to kill, time to die and their ratio — the numbers the game is tuned with.' },
+    speedrun: { code: 'SPEEDRUN', icon: '⏱', name: 'Speedrun', desc: 'An in-game timer and a list of splits (first time reaching each realm, clearing each raid, each reincarnation) on the Overview.' }
+  };
+
+  const GRIEF = ['Good grief.', 'That went exactly as planned. Unfortunately.', 'Nobody saw that. Good.', 'I could have done that faster. I chose not to.',
+    'Another one. My coffee jelly is getting warm.', 'If anyone asks, it tripped.', 'This is what a normal day looks like. Apparently.', 'Hm. Average. Perfectly average.'];
+  const NC = MD.codes = {
+    lastBoom: 0,
+    redeem(raw) {
+      const c = norm(raw), id = Object.keys(MD.data.codes).find(k => MD.data.codes[k].code === c);
+      if (!id) return null;
+      const se = MD.state.settings; if (!se.codes || typeof se.codes !== 'object') se.codes = {};
+      se.codes[id] = true; if (id === 'atomic') MD.state.flags.atomicArmed = true;
+      MD.log(MD.data.codes[id].icon + ' Code accepted: ' + MD.data.codes[id].name + '.', 'level');
+      MD.bus.emit('codes:changed', { id });
+      return id;
+    },
+    redeemed(id) { return !!(MD.state && MD.state.settings.codes && id in MD.state.settings.codes); },
+    on(id) { return !!(MD.state && MD.state.settings.codes && MD.state.settings.codes[id]); },
+    toggle(id) { if (!NC.redeemed(id)) return; const c = MD.state.settings.codes; c[id] = !c[id]; if (id === 'atomic' && c[id]) MD.state.flags.atomicArmed = true; MD.bus.emit('codes:changed', { id }); },
+    count() { return Object.keys(MD.data.codes).filter(NC.redeemed).length; },
+
+    // ---- effects (called from combat / ui) ----
+    onCrit() {
+      if (!NC.on('explosion')) return; const now = Date.now(); if (now - NC.lastBoom < 4000) return; NC.lastBoom = now;
+      MD.combat.log('💥 EXPLOSION!', 'crit'); if (MD.background && MD.background.flash) MD.background.flash('warn');
+    },
+    onVictory(en) {
+      if (NC.on('goodGrief') && Math.random() < 0.15) MD.combat.log('😑 ' + GRIEF[Math.floor(Math.random() * GRIEF.length)], 'info');
+      if (NC.on('atomic') && MD.state.flags.atomicArmed && (en.boss || en.def.boss)) {
+        MD.state.flags.atomicArmed = false;
+        MD.bus.emit('codes:atomic', { name: en.name });
+      }
+    },
+    icon(def) { return NC.on('nokotan') ? '🦌' : def.icon; },
+    soldierName() { const n = MD.shadows.soldiers(); return NC.on('arise') && n > 0 ? '🌑 "Shadow #' + (1 + Math.floor(Math.random() * n)) + ', reporting!" — your soldiers (' + n + ') strike' : null; },
+    namedFlourish(n) { return NC.on('arise') ? n.icon + ' ' + n.name + ' bows to you, then strikes' : null; },
+    nerd(en) {
+      if (!NC.on('statsNerd')) return null; const f = MD.combat.rt.fight; if (!f) return null;
+      if (!en._est || en._estAt + 5 < f.elapsed) { en._est = MD.combat.estimate(en.def, f.zoneMult); en._estAt = f.elapsed; }
+      const o = en._est, t = x => isFinite(x) ? x.toFixed(1) + 's' : '∞';
+      return '⚙ TTK ' + t(o.ttk) + ' · TTD ' + t(o.tte) + ' · odds ×' + (isFinite(o.tte / o.ttk) ? (o.tte / o.ttk).toFixed(2) : '∞');
+    },
+
+    // ---- speedrun splits (always recorded) ----
+    splitDefs() {
+      const D = MD.data, st = MD.state, out = [];
+      for (const r of D.realmOrder) out.push({ key: 'realm:' + r, text: 'Reached ' + D.realms[r].name, done: !!st.realm.unlocked[r], secret: !!D.realms[r].secret });
+      for (const id in D.raids) out.push({ key: 'raid:' + id, text: 'Cleared ' + D.raids[id].name, done: !!st.raids.cleared[id] });
+      for (let i = 1; i <= Math.max(st.prestige.count, 0); i++) out.push({ key: 'reincarnation:' + i, text: 'Reincarnation ' + i, done: true });
+      return out;
+    },
+    tickSplits() {
+      const st = MD.state; if (!st) return;
+      const first = !st.splits || typeof st.splits !== 'object'; if (first) st.splits = {};
+      for (const s of NC.splitDefs()) if (s.done && !(s.key in st.splits)) st.splits[s.key] = first && s.key !== 'realm:jura' ? 0 : Math.floor(st.meta.playtime);
+    },
+    splits() { const st = MD.state; return NC.splitDefs().filter(s => st.splits && s.key in st.splits).map(s => Object.assign({ t: st.splits[s.key] }, s)).sort((a, b) => a.t - b.t); }
+  };
+})(window.MD);
