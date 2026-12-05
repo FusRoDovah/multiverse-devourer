@@ -168,6 +168,7 @@
       }
       if (opts.basic) {
         mult *= s.basicMult;
+        if (en.def.traits.trashBeast) mult *= 0.5; // Gachiakuta: only a Vital Instrument truly hurts a Trash Beast
         const amb = rt.playerStatuses.find(x => x.id === 'ambush');
         if (amb) { mult *= 2.5; rt.playerStatuses.splice(rt.playerStatuses.indexOf(amb), 1); opts.name = 'Ambush! You strike'; }
       }
@@ -913,7 +914,7 @@
       const affPhys = d.affinity.physical == null ? 1 : d.affinity.physical;
       const hitChance = 1 - Math.max(0, (tr.evasion || 0) - s.accuracy);
       const dmgMult = (1 + s.dmgPct + ((d.boss || opts.boss) ? s.bossDmgPct : 0)) * (MD.sage.analysis(d.id) >= 100 ? 1 + s.analysedBonus : 1);
-      let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval * (tr.counter ? 1 - tr.counter.chance : 1);
+      let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval * (tr.counter ? 1 - tr.counter.chance : 1) * (tr.trashBeast ? 0.5 : 1);
       let counters = false;
       // Equipped damage abilities, assuming they are cast on cooldown at 70% uptime
       if (opts.abilities !== false) for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero])) {

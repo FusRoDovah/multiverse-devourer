@@ -13,7 +13,8 @@
     const def = MD.abilities.view(id), own = MD.state.abilities[id];
     if (!def || !own || !def.scaling) return 1;
     const base = 1 + def.scaling.perLevel * (own.level - 1) + def.scaling.perMastery * MD.abilities.masteryLevel(id);
-    return def.servant ? base * MD.fate.powerMult(id) : base; // Masterwork Servants: ascension
+    const jinki = MD.realms.has('jinki') && !MD.tower.active() ? 1 + 0.03 * MD.abilities.masteryLevel(id) : 1; // Gachiakuta: Vital Instruments
+    return (def.servant ? base * MD.fate.powerMult(id) : base) * jinki; // Masterwork Servants: ascension
   }
   /** Essence upgrades get ×1.25 of their effect at each milestone level (10, 25, 50, …). */
   function milestoneMult(lvl) { let m = 1; for (const x of MILESTONES) if (lvl >= x) m *= MILESTONE_MULT; return m; }
