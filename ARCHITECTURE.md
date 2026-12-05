@@ -7,6 +7,8 @@ explain why, update every affected system, and keep old saves loading.
 
 ```text
 index.html                 shell + script load order (no build step, opens straight from disk)
+privacy.html               privacy page (what is stored where; Google Drive; how to delete)
+fonts/                     Cinzel, Inter, JetBrains Mono (subset WOFF, SIL OFL; no Google Fonts request)
 styles/main.css            design tokens, base typography, theme
 styles/layout.css          app grid, header, sidebar/tabs, responsive breakpoints
 styles/components.css      cards, bars, buttons, modals, toasts, log, rarity styles

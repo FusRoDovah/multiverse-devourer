@@ -909,6 +909,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="huntSet"][data-id="' + huntId + '"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(id => MD.combat.huntTarget(MD.combat.zone()) === id && /🎯/.test(document.querySelector('[data-action="huntPick"]').textContent) && !MD.ui.modalOpen, huntId), 'Hunt: choose an enemy from the 🎯 dialog; the zone bar shows it');
   await page.evaluate(() => MD.combat.setHunt(null));
+  // Privacy page: linked from Settings, loads without any request to another site
+  await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active a')].some(a => /privacy\.html$/.test(a.getAttribute('href') || ''))), 'Settings: a link to the privacy page');
+  { const pp = await browser.newPage(); const ext = []; pp.on('request', r => { if (!r.url().startsWith('file:')) ext.push(r.url()); });
+    await pp.goto('file://' + path.join(__dirname, '..', 'privacy.html')); await pp.waitForTimeout(400);
+    ok(/drive\.appdata/.test(await pp.textContent('body')) && !ext.length, 'Privacy page: loads with no request to another site' + (ext.length ? ' (' + ext.join(', ') + ')' : '')); await pp.close(); }
   // Settings → About: a link to the game's GitHub (new tab)
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => { const a = [...document.querySelectorAll('.panel.active a.btn')].find(x => /GitHub/.test(x.textContent)); return !!a && a.href === MD.REPO_URL && a.target === '_blank' && /noopener/.test(a.rel); }), 'Settings: a button opens the game\'s GitHub in a new tab');

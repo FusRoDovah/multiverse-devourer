@@ -1289,6 +1289,11 @@ mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slo
  let er='';try{SM.writeSlot(3,'{"nope":1}');}catch(e){er=e.message;}ok(/damaged|another game/.test(er)&&JSON.parse(mem.md_save_s3).data.player.name==='Cloudy','… and refuses a broken save');
  ok(JSON.parse(SM.rawSlot(3)).data.player.level===12&&SM.rawSlot(9)===null,'… rawSlot reads a slot\'s stored save');}
 delete ctx.localStorage;}
+// ---------- No third-party requests; privacy page (v1.54.3) ----------
+{const html=fs.readFileSync(root+'/index.html','utf8'),css=fs.readFileSync(root+'/styles/main.css','utf8'),pv=fs.readFileSync(root+'/privacy.html','utf8');
+ok(!/googleapis|gstatic/.test(html+css)&&['cinzel','inter','jetbrains-mono'].every(f=>fs.existsSync(root+'/fonts/'+f+'.woff')&&css.includes('fonts/'+f+'.woff')),'Fonts ship with the game: no Google Fonts request');
+ok(!/<(script|link)[^>]+(src|href)="https?:/.test(html)&&!/<(script|link)[^>]+(src|href)="https?:/.test(pv),'… index.html and privacy.html load nothing from other sites');
+ok(/drive\.appdata/.test(pv)&&/md_save/.test(pv)&&/issues/.test(pv),'Privacy page: Drive permission, local storage and a contact');}
 // ---------- Hunt: Scent Tracking (v1.54.0) ----------
 {fresh();const st=MD.state,C=MD.combat,R=MD.data.realms;C.selectZone(1);const z=C.zone(),ids=[...new Set(z.pool.map(p=>p.enemy))],t=ids[0],o=ids[1];
 ok(!!MD.data.research.scentTracking&&!C.setHunt(t),'Hunt: needs the research Scent Tracking');

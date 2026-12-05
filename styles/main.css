@@ -1,4 +1,8 @@
 /* main.css — design tokens, base typography, theme */
+/* Fonts are part of the game (fonts/, subset to Latin + symbols, SIL Open Font License) — nothing is loaded from Google. */
+@font-face { font-family: 'Cinzel'; src: url('../fonts/cinzel.woff') format('woff'); font-weight: 400 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('../fonts/inter.woff') format('woff'); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('../fonts/jetbrains-mono.woff') format('woff'); font-weight: 100 800; font-style: normal; font-display: swap; }
 :root {
   --bg: #090912;
   --bg-2: #0f0f1c;
