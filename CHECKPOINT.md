@@ -71,7 +71,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
     Hierophant Green, Silver Chariot, Justice, Lovers, Sun, Wheel of Fortune, Strength.
   - *Terence D'Arby's Game Room*: bluffing duel against Atum; each win frees a soul doll whose Stand can be copied (once each).
     Shares a "Gamblers' Den" with D'Arby's Gambling Hall.
-- **Realm queue** (owner, Dec 5, in order): ✅ **My Deer Friend Nokotan** (secret) · ✅ **Chainsaw Man** · **Dan Da Dan** · **Youjo Senki (Saga of
+- **Realm queue** (owner, Dec 5, in order): ✅ **My Deer Friend Nokotan** (secret) · ✅ **Chainsaw Man** · ✅ **Dan Da Dan** · **Youjo Senki (Saga of
   Tanya the Evil)** · **Gachiakuta** · **The Eminence in Shadow**.
 - **Realm ideas** (owner's list, not scheduled): **To Be Hero X** as a *secret realm* (research the lore first: trust-
   powered heroes, X and the ranked heroes) · **Mushoku Tensei** · **Dragon Ball** · **One Punch Man**.
@@ -80,6 +80,23 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
   4) ✅ **To Be Hero X** secret realm (two raids, a secret zone, a dungeon) · 5) ✅ Cabbage Season +
   Trade Caravans · 6) ✅ Walpurgis Banquet · 7) ✅ Masterwork Servants. Back on the unscheduled list: Ranga's Pups, Return by
   Death Loops. Technology research tree separately.
+
+## Realm: Dan Da Dan (v1.34.0, save v29)
+- `data/dandadan.js`. Lore: Tatsu's manga (Momo & Okarun, Turbo Granny and the golden balls, Serpoians, Flatwoods, Acrobatic
+  Silky, the Evil Eye in Jiji, Kito village, the Space Kaiju and Great Kinta). Order 12, opens after Makima; `towerFrom: 140`.
+  **Realm rule Turbo Granny's Curse:** +20% attack speed and −10% max HP in the realm.
+- Zones: The Abandoned Tunnel (1600), The Seaside Town (1680), Kito Hot Springs (1760), The House of the Evil Eye (1850, boss
+  **Jiji (Evil Eye)**, one extra life; 28 EP); secret **The Serpo Mothership** (1800; fully analyse a Serpoian).
+- Skills: Acrobatic Silky's Hair (control), Evil Eye's Glare (copies), Flatwoods Gas, Serpoian Cloning (absorbs; duplicates),
+  raid-exclusive Turbo Granny's Curse (passive, −5% HP price) and Psychokinesis; dungeon secret Mantis Shrimp Punch (F40).
+- Raids: **Turbo Granny** (1950: tunnel spirits ×4 → Turbo Granny, 90 s, 35% evasion; Maneki-Neko) and **The Space Kaiju**
+  (2100: Serpoians ×3 → the Kaiju; Great Kinta's Cockpit). Dungeon **The Golden Ball Hunt** (×1700; relic Seiko's Charm; F100
+  **Okarun's Golden Balls**). Golden Balls also drop rarely (raid repeats, villagers, mantis shrimp).
+- Materials Yokai Talisman, Serpoian Tech, Silky Hair, Golden Ball; craft Occult Club Jacket, Acrobatic Comb; upgrades Talisman
+  Ward, Serpoian Augment; research Occult Physics + Aura Training; technology Serpoian Reverse Engineering; caravan route Kito;
+  4 achievements.
+- Fix: realm rules that change HP (Zenkai, Turbo Granny's Curse) were applied after max HP was final — Zenkai's +HP never
+  counted. They now run before HP is finalised (tested).
 
 ## Realm: Chainsaw Man (v1.33.0, save v29)
 - `data/chainsaw.js`. Lore: Fujimoto's manga, Part 1 (devils born of fear, Public Safety, contracts and their price, fiends,
@@ -411,6 +428,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.34.0** (2026-12-05) — realm Dan Da Dan: Turbo Granny's Curse, the Evil Eye, Turbo Granny, the Space Kaiju, the Golden Ball Hunt.
 - **v1.33.0** (2026-12-05) — realm Chainsaw Man: Blood, contracts with a price, Reze, the Gun Devil, Makima, the Eternity Hotel.
 - **v1.32.0** (2026-12-05) — secret realm My Deer Friend Nokotan (Deer Logic, crackers, an absurd Noko), Serious Punch (0.01% in One Punch Man), Luck Goddess' Panties as a Divine Protection (0.01% Steal) (save v29).
 - **v1.31.0** (2026-12-05) — realm One Punch Man: Hero Association classes, Orochi, Boros, Garou, the Monster Association Lair, Normal Punch (save v28).
