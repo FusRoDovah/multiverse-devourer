@@ -51,10 +51,12 @@
     const main = document.getElementById('main');
     if (main) main.innerHTML = '<div class="card" style="max-width:640px;margin:24px auto"><h2>Something went wrong while starting</h2>' +
       '<p class="muted">' + MD.esc(String(e && e.message || e)) + '</p>' +
-      '<p class="muted">Your save has not been deleted. You can copy the raw save below for safekeeping, then reset.</p>' +
-      '<textarea readonly style="width:100%;min-height:120px;background:#0f0f1c;color:#ccc;border:1px solid #333;border-radius:8px;padding:8px">' + MD.esc((function () { try { return localStorage.getItem('md_save') || ''; } catch (x) { return ''; } })()) + '</textarea>' +
-      '<p><button class="btn danger" id="fatal-reset">Reset and start a new game</button></p></div>';
+      '<p class="muted">Your save has not been deleted. You can copy the raw save below for safekeeping, then reset' + (MD.saveManager.active() > 1 ? ', or go back to save slot 1' : '') + '.</p>' +
+      '<textarea readonly style="width:100%;min-height:120px;background:#0f0f1c;color:#ccc;border:1px solid #333;border-radius:8px;padding:8px">' + MD.esc((function () { try { return localStorage.getItem(MD.saveManager.keyOf(MD.saveManager.active())) || ''; } catch (x) { return ''; } })()) + '</textarea>' +
+      '<p><button class="btn danger" id="fatal-reset">Reset and start a new game</button>' + (MD.saveManager.active() > 1 ? ' <button class="btn" id="fatal-slot1">Switch to save slot 1</button>' : '') + '</p></div>';
+    const b1 = document.getElementById('fatal-slot1');
+    if (b1) b1.onclick = () => { try { localStorage.setItem('md_slot', '1'); } catch (x) { /* ignore */ } location.reload(); };
     const b = document.getElementById('fatal-reset');
-    if (b) b.onclick = () => { if (confirm('Delete the save and start over?')) { try { localStorage.removeItem('md_save'); localStorage.removeItem('md_save_backup'); } catch (x) { /* ignore */ } location.reload(); } };
+    if (b) b.onclick = () => { if (confirm('Delete the save and start over?')) { try { const n = MD.saveManager.active(); localStorage.removeItem(MD.saveManager.keyOf(n)); localStorage.removeItem(MD.saveManager.backupOf(n)); } catch (x) { /* ignore */ } location.reload(); } };
   }
 })(window.MD);

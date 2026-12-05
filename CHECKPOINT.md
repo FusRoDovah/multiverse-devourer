@@ -14,7 +14,7 @@ standing rules → version history → tests → feature log (newest first) → 
 - **Realm ideas for later** (owner noted them, not scheduled): **Mob Psycho 100** (the ???% emotion gauge) · **Hunter × Hunter** (Nen vows:
   self-imposed restrictions for power) · **Made in Abyss** (Curse of the Abyss: descending is easy, ascending hurts) ·
   **Demon Slayer** (Breathing styles, dawn deadline).
-- **Idea (owner, Dec 5):** **multiple save slots** — several saves side by side, with a switch for the active one (Settings).
+- ✅ **Multiple save slots** (owner idea, Dec 5) — done in v1.49.0.
 - **Open loose ends:** Google Drive cloud save is experimental (owner's sign-in failed; needs the exact Google error) · the
   research Constellation/Network views are hidden pending a rework · balance past Re:Zero is odds-model tuned and **needs
   real-play feedback** (curve smoothed in v1.39.0).
@@ -50,6 +50,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.49.0** (2026-12-05) — three save slots in Settings → Save: play, start a new game, copy the current game into a slot, delete; existing saves become slot 1.
 - **v1.48.0** (2026-12-05) — ten lore codes hidden in item, skill, enemy and achievement texts; each earns a secret achievement with a title, all ten: Lorekeeper.
 - **v1.47.0** (2026-12-05) — challenge codes HARDCORE-SLIME, NO-PREDATOR, ONE-PUNCH (switched off when redeemed, confirm to start, boss counters, secret achievements with titles).
 - **v1.46.0** (2026-12-05) — fun codes (Settings → Code): EXPLOSION, GOOD-GRIEF, NOKOTAN, ARISE, I-AM-ATOMIC, STATS-NERD, SPEEDRUN, with switches; every code documented in CODES.md.
@@ -106,6 +107,18 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Save slots (v1.49.0)
+- `scripts/saveManager.js`: `SLOTS = 3`. Slot 1 keeps the original keys (`md_save`, `md_save_backup`), so existing saves are
+  slot 1 with no migration; slot n uses `md_save_s<n>` (+ `_backup`). Active slot: `md_slot` (invalid → 1). `md_slots_meta`
+  holds a summary per slot (name, level, species, realm, playtime, last save, reincarnations, admin, active challenges),
+  written on every save; a slot without one is summarised from its raw JSON.
+- `switchTo(n)` saves, sets `md_slot` and sets `switching` (every later `save()` from this page is a no-op, so the unload save
+  cannot write this game into the other slot); the UI then reloads, and the normal boot runs (load → backup → new game, offline
+  progress since that slot's last save). `copyTo(n)` (current game into another slot, replaces it), `deleteSlot(n)` (never the
+  active one). Import, reset, cloud and the damaged-save tools act on the active slot (the damaged-save key is shared).
+- UI: Settings → Save → Save slots (Play / New game, Copy here, Delete; confirmations). The startup error screen reads the active
+  slot and offers "Switch to save slot 1" when another slot fails to start.
 
 ## Fun codes (v1.46.0)
 - `scripts/codes.js` (`MD.codes`, `MD.data.codes`); **CODES.md** documents every code (fun + admin + lab) with its effect —

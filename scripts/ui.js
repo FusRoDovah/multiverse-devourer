@@ -931,6 +931,18 @@
       html: '<p>This removes the stored copy of the save that could not be loaded. Download it first if you might want it later. Your current game is not affected.</p>',
       buttons: [{ label: 'Cancel' }, { label: 'Delete it', cls: 'danger', onClick: () => { MD.saveManager.discardCorrupt(); U.markDirty('settings'); U.toast('Damaged save deleted.'); } }]
     }),
+    // Save slots: switching saves this game and reloads the page into the other slot
+    slotSwitch: d => { const n = +d.n, sl = MD.saveManager.slots()[n - 1]; if (!sl || sl.active) return;
+      U.modal({ title: sl.empty ? 'Start a new game in slot ' + n + '?' : 'Switch to save slot ' + n + '?',
+        html: '<p>Your current game is saved in slot ' + MD.saveManager.active() + ' and stays there.</p>' + (sl.empty ? '<p>Slot ' + n + ' is empty: a new slime awakens there.</p>' : '<p>Slot ' + n + ': <b>' + esc(sl.info && sl.info.name || '?') + '</b>' + (sl.info && sl.info.level ? ', level ' + sl.info.level : '') + '. Time away from it counts as offline progress, as usual.</p>') + '<p class="dim">The page reloads.</p>',
+        buttons: [{ label: 'Cancel' }, { label: sl.empty ? 'Start new game' : 'Switch', cls: 'primary', onClick: () => { if (MD.saveManager.switchTo(n)) { MD.loop.stop(); location.reload(); } else U.toast('Could not save the current game, so the slot was not switched.', 'warn'); } }] }); },
+    slotCopy: d => { const n = +d.n, sl = MD.saveManager.slots()[n - 1]; if (!sl || sl.active) return;
+      const go = () => { if (MD.saveManager.copyTo(n)) { U.toast('Your game was copied to slot ' + n + '.', 'good'); U.markDirty('settings'); } else U.toast('Copy failed.', 'warn'); };
+      if (sl.empty) go(); else U.modal({ title: 'Replace slot ' + n + '?', html: '<p>Slot ' + n + ' holds <b>' + esc(sl.info && sl.info.name || 'a game') + '</b>' + (sl.info && sl.info.level ? ' (level ' + sl.info.level + ')' : '') + '. Copying your current game there replaces it for good.</p>',
+        buttons: [{ label: 'Keep it' }, { label: 'Replace', cls: 'danger', onClick: go }] }); },
+    slotDelete: d => { const n = +d.n, sl = MD.saveManager.slots()[n - 1]; if (!sl || sl.active || sl.empty) return;
+      U.modal({ title: 'Delete save slot ' + n + '?', html: '<p><b>' + esc(sl.info && sl.info.name || 'This game') + '</b>' + (sl.info && sl.info.level ? ' (level ' + sl.info.level + ')' : '') + ' is deleted for good. Export it first if you might want it back.</p>',
+        buttons: [{ label: 'Keep it' }, { label: 'Delete', cls: 'danger', onClick: () => { MD.saveManager.deleteSlot(n); U.toast('Slot ' + n + ' deleted.'); U.markDirty('settings'); } }] }); },
     importSave: () => U.modal({
       title: 'Import save',
       html: '<p>Paste exported save text (or the contents of a downloaded save file). <b>This replaces your current game.</b> Export first if you want to keep it.</p><textarea id="import-text" placeholder="Paste here…"></textarea><label class="btn sm" style="margin-top:6px">📂 Load a save file… <input type="file" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="(f=>{if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById(\'import-text\').value=r.result;};r.readAsText(f);})(this.files[0])"></label><div class="err" id="import-err"></div>',
@@ -2920,6 +2932,19 @@
         '<div style="margin-top:8px">' + toggle(!!c.auto, 'cloudAuto', 'Also save to Google Drive every ' + CL.AUTO_MIN + ' minutes while connected') + '</div>';
       return head + body + '</div>';
     },
+    slots() {
+      const SMg = MD.saveManager;
+      return '<div class="section-title" style="margin-top:14px"><h3>Save slots</h3><span class="dim" style="font-size:12px">' + SMg.SLOTS + ' games side by side · import and reset affect the active slot</span></div><div class="list save-slots">' +
+        SMg.slots().map(sl => { const i = sl.info || {};
+          const desc = sl.empty ? '<span class="dim">Empty</span>' : i.damaged ? '<span class="c-bad">Unreadable — switch to it to try the backup</span>' :
+            esc(i.species || '') + ' · level ' + fmt(i.level || 1) + ' · ' + esc(i.realm || '?') + ' · ' + MD.fmtTime(i.playtime || 0) + ' played' + (i.reincarnations ? ' · ' + i.reincarnations + '× reborn' : '') +
+            (i.t && !sl.active ? '<br><span class="dim">Last played ' + esc(new Date(i.t).toLocaleString()) + '</span>' : '') +
+            ((i.challenges || []).length ? ' <span class="chip bad">' + i.challenges.map(id => MD.data.codes[id] ? MD.data.codes[id].icon : '').join('') + ' challenge</span>' : '') + (i.admin ? ' <span class="chip">admin</span>' : '');
+          return '<div class="item-row' + (sl.active ? ' active' : '') + '"><div class="body"><div class="nm">Slot ' + sl.n + (sl.empty ? '' : ' · ' + esc(i.name || '?')) + (sl.active ? ' <span class="chip weak">playing</span>' : '') + '</div><div class="ds">' + desc + '</div></div>' +
+            (sl.active ? '' : '<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm' + (sl.empty ? '' : ' primary') + '" data-action="slotSwitch" data-n="' + sl.n + '">' + (sl.empty ? 'New game' : 'Play') + '</button>' +
+              '<button class="btn sm" data-action="slotCopy" data-n="' + sl.n + '" data-tip="Copy your current game into this slot (e.g. to try a challenge on a copy).">Copy here</button>' +
+              (sl.empty ? '' : '<button class="btn sm ghost" data-action="slotDelete" data-n="' + sl.n + '">Delete</button>') + '</div>') + '</div>'; }).join('') + '</div>';
+    },
     build() {
       const st = MD.state, se = st.settings;
       const sel = (name, cur, opts) => '<select data-change="' + name + '" class="btn">' + opts.map(o => '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
@@ -2927,6 +2952,7 @@
         '<p class="muted">Autosaves to this browser every ' + se.autosaveSec + 's, when you switch tabs and when you close the page. The previous save is kept as a backup.</p>' +
         '<p class="dim" style="font-size:12.5px;margin-top:0">Each address has its own save: the downloaded <code>index.html</code> and the website do not share one. To move your game, <b>Export</b> here and <b>Import</b> there.</p>' +
         '<div class="row"><button class="btn primary" data-action="saveNow">Save now</button><button class="btn" data-action="exportSave">Export</button><button class="btn" data-action="importSave">Import</button></div>' +
+        PANELS.settings.slots() +
         '<dl class="kv" style="margin-top:12px"><dt>Last saved</dt><dd>' + new Date(st.meta.lastSave).toLocaleString() + '</dd><dt>Started</dt><dd>' + new Date(st.meta.created).toLocaleDateString() + '</dd><dt>Game version</dt><dd>' + MD.VERSION + ' (' + MD.VERSION_DATE + ')</dd><dt>Save version</dt><dd>' + MD.SAVE_VERSION + '</dd>' +
         '<dt>Offline cap</dt><dd>' + MD.fmtTime(MD.offline.cap()) + ' at ' + MD.fmtPct(MD.offline.efficiency()) + ' combat</dd><dt>Offline calibration</dt><dd data-tip="Great Sage compares your live kills per second with its odds model for each zone you farm (about every ' + MD.combat.CALIB_WINDOW + ' s) and uses the ratio offline, so branches, synergies and casting habits count.">' + (MD.state.combat.calib && MD.state.combat.calib[MD.combat.calibKey()] ? '×' + MD.combat.calib().toFixed(2) + ' in this zone' : 'not measured here yet') + '</dd></dl>' +
         (() => { const c = MD.saveManager.corruptSave(); return !c ? '' :
