@@ -51,6 +51,7 @@ data/tech.js               Technology tree: projects, new materials/recipes/gear
 data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard shop
 data/fate.js               Servant classes (class skills, affinity) and Fate configuration
 data/achievements.js       achievement definitions (checks are pure functions of state)
+data/credits.js            fan-game disclaimer and credits: every realm's series and creators (tested against README.md)
 scripts/state.js           schema, createState(), sanitize/merge, migrations
 scripts/resources.js       resource add/spend/canAfford, rates, upgrade purchase
 scripts/stats.js           derived player stats (single place stats are computed)

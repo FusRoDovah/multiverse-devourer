@@ -66,11 +66,14 @@ Also for every new realm/system:
   including a guard that no visible achievement names a secret realm's boss, raid or dungeon); its dungeon is ??? until the realm opens;
   its research (`realm` tag or realm requirement: `MD.sage.spoiler`) and Technology projects (`MD.tech.spoiler`) are ??? too
   (`MD.realms.secretHidden(id)`; tested with a guard that no visible research/tech text names a secret realm).
+- **Credits:** add the realm's series and its creators to `data/credits.js` (research them) **and** to the Credits list in README.md
+  (secret realms in the spoiler block). Tests fail otherwise. The in-game Credits dialog reads the data file.
 - **Infinite Tower:** give a new (non-secret) realm `towerFrom` (e.g. 100+) so existing floors do not change.
 
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.54.4** (2026-12-06) — fan-game disclaimer (Settings → About, the welcome dialog, README, privacy page) and Credits for every series and its creators (in-game dialog, README).
 - **v1.54.3** (2026-12-06) — privacy page (privacy.html, linked in Settings and the Google Drive card); fonts ship with the game (fonts/, subset WOFF, OFL) instead of Google Fonts, so playing sends nothing to third parties.
 - **v1.54.2** (2026-12-05) — "Reset all progress" is now "Reset this slot (slot N)" and says the other slots stay; deleting or resetting a slot can also delete its Google Drive copy (checkbox, only when connected and there is one).
 - **v1.54.1** (2026-12-05) — Google Drive cloud save covers all three save slots: one file per slot, "Save all slots", a load dialog per slot, automatic saves only for slots that changed; the old single file becomes slot 1.

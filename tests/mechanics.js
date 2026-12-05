@@ -1289,6 +1289,11 @@ mem.md_slot='9';ok(SM.active()===1,'… an invalid active slot falls back to slo
  let er='';try{SM.writeSlot(3,'{"nope":1}');}catch(e){er=e.message;}ok(/damaged|another game/.test(er)&&JSON.parse(mem.md_save_s3).data.player.name==='Cloudy','… and refuses a broken save');
  ok(JSON.parse(SM.rawSlot(3)).data.player.level===12&&SM.rawSlot(9)===null,'… rawSlot reads a slot\'s stored save');}
 delete ctx.localStorage;}
+// ---------- Credits and fan-game disclaimer (v1.54.4) ----------
+{const D=MD.data,readme=fs.readFileSync(root+'/README.md','utf8');const miss=Object.keys(D.realms).filter(r=>!(D.credits[r]&&D.credits[r].title&&D.credits[r].by));
+ok(!miss.length,'Credits: every realm credits its series and creators (data/credits.js)'+(miss.length?' — missing: '+miss:''));
+const notInReadme=Object.keys(D.realms).filter(r=>D.credits[r]&&!readme.includes(D.credits[r].title));ok(!notInReadme.length,'… and README.md lists every one of them'+(notInReadme.length?' — missing: '+notInReadme:''));
+ok(/unofficial, non-commercial fan game/.test(D.disclaimer)&&readme.includes(D.disclaimer)&&/not affiliated/.test(fs.readFileSync(root+'/privacy.html','utf8')),'Fan-game disclaimer: in the game, the README and the privacy page');}
 // ---------- No third-party requests; privacy page (v1.54.3) ----------
 {const html=fs.readFileSync(root+'/index.html','utf8'),css=fs.readFileSync(root+'/styles/main.css','utf8'),pv=fs.readFileSync(root+'/privacy.html','utf8');
 ok(!/googleapis|gstatic/.test(html+css)&&['cinzel','inter','jetbrains-mono'].every(f=>fs.existsSync(root+'/fonts/'+f+'.woff')&&css.includes('fonts/'+f+'.woff')),'Fonts ship with the game: no Google Fonts request');
