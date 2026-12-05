@@ -3226,11 +3226,11 @@
         '<a class="btn ghost" href="' + MD.REPO_URL + '/issues" target="_blank" rel="noopener noreferrer" data-tip="Found a bug or have an idea? Open an issue on GitHub.">Report a bug or idea ↗</a>' +
         '<button class="btn ghost" data-action="showCredits">Credits</button><a class="btn ghost" href="privacy.html" target="_blank" rel="noopener" data-tip="What the game stores, where, and how to delete it.">Privacy</a></div>' +
         '</div></div>' +
-        (MD.admin.labOn() ? PANELS.settings.cloud() : '') +
+        PANELS.settings.cloud() +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +
         (MD.admin.on() ? '<p class="muted">Admin access is active. The 🛠 Admin tab gives full control over this save.</p><div class="row"><button class="btn" data-action="tab" data-tab="admin">Open Admin tab</button><button class="btn danger" data-action="adminRevoke">Remove admin access</button></div>'
           : '') +
-        (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views, Google Drive cloud save)', 'data-key="experimental"') : '') +
+        (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views)', 'data-key="experimental"') : '') +
         (MD.codes.count() ? '<div class="kicker" style="margin-top:6px">Your codes · ' + MD.codes.count() + ' / ' + Object.keys(MD.data.codes).length + ' found</div><div class="list code-list">' +
           Object.keys(MD.data.codes).filter(MD.codes.redeemed).map(id => { const c = MD.data.codes[id], ch = MD.codes.isChallenge(id), nb = ((MD.state.challenge || {}).bosses || {})[id] || 0;
             return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">' + (c.permadeath ? '☠ permadeath' : 'challenge') + '</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + (id === 'photoMode' && MD.codes.on(id) ? '<button class="btn sm" data-action="photoMode" style="margin-right:6px">📷 Enter (P)</button>' : '') + toggle(MD.codes.on(id), 'codeSwitch', MD.codes.on(id) ? 'On' : 'Off', 'data-id="' + id + '"') + '</div>'; }).join('') + '</div>' : '') +
