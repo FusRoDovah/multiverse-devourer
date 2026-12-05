@@ -29,4 +29,7 @@
   };
   /** Ranga himself is the first parent: his traits are always offered to the first litters. */
   MD.data.pupFounder = { name: 'Ranga', traits: ['swift', 'fang', 'shadow', 'storm'] };
+  /** Ranga's pack: the Tempest Wolves who followed him (and Rimuru) from the start. One of them is always there as a mate
+      (parent id −1), so the very first litter needs nothing but Ranga. */
+  MD.data.pupPackWolf = { name: 'a Tempest Wolf of Ranga\'s pack', short: 'Pack wolf', traits: ['thickFur', 'keenNose'] };
 })(window.MD);

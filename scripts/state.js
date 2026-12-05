@@ -103,7 +103,9 @@
     if (!raw || typeof raw !== 'object') throw new Error('Save data is not an object');
     const st = migrate(raw);
     fillDefaults(st, createState());
+    const packWolf = st.pups && st.pups.litter ? [st.pups.litter.a === -1, st.pups.litter.b === -1] : null; // parent −1 = a wolf of Ranga's pack
     scrubNumbers(st);
+    if (packWolf) { if (packWolf[0]) st.pups.litter.a = -1; if (packWolf[1]) st.pups.litter.b = -1; }
 
     // Structural guards
     if (!Array.isArray(st.loadout)) st.loadout = [null, null, null];

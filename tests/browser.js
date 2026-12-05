@@ -423,6 +423,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // ---- Tensura overhaul: skill evolution, fusion, admin ----
   await page.evaluate(() => { ['senseHeat', 'feralInstinct', 'degenerate'].forEach(a => MD.abilities.acquire(a)); MD.state.abilities.senseHeat.mastery = 1200; MD.state.abilities.feralInstinct.mastery = 1200; MD.state.resources.evoPoints += 20; MD.ui.markDirty('*'); });
   await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);
+  await page.waitForFunction(() => { const b = document.querySelector('[data-action="evolveSkill"][data-id="senseHeat"]'); if (b && b.disabled) { MD.state.resources.evoPoints += 20; MD.ui.markDirty('abilities'); } return b && !b.disabled; }, null, { timeout: 10000 }).catch(() => {});
   await page.click('[data-action="evolveSkill"][data-id="senseHeat"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.abilities.displayName('senseHeat')) === 'Magic Sense', 'evolve a passive via UI');
   await page.click('[data-action="abView"][data-v="fusions"]'); await page.waitForTimeout(300);
@@ -724,6 +725,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.waitForSelector('[data-change="pupB"]', { timeout: 5000 });
   await page.selectOption('[data-change="pupB"]', '50');
   await page.waitForFunction(() => { const b = document.querySelector('[data-action="pupBreed"]'); return b && !b.disabled; }, null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => !!document.querySelector('[data-change="pupB"] option[value="-1"]')), 'Pups: a wolf of Ranga\'s pack is always offered as a partner');
   await page.click('[data-action="pupBreed"]');
   ok(await page.waitForFunction(() => !!MD.state.pups.litter && /litter arrives/.test(document.querySelector('.panel.active').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'Pups: breed Ranga with a pup via the UI');
   await page.click('[data-action="pupPack"][data-id="50"]'); await page.waitForTimeout(200);

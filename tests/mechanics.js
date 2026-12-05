@@ -1060,6 +1060,9 @@ C.reset(true);C.rt.raid={id:'x'};C.calibTick(1);ok(!C.rt.cal,'no calibration in 
 {fresh();const PU=MD.pups,st=MD.state,cfg=MD.data.pupConfig;ok(!PU.unlocked(),'Pups: locked until Ranga is named');
 st.tempest.allies.ranga={kills:0};st.resources.essence=1e12;st.items.wolfFang=500;ok(PU.unlocked()&&!PU.canBreed(0,0)&&PU.canBreed(0,0)===false,'Pups: open with Ranga; a parent cannot breed with itself');
 const n=10;let tr=0;for(let i=0;i<n;i++){const t=PU.rollTraits(0,0,()=>0.5);tr+=t.length;}ok(tr>0,'Pups: traits are inherited from the parents');
+ok(st.pups.list.length===0&&PU.canBreed(0,-1)&&PU.canBreed(-1,0),'Pups: with no pups yet, Ranga can breed with a wolf of his pack (regression: the first litter was impossible)');
+ok(PU.breed(0,-1)&&st.pups.litter,'Pups: the first litter can start');ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st))).pups.litter.b===-1,'Pups: a pack-wolf litter survives save/load');PU.tick(Date.now()+cfg.breedMin*60000+1);ok(st.pups.list.length>=1&&st.pups.list.every(p=>p.gen===1),'Pups: first-generation pups are born');
+st.pups.list=[];st.pups.bred=0;
 st.pups.list.push({id:99,name:'Test',traits:['fang'],gen:1,level:1,xp:0,born:0});st.pups.nextId=100;
 ok(PU.breed(0,99)&&st.pups.litter&&!PU.canBreed(0,99),'Pups: breeding starts a litter (one at a time)');
 PU.tick(Date.now()+cfg.breedMin*60000+1);ok(!st.pups.litter&&st.pups.list.length>=2&&st.pups.list.every(p=>p.traits.length>=1&&p.traits.length<=cfg.maxTraits),'Pups: the litter is born after the timer, every pup has 1–'+cfg.maxTraits+' traits');
