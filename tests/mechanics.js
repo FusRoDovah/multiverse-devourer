@@ -1113,7 +1113,7 @@ const mt=new Set(MD.data.realms.mushoku.zones.flatMap(z=>z.pool.map(p=>p.enemy))
 ok(early&&MD.tower.pool(100).some(e=>mt.has(e))&&!MD.tower.pool(99).some(e=>mt.has(e)),'Infinite Tower: Mushoku Tensei enemies only from floor 100 (earlier floors stay the same)');}
 // ---------- Dragon Ball ----------
 {fresh();const st=MD.state,C=MD.combat;st.raids.cleared.dragonGod=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('dragonball')&&MD.realms.travel('dragonball'),'Dragon Ball opens after Orsted');
-const d0=MD.stats.get().dmgPct;C.reset(true);C.spawn('saibaman',1);st.player.hp=0;C.defeat();MD.stats.invalidate();ok(st.zenkai.stacks===1&&Math.abs(MD.stats.get().dmgPct-d0-0.03)<1e-9,'Zenkai: a defeat in Dragon Ball gives a stack (+3% damage there)');
+const d0=MD.stats.get().dmgPct;C.reset(true);C.spawn('saibaman',1);st.player.hp=0;C.defeat();MD.stats.invalidate();ok(st.zenkai.stacks===1&&Math.abs(MD.stats.get().dmgPct-d0-0.03)<1e-9,'Zenkai: a defeat in Dragon Ball gives a stack (+3% damage there)');{const h1=MD.stats.get().maxHp;st.zenkai.stacks=0;MD.stats.invalidate();ok(h1>MD.stats.get().maxHp,'Zenkai: +HP too');st.zenkai.stacks=1;MD.stats.invalidate();}
 MD.realms.travel('jura');MD.stats.invalidate();ok(Math.abs(MD.stats.get().dmgPct-d0)<1e-9,'Zenkai only counts in Dragon Ball');
 st.zenkai.stacks=99;const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.zenkai.stacks===MD.data.zenkaiConfig.max&&MD.SAVE_VERSION>=27,'Zenkai is capped and saved (save v27)');
 st.evolution.species=3;MD.prestige.reincarnate();ok(st.zenkai.stacks===0&&st.zenkai.best>=1,'reincarnation: a new body starts without Zenkai (best kept)');
@@ -1150,4 +1150,8 @@ fresh();MD.state.player.level=1;const ll=MD.stats.get().luck;Math.random=()=>0.0
 const ls=MD.stats.get().lifesteal;MD.realms.travel('jura');ok(Math.abs(ls-MD.stats.get().lifesteal-0.1)<1e-9,'Blood: +10% lifesteal in the realm');MD.realms.travel('chainsaw');
 C.reset(true);C.spawn('zombieDevilHorde',1);st.player.hp=1;C.rt.fight.enemy.hp=0;C.victory();ok(st.player.hp>=MD.stats.get().maxHp*0.09,'Blood: a win restores 10% HP');
 fresh();MD.abilities.acquire('curseContract');MD.state.player.hp=MD.stats.get().maxHp;C.reset(true);C.spawn('giantBat',1);C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e9;const h0=MD.state.player.hp;C.applyAbility('curseContract',MD.abilities.activeInfo('curseContract'));ok(MD.state.player.hp<h0,'contracts have a price (Curse Devil: recoil)');}
+// ---------- Dan Da Dan ----------
+{fresh();const st=MD.state;st.raids.cleared.controlDevil=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('dandadan'),'Dan Da Dan opens after Makima');
+const a=MD.stats.get();MD.realms.travel('dandadan');const b=MD.stats.get();ok(b.speedPct>a.speedPct+0.19&&b.maxHp<a.maxHp,'Turbo Granny\'s Curse: faster, but less HP');
+ok(MD.data.enemies.kashimotoCultist.drops.some(d=>d.item==='goldenBall'),'golden balls are out there');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
