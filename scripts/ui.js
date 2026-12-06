@@ -49,7 +49,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', preView: 'life', towerView: 'tower', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', tpView: 'town', army: { unit: '', realm: '', hours: 4 }, den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', preView: 'life', towerView: 'tower', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -138,6 +138,7 @@
       B.on('den:changed', () => U.markDirty('den'));
       B.on('walpurgis:changed', () => U.markDirty('raids'));
       B.on('caravans:changed', () => U.markDirty('tempest', 'overview'));
+      B.on('army:changed', () => U.markDirty('tempest', 'overview'));
       B.on('pups:changed', () => U.markDirty('tempest', 'overview', 'combat'));
       B.on('pups:born', p => U.toast('🐺 A litter is born: ' + p.born.map(x => esc(x.name)).join(', '), 'level'));
       B.on('loops:changed', () => U.markDirty('raids', 'overview'));
@@ -588,6 +589,7 @@
     tpName: id => MD.tempest.canName(id),
     tpJoin: id => MD.tempest.inParty(id) || MD.state.tempest.party.length < MD.tempest.partySize(),
     tpEvolve: id => MD.tempest.canEvolve(id),
+    armySend: () => MD.army.canSend(U.army.unit, U.army.realm, +U.army.hours),
     tpFestival: () => MD.tempest.evoReady().length > 0 && MD.tempest.afford(MD.tempest.festivalCost()),
     soulBuy: id => MD.prestige.canBuy(id),
     skillEvo: id => MD.abilities.canEvolveSkill(id).ok,
@@ -655,6 +657,7 @@
     tpName: id => { const a = MD.data.allies[id]; return reqsWhy(a.req).concat(lackCost({ essence: a.cost })); },
     tpJoin: () => ['party full (' + MD.tempest.partySize() + ')'],
     tpEvolve: id => MD.tempest.evoWhy(id).concat(lackCost(MD.tempest.evoCost(id))),
+    armySend: () => { const o = U.army; return (o.unit ? MD.army.why(o.unit, o.realm, +o.hours) : ['choose a corps']).concat(o.realm ? [] : ['choose a realm']); },
     tpFestival: () => lackCost(MD.tempest.festivalCost()),
     soulBuy: id => { const n = MD.data.soulTree[id]; return MD.prestige.level(id) >= n.max ? ['maxed'] : lackCost({ souls: MD.prestige.cost(id) }); },
     skillEvo: id => MD.abilities.canEvolveSkill(id).why,
@@ -994,6 +997,10 @@
     tpFestival: () => MD.tempest.evolve(MD.tempest.evoReady()),
     towerStart: d => { if (MD.tower.start(+d.f)) U.setTab('combat'); else U.toast('You cannot start a climb right now.', 'warn'); },
     towerLeave: () => U.modal({ title: 'Stop climbing?', html: '<p>The climb ends. Your record and everything you earned stay.</p>', buttons: [{ label: 'Keep climbing' }, { label: 'Stop', cls: 'danger', onClick: () => { MD.tower.leave(); } }] }),
+    tpView: d => { U.tpView = d.v; U.markDirty('tempest'); },
+    armySend: () => { const o = U.army, m = MD.army.send(o.unit, o.realm, +o.hours); if (m) { U.toast(MD.data.armyUnits[m.unit].icon + ' ' + esc(MD.data.armyUnits[m.unit].name) + ' march on ' + esc(MD.data.realms[m.realm].name) + '.', 'good'); U.army.unit = ''; } },
+    armyRecall: d => MD.army.recall(+d.id),
+    armyHours: d => { U.army.hours = +d.v; U.markDirty('tempest'); },
     towerView: d => { if (d.v === 'rift' && !MD.rift.unlocked()) return; U.towerView = d.v; U.markDirty('tower'); },
     riftStart: d => { if (MD.rift.start(+d.f)) U.setTab('combat'); else U.toast('You cannot enter the Rift right now.', 'warn'); },
     riftBuy: d => { if (MD.rift.buy(d.id)) U.toast('Bought: ' + esc(MD.data.riftShop[d.id].name || MD.data.equipment[MD.data.riftShop[d.id].equip].name) + '.', 'good'); },
@@ -1193,6 +1200,8 @@
     pupB: v => { (U.pupSel = U.pupSel || { a: 0, b: '' }).b = v; U.markDirty('tempest'); },
     gwReserve: v => { MD.grailWar.auto().reserve = Math.max(0, Math.floor(+v || 0)); U.markDirty('raids'); },
     cvDest: v => { U.caravan.dest = v; U.markDirty('tempest'); },
+    armyUnit: v => { U.army.unit = v; U.markDirty('tempest'); },
+    armyRealm: v => { U.army.realm = v; U.markDirty('tempest'); },
     cvCargo: v => { U.caravan.cargo = v; U.caravan.qty = 0; U.markDirty('tempest'); },
     cvQty: v => { U.caravan.qty = Math.max(0, Math.floor(+v || 0)); U.markDirty('tempest'); },
     cvRet: v => { U.caravan.ret = v; U.markDirty('tempest'); },
@@ -1604,6 +1613,7 @@
       if (asc.length) out.push('Servant ascension ready: ' + asc.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities → Servants).');
       if (MD.cabbage.unlocked() && MD.cabbage.active() && st.realm.current !== 'konosuba') out.push('Cabbage Season is on in KonoSuba for ' + MD.fmtTime((MD.cabbage.endsAt() - Date.now()) / 1000) + '!');
       if (MD.caravans.unlocked() && st.caravans.list.length < MD.caravans.slots()) out.push('A caravan is free in Tempest — send goods to another realm\'s market.');
+      if (MD.army.unlocked() && st.army.missions.length < MD.army.slots() && Object.keys(MD.data.armyUnits).some(id => MD.army.ready(id) && !MD.army.busy(id))) out.push('A corps of the Tempest Army is free — send it on a mission (Tempest → Army).');
       if (MD.kitchen.unlocked() && !MD.kitchen.active()) out.push('Shion\'s Kitchen: no meal active (Tempest).');
       if (MD.guild.unlocked() && st.guild.quests.some(q => q.progress >= q.need)) out.push('A guild bounty is ready to claim (Raids & Quests).');
       if (MD.tarot.unlocked() && MD.tarot.can()) out.push('Avdol can read your Tarot Cards (Abilities → Stands).');
@@ -1621,6 +1631,7 @@
       if (MD.grailWar.unlocked()) out.push({ icon: '🏆', name: 'Grail War', text: (MD.grailWar.active() ? '<b class="c-good">in progress</b> · ' : '') + 'prize ' + esc(MD.data.abilities[MD.grailWar.prize()].name) + (MD.abilities.owned(MD.grailWar.prize()) ? ' (owned)' : '') + ' · rotates in', until: MD.grailWar.nextRotation() });
       if (MD.fate.servant()) out.push({ icon: '⚜', name: 'Command Seals', text: MD.fate.seals() + '/' + MD.data.fateConfig.seals });
       if (MD.kitchen.unlocked()) { const m = MD.kitchen.active(); out.push(m ? { icon: '🍲', name: 'Meal', text: esc(m.name) + (m.disaster ? ' <span class="c-bad">(disaster)</span>' : '') + ' · ', until: m.until } : { icon: '🍲', name: 'Meal', text: 'none' }); }
+      if (MD.army.unlocked()) { const L = st.army.missions; out.push({ icon: '⚔', name: 'Tempest Army', text: L.length + '/' + MD.army.slots() + ' on a mission' + (L.length ? ' · next back in' : ''), until: L.length ? Math.min.apply(null, L.map(m => m.end)) : null }); }
       if (MD.caravans.unlocked()) { const L = st.caravans.list; out.push({ icon: '🐎', name: 'Caravans', text: L.length + '/' + MD.caravans.slots() + ' on the road' + (L.length ? ' · next back in' : ''), until: L.length ? Math.min.apply(null, L.map(c => c.end)) : null }); }
       if (MD.tech.unlocked()) { const A = st.tech.active; out.push({ icon: '⚙', name: 'Technology', text: A.length ? esc(MD.data.techNodes[A[0].id].name) + (A.length > 1 ? ' +' + (A.length - 1) : '') + ' · done in' : Object.keys(MD.data.techNodes).some(MD.tech.canStart) ? '<span class="c-warn">a workshop is idle</span>' : 'idle', until: A.length ? Math.min.apply(null, A.map(a => a.end)) : null }); }
       if (MD.pups.unlocked()) { const L = st.pups.litter; out.push({ icon: '🐺', name: 'Pups', text: st.pups.pack.length + '/' + MD.pups.packSize() + ' in the pack · ' + st.pups.list.length + ' in the kennel' + (L ? ' · litter in' : ''), until: L ? L.end : null }); }
@@ -2815,7 +2826,7 @@
         (avail.length < 1 ? '<p class="dim" style="font-size:12.5px">You need ' + C.units + ' of a cookable material — most realm materials qualify.</p>' : '') + '</div></div></div>';
     },
     live(k) {
-      for (const c of MD.state.caravans.list) { const kt = k['cv_' + c.id], kb = k['cvb_' + c.id]; if (!kt) { U.markDirty('tempest'); break; }
+      if (U.tpView === 'trade') for (const c of MD.state.caravans.list) { const kt = k['cv_' + c.id], kb = k['cvb_' + c.id]; if (!kt) { U.markDirty('tempest'); break; }
         const left = Math.max(0, c.end - Date.now()); const t = MD.fmtTime(left / 1000) + ' left'; if (kt.textContent !== t) kt.textContent = t; setW(kb, 1 - left / Math.max(1, c.end - c.start)); }
       if (k.mealLeft) { const m = MD.kitchen.active(); const t = m ? MD.fmtTime((m.until - Date.now()) / 1000) : '—'; if (k.mealLeft.textContent !== t) k.mealLeft.textContent = t; } },
     assistText(a, id) {
@@ -2827,6 +2838,45 @@
       if (as.evade) bits.push('blocks your next incoming attack');
       if (id && MD.tempest.evolved(id)) return MD.tempest.assistName(id) + ' every ' + (+MD.tempest.cdOf(id).toFixed(1)) + 's: ' + bits.join(', ') + ' (evolved ×' + MD.data.tempestConfig.evo.assist + ')';
       return as.name + ' every ' + as.cd + 's: ' + bits.join(', ');
+    },
+    /** Tempest Army: missions to other realms. */
+    army() {
+      const AR = MD.army, C = MD.data.armyConfig, UN = MD.data.armyUnits, st = MD.state.army, o = U.army;
+      if (!AR.unlocked()) return '<div class="card dashed"><p class="dim" style="margin:0">Build the <b>🏯 Barracks</b> (Town) and the Federation\'s army can march: name a commander and their corps takes timed missions to the realms you have reached, bringing back Essence and the monsters\' materials — offline too.</p></div>';
+      const free = Object.keys(UN).filter(id => AR.ready(id) && !AR.busy(id)), targets = AR.targets();
+      if (o.unit && free.indexOf(o.unit) < 0) o.unit = '';
+      if (!o.unit && free.length) o.unit = free[0];
+      if (!o.realm || targets.indexOf(o.realm) < 0) o.realm = MD.state.realm.current && targets.indexOf(MD.state.realm.current) >= 0 ? MD.state.realm.current : targets[0];
+      let plan = '';
+      if (o.unit && o.realm) {
+        const rk = AR.risk(o.unit, o.realm, o.hours), h = AR.haul(o.unit, o.realm, o.hours), z = AR.zoneOf(o.realm);
+        const its = Object.keys(h.items).filter(k => h.items[k] >= 1 && MD.data.items[k]).sort((a, b) => h.items[b] - h.items[a]).slice(0, 5).map(k => MD.data.items[k].icon + ' ~' + fmt(Math.floor(h.items[k])) + ' ' + esc(MD.data.items[k].name)).join(', ');
+        plan = '<div class="ds" style="margin-top:8px">Fights in <b>' + esc(z.name) + '</b> · expected ◆ ' + fmt(h.essence) + (its ? ', ' + its : '') + '</div>' +
+          '<div class="ds">Risk of a rout: <span class="' + (rk > 0.3 ? 'c-bad' : rk > 0.1 ? 'c-warn' : 'c-good') + '">' + MD.fmtPct(rk) + '</span> <span class="dim">(a routed corps brings back ' + MD.fmtPct(C.routKeep) + ')</span></div>';
+      }
+      const form = '<div class="card"><div class="card-head"><h2>⚔ Missions</h2><span class="kicker">' + st.missions.length + '/' + AR.slots() + ' marching · ' + st.done + ' returned' + (st.routed ? ' · ' + st.routed + ' routed' : '') + '</span></div>' +
+        '<p class="muted" style="font-size:13px;margin:0 0 8px">A corps clears the furthest zone you have opened in a realm and brings back ' + MD.fmtPct(C.essenceShare) + ' of the Essence and some of the materials. Beyond a corps\' reach (realm steps it can handle) the risk of a rout grows; levels and an evolved commander extend it.</p>' +
+        (free.length ? '<div class="row" style="gap:8px;flex-wrap:wrap"><select class="btn sm" data-change="armyUnit">' + free.map(id => '<option value="' + id + '"' + (o.unit === id ? ' selected' : '') + '>' + UN[id].icon + ' ' + esc(UN[id].name) + ' (Lv ' + AR.level(id) + ')</option>').join('') + '</select>' +
+          '<select class="btn sm" data-change="armyRealm">' + targets.map(r => '<option value="' + r + '"' + (o.realm === r ? ' selected' : '') + '>' + esc(MD.data.realms[r].name) + '</option>').join('') + '</select>' +
+          C.hours.map(hh => '<button class="btn sm' + (+o.hours === hh ? ' on' : '') + '" data-action="armyHours" data-v="' + hh + '">' + hh + 'h</button>').join('') +
+          '<button class="btn primary sm" data-action="armySend" data-can="armySend">March</button></div>' + plan
+          : '<p class="dim" style="margin:0">' + (Object.keys(UN).some(id => AR.ready(id)) ? 'Every corps is on a mission or the slots are full.' : 'Name a commander (Gobta, Benimaru, Shion, Geld, Gabiru or Souei) to raise their corps.') + '</p>') + '</div>';
+      const marching = st.missions.length ? '<div class="section-title"><h2>On the march</h2></div><div class="grid grid-cards">' + st.missions.map(m => { const d = UN[m.unit], z = MD.data.realms[m.realm].zones.find(x => x.id === m.zone);
+        return '<div class="card"><div class="row between"><h3>' + d.icon + ' ' + esc(d.name) + '</h3><span class="chip">' + m.hours + 'h</span></div><div class="ds">' + esc(MD.data.realms[m.realm].name) + (z ? ' · ' + esc(z.name) : '') + '</div>' +
+          '<div class="ds">Back in <span data-until="' + m.end + '">' + MD.fmtTime((m.end - Date.now()) / 1000) + '</span> · risk ' + MD.fmtPct(m.risk) + '</div>' +
+          '<button class="btn sm" style="margin-top:6px" data-action="armyRecall" data-id="' + m.id + '" data-tip="Call them back now: they bring nothing home.">Recall</button></div>'; }).join('') + '</div>' : '';
+      const corps = '<div class="section-title"><h2>Corps</h2><span class="dim">a corps marches once its commander is named</span></div><div class="grid grid-cards" style="align-items:start">' + Object.keys(UN).map(id => {
+        const d = UN[id], a = MD.data.allies[d.commander], ok = AR.ready(id), u = st.units[id] || { xp: 0, missions: 0, routs: 0 }, lv = AR.level(id);
+        if (!ok) return '<div class="card tp-ally locked"><div class="row between"><h3>' + d.icon + ' ' + esc(d.name) + '</h3><span class="chip">🔒</span></div><div class="dim" style="font-size:12.5px">Commander: ' + (MD.evolution.checkAll(a.req).ok ? esc(a.name) : '???') + ' (name them in Allies)</div></div>';
+        const next = Math.pow(lv + 1, 2) * 2;
+        return '<div class="card tp-ally named"><div class="row between"><h3>' + d.icon + ' ' + esc(d.name) + '</h3><span class="chip">Lv ' + lv + '</span></div><div class="dim" style="font-size:12px">' + a.icon + ' ' + esc(a.name) + (AR.evolved(id) ? ' · 🌾 evolved' : '') + '</div>' +
+          '<p class="muted" style="font-size:12.5px;margin:4px 0">' + esc(d.desc) + '</p><ul class="fx"><li>Reach: ' + AR.reach(id) + ' realm steps</li><li>Pace ×' + d.pace + ' · Essence ×' + (+AR.lootMult(id).toFixed(2)) + ' · materials ×' + (+AR.matMult(id).toFixed(2)) + ' · risk ×' + d.risk + '</li>' +
+          (lv < C.maxLevel ? '<li class="dim">' + fmt(u.xp) + '/' + fmt(next) + ' XP to the next level</li>' : '') + '<li class="dim">' + u.missions + ' mission' + (u.missions === 1 ? '' : 's') + (u.routs ? ', ' + u.routs + ' routed' : '') + '</li></ul>' +
+          (AR.busy(id) ? '<span class="chip weak">On a mission</span>' : '') + '</div>';
+      }).join('') + '</div>';
+      const log = st.log.length ? '<div class="section-title"><h2>Returned</h2></div><div class="card"><ul class="fx">' + st.log.map(e => '<li' + (e.routed ? ' class="c-warn"' : '') + '>' + UN[e.unit].icon + ' ' + esc(UN[e.unit].name) + ' · ' + esc(MD.data.realms[e.realm].name) + ' (' + e.hours + 'h)' + (e.routed ? ' — routed' : '') + ': ◆ ' + fmt(e.essence) +
+        Object.keys(e.items || {}).slice(0, 4).map(k => MD.data.items[k] ? ', ' + MD.data.items[k].icon + ' ' + e.items[k] : '').join('') + '</li>').join('') + '</ul></div>' : '';
+      return form + marching + corps + log;
     },
     /** Harvest Festival card: evolve every ready ally at once (one festival, they sleep together). */
     festival() {
@@ -2874,11 +2924,20 @@
           (post ? '<span class="chip weak">Posted: ' + esc(MD.data.buildings[post].name) + '</span>' : '') + '</div>' + evoHtml + '</div>';
       }).join('');
       const party = tp.party.map(id => MD.data.allies[id].icon + ' ' + esc(MD.data.allies[id].name)).join(', ') || '<span class="dim">nobody</span>';
+      const V = U.tpView, AR = MD.army;
+      const tabs = '<div class="subtabs">' + [['town', '🏘 Town', ''],
+        ['allies', '👥 Allies', Object.keys(tp.allies).length + '/' + Object.keys(MD.data.allies).length],
+        ['army', '⚔ Army' + (AR.unlocked() ? '' : ' 🔒'), AR.unlocked() ? AR.st().missions.length + '/' + AR.slots() : ''],
+        ['life', '🍲 Daily Life', ''], ['trade', '🐎 Trade', MD.caravans.unlocked() ? MD.state.caravans.list.length + '/' + MD.caravans.slots() : '']]
+        .map(t => '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="tpView" data-v="' + t[0] + '">' + t[1] + (t[2] ? ' <span class="dim">' + t[2] + '</span>' : '') + '</button>').join('') + '</div>';
+      const body = V === 'allies' ? PANELS.tempest.festival() + '<div class="section-title"><h2>Named allies</h2><span class="dim">naming costs Essence — the magicules transform them</span></div><div class="grid grid-cards">' + allies + '</div>'
+        : V === 'army' ? PANELS.tempest.army()
+        : V === 'life' ? PANELS.tempest.kitchen() + PANELS.tempest.senshi() + PANELS.tempest.pups() + PANELS.tempest.shadows()
+        : V === 'trade' ? PANELS.tempest.caravans()
+        : '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>';
       return '<div class="card"><div class="card-head"><h2>🏘 Jura Tempest Federation</h2><span class="kicker">population ' + fmt(TP.population()) + ' · ' + Object.keys(tp.allies).length + ' named</span></div>' +
         '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + '. Party members add their aura and use their assist skill on their own in every fight — raids, dungeons and the Tower included — and grow stronger with every kill. An ally can be in the party <i>or</i> posted to a building.</p></div>' +
-        PANELS.tempest.festival() + PANELS.tempest.kitchen() + PANELS.tempest.senshi() + PANELS.tempest.pups() + PANELS.tempest.shadows() + PANELS.tempest.caravans() +
-        '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>' +
-        '<div class="section-title"><h2>Named allies</h2><span class="dim">naming costs Essence — the magicules transform them</span></div><div class="grid grid-cards">' + allies + '</div>';
+        tabs + body;
     }
   };
 
@@ -3206,7 +3265,7 @@
           (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="soulBuy" data-id="' + id + '" data-can="soulBuy:' + id + '">' + P.cost(id) + ' Souls</button>') + '</div>';
       }).join('');
       const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Servant ascension (Masterwork), hero powers and your best Trust, Zenkai and Hero Association records',
-        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'Your Shadow Army (soldiers and named shadows)', 'Senshi\'s current meal and what is in his pot', 'Sukuna\'s fingers you have eaten', 'Your attention in Saiki\'s world (it calms down anyway)', 'The strain of ascending, if you carry it (it wears off by itself)', 'Isekai Quartet\'s Band Together! record', 'Your Equivalent Exchange record', 'Gintama\'s current arc and episode count', 'Your shield counter record', 'The Slime Diaries\' season record', 'Return by Death Loop stars and Witch\'s Scent',
+        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'The Tempest Army: corps levels and missions on the march', 'Harvest Festival evolutions of your allies', 'Your Shadow Army (soldiers and named shadows)', 'Senshi\'s current meal and what is in his pot', 'Sukuna\'s fingers you have eaten', 'Your attention in Saiki\'s world (it calms down anyway)', 'The strain of ascending, if you carry it (it wears off by itself)', 'Isekai Quartet\'s Band Together! record', 'Your Equivalent Exchange record', 'Gintama\'s current arc and episode count', 'Your shield counter record', 'The Slime Diaries\' season record', 'Return by Death Loop stars and Witch\'s Scent',
         'Finished Technology projects (the workshop reopens with the Research Institute)', 'Rift Shards, Rift gear and Rift records', 'Your Dragon Tree and Dragon Factors', 'Loadout presets (abilities and gear you still own)', 'Codes, challenge counters and lore secrets', 'Total EP: species and archetype nodes are refunded in full'];
       const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels' + (P.level('sageEcho') ? ' — Great Sage keeps up to level ' + (1 + 3 * P.level('sageEcho')) + ' (Great Sage\'s Echo)' : ''), 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)',
         'Realm standing: Trust (To Be Hero X), Zenkai stacks (Dragon Ball) and Hero Association points (One Punch Man) start from zero',

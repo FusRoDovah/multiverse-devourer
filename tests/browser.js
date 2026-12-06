@@ -467,17 +467,27 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.tabs [data-tab="tempest"]'); await page.waitForTimeout(300);
   await page.click('[data-action="tpBuild"][data-id="residential"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.tempest.level('residential') === 1), 'build in Tempest via UI');
+  await page.click('[data-action="tpView"][data-v="allies"]'); await page.waitForTimeout(200);
   await page.click('[data-action="tpName"][data-id="ranga"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.tempest.named('ranga') && MD.tempest.inParty('ranga')), 'name Ranga via UI');
+  await page.click('[data-action="tpView"][data-v="town"]'); await page.waitForTimeout(200);
   await page.selectOption('select[data-change="tpPost"][data-b="residential"]', 'ranga'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.state.tempest.posts.residential === 'ranga' && !MD.tempest.inParty('ranga')), 'post an ally to a building via UI');
   await page.screenshot({ path: path.join(out, '34-tempest.png'), fullPage: true });
   ok(await page.evaluate(() => ['market', 'expeditionOffice', 'colosseum'].every(id => document.querySelector('[data-action="tpBuild"][data-id="' + id + '"]'))), 'Tempest lists the Market, Expedition Office and Colosseum');
+  await page.click('[data-action="tpView"][data-v="allies"]'); await page.waitForTimeout(200);
   await page.click('[data-action="tpJoin"][data-id="ranga"]'); await page.waitForTimeout(200);
   { const sp = await page.evaluate(() => { const st = MD.state, sp = st.evolution.species; st.evolution.species = 3; st.items.falmuthInsignia = 6; st.tempest.allies.ranga.kills = 2000; MD.bus.emit('tempest:changed'); return sp; });
     await page.waitForTimeout(300); await page.click('[data-action="tpEvolve"][data-id="ranga"]'); await page.waitForTimeout(300);
     ok(await page.evaluate(() => MD.tempest.evolved('ranga') && MD.tempest.sleeping('ranga') && /Evolution sleep/.test(document.querySelector('#panel-root, main').textContent)), 'Harvest Festival: evolve an ally via UI (evolution sleep)');
     await page.evaluate(sp => { const a = MD.state.tempest.allies.ranga; a.evo = 0; a.sleepUntil = 0; a.kills = 0; MD.state.evolution.species = sp; MD.tempest.join('ranga'); MD.bus.emit('tempest:changed'); }, sp); await page.waitForTimeout(200); }
+  { await page.evaluate(() => { const st = MD.state; st.tempest.buildings.barracks = 1; st.tempest.allies.gobta = { kills: 0 }; MD.bus.emit('tempest:changed'); });
+    await page.click('[data-action="tpView"][data-v="army"]'); await page.waitForTimeout(300);
+    await page.click('[data-action="armyHours"][data-v="1"]'); await page.waitForTimeout(200);
+    await page.click('[data-action="armySend"]'); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => MD.state.army.missions.length === 1 && MD.state.army.missions[0].unit === 'goblinRiders' && MD.state.army.missions[0].hours === 1 && /On the march/.test(document.querySelector('.panel.active').textContent)), 'Tempest Army: send a corps on a mission via UI');
+    await page.screenshot({ path: path.join(out, '34b-army.png'), fullPage: true });
+    await page.evaluate(() => { const st = MD.state; st.army.missions = []; delete st.tempest.allies.gobta; st.tempest.buildings.barracks = 0; MD.ui.tpView = 'allies'; MD.bus.emit('tempest:changed'); }); await page.waitForTimeout(200); }
   await page.click('.tabs [data-tab="combat"]'); await page.waitForTimeout(500);
   ok(await page.$('.party-row') !== null, 'combat shows the party');
   ok(await page.evaluate(() => {
@@ -656,7 +666,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => /flawless/.test(document.querySelector('#modal-root .mbody').textContent) && MD.state.flags.flawlessForge >= 1), 'forge: three perfect strikes, result shows the forging');
   await page.screenshot({ path: path.join(out, '45-forge-result.png') });
   await page.click('#modal-root footer .btn.primary'); await page.waitForTimeout(200);
-  await page.evaluate(() => { MD.state.tempest.allies.shion = { kills: 0 }; MD.state.items.wolfFang = 30; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
+  await page.evaluate(() => { MD.state.tempest.allies.shion = { kills: 0 }; MD.state.items.wolfFang = 30; MD.ui.tpView = 'life'; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);
   for (let i = 0; i < 3; i++) { await page.selectOption('[data-change="kitchenSel"][data-i="' + i + '"]', 'wolfFang'); await page.waitForTimeout(150); }
   await page.click('[data-action="cook"]'); await page.waitForTimeout(300);
@@ -695,7 +705,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(200);
   await page.evaluate(() => MD.realms.travel('jura'));
   // ---- Trade Caravans and Cabbage Season ----
-  await page.evaluate(() => { MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.tempest.buildings.market = 5; MD.state.items.wolfFang = 80; MD.ui.caravan = { dest: 'konosuba', cargo: 'wolfFang', qty: 20, ret: '', escort: '' }; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
+  await page.evaluate(() => { MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.tempest.buildings.market = 5; MD.state.items.wolfFang = 80; MD.ui.caravan = { dest: 'konosuba', cargo: 'wolfFang', qty: 20, ret: '', escort: '' }; MD.ui.tpView = 'trade'; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
   await page.waitForFunction(() => !!document.querySelector('[data-action="cvSend"]'), null, { timeout: 5000 });
   ok(await page.evaluate(() => !!document.querySelector('.cv-board') && /sell for about/.test(document.querySelector('.panel.active').textContent)), 'caravans: price board and an estimate');
   await page.click('[data-action="cvSend"]'); await page.waitForTimeout(300);
@@ -726,7 +736,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.fate.ascension('cuChulainn') === 1 && /★☆☆☆/.test(document.querySelector('.panel.active').textContent)), 'Masterwork: ascend a Servant from its card');
   await page.screenshot({ path: path.join(out, '56-ascension.png') });
   // Ranga's Pups
-  await page.evaluate(() => { const st = MD.state; st.evolution.species = Math.max(1, st.evolution.species); st.tempest.allies.ranga = st.tempest.allies.ranga || { kills: 0 }; st.items.wolfFang = 200; st.resources.essence = 1e12; MD.ui.pupSel = { a: 0, b: '' }; st.pups.list.push({ id: 50, name: 'Testpup', traits: ['fang', 'swift'], gen: 1, level: 1, xp: 0, born: 0 }); st.pups.nextId = 51; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
+  await page.evaluate(() => { const st = MD.state; st.evolution.species = Math.max(1, st.evolution.species); st.tempest.allies.ranga = st.tempest.allies.ranga || { kills: 0 }; st.items.wolfFang = 200; st.resources.essence = 1e12; MD.ui.pupSel = { a: 0, b: '' }; st.pups.list.push({ id: 50, name: 'Testpup', traits: ['fang', 'swift'], gen: 1, level: 1, xp: 0, born: 0 }); st.pups.nextId = 51; MD.ui.tpView = 'life'; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
   await page.waitForSelector('[data-change="pupB"]', { timeout: 5000 });
   await page.selectOption('[data-change="pupB"]', '50');
   await page.waitForFunction(() => { const b = document.querySelector('[data-action="pupBreed"]'); return b && !b.disabled; }, null, { timeout: 5000 }).catch(() => {});
@@ -786,10 +796,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.raids.cleared.roundsTable = 1; MD.realms.checkUnlocks(); MD.realms.travel('sololeveling'); MD.state.shadows.soldiers = 7; MD.state.shadows.named.igris = true; MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'sololeveling' && /Arise/.test(document.body.textContent)), 'Solo Leveling: travel there; Arise is explained');
-  await page.evaluate(() => { MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
+  await page.evaluate(() => { MD.ui.tpView = 'life'; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => /Shadow Army/.test(document.querySelector('.panel.active').textContent) && /7 \/ \d+/.test(document.querySelector('.panel.active').textContent) && /Igris/.test(document.querySelector('.panel.active').textContent)), 'Tempest: the Shadow Army card shows soldiers and Igris');
-  await page.evaluate(() => { MD.state.raids.cleared.jejuIsland = 1; MD.realms.checkUnlocks(); MD.realms.travel('delicious'); MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
+  await page.evaluate(() => { MD.state.raids.cleared.jejuIsland = 1; MD.realms.checkUnlocks(); MD.realms.travel('delicious'); MD.ui.tpView = 'life'; MD.ui.setTab('tempest'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'delicious' && /Senshi/.test(document.querySelector('.panel.active').textContent) && /Hungry/.test(document.querySelector('.panel.active').textContent)), 'Delicious in Dungeon: Senshi\'s Pot shows you are hungry');
   await page.evaluate(() => { MD.state.raids.cleared.wingedLion = 1; MD.realms.checkUnlocks(); MD.realms.travel('jujutsu'); MD.ui.setTab('realms'); MD.ui.markDirty('*'); });

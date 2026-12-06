@@ -22,7 +22,7 @@
       MD.fate.tick(dt);
       MD.kitchen.tick(); MD.senshi.tick(); MD.jujutsu.tick(); MD.saiki.tick(dt); MD.abyss.tick(dt); MD.diaries.tick();
       MD.cabbage.tick();
-      MD.caravans.tick();
+      MD.caravans.tick(); MD.army.tick();
       MD.pups.tick();
       MD.tech.tick();
       MD.cloud.tick(dt);

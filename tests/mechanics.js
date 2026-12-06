@@ -1613,4 +1613,25 @@ st.tempest.allies.shion.kills=1e9;ok(TP.allyLevel('shion')===EV.maxLevel&&TP.all
 ok(!TP.evolve('shion'),'… only once');
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.tempest.allies.shion.evo===1&&sv.tempest.allies.kaijin.evo===0&&sv.tempest.festivals===1,'evolutions survive save/load');
 MD.prestige.reincarnate();ok(TP.evolved('benimaru'),'… and reincarnation');}
+
+// ---- Tempest Army (v1.65.0)
+{fresh();const st=MD.state,AR=MD.army,AC=MD.data.armyConfig;st.evolution.species=1;
+ok(!AR.unlocked()&&!AR.canSend('goblinRiders','jura',1),'army: needs the Barracks');
+st.tempest.buildings.barracks=3;st.realm.unlocked.konosuba=true;MD.realms.ensureProgress('konosuba');MD.stats.invalidate();
+ok(AR.unlocked()&&AR.slots()===2&&!AR.ready('goblinRiders')&&!AR.canSend('goblinRiders','jura',1),'… two slots at Barracks 3; a corps needs its commander');
+st.tempest.allies.gobta={kills:0};st.tempest.allies.geld={kills:0};st.tempest.allies.shion={kills:0};
+ok(AR.ready('goblinRiders')&&AR.targets().join()==='jura,konosuba'&&!AR.canSend('goblinRiders','overlord',1)&&!AR.canSend('goblinRiders','jura',2),'… commanders named: reached realms only, 1/4/8 hours');
+const h=AR.haul('goblinRiders','jura',4);ok(h.essence>0&&Object.keys(h.items).length>0,'… a mission hauls Essence and the zone\'s materials');
+ok(AR.risk('yellowNumbers','jura',1)<AR.risk('goblinRiders','jura',1)&&AR.risk('goblinRiders','jura',8)>AR.risk('goblinRiders','jura',1),'… Geld\'s Yellow Numbers are safer; long marches are riskier');
+const far=MD.data.realmOrder[MD.data.realmOrder.length-1];ok(AR.risk('goblinRiders',far,1)>AR.risk('goblinRiders','jura',1),'… realms beyond a corps\' reach are riskier');
+const t0=Date.now(),m=AR.send('goblinRiders','konosuba',4,t0);ok(m&&m.end-m.start===4*3600000&&AR.busy('goblinRiders')&&!AR.canSend('goblinRiders','jura',1),'send a corps: it is busy for 4h');
+AR.send('yellowNumbers','jura',1,t0);ok(!AR.canSend('purpleCorps','jura',1),'… slots are limited');
+const e0=st.resources.essence;AR.tick(t0+3600000+1);ok(st.army.missions.length===1&&st.army.done===1&&st.resources.essence>e0&&st.army.units.yellowNumbers.xp>0,'a mission returns on its own (offline too) with its haul and XP');
+const big=AR.haul('purpleCorps','jura',1).essence;st.army.missions=[];const ent=AR.settle({id:99,unit:'purpleCorps',realm:'jura',zone:AR.zoneOf('jura').id,hours:1,start:0,end:1,risk:1},()=>0);
+ok(ent.routed&&Math.abs(ent.essence-big*AC.routKeep)<big*1e-9&&st.army.routed===1,'… a routed corps brings back '+AC.routKeep*100+'%');
+st.army.units.goblinRiders.xp=2*100;ok(AR.level('goblinRiders')===10&&AR.reach('goblinRiders')===AC.reachBase+5,'corps level from XP; every 2 levels +1 reach');
+const r0=AR.risk('kurenai','jura',1);st.tempest.allies.benimaru={kills:0,evo:1};ok(AR.ready('kurenai')&&AR.reach('kurenai')>=AC.reachBase+2+AC.evolvedReach,'… an evolved commander reaches further');
+AR.send('kurenai','jura',1);const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.army.missions.length===1&&sv.army.units.goblinRiders.xp===200&&sv.army.done===2,'army survives save/load');
+const bad=JSON.parse(JSON.stringify(st));bad.army.missions.push({unit:'nobody',realm:'jura',hours:1,start:0,end:1},{unit:'kurenai',realm:'jura',hours:1,start:0,end:1});ok(MD.stateSchema.sanitize(bad).army.missions.length===1,'… broken or duplicate missions are dropped');
+st.evolution.species=3;MD.prestige.reincarnate();ok(st.army.missions.length===1&&st.army.units.goblinRiders.xp===200&&!AR.unlocked(),'reincarnation: corps and missions stay; the Barracks is rebuilt');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
