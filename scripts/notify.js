@@ -1,5 +1,5 @@
 /* notify.js — optional desktop notifications (Settings → Preferences) for long timers that finish while the game's tab is
-   hidden: research and technology projects, a litter of pups, caravans arriving, Cabbage Season, achievements.
+   hidden: research and technology projects, a litter of pups, caravans arriving, Cabbage Season, achievements, corps returning, the Founder's Festival, allies waking from the evolution sleep.
    Uses the browser's Notification API (needs permission; not available from a file:// page in most browsers).
    Several events within a few seconds become one notification. settings.notify = true|false. */
 (function (MD) {
@@ -28,5 +28,8 @@
   B.on('pups:born', p => NT.push('🐺 A litter has arrived' + (p && p.born ? ': ' + p.born.length + ' pup' + (p.born.length === 1 ? '' : 's') : '') + '.'));
   B.on('caravans:changed', p => { if (p && p.done) NT.push('🐪 ' + p.done + ' caravan' + (p.done === 1 ? ' has' : 's have') + ' arrived.'); });
   B.on('cabbage:season', () => NT.push('🥬 Cabbage Season has begun in KonoSuba!'));
+  B.on('army:changed', p => { if (p && p.done) NT.push('⚔ ' + p.done + ' corps ' + (p.done === 1 ? 'has' : 'have') + ' returned to Tempest.'); });
+  B.on('tourism:festival', () => NT.push('🎆 The Founder\'s Festival has begun — the Martial Arts Tournament is open!'));
+  B.on('tempest:woke', p => NT.push('🌅 ' + (p && p.names ? p.names : 'Your allies') + ' woke from the evolution sleep.'));
   B.on('achievement:earned', p => p && !p.quiet && NT.push('🏆 Achievement: ' + (p && MD.data.achievements[p.id] ? MD.data.achievements[p.id].name : 'earned')));
 })(window.MD);

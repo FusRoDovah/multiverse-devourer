@@ -1626,6 +1626,7 @@
       if (asc.length) out.push('Servant ascension ready: ' + asc.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities → Servants).');
       if (MD.cabbage.unlocked() && MD.cabbage.active() && st.realm.current !== 'konosuba') out.push('Cabbage Season is on in KonoSuba for ' + MD.fmtTime((MD.cabbage.endsAt() - Date.now()) / 1000) + '!');
       if (MD.caravans.unlocked() && st.caravans.list.length < MD.caravans.slots()) out.push('A caravan is free in Tempest — send goods to another realm\'s market.');
+      if (MD.tempest.unlocked() && MD.tempest.evoReady().some(id => MD.tempest.canEvolve(id))) out.push('An ally is ready for the Harvest Festival — evolve them in Tempest → Allies.');
       if (MD.tourism.festivalOn() && !MD.tourism.held()) out.push('The Founder\'s Festival is on — send a champion to the Martial Arts Tournament (Tempest → Town).');
       if (MD.army.unlocked() && st.army.missions.length < MD.army.slots() && Object.keys(MD.data.armyUnits).some(id => MD.army.ready(id) && !MD.army.busy(id))) out.push('A corps of the Tempest Army is free — send it on a mission (Tempest → Army).');
       if (MD.kitchen.unlocked() && !MD.kitchen.active()) out.push('Shion\'s Kitchen: no meal active (Tempest).');
@@ -2696,10 +2697,12 @@
       const general = card('General', kv([['Playtime', MD.fmtTime(st.meta.playtime)], ['Started', new Date(st.meta.created).toLocaleDateString()], ['Enemies defeated', fmt(S.kills)], ['Bosses defeated', fmt(S.bossKills)],
         ['Defeats', fmt(S.deaths)], ['Absorptions', fmt(S.absorbs)], ['Skills cast', fmt(S.spellCasts || 0)], ['Critical hits', fmt(S.crits)], ['Raids cleared', fmt(S.raidClears)],
         ['Essence earned', fmt(S.essenceEarned)], ['Reincarnations', fmt(st.prestige.count)], ['Souls earned', fmt(st.prestige.totalSouls || 0)],
+        (st.army.done || st.tourism.visitors || st.labyrinth.adventurers || st.caravans.trips) ? ['Tempest', [st.caravans.trips ? fmt(st.caravans.trips) + ' caravan trips' : '', st.army.done ? fmt(st.army.done) + ' army missions (' + fmt(st.army.routed) + ' routed)' : '', st.tourism.visitors >= 1 ? fmt(st.tourism.visitors) + ' visitors' : '', st.labyrinth.adventurers >= 1 ? fmt(st.labyrinth.adventurers) + ' adventurers' : ''].filter(Boolean).join(' · ')] : null,
         st.dragon.count ? ['Ascensions', fmt(st.dragon.count) + ' · ' + fmt(st.dragon.totalFactors) + ' Dragon Factors'] : null]));
       const dmax = Object.keys(st.dungeons.best).reduce((a, k) => Math.max(a, st.dungeons.best[k] || 0), 0);
       const records = card('Records', kv([['Biggest hit', b.dmg > 0 ? '<b>' + fmt(b.dmg) + '</b> with ' + esc(SX.sourceName(b.source)) + (en ? ' on ' + esc(en.name) : '') + (b.t ? '<br><span class="dim">' + esc(new Date(b.t).toLocaleString()) + '</span>' : '') : '<span class="dim">tracked from v1.51.0 on</span>'],
         ['Infinite Tower', 'floor ' + fmt(st.tower.best)], st.rift.runs ? ['Multiverse Rift', 'floor ' + fmt(st.rift.bestEver) + ' (best week) · ' + fmt(st.rift.totalShards) + ' shards earned · ' + fmt(st.rift.runs) + ' runs'] : null, ['Deepest dungeon floor', dmax ? 'floor ' + fmt(dmax) : '—'], ['Holy Grail War titles', fmt(st.grailWar.titles || 0)],
+        st.tourism.tournaments ? ['Martial Arts Tournaments', fmt(st.tourism.tournaments) + ' entered · ' + fmt(st.tourism.wins) + ' rounds won · ' + fmt(st.tourism.champions) + ' titles'] : null,
         ['Loops solved', fmt(st.loops.solved || 0)], ['Highest player level', fmt(Math.max(st.player.level, (st.prestige.best && st.prestige.best.level) || 0))],
         ['Achievements', Object.keys(st.achievements.done).length + ' / ' + Object.keys(D.achievements).length]]));
       const pr = SX.perRealm(), kmax = Math.max(1, ...pr.map(r => r.kills));
@@ -2859,7 +2862,7 @@
     /** Town view: every building at a glance (click a tile to jump to its card). */
     townMap() {
       const TP = MD.tempest, B = MD.data.buildings;
-      const tiles = Object.keys(B).map(id => { const b = B[id], l = TP.level(id), open = TP.buildingOpen(id), post = MD.state.tempest.posts[id];
+      const tiles = Object.keys(B).map(id => { const b = B[id], l = TP.level(id), open = l > 0 || TP.buildingOpen(id), post = MD.state.tempest.posts[id];
         const cls = !open ? ' locked' : !l ? ' empty' : l >= b.max ? ' max' : '';
         return '<button class="town-tile' + cls + '" data-action="tpFocus" data-id="' + id + '" data-tip="' + esc(b.name) + (l ? ' — ' + esc(b.text(l)) : open ? ' — not built yet' : ' — locked') + (post && TP.named(post) ? ' · ' + esc(MD.data.allies[post].name) + ' is posted here' : '') + '">' +
           '<span class="tt-icon">' + (open ? b.icon : '🔒') + '</span><span class="tt-name">' + esc(b.name) + '</span>' +
@@ -2918,7 +2921,7 @@
         '<div class="ds">' + fmt(LB.adventurersPerHour()) + ' adventurers an hour' + (MD.tourism.festivalOn() ? ' <span class="c-good">(festival ×' + C.festival + ')</span>' : '') + ' · ◆ ' + fmt(LB.essencePerHour()) + ' an hour · guardians and masters +' + MD.fmtPct(LB.bonus()) + '</div>' +
         '<p class="dim" style="font-size:12px;margin:4px 0 0">Nobody really dies in here — Ramiris revives the ones who fall, and they pay to try again. A guardian adds ' + MD.fmtPct(C.guardianBase) + ' + ' + MD.fmtPct(C.guardianPerStep) + ' per realm step of its home (bosses ×' + C.bossFactor + '); every master +' + MD.fmtPct(C.masterBonus) + '. Only fully analysed monsters can guard a floor.</p></div>';
       const floors = '<div class="section-title"><h2>Floors</h2><span class="dim">one guardian per floor · more floors with the Gate</span></div><div class="grid grid-cards" style="align-items:start">' +
-        Array.from({ length: LB.level() }, (_, i) => { const g = st.floors[i] || '';
+        Array.from({ length: LB.level() }, (_, i) => { const g = E[st.floors[i]] ? st.floors[i] : '';
           const opts = '<option value="">— empty —</option>' + (g ? '<option value="' + g + '" selected>' + E[g].icon + ' ' + esc(E[g].name) + '</option>' : '') + cands.map(id => '<option value="' + id + '">' + E[id].icon + ' ' + esc(E[id].name) + ' (+' + MD.fmtPct(LB.guardianBonus(id)) + ')</option>').join('');
           return '<div class="card"><div class="row between"><h3>Floor ' + (i + 1) + '</h3>' + (g ? '<span class="chip">+' + MD.fmtPct(LB.guardianBonus(g)) + '</span>' : '<span class="chip weak">empty</span>') + '</div>' +
             '<select class="btn sm" style="margin-top:6px;max-width:100%" data-change="lbFloor" data-f="' + i + '">' + opts + '</select></div>'; }).join('') + '</div>';
@@ -2978,7 +2981,7 @@
       const done = Object.keys(MD.data.allyEvolutions).filter(id => TP.evolved(id)).length, total = Object.keys(MD.data.allyEvolutions).length;
       return '<div class="card"><div class="card-head"><h2>🌾 Harvest Festival</h2><span class="kicker">' + done + '/' + total + ' evolved' + (MD.state.tempest.festivals ? ' · ' + MD.state.tempest.festivals + ' festival' + (MD.state.tempest.festivals > 1 ? 's' : '') : '') + '</span></div>' +
         '<p class="muted" style="font-size:13px;margin:0">You awoke as a True Demon Lord, and the souls flow on to the ones you named. An ally at level ' + E.minLevel + '+ can evolve: they sleep for ' + E.sleepH + 'h (no aura, assist or post — offline counts), then wake with aura ×' + E.aura + ', assist ×' + E.assist + ' every ×' + E.cd + ' the time, and a level cap of ' + E.maxLevel + '.</p>' +
-        (asleep.length ? '<p style="font-size:13px;margin:6px 0 0">💤 Sleeping: ' + asleep.map(id => esc(MD.data.allies[id].name) + ' <span class="dim">(' + MD.fmtTime((MD.state.tempest.allies[id].sleepUntil - Date.now()) / 1000) + ')</span>').join(', ') + '</p>' : '') +
+        (asleep.length ? '<p style="font-size:13px;margin:6px 0 0">💤 Sleeping: ' + asleep.map(id => esc(MD.data.allies[id].name) + ' <span class="dim">(<span data-until="' + MD.state.tempest.allies[id].sleepUntil + '">' + MD.fmtTime((MD.state.tempest.allies[id].sleepUntil - Date.now()) / 1000) + '</span>)</span>').join(', ') + '</p>' : '') +
         (ready.length > 1 ? '<button class="btn primary sm" style="margin-top:8px" data-action="tpFestival" data-can="tpFestival">Evolve all ready (' + ready.length + ') · ' + costText(TP.festivalCost()) + '</button>' : '') + '</div>';
     },
     build() {
@@ -3007,7 +3010,7 @@
         const lvl = TP.allyLevel(id), pw = TP.allyPower(id), inP = TP.inParty(id), post = TP.postOf(id), evo = TP.evolved(id), zz = TP.sleeping(id), ed = TP.evoDef(id);
         const aura = Object.keys(a.aura).map(k => { const f = MOD_LABELS[k]; return f ? f(a.aura[k] * pw * TP.auraF(id)) : k; }).join(', ');
         const why = ed && !evo ? TP.evoWhy(id) : [];
-        const evoHtml = zz ? '<div class="ds c-good">💤 Evolution sleep — wakes in ' + MD.fmtTime((MD.state.tempest.allies[id].sleepUntil - Date.now()) / 1000) + ' as a ' + esc(ed.title) + '</div>'
+        const evoHtml = zz ? '<div class="ds c-good">💤 Evolution sleep — wakes in <span data-until="' + MD.state.tempest.allies[id].sleepUntil + '">' + MD.fmtTime((MD.state.tempest.allies[id].sleepUntil - Date.now()) / 1000) + '</span> → ' + esc(ed.title) + '</div>'
           : evo ? '<div class="ds dim" style="font-size:12px">🌾 ' + esc(ed.text) + '</div>'
           : ed && MD.evolution.checkAll(MD.data.tempestConfig.evo.req).ok ? (why.length ? '<div class="ds dim" style="font-size:12px">🌾 Evolution: ' + esc(why.join(', ')) + '</div>' : '<button class="btn sm primary" style="margin-top:6px" data-action="tpEvolve" data-id="' + id + '" data-can="tpEvolve:' + id + '">🌾 Evolve → ' + esc(ed.title) + ' · ' + costText(TP.evoCost(id)) + '</button>') : '';
         return '<div class="card tp-ally named' + (inP ? ' in-party' : '') + (zz ? ' locked' : '') + '"><div class="row between"><h3>' + a.icon + ' ' + esc(a.name) + '</h3><span class="chip">' + (evo ? '🌾 ' : '') + 'Lv ' + lvl + (lvl >= TP.maxLevel(id) ? ' (max)' : '') + '</span></div><div class="dim" style="font-size:12px">' + esc(TP.titleOf(id)) + '</div>' +
@@ -3033,7 +3036,7 @@
         : V === 'diplomacy' ? PANELS.tempest.diplomacy()
         : PANELS.tempest.townMap() + PANELS.tempest.tourism() + '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>';
       return '<div class="card"><div class="card-head"><h2>🏘 Jura Tempest Federation</h2><span class="kicker">population ' + fmt(TP.population()) + ' · ' + Object.keys(tp.allies).length + ' named</span></div>' +
-        '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + '. Party members add their aura and use their assist skill on their own in every fight — raids, dungeons and the Tower included — and grow stronger with every kill. An ally can be in the party <i>or</i> posted to a building.</p></div>' +
+        '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + ' <span class="dim">— party allies lend their aura and assist in every fight (raids, dungeons and the Tower too); an ally either fights or works at a building.</span></p></div>' +
         tabs + body;
     }
   };
@@ -3362,7 +3365,7 @@
           (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="soulBuy" data-id="' + id + '" data-can="soulBuy:' + id + '">' + P.cost(id) + ' Souls</button>') + '</div>';
       }).join('');
       const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Servant ascension (Masterwork), hero powers and your best Trust, Zenkai and Hero Association records',
-        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'The Tempest Army: corps levels and missions on the march', 'Harvest Festival evolutions of your allies', 'Your Shadow Army (soldiers and named shadows)', 'Senshi\'s current meal and what is in his pot', 'Sukuna\'s fingers you have eaten', 'Your attention in Saiki\'s world (it calms down anyway)', 'The strain of ascending, if you carry it (it wears off by itself)', 'Isekai Quartet\'s Band Together! record', 'Your Equivalent Exchange record', 'Gintama\'s current arc and episode count', 'Your shield counter record', 'The Slime Diaries\' season record', 'Return by Death Loop stars and Witch\'s Scent',
+        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'The Tempest Army: corps levels and missions on the march', 'Harvest Festival evolutions of your allies', 'Labyrinth guardians and Masters, treaties, tournament records (dormant until the Labyrinth Gate and the Embassy are rebuilt)', 'Your Shadow Army (soldiers and named shadows)', 'Senshi\'s current meal and what is in his pot', 'Sukuna\'s fingers you have eaten', 'Your attention in Saiki\'s world (it calms down anyway)', 'The strain of ascending, if you carry it (it wears off by itself)', 'Isekai Quartet\'s Band Together! record', 'Your Equivalent Exchange record', 'Gintama\'s current arc and episode count', 'Your shield counter record', 'The Slime Diaries\' season record', 'Return by Death Loop stars and Witch\'s Scent',
         'Finished Technology projects (the workshop reopens with the Research Institute)', 'Rift Shards, Rift gear and Rift records', 'Your Dragon Tree and Dragon Factors', 'Loadout presets (abilities and gear you still own)', 'Codes, challenge counters and lore secrets', 'Total EP: species and archetype nodes are refunded in full'];
       const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels' + (P.level('sageEcho') ? ' — Great Sage keeps up to level ' + (1 + 3 * P.level('sageEcho')) + ' (Great Sage\'s Echo)' : ''), 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)',
         'Realm standing: Trust (To Be Hero X), Zenkai stacks (Dragon Ball) and Hero Association points (One Punch Man) start from zero',

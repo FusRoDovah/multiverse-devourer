@@ -775,3 +775,4 @@ img.px { image-rendering: pixelated; }
 .town-tile.max { border-color: var(--warn); }
 .town-tile.max .tt-pips i.on { background: var(--warn); }
 .tp-building.flash { box-shadow: 0 0 0 2px var(--accent); transition: box-shadow .3s; }
+.subtab.on .dim { color: inherit; opacity: .7; }

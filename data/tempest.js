@@ -88,21 +88,30 @@
   };
 
   /* Harvest Festival evolutions. title: the race after the festival; assist: the evolved assist's new name.
-     Lore: when Rimuru awakens as a True Demon Lord his named subordinates fall asleep and evolve (LN vol. 6 / anime S2).
-     Titles from the source where they are known (Shion's Wicked Oni, Ranga's Tempest Starwolf King, Rigurd's Goblin Emperor,
-     Benimaru's Flame Spirit, Souei's Dark Oni); the rest are descriptive (marked desc: true) — see CHECKPOINT. Kaijin (a dwarf,
-     not a monster) and Veldora (already a True Dragon) do not evolve. */
+     Lore: when Rimuru awakens as a True Demon Lord, everyone tied to him by soul falls asleep and receives "gifts" — new skills
+     and, for many, a new race (LN vol. 6 / anime S2). Checked against Japanese character guides (v1.69.0):
+     - Benimaru, Shuna, Souei, Hakurou (and Kurobe): kijin → 妖鬼 "Mystic Oni". Benimaru's Flame Spirit (炎霊鬼) and Souei's
+       later forms come only after the war with the Empire — not at the festival.
+     - Shion: kijin → 悪鬼 "Wicked Oni".
+     - Geld (Orc King) and Gabiru (Dragonewt): the race stays the same, the power grows enormously → "(Awakened)".
+     - Gobta: stays a hobgoblin → "(Awakened)". Rigurd: Goblin Lord → Goblin King (his canon line).
+     - Ranga: Tempest Wolf → Tempest Star Wolf (黒嵐星狼; in the novels he reaches it during the Orc war — here it waits for the
+       festival, since the game names him before that war).
+     - Diablo is named after the festival (Arch Demon → Demon Lord by naming); his next race, Devil Lord (悪魔王), comes with his
+       awakening after the Empire war — used here as his evolution.
+     Kaijin (a dwarf) and Veldora (already a True Dragon) do not evolve. */
   MD.data.allyEvolutions = {
-    ranga:    { title: 'Tempest Starwolf King', assist: 'Black Lightning Pounce', text: 'A storm-crowned wolf king; his horn calls black lightning.' },
-    rigurd:   { title: 'Goblin Emperor', assist: 'Imperial Rally', text: 'The goblin chief grows into an emperor of hobgoblins — and an even busier mayor.' },
-    gobta:    { title: 'Hobgoblin Champion', assist: 'Impossible Strike', desc: true, text: 'Still somehow survives everything. Now he lands it twice as hard.' },
-    benimaru: { title: 'Flame Spirit', assist: 'Black Hell Flare', text: 'His body turns half spirit; the black flames burn hotter than ever.' },
-    shion:    { title: 'Wicked Oni', assist: 'Ultra Cleaver', text: 'A wicked oni who refuses to stay dead. Her cooking is now a unique skill. Still do not eat it.' },
-    shuna:    { title: 'Spirit Shrine Maiden', assist: 'Divine Purification', desc: true, text: 'Her prayers reach further, and her analysis rivals Great Sage\'s.' },
-    souei:    { title: 'Dark Oni', assist: 'Shadow Thread Prison', text: 'A dark oni who moves through any shadow; his threads hold even a Demon Lord.' },
-    hakurou:  { title: 'Sword Saint Oni', assist: 'Heaven-Splitting Slash', desc: true, text: 'The old master is young again in body. His blade is faster than sight.' },
-    geld:     { title: 'Iron Orc Lord', assist: 'Fortress Wall', desc: true, text: 'Your shield grows into a fortress; his Yellow Numbers rebuild anything overnight.' },
-    gabiru:   { title: 'Dragonewt Commander', assist: 'Dragon Vortex Spear', desc: true, text: 'The dragonewt finally earns the respect he always claimed.' },
-    diablo:   { title: 'Demon Peer', assist: 'Temptation World: Eternal', desc: true, text: 'A primordial who drank the festival\'s souls and swore you eternal service.' }
+    ranga:    { title: 'Tempest Star Wolf', assist: 'Black Lightning Pounce', text: 'Two horns now, and black lightning answers his howl.' },
+    rigurd:   { title: 'Goblin King', assist: 'Royal Rally', text: 'From village chief to Goblin King — and an even busier mayor.' },
+    gobta:    { title: 'Hobgoblin (Awakened)', assist: 'Impossible Strike', text: 'Still a hobgoblin, still somehow survives everything. Now he lands it twice as hard.' },
+    benimaru: { title: 'Mystic Oni', assist: 'Black Hell Flare', text: 'A mystic oni; the black flames burn hotter than ever.' },
+    shion:    { title: 'Wicked Oni', assist: 'Ultra Cleaver', text: 'A wicked oni who refused to stay dead. Her cooking is now a unique skill. Still do not eat it.' },
+    shuna:    { title: 'Mystic Oni', assist: 'Divine Purification', text: 'Her prayers reach further, and her analysis rivals Great Sage\'s.' },
+    souei:    { title: 'Mystic Oni', assist: 'Shadow Thread Prison', text: 'He moves through any shadow; his threads hold even a Demon Lord.' },
+    hakurou:  { title: 'Mystic Oni', assist: 'Heaven-Splitting Slash', text: 'The old master is young again in body. His blade is faster than sight.' },
+    kurobe:   { title: 'Mystic Oni', assist: 'Masterwork Edge', text: 'The smith\'s hands are stronger, his blades sharper — he says it is the steel.' },
+    geld:     { title: 'Orc King (Awakened)', assist: 'Fortress Wall', text: 'Still an Orc King — but his shield has grown into a fortress, and the Yellow Numbers rebuild anything overnight.' },
+    gabiru:   { title: 'Dragonewt (Awakened)', assist: 'Dragon Vortex Spear', text: 'Still a dragonewt, far stronger — he finally earns the respect he always claimed.' },
+    diablo:   { title: 'Devil Lord', assist: 'Temptation World: Eternal', text: 'A primordial grown into a Devil Lord. He asks only to serve you — eternally.' }
   };
 })(window.MD);
