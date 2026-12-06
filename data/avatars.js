@@ -63,6 +63,9 @@
     frieren: { name: 'Field of Flowers', realm: 'frieren', pal: { k: K, w: '#ffffff', y: '#ffd54a', b: '#8fb6ff', g: '#4caf50', d: '#2f7d32' }, px: [
       '................', '................', '..w.......b.....', '.wyw.....bwb....', '..w...y...b.....', '..g..yyy..g..w..', '..g...y...g.wyw.', '..g...g...g..w..',
       '.gg...g...g..g..', '.g...gg..gg..g..', 'ggg..g..gg..gg..', 'gdgggggggggggdgg', 'ddddddgdddddgddd', 'dddddddddddddddd', '................', '................'] },
+    soulChip: { name: 'Soul Chip', realm: null, den: true, pal: { k: K, r: '#c2334d', l: '#ff7b8b', w: '#f4e6c3', y: '#e0b542' }, px: [
+      '................', '.....kkkkkk.....', '...kkrwrrwrkk...', '..krrlrrrrlrrk..', '..kwrkkkkkkrwk..', '.krrkyyyyyykrrk.', '.krlkyrrrrykwrk.', '.kwrkyrwwrykrrk.',
+      '.krrkyrwwrykrlk.', '.krwkyrrrrykrrk.', '.krrkyyyyyykwrk.', '..kwrkkkkkkrrk..', '..krrlrrrrlrrk..', '...kkrwrrwrkk...', '.....kkkkkk.....', '................'] },
     herox: { name: 'The X', realm: 'herox', pal: { k: K, r: '#e0262f', l: '#ff7a7a', d: '#8e121b' }, px: [
       '................', '.kkkk......kkkk.', '.klrrk....klrrk.', '..klrrk..klrrk..', '...klrrkklrrk...', '....klrrrrrk....', '.....klrrrk.....', '.....krrrrdk....',
       '....krrrkrrdk...', '...krrdk.krrdk..', '..krrdk...krrdk.', '.krrdk.....krrdk', '.kddk.......kddk', '.kkk.........kkk', '................', '................'] },

@@ -44,7 +44,7 @@
         if (outcome === 'win') back = b.stake * c.payout; else if (outcome === 'push') back = b.stake;
       }
       DG.win(back);
-      if (outcome === 'win' || outcome === 'caught') st.won++; else if (outcome !== 'push') st.lost++;
+      if (outcome === 'win' || outcome === 'caught') { st.won++; DG.score(outcome === 'caught' ? 'catCaught' : 'cat'); } else if (outcome !== 'push') st.lost++;
       const res = Object.assign({ outcome, back, delta: back - b.stake - (outcome === 'falseAccusation' ? b.stake : 0), choice }, b);
       st.bet = null;
       MD.log('🐈 The cat bet: ' + ({ win: 'the cat eats from your plate!', lose: 'the cat eats from ' + (b.target === b.his ? 'D\'Arby\'s' : 'the other') + ' plate', push: 'the cat wanders off — bets returned', caught: 'it was D\'Arby\'s own trained cat — you called it!', falseAccusation: 'a false accusation; D\'Arby smiles' })[outcome] + '.', outcome === 'win' || outcome === 'caught' ? 'good' : 'info');
@@ -85,7 +85,7 @@
       if (end === 'won') DG.win(g.stake * c.payout);
       else if (end === 'caught') { DG.win(g.stake * c.payout); DG.chip(1); }
       else if (end === 'draw') DG.win(g.stake);
-      if (end === 'won' || end === 'caught') st.won++; else if (end === 'spilled' || end === 'seen') st.lost++;
+      if (end === 'won' || end === 'caught') { st.won++; DG.score(end === 'caught' ? 'coinCaught' : 'coin'); } else if (end === 'spilled' || end === 'seen') st.lost++;
       st.game = null;
       MD.log('🥃 The coin glass: ' + ({ won: 'D\'Arby spills it!', caught: 'you catch D\'Arby\'s trick coin — the glass is yours', spilled: 'you spill it', seen: 'D\'Arby sees your trick. "A cheat that is noticed is no cheat at all."', quit: 'you walk away and keep half your stake', draw: 'the glass is full of coins and nobody spilled — a draw' })[end] + ' (' + g.coins + ' coin' + (g.coins === 1 ? '' : 's') + ').', end === 'won' || end === 'caught' ? 'good' : 'info');
       MD.bus.emit('den:changed');
@@ -119,7 +119,7 @@
       if (res === 'lose' && r() < DG.luckSave()) { res = 'draw'; saved = true; st.saves++; }
       if (res === 'draw') { st.draws++; MD.bus.emit('den:changed'); return { res, mine, hers: nx.hers, saved }; } // a draw costs nothing; throw again
       st.purse--; DG.pay(stake);
-      if (res === 'win') { DG.win(stake * c.payout); st.won++; st.streak++; st.best = Math.max(st.best, st.streak); if (st.streak % c.streakChip === 0) DG.chip(1); }
+      if (res === 'win') { DG.win(stake * c.payout); st.won++; DG.score('rps'); st.streak++; st.best = Math.max(st.best, st.streak); if (st.streak % c.streakChip === 0) DG.chip(1); }
       else { st.lost++; st.streak = 0; }
       MD.bus.emit('den:changed');
       return { res, mine, hers: nx.hers, saved, stake };
@@ -131,7 +131,7 @@
     /** First win: the game's prize (gear) and chips; later wins: chips. */
     reward(kind) {
       const st = DG.st()[kind], f = G().floor2, first = !st.won, gear = kind === 'fmega' ? 'fmegaCartridge' : 'terenceBaseball';
-      st.won++; DG.chip(first ? f.firstWinChips : f.winChips);
+      st.won++; DG.chip(first ? f.firstWinChips : f.winChips); DG.score(kind);
       let got = null; if (first && !MD.equipment.owned(gear)) { MD.equipment.gain(gear, 'raid'); got = gear; }
       return { chips: first ? f.firstWinChips : f.winChips, gear: got };
     },
@@ -171,6 +171,28 @@
       MD.log('⚾ Oh! That\'s a Baseball!: ' + (end === 'won' ? 'Terence cannot read your pitches any more — you win! +' + rw.chips + ' 🪙' + (rw.gear ? ' and Terence\'s Baseball' : '') : 'Terence hits your third pitch out of the park.'), end === 'won' ? 'good' : 'warn');
       MD.bus.emit('den:changed');
       return { end, pitch: g.log[g.log.length - 1], game: g, reward: rw };
+    },
+    /* ================= High-Roller Night (weekly) ================= */
+    week(now) { return MD.rift.week(now); },
+    /** This week's record (rolls over on Monday 00:00 UTC; the old week goes to the history). */
+    hr(now) {
+      const w = MD.state.den.week, k = DG.week(now);
+      if (w.id !== k) {
+        if (w.id >= 0 && w.points > 0) { w.history.unshift({ week: w.id, points: w.points }); w.history.length = Math.min(w.history.length, MD.data.highRoller.history); }
+        w.id = k; w.points = 0; w.rps = 0; w.claimed = 0;
+      }
+      return w;
+    },
+    /** Points for a Den win; pays the milestones reached. */
+    score(kind, now) {
+      const H = MD.data.highRoller, w = DG.hr(now); let p = H.points[kind] || 0; if (!p) return 0;
+      if (kind === 'rps') { if (w.rps >= H.rpsCap) return 0; w.rps += p; }
+      w.points += p; w.best = Math.max(w.best, w.points);
+      while (w.claimed < H.milestones.length && w.points >= H.milestones[w.claimed].at) {
+        const m = H.milestones[w.claimed++]; DG.chip(m.chips);
+        MD.log('🎰 High-Roller Night: ' + m.at + ' points this week — +' + m.chips + ' 🪙 Soul Chips.', 'loot');
+      }
+      return p;
     },
     bbForfeit() { if (!DG.st().baseball.game) return false; DG.st().baseball.game = null; DG.st().baseball.lost++; MD.bus.emit('den:changed'); return true; }
   };

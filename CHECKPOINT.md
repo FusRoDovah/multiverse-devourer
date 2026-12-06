@@ -83,6 +83,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.71.0** (2026-12-06) — Gamblers' Den: High-Roller Night (weekly points from every Den win, Soul Chip milestones) and a bigger Soul Chip counter (Realm Fragments, refills for D'Arby's patience and Aqua's purse, D'Arby's Marked Deck, two titles, a profile emblem); 8 Den achievements.
 - **v1.70.0** (2026-12-06) — Gamblers' Den: D'Arby's cat bet and coin glass, Kazuma's rock-paper-scissors table with Aqua (luck matters), Terence's second floor (F-MEGA and "Oh! That's a Baseball!"), Den subtabs.
 - **v1.69.0** (2026-12-06) — polish after the Tempest batch: Harvest Festival titles checked against the source (Mystic Oni for Benimaru, Shuna, Souei, Hakurou and now Kurobe; Wicked Oni; Tempest Star Wolf; Geld and Gabiru keep their race, awakened; Goblin King; Devil Lord), 7 Tempest achievements, notifications for corps, the festival and waking allies, live sleep countdowns, Statistics rows, a Harvest Festival objective, shorter Tempest intro, small fixes.
 - **v1.68.0** (2026-12-06) — Tempest: seven new named allies (Treyni, Kurobe, Vester, Mjöllmile and Diablo's primordials Testarossa, Ultima, Carrera), diplomacy (the Embassy; treaties with Blumund, Dwargon and Eurazania) and a town view of every building.
@@ -175,6 +176,18 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Gamblers' Den: High-Roller Night and the counter (v1.71.0)
+- **High-Roller Night** (`MD.denGames.hr/score`, `state.den.week`, `MD.data.highRoller`): weeks like the Rift's (`MD.rift.week`,
+  Monday 00:00 UTC). Points per win: poker 1 (caught cheat 2), cat bet 1 (rig caught 2), coin glass 2 (trick coin caught 3), Terence's
+  games 3 (dolls, F-MEGA, baseball), Kazuma's table 1 (max 15 a week). Milestones 10/25/50 → 3/6/12 Soul Chips, once per week; best
+  week and the last 8 weeks kept. Card on the 🎰 High-Roller & Counter subtab with a reset countdown.
+- **Counter** (`denShop` give types `fragments`, `refill: 'patience'|'purse'`, `flag`): 10 Realm Fragments (2), A Fresh Deck (3,
+  refills D'Arby's patience), Aqua's Allowance (2, refills her purse), **D'Arby's Marked Deck** (25; Legend artifact: luck 10, crit
+  5%, Essence 10%), titles **The Gambler** (15) and **The Player** (40) as secret achievements, a profile emblem **Soul Chip** (10;
+  only with Experimental features, `avatars` entry with `den: true` → `state.den.bought.emblem`).
+- Achievements: That Is Your Cat, Steady Hands (10 glasses), Kazuma Never Loses (10 RPS wins in a row, title Kazuma-san), F-MEGA
+  Champion, Oh! That's a Baseball!, High Roller (50 points in a week, title High Roller), The Gambler, The Player.
 
 ## Gamblers' Den: more games (v1.70.0)
 - Owner: "Give me all the Den Games" (ideas 1–3 here; the weekly High-Roller Night and a bigger prize counter follow in v1.71.0).

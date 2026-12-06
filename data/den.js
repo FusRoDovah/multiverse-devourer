@@ -47,6 +47,10 @@
        6 strikes and you do. A few pitches can be thrown by your Stand — choices you never made, so Atum cannot read them. */
     baseball: { hitsToLose: 3, strikesToWin: 6, standPitches: 3, read: 0.55, readMind: 0.15, readPerSageTier: 0.08 }
   };
+  /* High-Roller Night (v1.71.0): every win in the Den this week (Monday 00:00 UTC, like the Rift) earns points; milestones pay
+     Soul Chips once per week. Kazuma's table counts at most `rpsCap` points a week (Aqua's purse is generous). */
+  MD.data.highRoller = { points: { poker: 1, pokerCaught: 2, cat: 1, catCaught: 2, coin: 2, coinCaught: 3, doll: 3, fmega: 3, baseball: 3, rps: 1 },
+    rpsCap: 15, milestones: [{ at: 10, chips: 3 }, { at: 25, chips: 6 }, { at: 50, chips: 12 }], history: 8 };
   MD.data.rpsMoves = { rock: { name: 'Rock', icon: '✊', beats: 'scissors' }, paper: { name: 'Paper', icon: '✋', beats: 'rock' }, scissors: { name: 'Scissors', icon: '✌', beats: 'paper' } };
   MD.data.pitches = { fastball: { name: 'Fastball', icon: '💨' }, curve: { name: 'Curveball', icon: '🌀' }, changeup: { name: 'Change-up', icon: '🐢' } };
   MD.data.denMoves = { strike: { name: 'Strike', icon: '👊', beats: 'feint' }, guard: { name: 'Guard', icon: '🛡', beats: 'strike' }, feint: { name: 'Feint', icon: '🌀', beats: 'guard' } };
@@ -65,12 +69,22 @@
     tarot: { name: '3 Tarot Cards', icon: '🃏', cost: 2, give: { item: 'tarotCard', n: 3 } },
     arrow: { name: '2 Arrow Fragments', icon: '🏹', cost: 3, give: { item: 'arrowFragment', n: 2 } },
     dice: { name: 'Loaded Dice', icon: '🎲', cost: 12, give: { equip: 'loadedDice' } },
-    doll: { name: 'Empty Soul Doll', icon: '🪆', cost: 20, give: { equip: 'emptySoulDoll' } }
+    doll: { name: 'Empty Soul Doll', icon: '🪆', cost: 20, give: { equip: 'emptySoulDoll' } },
+    // v1.71.0: a bigger counter
+    fragments: { name: '10 Realm Fragments', icon: '✦', cost: 2, give: { fragments: 10 } },
+    patience: { name: 'A Fresh Deck (D\'Arby\'s patience refilled)', icon: '🂠', cost: 3, give: { refill: 'patience' } },
+    purse: { name: 'Aqua\'s Allowance (her purse refilled)', icon: '💧', cost: 2, give: { refill: 'purse' } },
+    deck: { name: 'D\'Arby\'s Marked Deck', icon: '🃏', cost: 25, give: { equip: 'darbyDeck' } },
+    emblem: { name: 'Profile emblem: Soul Chip', icon: '🪙', cost: 10, give: { flag: 'emblem' }, lab: true },
+    titleGambler: { name: 'Title: The Gambler', icon: '🎲', cost: 15, give: { flag: 'titleGambler' } },
+    titlePlayer: { name: 'Title: The Player', icon: '🎮', cost: 40, give: { flag: 'titlePlayer' } }
   };
 
   MD.data.items.soulChip = { id: 'soulChip', name: 'Soul Chip', icon: '🪙', desc: 'D\'Arby\'s poker chips — each one, he says, is someone\'s soul. Spent at the Gamblers\' Den counter.' };
 
   Object.assign(MD.data.equipment, {
+    darbyDeck: { id: 'darbyDeck', name: 'D\'Arby\'s Marked Deck', slot: 'artifact', rarity: 'legend', realm: 'jojo', source: 'den',
+      desc: 'Every card is marked, and only you know how. Luck is a skill.', mods: { luck: 10, crit: 0.05, essencePct: 0.1 } },
     fmegaCartridge: { id: 'fmegaCartridge', name: 'F-MEGA Cartridge', slot: 'artifact', rarity: 'legend', realm: 'jojo', source: 'den',
       desc: 'Terence\'s favourite racing game. Your reflexes have never been this sharp.', mods: { speedPct: 0.1, accuracy: 0.05, luck: 4 } },
     terenceBaseball: { id: 'terenceBaseball', name: 'Terence\'s Baseball', slot: 'accessory', rarity: 'legend', realm: 'jojo', source: 'den',

@@ -682,7 +682,10 @@
     coinStart: i => MD.denGames.st().coin.game ? ['finish the current glass'] : MD.den.patience() < 1 ? ['D\'Arby\'s patience (one returns every few minutes)'] : lackCost({ essence: MD.data.denGames.coin.stakes[+i] }),
     rpsThrow: () => MD.denGames.purse() < 1 ? ['Aqua is out of money (her purse refills over time)'] : lackCost({ essence: MD.data.denGames.rps.stakes[U.den.rpsStake || 0] }),
     floor2: () => MD.denGames.st().baseball.game ? ['finish the current game'] : MD.den.st().match ? ['finish the match downstairs'] : lackCost({ essence: MD.data.denGames.floor2.entry }),
-    denBuy: id => { const it = MD.data.denShop[id]; return it.give.equip && MD.equipment.owned(it.give.equip) ? ['already owned'] : lackCost({ soulChip: it.cost }); },
+    denBuy: id => { const it = MD.data.denShop[id], g = it.give; if ((g.equip && MD.equipment.owned(g.equip)) || (g.flag && MD.den.st().bought[g.flag])) return ['already owned'];
+      if (g.refill === 'patience' && MD.den.patience() >= MD.data.denConfig.handsPerHour) return ['D\'Arby\'s patience is already full'];
+      if (g.refill === 'purse') return !MD.denGames.rpsUnlocked() ? ['reach KonoSuba'] : MD.denGames.purse() >= MD.data.denGames.rps.purse ? ['Aqua\'s purse is already full'] : lackCost({ soulChip: it.cost });
+      return lackCost({ soulChip: it.cost }); },
     ascend: id => MD.fate.ascendCheck(id).why,
     deploy: x => { const [r, z] = x.split('|'), X = MD.expeditions; if (X.slots().length >= X.slotCount()) return ['a free duplicate slot (' + X.slotCount() + ' in use)']; return lackCost(X.deployCost(r, +z)); },
     tpBuild: id => { const b = MD.data.buildings[id]; return MD.tempest.level(id) >= b.max ? ['max level'] : (b.req ? reqsWhy(b.req) : []).concat(lackCost(MD.tempest.cost(id))); },
@@ -3192,7 +3195,7 @@
     },
     tabs() {
       const V = U.denView, DG = MD.denGames;
-      return '<div class="subtabs">' + [['darby', '🃏 D\'Arby\'s Table'], ['terence', '🎮 Terence\'s Game Room'], ['kazuma', '✊ Kazuma\'s Table' + (DG.rpsUnlocked() ? '' : ' 🔒')], ['counter', '🪙 Soul Chip Counter <span class="dim">' + fmt(MD.resources.itemCount('soulChip')) + '</span>']]
+      return '<div class="subtabs">' + [['darby', '🃏 D\'Arby\'s Table'], ['terence', '🎮 Terence\'s Game Room'], ['kazuma', '✊ Kazuma\'s Table' + (DG.rpsUnlocked() ? '' : ' 🔒')], ['counter', '🎰 High-Roller & Counter <span class="dim">🪙 ' + fmt(MD.resources.itemCount('soulChip')) + '</span>']]
         .map(t => '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="denView" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
     },
     f2Result(title, won, reward, text) {
@@ -3202,15 +3205,25 @@
     shop() {
       const SH = MD.data.denShop;
       return '<div class="card den-card"><div class="card-head"><h3>🪙 Soul Chip Counter</h3><span class="kicker">you have 🪙 ' + fmt(MD.resources.itemCount('soulChip')) + '</span></div><div class="row" style="gap:6px;flex-wrap:wrap">' +
-        Object.keys(SH).map(id => { const it = SH[id], own = it.give.equip && MD.equipment.owned(it.give.equip);
-          return '<button class="btn sm" data-action="denBuy" data-id="' + id + '" data-can="denBuy:' + id + '"' + (it.give.equip ? ' data-tip="' + esc(MD.data.equipment[it.give.equip].desc) + '"' : '') + '>' + it.icon + ' ' + esc(it.name) + (own ? ' (owned)' : '') + ' · 🪙 ' + it.cost + '</button>'; }).join('') + '</div></div>';
+        Object.keys(SH).filter(id => !SH[id].lab || MD.avatars.on()).map(id => { const it = SH[id], own = (it.give.equip && MD.equipment.owned(it.give.equip)) || (it.give.flag && MD.den.st().bought[it.give.flag]);
+          const tip = it.give.equip ? MD.data.equipment[it.give.equip].desc : it.give.flag && /^title/.test(it.give.flag) ? 'A title for your name (Achievements tab).' : it.give.flag === 'emblem' ? 'A profile-picture emblem (experimental feature).' : '';
+          return '<button class="btn sm" data-action="denBuy" data-id="' + id + '" data-can="denBuy:' + id + '"' + (tip ? ' data-tip="' + esc(tip) + '"' : '') + '>' + it.icon + ' ' + esc(it.name) + (own ? ' (owned)' : '') + ' · 🪙 ' + it.cost + '</button>'; }).join('') + '</div></div>';
+    },
+    /** High-Roller Night: this week's points and milestones. */
+    highRoller() {
+      const DG = MD.denGames, H = MD.data.highRoller, w = DG.hr(), P = H.points, next = 7 * 86400000 * (DG.week() + 1) + 4 * 86400000;
+      const ms = H.milestones.map((m, i) => '<span class="chip' + (i < w.claimed ? ' weak' : '') + '">' + (i < w.claimed ? '✓ ' : '') + m.at + ' pts → 🪙 ' + m.chips + '</span>').join(' ');
+      return '<div class="card den-card"><div class="card-head"><h3>🎰 High-Roller Night</h3><span class="kicker">resets in <span data-until="' + next + '">' + MD.fmtTime((next - Date.now()) / 1000) + '</span></span></div>' +
+        '<p class="muted" style="font-size:13px;margin-top:0">Every win in the Den this week scores: poker ' + P.poker + ' (a caught cheat ' + P.pokerCaught + '), the cat bet ' + P.cat + ' (' + P.catCaught + '), the coin glass ' + P.coin + ' (' + P.coinCaught + '), Terence\'s games ' + P.doll + ', Kazuma\'s table ' + P.rps + ' (at most ' + H.rpsCap + ' a week). Milestones pay Soul Chips once a week.</p>' +
+        '<div style="font-size:15px;margin-bottom:6px">This week: <b>' + w.points + '</b> points · best week <b>' + w.best + '</b></div><div class="row" style="gap:6px;flex-wrap:wrap">' + ms + '</div>' +
+        (w.history.length ? '<div class="dim" style="font-size:12px;margin-top:6px">Earlier weeks: ' + w.history.map(h => h.points).join(' · ') + '</div>' : '') + '</div>';
     },
     build() {
       if (!MD.den.unlocked()) return '<div class="card dashed"><div class="card-head"><h2>🎲 Gamblers\' Den</h2><span class="chip">Locked</span></div><p class="muted">Defeat <b>Daniel J. D\'Arby</b> in Cairo (JoJo realm). The gambler and his younger brother Terence will have a table waiting.</p></div>';
       return '<div class="section-title"><h2>🎲 Gamblers\' Den</h2><span class="dim">live play only · Essence stakes · Soul Chips</span></div>' +
         PANELS.den.tabs() + (U.denView === 'terence' ? '<div class="grid grid-2">' + PANELS.den.terence() + PANELS.den.floor2() + '</div>'
           : U.denView === 'kazuma' ? '<div class="grid grid-2">' + PANELS.den.rps() + '</div>'
-          : U.denView === 'counter' ? PANELS.den.shop()
+          : U.denView === 'counter' ? '<div class="grid grid-2">' + PANELS.den.highRoller() + PANELS.den.shop() + '</div>'
           : '<div class="grid grid-2">' + PANELS.den.poker() + PANELS.den.coin() + PANELS.den.cat() + '</div>');
     },
     live(k) { if (k.pat) { const v = String(MD.den.patience()); if (k.pat.textContent !== v) { k.pat.textContent = v; U.liveCan(document.querySelector('.panel[data-panel="den"]')); } }

@@ -1732,4 +1732,21 @@ r=DG.bbPitch('stand',()=>0.0);ok(!r.pitch.read&&r.pitch.stand,'… a Stand pitch
 for(let i=0;i<20&&st.den.games.baseball.game;i++)r=DG.bbPitch('curve',seq([0.99,0.0]));ok(r.end==='won'&&MD.equipment.owned('terenceBaseball'),'… six strikes win (first win: Terence\'s Baseball)');
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.den.games.rps.won===1&&sv.den.games.fmega.won===1,'Den games survive save/load');
 DG.coinStart(1);st.evolution.species=3;MD.prestige.reincarnate();ok(!st.den.games.coin.game&&st.den.games.baseball.won===1,'reincarnation ends an unfinished glass; records stay');}
+
+// ---- High-Roller Night and the bigger counter (v1.71.0)
+{fresh();const st=MD.state,DG=MD.denGames,H=MD.data.highRoller,DN=MD.den;
+st.realm.unlocked.jojo=true;{const z=MD.data.realms.jojo.zones.find(z=>z.boss==='darby');st.realm.progress.jojo={frontier:z.id,zoneKills:{},bossesDefeated:{},lastZone:z.id};st.realm.progress.jojo.bossesDefeated[z.id]=true;}st.resources.essence=1e12;
+const t0=Date.UTC(2026,11,8,12);const w=DG.hr(t0);ok(w.id===MD.rift.week(t0)&&w.points===0,'High-Roller Night: a week like the Rift\'s');
+const c0=st.items.soulChip||0;for(let i=0;i<5;i++)DG.score('coin',t0);ok(w.points===10&&w.claimed===1&&st.items.soulChip-c0===H.milestones[0].chips,'… 10 points: the first milestone pays '+H.milestones[0].chips+' chips');
+for(let i=0;i<40;i++)DG.score('rps',t0);ok(w.rps===H.rpsCap&&w.points===10+H.rpsCap,'… Kazuma\'s table counts at most '+H.rpsCap+' a week');
+for(let i=0;i<10;i++)DG.score('doll',t0);ok(w.points>=50&&w.claimed===3&&w.best>=50,'… 50 points: every milestone');
+const nw=DG.hr(t0+7*86400000);ok(nw.points===0&&nw.claimed===0&&nw.history[0].points>=50&&nw.best>=50,'… a new week starts from zero; the old one goes to the history; best stays');
+DG.rpsNext={hers:'scissors',hint:'scissors'};st.realm.unlocked.konosuba=true;const p0=MD.state.den.week.points;DG.rps(0,'rock');ok(MD.state.den.week.points===p0+H.points.rps,'… wins score on their own (Kazuma\'s table)');
+st.items.soulChip=100;ok(DN.buy('fragments')&&st.resources.fragments>=10,'counter: Realm Fragments');
+st.den.patience=0;st.den.patienceAt=Date.now();ok(DN.buy('patience')&&DN.patience()===MD.data.denConfig.handsPerHour&&!DN.canBuy('patience'),'counter: a fresh deck refills D\'Arby\'s patience (not when full)');
+st.den.games.rps.purse=0;ok(DN.buy('purse')&&DG.purse()===MD.data.denGames.rps.purse,'counter: Aqua\'s allowance refills her purse');
+ok(DN.buy('titleGambler')&&!DN.canBuy('titleGambler')&&MD.data.achievements.denGambler.check(st),'counter: a title (once)');
+st.settings.labUnlocked=false;st.settings.experimental=false;ok(!DN.canBuy('emblem'),'… the emblem only with Experimental features');
+ok(DN.buy('deck')&&MD.equipment.owned('darbyDeck'),'counter: D\'Arby\'s Marked Deck');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.den.week.best>=50&&sv.den.bought.titleGambler,'High-Roller and purchases survive save/load');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
