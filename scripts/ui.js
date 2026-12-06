@@ -89,6 +89,7 @@
       B.on('rift:changed', () => U.markDirty('tower', 'overview', 'prestige'));
       B.on('upgrade:bought', () => U.markDirty('upgrades', 'inventory', 'overview'));
       B.on('abyss:strain', () => U.markDirty('combat', 'overview'));
+      B.on('alchemy:changed', () => U.markDirty('combat', 'overview'));
       B.on('gintama:arc', p => { U.markDirty('combat', 'overview'); const d = MD.data.gintamaConfig.arcs[p.arc]; U.toast('📺 Next episode: ' + d.icon + ' <b>' + esc(d.name) + '</b>', 'info'); });
       B.on('dungeon:secret', p => { U.markDirty('dungeons', 'abilities', 'inventory', 'combat'); U.modal({ title: '✧ Dungeon secret', html: '<p>At the bottom of <b>' + esc(MD.data.dungeons[p.id].name) + '</b> you find <b>' + esc(p.name) + '</b>.</p>', buttons: [{ label: 'Wonderful', cls: 'primary' }] }); });
       B.on('ciel:changed', () => U.markDirty('dungeons', 'raids'));
@@ -799,6 +800,28 @@
         buttons: [{ label: 'Close' }].concat(cur ? [{ label: 'Stop hunting', cls: 'ghost', onClick: () => { C.setHunt(null); U.markDirty('combat'); } }] : []) });
     },
     huntSet: d => { if (MD.combat.setHunt(d.id)) { U.closeModal(); U.toast('🎯 Hunting ' + esc(MD.data.enemies[d.id].name) + ' in ' + esc(MD.combat.zone().name) + '.', 'good'); U.markDirty('combat'); } },
+    alchemyPick: () => {
+      const AL = MD.alchemy, a = MD.state.alchemy, I = MD.data.items, lock = a.locked || {}, cur = AL.stone() ? null : AL.material();
+      const own = Object.keys(MD.data.tradeGoods).filter(k => AL.payable(k) && MD.resources.itemCount(k) > 0).sort((x, y) => MD.resources.itemCount(y) - MD.resources.itemCount(x));
+      const row = k => '<div class="row" style="gap:8px;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>' + I[k].icon + ' ' + esc(I[k].name) + ' <span class="dim mono">' + fmt(MD.resources.itemCount(k)) + '</span>' + (k === cur ? ' <span class="chip">pays next</span>' : '') + '</span><span class="row" style="gap:6px">' +
+        '<button class="btn sm' + (a.pick === k ? ' primary' : ' ghost') + '" data-action="alchemySet" data-id="' + k + '">' + (a.pick === k ? '✓ Your choice' : 'Pay with this') + '</button>' +
+        '<button class="btn sm ghost" data-action="alchemyLock" data-id="' + k + '" data-tip="' + (lock[k] ? 'Locked: the automatic choice never uses it' : 'Lock it: the automatic choice will leave it alone') + '">' + (lock[k] ? '🔒' : '🔓') + '</button></span></div>';
+      U.modal({ title: '⚗ Equivalent Exchange: what pays?', html: '<p class="muted" style="margin-top:0">In Fullmetal Alchemist every skill is paid in materials, 1 unit per 10 mana. <b>Automatic</b> pays with your most plentiful material that is not locked. <b>Your choice</b> pays first while it lasts, then the automatic choice takes over. Deer Crackers, Coffee Jelly, Strawberry Milk, potions, Manatite, Tarot Cards, Arrow Fragments, Grail Shards and Soul Chips are never used.' + (AL.stone() ? ' <b>The Philosopher\'s Stone is equipped: it pays for everything.</b>' : '') + '</p>' +
+        '<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn sm' + (!a.pick ? ' primary' : ' ghost') + '" data-action="alchemySet" data-id="">' + (!a.pick ? '✓ ' : '') + 'Automatic (most plentiful)</button></div>' +
+        '<div style="max-height:50vh;overflow:auto">' + (own.map(row).join('') || '<p class="muted">You have no material that can pay.</p>') + '</div>', buttons: [{ label: 'Close' }] });
+    },
+    alchemySet: d => { if (MD.alchemy.setPick(d.id || '')) { U.closeModal(); ACTIONS.alchemyPick(); } },
+    alchemyLock: d => { if (MD.alchemy.toggleLock(d.id)) { U.closeModal(); ACTIONS.alchemyPick(); } },
+    dupHuntPick: d => {
+      const X = MD.expeditions, x = X.slots()[+d.i]; if (!x) return;
+      const C = MD.combat, z = MD.data.realms[x.realm].zones[X.idx(x)], cur = X.hunt(x), E = MD.data.enemies, seen = new Set();
+      const rows = z.pool.filter(p => !seen.has(p.enemy) && seen.add(p.enemy)).map(p => { const e = E[p.enemy], ok = C.huntable(z, p.enemy), met = (MD.state.stats.killsBy[p.enemy] || 0) > 0 || MD.sage.analysis(p.enemy) > 0;
+        const why = !met ? 'not met yet' : e.boss ? 'a boss' : e.traits.flee ? 'flees' : '';
+        return '<button class="btn hunt-opt' + (cur === p.enemy ? ' primary' : '') + '" data-action="dupHuntSet" data-i="' + d.i + '" data-id="' + p.enemy + '"' + (ok ? '' : ' disabled') + '>' + (met ? MD.codes.icon(e) + ' ' + esc(e.name) : '❔ ???') + (why ? ' <span class="dim">· ' + why + '</span>' : '') + '</button>'; }).join('');
+      U.modal({ title: '🎯 Duplicate hunt in ' + esc(z.name), html: '<p class="muted" style="margin-top:0">About <b>' + Math.round(C.huntShare() * 100) + '%</b> of this duplicate\'s encounters become the enemy you choose — for its materials and skills. Great Sage recalculates its earnings and risk for the new mix.</p><div class="hunt-list">' + rows + '</div>',
+        buttons: [{ label: 'Close' }].concat(cur ? [{ label: 'Stop hunting', cls: 'ghost', onClick: () => { X.setHunt(+d.i, null); U.markDirty('duplicates'); } }] : []) });
+    },
+    dupHuntSet: d => { if (MD.expeditions.setHunt(+d.i, d.id)) { U.closeModal(); U.toast('🎯 The duplicate hunts ' + esc(MD.data.enemies[d.id].name) + '.', 'good'); U.markDirty('duplicates'); } },
     realmChip: d => { const fn = CHANGES[d.target]; if (fn) fn(d.v); },
     achView: d => { U.achView = d.v; U.markDirty('achievements'); },
     presetSave: () => { if (MD.presets.save()) U.toast('Current setup saved as a preset.', 'good'); else U.toast('All ' + MD.presets.MAX + ' preset places are used — overwrite or delete one.', 'warn'); },
@@ -1287,6 +1310,11 @@
         '<div data-k="raidbar"></div>' +
         (MD.codes.on('ironman') ? '<div class="event-strip iron-strip" role="note">⛓ <b>Ironman</b> — one defeat deletes the game in save slot ' + MD.saveManager.active() + '.</div>' : '') +
         (MD.cabbage.unlocked() && MD.cabbage.active() && !MD.combat.rt.raid ? '<div class="event-strip">🥬 <b>Cabbage Season</b> in KonoSuba — <span data-k="cabbageLeft"></span> left · ' + MD.state.cabbage.caught + ' caught' + (MD.state.realm.current !== 'konosuba' ? ' <button class="btn sm" data-action="goCabbage">Go to KonoSuba</button>' : '') + '</div>' : '') +
+        (MD.alchemy.active() ? (() => { const k = MD.alchemy.stone() ? null : MD.alchemy.material(), pick = MD.state.alchemy.pick;
+          return '<div class="event-strip" role="note">⚗ <b>Equivalent Exchange</b> — ' + (MD.alchemy.stone() ? 'the Philosopher\'s Stone pays for every cast' : k ? 'casts are paid with ' + MD.data.items[k].icon + ' ' + esc(MD.data.items[k].name) + ' (' + fmt(MD.resources.itemCount(k)) + ')' + (pick && k === pick ? ', your choice' : ', the most plentiful') : 'nothing to pay with: double mana') +
+            ' <button class="btn sm ghost" data-action="alchemyPick" style="margin-left:6px">Choose…</button></div>'; })() : '') +
+        (MD.quartet.active() ? (() => { const w = MD.quartet.worlds(), all = MD.data.quartetConfig.worlds, miss = all.filter(r => !w.includes(r)), pct = Math.round(100 * MD.data.quartetConfig.perWorld * (w.length - 1));
+          return '<div class="event-strip" role="note">🔴 <b>Band Together!</b> ' + w.length + '/4 worlds in your loadout (' + (pct > 0 ? '+' : '') + pct + '% damage' + (w.length === all.length ? ', +30% XP and Essence' : '') + ')' + (miss.length ? ' · missing: ' + miss.map(r => esc(MD.data.realms[r].name)).join(', ') : '') + '</div>'; })() : '') +
         (MD.gintama.active() && !MD.combat.rt.raid ? '<div class="event-strip" role="note">' + MD.gintama.def().icon + ' <b>' + esc(MD.gintama.def().name) + '</b> — ' + esc(MD.gintama.def().desc) + '</div>' : '') +
         (MD.abyss.level() ? '<div class="event-strip abyss-strip" role="note">🩸 <b>Strain of ascending</b> (layer ' + MD.abyss.level() + ': ' + esc(MD.data.abyssConfig.layers[MD.abyss.level()]) + ') — −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP' + (MD.abyss.numb() ? ', no telegraphs' : '') + ' · <span class="mono" data-until="' + MD.state.abyss.until + '">' + MD.fmtTime(MD.abyss.left()) + '</span> left</div>' : '') +
         '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
@@ -2946,12 +2974,12 @@
       if (!X.unlocked()) return '<div class="card future-panel"><div class="card-head"><h2>Duplicates</h2><span class="chip">Locked</span></div><p class="muted">Research <b>Body Double</b> (Great Sage, needs the Demon Slime evolution) to split off copies of yourself and send them to farm zones you have cleared — even while you are away.</p></div>';
       const pw = X.power(), slots = X.slots();
       const active = slots.map((x, i) => {
-        const xi = X.idx(x), z = MD.data.realms[x.realm].zones[xi], o = X.odds(x.realm, xi);
+        const xi = X.idx(x), z = MD.data.realms[x.realm].zones[xi], h = X.hunt(x), o = X.odds(x.realm, xi, h);
         return '<div class="item-row active"><div class="ic">⧉</div><div class="body"><div class="nm">' + esc(z.name) + ' <span class="dim">· ' + esc(MD.data.realms[x.realm].name) + '</span></div><div class="ds">≈ ' + fmt(o.rates.essence * 3600) + ' Essence/h · ' + fmt(o.rates.encountersPerSec * 3600 * (1 - o.lossShare)) + ' fights/h · earned ' + fmt(x.earned.essence) + ' so far · ' + x.earned.kills + ' kills' +
           (o.lossShare > 0 ? ' · <span class="c-bad">at risk (' + MD.fmtPct(o.lossShare) + ' of fights unwinnable)</span>' : '') + '</div>' +
           '<div class="ds dup-mats"><span class="dim">Materials farmed:</span> ' + (itemList(x.earned.items) || '<span class="dim">none yet</span>') + '</div>' +
-          '<div class="ds dup-mats"><span class="dim">' + (isFinite(X.lifetime(x.realm, xi)) ? 'Expected while it lasts (~' + MD.fmtTime(X.lifetime(x.realm, xi)) + ' on average):' : 'Expected:') + '</span> ' + (itemList(X.materialRates(x.realm, xi), true) || '<span class="dim">' + (st.predator.autoAbsorb ? 'nothing absorbable here' : 'turn on auto-absorb to collect materials') + '</span>') + '</div>' +
-          '</div><button class="btn sm ghost" data-action="recallDup" data-i="' + i + '">Recall</button></div>';
+          '<div class="ds dup-mats"><span class="dim">' + (isFinite(X.lifetime(x.realm, xi, h)) ? 'Expected while it lasts (~' + MD.fmtTime(X.lifetime(x.realm, xi, h)) + ' on average):' : 'Expected:') + '</span> ' + (itemList(X.materialRates(x.realm, xi, h), true) || '<span class="dim">' + (st.predator.autoAbsorb ? 'nothing absorbable here' : 'turn on auto-absorb to collect materials') + '</span>') + '</div>' +
+          '</div><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">' + (MD.sage.has('scentTracking') ? '<button class="btn sm ghost" data-action="dupHuntPick" data-i="' + i + '" data-tip="Give this duplicate a hunt target (Scent Tracking)">🎯 ' + (h ? esc(MD.data.enemies[h].name) : 'Hunt') + '</button>' : '') + '<button class="btn sm ghost" data-action="recallDup" data-i="' + i + '">Recall</button></div></div>';
       }).join('') || '<p class="muted">No duplicates deployed.</p>';
       const targets = MD.realms.list().filter(r => r.implemented && MD.realms.unlocked(r.id)).map(r => {
         let n = 0, safe = 0;

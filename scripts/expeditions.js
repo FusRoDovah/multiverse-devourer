@@ -35,18 +35,18 @@
       return { essence: Math.ceil(300 * Math.pow(z.mult, 1.6)), mana: Math.ceil(MD.stats.get().maxMana * 0.3) };
     },
     /** Odds for a duplicate in this zone: { rates, lossShare } where lossShare = fraction of encounters it would lose. */
-    odds(realm, zone) {
+    odds(realm, zone, hunt) {
       const z = MD.data.realms[realm].zones[zone], pw = X.power();
-      const rates = MD.combat.zoneRates(zone, realm, pw);
+      const rates = MD.combat.zoneRates(zone, realm, pw, hunt);
       let tw = 0, lw = 0;
-      for (const e of z.pool) { tw += e.w; if (!MD.combat.estimate(MD.data.enemies[e.enemy], z.mult, pw, { abilities: false }).win) lw += e.w; }
+      for (const e of MD.combat.dupPool(z, hunt)) { tw += e.w; if (!MD.combat.estimate(MD.data.enemies[e.enemy], z.mult, pw, { abilities: false }).win) lw += e.w; }
       return { rates, lossShare: tw ? lw / tw : 0 };
     },
     ABSORB_SHARE,
     /** Expected materials per hour from a duplicate here, while it survives: { [itemId]: n }.
         Uses exactly the numbers simulate() uses (win rates, absorb share, material bonuses). */
-    materialRates(realm, zone) {
-      const out = {}, o = X.odds(realm, zone), s = MD.stats.get();
+    materialRates(realm, zone, hunt) {
+      const out = {}, o = X.odds(realm, zone, hunt), s = MD.stats.get();
       if (!MD.state.predator.autoAbsorb) return out;
       const f = ABSORB_SHARE * (1 + s.materialPct + MD.predator.levelMaterialBonus()) * (1 + s.duplicateLoot);
       for (const id in o.rates.killRates) {
@@ -56,9 +56,19 @@
       return out;
     },
     /** Expected seconds before a duplicate is destroyed here (Infinity when every fight is winnable). */
-    lifetime(realm, zone) {
-      const o = X.odds(realm, zone), loss = o.lossShare * o.rates.encountersPerSec;
+    lifetime(realm, zone, hunt) {
+      const o = X.odds(realm, zone, hunt), loss = o.lossShare * o.rates.encountersPerSec;
       return loss > 0 ? 1 / loss : Infinity;
+    },
+    /** A duplicate's hunt target, if it is still valid (Scent Tracking, met, huntable here). */
+    hunt(x) { if (!x || !x.hunt || !MD.sage.has('scentTracking')) return null; const z = MD.data.realms[x.realm].zones[X.idx(x)]; return z && MD.combat.huntable(z, x.hunt) ? x.hunt : null; },
+    /** Give duplicate i a hunt target (null: none). */
+    setHunt(i, id) {
+      const x = X.slots()[i]; if (!x) return false;
+      if (!id) { delete x.hunt; MD.bus.emit('expeditions:changed'); return true; }
+      const z = MD.data.realms[x.realm].zones[X.idx(x)];
+      if (!MD.sage.has('scentTracking') || !MD.combat.huntable(z, id)) return false;
+      x.hunt = id; MD.bus.emit('expeditions:changed'); return true;
     },
     canDeploy(realm, zone) {
       if (X.slots().length >= X.slotCount()) return false;
@@ -90,7 +100,7 @@
       if (!X.unlocked() || !X.slots().length) return out;
       for (let i = X.slots().length - 1; i >= 0; i--) {
         const x = X.slots()[i], xi = X.idx(x), z = MD.data.realms[x.realm].zones[xi];
-        const o = X.odds(x.realm, xi), r = o.rates;
+        const o = X.odds(x.realm, xi, X.hunt(x)), r = o.rates;
         // Danger: each lost encounter destroys the duplicate
         const lossPerSec = o.lossShare * r.encountersPerSec;
         if (lossPerSec > 0 && Math.random() < 1 - Math.exp(-lossPerSec * dt)) {

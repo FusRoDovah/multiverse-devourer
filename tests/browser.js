@@ -814,6 +814,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.raids.cleared.ilblu = 1; MD.realms.checkUnlocks(); MD.realms.travel('fma'); MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'fma' && /Equivalent Exchange/.test(document.querySelector('.panel.active').textContent)), 'Fullmetal Alchemist: travel there; the Overview shows Equivalent Exchange');
+  await page.evaluate(() => { MD.state.items.toadHide = 40; MD.state.items.magicOre = 400; MD.state.alchemy.pick = ''; MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400); await page.click('[data-action="alchemyPick"]'); await page.waitForTimeout(300);
+  await page.click('#modal-root [data-action="alchemySet"][data-id="toadHide"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.state.alchemy.pick === 'toadHide' && MD.alchemy.material(1) === 'toadHide' && /Your choice/.test(document.querySelector('#modal-root .modal').textContent)), 'Equivalent Exchange: "Choose…" on the Combat tab picks the material that pays');
+  await page.evaluate(() => { MD.ui.closeModal(); MD.state.alchemy.pick = ''; });
   await page.evaluate(() => { MD.state.items.strawberryMilk = 1; MD.state.stats.killsBy.lust = 1; const p = MD.state.realm.progress.fma || (MD.state.realm.progress.fma = { frontier: 'centralCity', zoneKills: {}, bossesDefeated: {}, lastZone: 'centralCity' }); p.bossesDefeated.centralCity = true; MD.realms.checkUnlocks(); MD.realms.travel('gintama'); MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'gintama' && /Gintama: .* Arc/.test(document.querySelector('.panel.active').textContent)), 'Gintama (secret): opens with Strawberry Milk after Lust; the Overview shows the current arc');

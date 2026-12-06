@@ -1294,6 +1294,22 @@ MD.abilities.acquire('waterBlade');ok(Math.abs(GT.abilityMult('waterBlade')-1.4)
 st.gintama.arc='comedy';st.gintama.left=1;const ep=st.gintama.episodes;C.spawn('madao',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.gintama.arc!=='comedy'&&st.gintama.left===cf.episode&&st.gintama.episodes===ep+1,'every 12 wins: the next episode, a different arc ('+st.gintama.arc+')');
 st.gintama.arc='nonsense';ok(GT.arcDef()===cf.arcs.comedy,'an unknown arc reads as Comedy');st.gintama.arc='serious';
 ok(!MD.tower.pool||!MD.tower.pool(400).some(e=>(e.id||e)==='amantoThug'),'secret realm stays out of the Tower');}
+// ---------- v1.61.0: choose what pays for Equivalent Exchange; duplicate hunt targets ----------
+{fresh();const st=MD.state,AL=MD.alchemy;st.realm.unlocked.fma=true;MD.realms.travel('fma');for(const k in st.items)st.items[k]=0;st.items.magicOre=50;st.items.toadHide=20;st.items.tarotCard=999;
+ok(AL.material(1)==='magicOre','Equivalent Exchange: automatic pays with the most plentiful material (Tarot Cards are protected)');
+ok(AL.setPick('toadHide')&&AL.material(1)==='toadHide','… your choice pays first');st.items.toadHide=0;ok(AL.material(1)==='magicOre','… and when it runs out, the automatic choice takes over');
+ok(!AL.setPick('tarotCard')&&!AL.setPick('idofrontToken'),'… reserved items and raid keys can never be chosen');
+AL.setPick('');AL.toggleLock('magicOre');st.items.toadHide=5;ok(AL.material(1)==='toadHide','a locked material is skipped by the automatic choice');st.items.toadHide=0;ok(AL.material(1)===null,'… even when nothing else is left');
+AL.setPick('magicOre');ok(AL.material(1)==='magicOre','… but your explicit choice may still use it');AL.toggleLock('magicOre');ok(!st.alchemy.locked.magicOre,'… and it unlocks again');}
+{fresh();const st=MD.state,X=MD.expeditions,C=MD.combat;st.sage.research.done.scentTracking=true;st.sage.research.done.bodyDouble=true;st.evolution.species=1;
+const z=MD.data.realms.jura.zones[0],a=z.pool[0].enemy,b=z.pool[1]?z.pool[1].enemy:z.pool[0].enemy;st.stats.killsBy[a]=1;st.stats.killsBy[b]=1;st.realm.progress.jura.zoneKills[z.id]=9999;
+st.expeditions.slots=[{realm:'jura',zone:z.id,since:Date.now(),carry:{},earned:{essence:0,items:{}}}];const x=X.slots()[0];
+const plain=X.odds('jura',0).rates.killRates;ok(X.setHunt(0,b)&&X.hunt(x)===b,'duplicates can get their own hunt target (Scent Tracking)');
+const hunted=X.odds('jura',0,X.hunt(x)).rates.killRates,sumP=Object.values(plain).reduce((p,q)=>p+q,0),sumH=Object.values(hunted).reduce((p,q)=>p+q,0);
+ok(hunted[b]/sumH>Math.max(0.65,(plain[b]||0)/sumP),'… and the duplicate meets it much more often ('+MD.fmtPct((plain[b]||0)/sumP)+' → '+MD.fmtPct(hunted[b]/sumH)+')');
+ok(MD.combat.zoneRates(0,'jura').killRates[b]===undefined||Math.abs(C.zoneRates(0,'jura').killRates[b]/Object.values(C.zoneRates(0,'jura').killRates).reduce((p,q)=>p+q,0)-hunted[b]/sumH)>0.05,'… without changing your own fights there');
+delete st.sage.research.done.scentTracking;ok(X.hunt(x)===null,'… only while Scent Tracking is researched');st.sage.research.done.scentTracking=true;
+const boss=MD.data.realms.jura.zones.find(q=>q.boss);ok(!X.setHunt(0,boss?boss.boss:'nobody')&&X.setHunt(0,null)&&X.hunt(x)===null,'… never a boss; and the hunt can be stopped');}
 // ---------- Isekai Quartet: Band Together! (secret realm) ----------
 {fresh();const st=MD.state,QT=MD.quartet,cf=MD.data.quartetConfig;['konosuba','overlord','rezero','youjo'].forEach(r=>st.realm.unlocked[r]=true);MD.realms.checkUnlocks();ok(!MD.realms.unlocked('quartet'),'Isekai Quartet stays hidden without a red button');
 st.realm.unlocked.youjo=false;st.items.redButton=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('quartet'),'… and without all four worlds');
