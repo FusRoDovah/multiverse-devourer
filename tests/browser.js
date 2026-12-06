@@ -811,6 +811,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.abyss.level = 0; MD.state.abyss.until = 0; MD.stats.invalidate(); ['konosuba', 'overlord', 'rezero', 'youjo'].forEach(r => MD.state.realm.unlocked[r] = true); MD.state.items.redButton = 1; MD.realms.checkUnlocks(); MD.realms.travel('quartet'); MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'quartet' && /Quartet \(Isekai Quartet\)/.test(document.querySelector('.panel.active').textContent)), 'Isekai Quartet (secret): opens with all four worlds and a red button; the Overview counts the worlds in your loadout');
+  await page.evaluate(() => { MD.state.raids.cleared.ilblu = 1; MD.realms.checkUnlocks(); MD.realms.travel('fma'); MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.realm.current === 'fma' && /Equivalent Exchange/.test(document.querySelector('.panel.active').textContent)), 'Fullmetal Alchemist: travel there; the Overview shows Equivalent Exchange');
   await page.evaluate(() => { MD.realms.travel('eminence'); });
   // "From realm" filters (abilities, gear) and the Raids subtabs
   await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all', realm: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
