@@ -80,6 +80,11 @@
       description: 'Scar finally learns his brother\'s left arm: the third step of alchemy. Take it apart, and build it back as something that hurts.',
       active: { kind: 'damage', cost: 32, cooldown: 9, mult: 3.2, hits: 2, pierce: 1, element: 'arcane', statuses: [{ id: 'armorBreak', dur: 8 }, { id: 'stun', dur: 1 }], tags: ['interrupt'] },
       passive: { abilityDmgPct: 0.06 }, scaling: S(0.12, 0.05), upgrade: { base: 3e20, growth: 1.7, maxLevel: 10 } },
+    // The Slime Diaries
+    shionCooking: { name: 'Shion\'s Cooking: Chef Edition', rarity: 'unique', ep: 4,
+      description: 'Shion awakened the skill Chef: whatever she makes now turns out the way she wants it to. She wants it to hurt.',
+      active: { kind: 'damage', cost: 12, cooldown: 8, mult: 2.4, element: 'poison', statuses: [{ id: 'poison', dur: 10, power: 0.7 }, { id: 'weaken', dur: 8 }, { id: 'slow', dur: 4 }], tags: ['dot'] },
+      passive: { mealPowerPct: 0.1 }, scaling: S(0.12, 0.05), upgrade: { base: 8e5, growth: 1.7, maxLevel: 10 } },
     // The Rising of the Shield Hero
     filolialKick: { name: 'Haikuikku', rarity: 'unique', ep: 6,
       description: 'Filo\'s high-speed mode: for a moment she is everywhere at once, kicking. Fitoria taught her; she taught you.',

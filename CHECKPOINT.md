@@ -21,7 +21,7 @@ standing rules → version history → tests → feature log (newest first) → 
 - **Realm ideas not scheduled:** Mob Psycho 100 (???% emotion gauge) · Hunter × Hunter (Nen vows) · Demon Slayer (Breathing
   styles, dawn deadline) · Attack on Titan (nape weak point, ODM gas) · One Piece (one Devil Fruit per life, Haki) · Dr. Stone
   (science tree into Technology) · Hell's Paradise (five-elements Tao cycle); silly: The Way of the Househusband, Sakamoto Days,
-  Spy × Family, Reborn as a Vending Machine, Ranma ½, Bocchi the Rock!, The Slime Diaries.
+  Spy × Family, Reborn as a Vending Machine, Ranma ½, Bocchi the Rock! (✅ The Slime Diaries: v1.62.0).
 - ✅ **Multiple save slots** (owner idea, Dec 5) — done in v1.49.0.
 - ✅ **Four systems** (owner, Dec 5): Statistics + loadout presets + notifications + ability search (v1.51.0) · **True Dragon
   Ascension** (v1.52.0) · **Multiverse Rift** (v1.53.0). Codes: 15 fun, 8 challenges, 20 lore (v1.50.0).
@@ -78,6 +78,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.62.0** (2026-12-06) — secret realm The Slime Diaries: Seasons of Tempest (spring, summer, autumn and winter follow the clock), Milim's visit, the Great Snow Clearing, Christmas with a Santa who is definitely not Veldora, Rimuru's Diary; synergies with ATK/HP/mana-regen percentages now apply.
 - **v1.61.0** (2026-12-06) — Equivalent Exchange: choose the material that pays and lock materials it must not touch; duplicates can hunt a target of their own (Scent Tracking); Combat-tab strips for Equivalent Exchange and Band Together!.
 - **v1.60.1** (2026-12-06) — polish after the five realms: mana-regen passives finally count (Infinite Energy Core, Semiramis, Soul Eater Shield…), three new skills' basic-attack bonuses work, the Quartet bonus updates as soon as the loadout changes, Equivalent Exchange never spends currencies (Tarot Cards, Arrow Fragments, Grail Shards, Soul Chips), a Gintama arc strip and an episode toast, the Reincarnation tab names the key items of the secret realms you have found.
 - **v1.60.0** (2026-12-06) — realm The Rising of the Shield Hero: the Legendary Shield (your hits 10%, counters, Raphtalia and Filo), shield forms, Glass, the Zombie Dragon, the Spirit Tortoise, the Wave Rift.
@@ -161,6 +162,29 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Secret realm: The Slime Diaries (v1.62.0)
+- `data/diaries.js`, `scripts/diaries.js` (`MD.diaries`, `state.diaries = { wins: { season: n } }`, default-filled, kept). Lore: Shiba's
+  spin-off manga and the 2021 anime (Rimuru's diary of a peaceful year: a day off with Gobta, a heatwave and the lake, the summer
+  festival with fireworks, the Bon Festival, Milim's visit, the sweet-potato harvest contest, Benimaru as the winter fire-safety
+  mascot, Youm avoiding Hakuro's training, the great snow clearing, Christmas, the New Year's shrine dedicated to Rimuru, Veldora's
+  manga). **Secret** (order 27, out of the Tower). Opens after a Walpurgis Banquet **and** carrying a Blank Diary (recipe after the
+  first banquet). Difficulty around Re:Zero (mult 150–235).
+- **Realm rule Seasons of Tempest (`tempestSeasons`):** the season follows the clock (`seasonMs` 1 h each, the same for everyone):
+  Spring +30% XP and regeneration, Summer +30% Essence and +10% crit, Autumn +50% materials, Winter zone enemies −20% damage
+  (`onSpawn`, odds model) and +20% max HP. `MD.diaries.tick()` (game loop) refreshes stats and toasts a new season. Combat strip with
+  countdown, Overview row with countdown, Great Sage advice. Tuned season-neutral: regulars ~1.1–1.5, Milim 6, raids 8/10.
+- Zones: Spring in Tempest (150), A Summer at the Lake (160), The Autumn Harvest (172), Snowbound Tempest (188, boss **Milim Nava
+  (Visiting!)**, 10 EP); secret **The New Year's Shrine** (180; fully analyse Benimaru): Veldora (→ Manga Mastery), Mochi Golem. Raids
+  **The Great Snow Clearing** (205 → Hakuro; Snowball Barrage + Winter Scarf) and **Where Is Santa Claus?** (235 → Santa, Definitely
+  Not Veldora; Present Delivery + Santa Hat). Dungeon **Rimuru's Diary** (×160; relic Rimuru's Diary; F40 Summer Fireworks; F100
+  Tempest Shrine Charm).
+- Skills Gobta's Day Off, Shion's Cooking, Hakuro's Training, Manga Mastery (copies), Snow Body (absorb); evolution Shion's Cooking:
+  Chef Edition; synergy Iron Stomach (Shion's Cooking + Predator); materials Sweet Potato, Festival Lantern, Kagami Mochi; craft
+  Festival Yukata, Geld's Harvest Basket; upgrades Sweet Potato Harvest, Lantern Festival; research Keeping a Diary + Tempest's
+  Seasonal Calendar; technology Tempest Hot Spring; caravan route; 6 secret achievements (title Diarist).
+- **Fix (stats.js):** synergy `mods` only added keys that live on `s`, so `atkPct`, `hpPct`, `manaRegenPct` and `resist` were ignored
+  (Swordsmen Who Would Rather Nap, Ancient Machines). The synergy loop now handles them like the research loop does.
 
 ## Equivalent Exchange choice, duplicate hunts, strips (v1.61.0)
 - **Equivalent Exchange** (`scripts/alchemy.js`): `state.alchemy.pick` (your choice, '' = automatic) pays first while it lasts,

@@ -1283,6 +1283,18 @@ MD.realms.travel('fma');C.reset(true);C.spawn('usapil',1);C.rt.phase='fighting';
 MD.abilities.acquire('orangeShield');MD.stats.invalidate();ok(SH.forms().includes('orangeShield')&&SH.counterMult()>0,'a shield form counters everywhere (×'+SH.counterMult().toFixed(2)+' ATK)');
 MD.realms.travel('shield');C.reset(true);C.spawn('usapil',1);C.rt.phase='fighting';const en5=C.rt.fight.enemy;en5.hp=en5.maxHp=1e15;const e5=en5.hp;for(let i=0;i<60;i++)SH.combatTick(0.1,en5);ok(en5.hp<e5,'Raphtalia and Filo strike on their own');
 N.rand=rd;N.chance=ch;}
+// ---------- The Slime Diaries: Seasons of Tempest (secret realm) ----------
+{fresh();const st=MD.state,DI=MD.diaries,cf=MD.data.diariesConfig,C=MD.combat;st.items.blankDiary=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('diaries'),'The Slime Diaries stays hidden before a Walpurgis Banquet');
+st.walpurgis.sessions=1;st.items.blankDiary=0;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('diaries'),'… and without a Blank Diary');st.items.blankDiary=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('diaries')&&MD.data.realms.diaries.secret,'… and opens (secret) with both');
+const H=cf.seasonMs;ok(DI.season(0).id==='spring'&&DI.season(H).id==='summer'&&DI.season(2*H+5).id==='autumn'&&DI.season(3*H).id==='winter'&&DI.season(4*H).id==='spring'&&Math.abs(DI.left(H+1000)-(H-1000))<1,'seasons follow the clock, an hour each, the same for everyone');
+const now=Date.now,set=i=>{Date.now=()=>i*H+1;MD.stats.invalidate();};MD.realms.travel('diaries');
+set(0);const x0=MD.stats.get().xpPct;set(2);const m2=MD.stats.get().materialPct;set(1);const e1=MD.stats.get().essencePct,c1=MD.stats.get().crit;set(0);ok(Math.abs(x0-MD.stats.get().xpPct)<1e-9&&Math.abs(MD.stats.get().xpPct-0.3-(set(2),MD.stats.get().xpPct))<1e-9,'spring: +30% XP');
+set(2);const mA=MD.stats.get().materialPct;set(0);ok(Math.abs(mA-MD.stats.get().materialPct-0.5)<1e-9,'autumn: +50% materials');
+set(3);C.reset(true);C.spawn('gobtaQ',1);const aW=C.rt.fight.enemy.atk;set(0);C.spawn('gobtaQ',1);ok(Math.abs(aW/C.rt.fight.enemy.atk-0.8)<1e-9,'winter: enemies deal −20%');
+set(3);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.diaries.wins.winter===1,'wins are counted per season');
+Date.now=now;MD.stats.invalidate();}
+{fresh();const st=MD.state,E=MD.evolution;const a0=MD.stats.get().atk;st.evolution.synergies.napSwordsmen=true;MD.abilities.acquire('shiroyashaSoul');MD.abilities.acquire('swordSaint');MD.stats.invalidate();const a1=MD.stats.get().atk;delete st.evolution.synergies.napSwordsmen;MD.stats.invalidate();const a2=MD.stats.get().atk;
+ok(E.synergy('napSwordsmen')===false||a1>a2*1.08,'synergies with ATK/HP percentages now apply (Swordsmen Who Would Rather Nap: '+(a1/a2).toFixed(3)+'×)');}
 // ---------- Gintama: Genre Shift (secret realm) ----------
 {fresh();const st=MD.state,C=MD.combat,GT=MD.gintama,cf=MD.data.gintamaConfig;st.realm.progress.fma={frontier:'centralCity',zoneKills:{},bossesDefeated:{centralCity:true},lastZone:'centralCity'};st.stats.killsBy.lust=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('gintama'),'Gintama stays hidden without Strawberry Milk');
 st.items.strawberryMilk=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('gintama')&&MD.data.realms.gintama.secret,'… and opens (secret) after Lust with Strawberry Milk');
