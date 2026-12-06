@@ -75,6 +75,11 @@
       description: 'Ordinary Offensive Magic, the way Fern casts it: fast, many, and every one aimed. Eighty years of study in each bolt.',
       active: { kind: 'damage', cost: 18, cooldown: 3, mult: 1.1, hits: 4, pierce: 0.6, element: 'arcane', statuses: [], tags: [] },
       passive: { abilityDmgPct: 0.08, manaCostPct: 0.03 }, scaling: S(0.12, 0.05), upgrade: { base: 1e19, growth: 1.6, maxLevel: 10 } },
+    // Isekai Quartet
+    godBlow: { name: 'God Requiem', rarity: 'unique', ep: 5,
+      description: 'Aqua\'s other sacred technique: the God Blow\'s big sister, delivered with a staff, a song and considerably more anger. Do not call her useless while she is charging it.',
+      active: { kind: 'damage', cost: 46, cooldown: 26, mult: 18, pierce: 1, element: 'holy', statuses: [{ id: 'stun', dur: 2 }], tags: ['burst', 'interrupt'] },
+      passive: { bossDmgPct: 0.08 }, scaling: S(0.12, 0.05), upgrade: { base: 8e13, growth: 1.7, maxLevel: 10 } },
     // Made in Abyss
     incinerator: { name: 'Incinerator: Full Output', rarity: 'ultimate', ep: 6,
       description: 'Reg stops holding back and fires with everything in his arm. The beam reaches the far wall of the layer. He still passes out — a little sooner than before.',

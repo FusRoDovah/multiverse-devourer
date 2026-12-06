@@ -38,6 +38,7 @@
       jujutsu: { fingers: 0 },                                                // Jujutsu Kaisen: Sukuna's fingers eaten (default-filled)
       saiki: { attention: 0, noticed: 0, quietWins: 0 },                      // Saiki K.: Keep a Low Profile (default-filled)
       abyss: { level: 0, until: 0, ascents: 0, worst: 0, deepest: 0 },        // Made in Abyss: the strain of ascending (default-filled)
+      quartet: { fullWins: 0 },                                               // Isekai Quartet: wins with all four worlds in the loadout (default-filled)
       challenge: { bosses: {}, raids: {} },                                   // challenge codes: bosses/raid bosses defeated while each was on
       zenkai: { stacks: 0, best: 0 },                                         // v27: Dragon Ball's Zenkai
       heroAssoc: { points: 0, best: 0 },                                      // v28: One Punch Man's Hero Association

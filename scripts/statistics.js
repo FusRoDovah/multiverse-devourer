@@ -6,6 +6,21 @@
   'use strict';
   let ENEMY_REALM = null;
   const SX = MD.statistics = {
+    /** Home realm of an ability or a piece of gear (UI "From realm" filters, Isekai Quartet). */
+    homeOf(kind, id) {
+      const D = MD.data;
+      if (kind === 'gear') { const g = D.equipment[id]; return g ? (g.riftOnly ? null : g.realm || (g.raidOnly && D.raids[g.raidOnly] ? D.raids[g.raidOnly].realm : g.dungeonOnly && D.dungeons[g.dungeonOnly] ? D.dungeons[g.dungeonOnly].realm : 'jura')) : null; }
+      const a = D.abilities[id]; if (!a) return null; const s = a.source || {};
+      if (s.enemy && SX.enemyRealm(s.enemy)) return SX.enemyRealm(s.enemy);
+      const BY_TYPE = { drop: s.realm || 'onepunch', quest: 'jura', tournament: 'fate', loops: 'rezero', arrow: 'jojo', den: 'jojo', hero: 'herox' };
+      if (BY_TYPE[s.type]) return BY_TYPE[s.type];
+      if (s.via === 'tarot' || a.stand) return 'jojo';
+      if (a.servant) return 'fate';
+      if (s.raid && D.raids[s.raid]) return D.raids[s.raid].realm;
+      if (s.dungeon && D.dungeons[s.dungeon]) return D.dungeons[s.dungeon].realm;
+      if (s.type === 'start' || s.type === 'research' || s.type === 'sage') return 'jura';
+      return null;
+    },
     /** Home realm of an enemy (first zone/raid/dungeon it appears in). */
     enemyRealm(e) {
       if (!ENEMY_REALM) { ENEMY_REALM = {}; const D = MD.data;
