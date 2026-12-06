@@ -759,3 +759,19 @@ img.px { image-rendering: pixelated; }
 .pfp-cell .q { font-size: 11px; color: var(--muted); }
 .pfp-upl { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px; border: 1px dashed var(--line-2); border-radius: 12px; flex-wrap: wrap; }
 .pfp-empty { display: grid; place-items: center; background: var(--panel-3); color: var(--muted); font-size: 22px; }
+
+/* Tempest town view (v1.68.0) */
+.town-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 8px; }
+.town-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 8px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); cursor: pointer; font: inherit; min-height: 92px; }
+.town-tile:hover { border-color: var(--accent); }
+.town-tile .tt-icon { font-size: 26px; line-height: 1; }
+.town-tile .tt-name { font-size: 11.5px; text-align: center; line-height: 1.2; color: var(--muted); }
+.town-tile .tt-pips { display: flex; gap: 2px; }
+.town-tile .tt-pips i { width: 7px; height: 4px; border-radius: 2px; background: var(--line-2); }
+.town-tile .tt-pips i.on { background: var(--accent); }
+.town-tile .tt-post { position: absolute; top: 4px; right: 6px; font-size: 13px; }
+.town-tile.empty { border-style: dashed; opacity: .75; }
+.town-tile.locked { border-style: dashed; opacity: .45; }
+.town-tile.max { border-color: var(--warn); }
+.town-tile.max .tt-pips i.on { background: var(--warn); }
+.tp-building.flash { box-shadow: 0 0 0 2px var(--accent); transition: box-shadow .3s; }

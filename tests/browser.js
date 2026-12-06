@@ -501,6 +501,17 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     ok(await page.evaluate(() => MD.state.labyrinth.floors[0] === 'goblin' && /adventurers an hour/.test(document.querySelector('.panel.active').textContent) && /Labyrinth Masters/.test(document.querySelector('.panel.active').textContent)), "Ramiris' Labyrinth: place a floor guardian via UI");
     await page.screenshot({ path: path.join(out, '34d-labyrinth.png'), fullPage: true });
     await page.evaluate(() => { MD.state.labyrinth.floors = []; MD.state.tempest.buildings.labyrinthGate = 0; MD.ui.tpView = 'allies'; MD.bus.emit('tempest:changed'); }); await page.waitForTimeout(200); }
+  { await page.evaluate(() => { const st = MD.state; st.tempest.buildings.embassy = 1; st.resources.essence += 1e7; st.items.hipokute = (st.items.hipokute || 0) + 10; MD.bus.emit('tempest:changed'); });
+    await page.click('[data-action="tpView"][data-v="town"]'); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => document.querySelectorAll('.town-map .town-tile').length === Object.keys(MD.data.buildings).length && !!document.querySelector('.town-tile[data-id="embassy"] .tt-pips i.on')), 'Town view: a tile for every building with its level');
+    await page.click('.town-tile[data-id="embassy"]'); await page.waitForTimeout(500);
+    await page.click('[data-action="tpView"][data-v="diplomacy"]'); await page.waitForTimeout(300);
+    await page.click('[data-action="dpSign"][data-id="blumund"]'); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => MD.diplomacy.signed('blumund') && /Treaty ✓/.test(document.querySelector('.panel.active').textContent)), 'Diplomacy: sign a treaty with Blumund via UI');
+    await page.screenshot({ path: path.join(out, '34e-diplomacy.png'), fullPage: true });
+    await page.click('[data-action="tpView"][data-v="town"]'); await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(out, '34f-town.png') });
+    await page.evaluate(() => { MD.state.diplomacy.treaties = {}; MD.state.tempest.buildings.embassy = 0; MD.stats.invalidate(); MD.ui.tpView = 'allies'; MD.bus.emit('tempest:changed'); }); await page.waitForTimeout(200); }
   await page.click('.tabs [data-tab="combat"]'); await page.waitForTimeout(500);
   ok(await page.$('.party-row') !== null, 'combat shows the party');
   ok(await page.evaluate(() => {

@@ -83,6 +83,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.68.0** (2026-12-06) — Tempest: seven new named allies (Treyni, Kurobe, Vester, Mjöllmile and Diablo's primordials Testarossa, Ultima, Carrera), diplomacy (the Embassy; treaties with Blumund, Dwargon and Eurazania) and a town view of every building.
 - **v1.67.0** (2026-12-06) — Ramiris' Labyrinth under Tempest: the Labyrinth Gate (after floor 10 of a dungeon), fully analysed monsters as floor guardians, adventurers who pay to delve (offline too), Labyrinth Masters Apito, Kumara, Adalmann and Zegion, +dungeon loot.
 - **v1.66.0** (2026-12-06) — Tempest tourism and the Founder's Festival: the Hot Spring Inn and Restaurant Street bring visitors who spend Essence (offline too); every 12 hours a one-hour festival (×3 visitors, +25% Essence and XP) with a Martial Arts Tournament for Founder's Medals (Festival Fame).
 - **v1.65.0** (2026-12-06) — the Tempest Army: name a commander and their corps (Goblin Riders, Kurenai, Purple Corps, Yellow Numbers, Hiryu, Souei's Agents) takes 1/4/8-hour missions to the realms you have reached; the Barracks; the Tempest tab gets subtabs (Town, Allies, Army, Daily Life, Trade).
@@ -172,6 +173,20 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Tempest: new allies, diplomacy, town view (v1.68.0)
+- Fifth and last of the Tempest extensions (owner: "Do them all", Dec 6 — all five done: v1.64.0 – v1.68.0).
+- `data/federation.js`: allies **Treyni** (Orc Disaster + Greenhouse 3; post Labyrinth Gate), **Kurobe** (Orc Disaster + Forge 3; post
+  Barracks), **Vester** (Institute 3 + KonoSuba; post Institute), **Mjöllmile** (Market 3; post Hot Spring Inn; escort +30% sale),
+  **Testarossa / Ultima / Carrera** (Diablo named + Walpurgis: The Trial; 5e8 each; posts Embassy / Training Grounds / Colosseum;
+  Testarossa also escorts: no ambushes). 20 allies now — *The Federation Assembles* needs all of them (earned stays earned).
+  No Harvest Festival evolutions for the new seven (not part of that event in the source).
+- **Embassy** (building, +1% Essence and materials per level) and `scripts/diplomacy.js` (`MD.diplomacy`, `state.diplomacy`):
+  treaties `MD.data.treaties` — Blumund (Embassy 1; +15% visitors, +3 luck), Dwargon (Embassy 2 + Kaijin; gear upgrades −10%,
+  crafted quality, research speed), Eurazania (Embassy 3 + a Walpurgis Banquet; +8% ATK/HP, +5% raid damage). Signed once (Essence +
+  gifts), × (1 + 5% per Embassy level) × the Embassy's post (Testarossa ×1.5); dormant without the Embassy; kept through reincarnation.
+- **Town view** (`PANELS.tempest.townMap`): a tile per building (icon, level pips, posted ally; dashed = not built, faded = locked,
+  gold = max); clicking a tile scrolls to its card. Tempest subtabs now: Town · Allies · Labyrinth · Diplomacy · Army · Daily Life · Trade.
 
 ## Tempest: Ramiris' Labyrinth (v1.67.0)
 - Fourth Tempest extension. `data/labyrinth.js`, `scripts/labyrinth.js` (`MD.labyrinth`), `state.labyrinth` (default-filled, kept;
