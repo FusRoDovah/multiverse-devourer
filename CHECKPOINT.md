@@ -14,7 +14,7 @@ standing rules → version history → tests → feature log (newest first) → 
 - **Realm queue (owner, Dec 6, the chosen five; ✅ = done):**
   - Main: ✅ **Made in Abyss** (v1.56.0; Curse of the Abyss: descending is easy, ascending hurts) · ✅ **Fullmetal Alchemist** (v1.58.0; Equivalent
     Exchange: alchemy costs materials instead of mana, ties into Predator; a Philosopher's Stone late) · **The Rising of the
-    Shield Hero** (you deal no damage yourself: blocks, counters and the party; shield forms unlocked by absorbing monsters).
+    Shield Hero** (✅ v1.60.0; you deal no damage yourself: blocks, counters and the party; shield forms unlocked by absorbing monsters).
   - Secret: ✅ **Gintama** (v1.59.0; Genre Shift: comedy / serious / parody arcs with their own modifiers; parodies must be original
     jokes, never copied material; "censored" lines) · **Isekai Quartet** (the casts of KonoSuba, Overlord, Re:Zero and Youjo
     Senki in one school class; ✅ v1.57.0).
@@ -78,6 +78,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.60.0** (2026-12-06) — realm The Rising of the Shield Hero: the Legendary Shield (your hits 10%, counters, Raphtalia and Filo), shield forms, Glass, the Zombie Dragon, the Spirit Tortoise, the Wave Rift.
 - **v1.59.0** (2026-12-06) — secret realm Gintama: Genre Shift (Comedy, Serious and Parody arcs every 12 wins), Hosen in Yoshiwara, the Benizakura Arc, the Silver Soul Arc, the Underground Arena.
 - **v1.58.0** (2026-12-06) — realm Fullmetal Alchemist: Equivalent Exchange (skills paid in materials, +50%; double mana without), Lust, Sloth in the Briggs tunnel, the Promised Day (King Bradley, Father, the Philosopher's Stone), the Ruins of Xerxes.
 - **v1.57.0** (2026-12-06) — secret realm Isekai Quartet: Band Together! (the four worlds' skills in your loadout), the Destroyer at the school festival, Field Day, Detention with Roswaal, the Principal's Office.
@@ -158,6 +159,33 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Realm: The Rising of the Shield Hero (v1.60.0)
+- `data/shield.js`, `scripts/shield.js` (`MD.shield`, `state.shield = { counters, best }`, default-filled, kept). Lore: Aneko Yusagi's
+  light novels (Melromarc summons the Four Cardinal Heroes; Naofumi's Legendary Shield cannot attack and absorbs monsters and materials
+  into forms — the Orange Small Shield first, the curse series' Shield of Wrath from the zombie dragon; Raphtalia, Filo and her queen
+  Fitoria; Usapils and balloons; the Waves of Catastrophe and the Dragon Hourglass; Riyute; the Cal Mira islands and the Karma family;
+  the Soul Eater; Glass of another world with her fan; Air Strike Shield; the Spirit Tortoise; the weapon-shop owner's barbarian
+  armour; Raphtalia's vassal katana). Order 26, opens after the Promised Day; `towerFrom: 240`. Now the last main realm (Ascension /
+  Rift reference: Glass).
+- **Realm rule Legendary Shield (`legendaryShield`):** your own hits deal ×0.1 (`combat.hitEnemy` via `MD.shield.dealMult`; sources
+  'ally' and 'shield' are exempt); you take −30% (`enemyAttack`); every hit you take is answered with a counter blow of
+  (0.6 + `shieldCounter`) × 3 × your ATK (`MD.shield.onHit` → `hitEnemy`, source 'shield'); Raphtalia (×1.3 every 2.5 s) and Filo
+  (×2 every 4 s) strike from `fightStep`. New stat **`shieldCounter`**: shield forms (abilities with `shieldForm`), gear, research
+  and Worldline XX carry it, and it also counters outside Melromarc (without the 0.6 base). Odds model: own ×0.1, party assist,
+  counter blows per enemy attack, −30% taken. Barriers (which block weak hits) were left off this realm's enemies on purpose.
+  An early draft made counters scale with the enemy's hit; the tuner then blew enemy stats up ×30 — counters scale with your ATK.
+- Zones: The Melromarc Countryside (6900), The First Wave (Riyute) (6980), The Cal Mira Islands (7060), The Wave of Cal Mira (7200,
+  boss **Glass**, returns once unless fully analysed, 48 EP); secret **Fitoria's Sanctuary** (7120; fully analyse a Usapil): Fitoria
+  (→ Filolial Kick), wild filolials. Raids **The Zombie Dragon** (7550: Plague Ghouls ×4 → the Zombie Dragon; Shield of Wrath +
+  Dragon Core Fragment) and **The Spirit Tortoise** (7950: Familiars ×3 → the Spirit Tortoise; Spirit Tortoise Shield + Raphtalia's
+  Katana). Dungeon **The Wave Rift** (×7000; relic Hourglass Pendant; F40 Air Strike Shield; F100 Shield of Compassion).
+- Skills Orange Small Shield, Karma Dog Shield, Soul Eater Shield (absorbed shield forms; the enemy is `waveSoulEater` — `soulEater`
+  is Overlord's), Circle Dance: Zero Order, Filolial Kick (copies); evolution Haikuikku; synergy A Shell Within a Shell (Spirit
+  Tortoise Shield + Body Armor); Worldline XX; materials Wave Crystal, Filolial Feather, Karma Fur; craft Barbarian Armour, Filo's
+  Wagon Harness; upgrades The Shield Tree, Filolial Racing; research The Four Cardinal Heroes + Sharing Power-Up Methods; technology
+  Vassal Weapon Forge; caravan route Melromarc; 6 achievements (title Shield Hero). Tuned on the curve: regulars ~269, Glass 631,
+  raids 1582/2024.
 
 ## Secret realm: Gintama (v1.59.0)
 - `data/gintama.js`, `scripts/gintama.js` (`MD.gintama`, `state.gintama = { arc, left, episodes }`, default-filled, kept). Lore: Hideaki

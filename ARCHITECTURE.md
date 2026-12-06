@@ -35,6 +35,7 @@ data/jujutsu.js            realm Jujutsu Kaisen (Cursed Energy: Black Flash; dom
 data/mashle.js             secret realm Mashle (Muscles: basic ×3, skills ×0.5; wand trait)
 data/frieren.js            realm Frieren (Mana Suppression; manaReader trait)
 data/saiki.js              secret realm Saiki K. (Keep a Low Profile: attention gauge, scripts/saiki.js)
+data/shield.js             realm The Rising of the Shield Hero (Legendary Shield: 10% own damage, counters, party; scripts/shield.js)
 data/gintama.js            secret realm Gintama (Genre Shift: Comedy / Serious / Parody arcs; scripts/gintama.js)
 data/fma.js                realm Fullmetal Alchemist (Equivalent Exchange: skills paid in materials; scripts/alchemy.js)
 data/quartet.js            secret realm Isekai Quartet (Band Together!: home worlds in the loadout; scripts/quartet.js)
@@ -85,6 +86,7 @@ scripts/shadows.js         Solo Leveling's Shadow Army: extraction (Arise), sold
 scripts/senshi.js          Delicious in Dungeon: Senshi's pot (monsters eaten → meals), hunger
 scripts/jujutsu.js         Jujutsu Kaisen: enemy/player domains, Simple Domain, Black Flash, Sukuna's fingers
 scripts/saiki.js           Saiki K.: attention gauge (wins/flashy casts add, time calms), realm damage/Essence by attention
+scripts/shield.js          Shield Hero: own hits ×0.1 (hitEnemy), −30% taken and counter blows (enemyAttack), Raphtalia/Filo (fightStep), stat shieldCounter
 scripts/gintama.js         Gintama: arcs every 12 zone wins; enemy changes at spawn, player mods, parody skill boost, censored telegraphs
 scripts/alchemy.js         Fullmetal Alchemist: Equivalent Exchange (combat.canCast/cast pay materials, +50%; Philosopher's Stone)
 scripts/quartet.js         Isekai Quartet: counts the four worlds among the loadout's home realms (MD.statistics.homeOf)
@@ -180,6 +182,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   jujutsu:{ fingers }   // Jujutsu Kaisen: Sukuna's fingers eaten (default-filled, kept on reincarnation)
   saiki:{ attention, noticed, quietWins }   // Saiki K. (default-filled)
   quartet:{ fullWins }   // Isekai Quartet (default-filled)
+  shield:{ counters, best }   // Shield Hero (default-filled, kept on reincarnation)
   gintama:{ arc, left, episodes }   // Gintama: Genre Shift (default-filled, kept on reincarnation)
   alchemy:{ exchanges, stone, paid:{ itemId: n } }   // Fullmetal Alchemist (default-filled, kept on reincarnation)
   abyss:{ level, until, ascents, worst, deepest }   // Made in Abyss: the strain of ascending (default-filled, kept on reincarnation)

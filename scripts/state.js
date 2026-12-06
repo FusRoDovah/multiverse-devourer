@@ -41,6 +41,7 @@
       quartet: { fullWins: 0 },                                               // Isekai Quartet: wins with all four worlds in the loadout (default-filled)
       alchemy: { exchanges: 0, stone: 0, paid: {} },                         // Fullmetal Alchemist: Equivalent Exchange record (default-filled)
       gintama: { arc: 'comedy', left: 12, episodes: 0 },                     // Gintama: Genre Shift (default-filled)
+      shield: { counters: 0, best: 0 },                                       // Shield Hero: shield counters (default-filled)
       challenge: { bosses: {}, raids: {} },                                   // challenge codes: bosses/raid bosses defeated while each was on
       zenkai: { stacks: 0, best: 0 },                                         // v27: Dragon Ball's Zenkai
       heroAssoc: { points: 0, best: 0 },                                      // v28: One Punch Man's Hero Association

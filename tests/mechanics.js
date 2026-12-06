@@ -1267,6 +1267,20 @@ const cost=MD.abilities.activeInfo('waterBlade').cost;st.player.mana=cost*2;C.rt
 ok(Math.abs(paid/plain-1.5)<0.02,'paid casts hit +50% harder ('+(paid/plain).toFixed(2)+')');
 st.equipment.owned.philosopherStone={level:1,quality:1,analysed:true};st.equipment.equipped.artifact='philosopherStone';MD.stats.invalidate();st.player.mana=0;C.rt.cooldowns={};ok(C.canCast('waterBlade')&&C.cast('waterBlade',true)&&st.alchemy.stone===1,'the Philosopher\'s Stone pays for everything');
 MD.num.rand=rd;MD.num.chance=ch;st.realm.unlocked.abyss=true;MD.realms.travel('abyss');st.player.mana=0;C.reset(true);C.spawn('hammerbeak',1);C.rt.phase='fighting';ok(!C.canCast('waterBlade'),'outside Amestris, skills cost mana as usual');}
+// ---------- The Rising of the Shield Hero: the Legendary Shield ----------
+{fresh();const st=MD.state,C=MD.combat,SH=MD.shield,cf=MD.data.shieldConfig,N=MD.num;st.raids.cleared.promisedDay=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('shield'),'Shield Hero opens after the Promised Day');
+const rd=N.rand,ch=N.chance;N.rand=()=>1;N.chance=()=>false;st.player.hp=1e12;
+const hit=()=>{C.reset(true);C.spawn('usapil',1);C.rt.phase='fighting';const en=C.rt.fight.enemy;en.hp=en.maxHp=1e15;en.armor=0;return [en,C.hitEnemy(1,'physical',{source:'waterBlade',name:'x'})];};
+const outside=hit()[1];st.realm.unlocked.shield=true;st.realm.unlocked.fma=true;MD.realms.travel('shield');MD.stats.invalidate();const [en,inside]=hit();ok(Math.abs(inside/outside-cf.ownDmg)<0.01,'your own hits deal 10% here ('+(inside/outside).toFixed(3)+')');
+const ally=C.hitEnemy(1,'physical',{source:'ally',name:'x'});ok(Math.abs(ally/outside-1)<0.01,'… the party hits at full strength');
+const e0=en.hp;st.player.hp=1e12;const h0=st.player.hp;C.enemyAttack(1);const taken=h0-st.player.hp;ok(en.hp<e0&&st.shield.counters===1,'every hit you take is countered');
+const cnt=e0-en.hp;ok(Math.abs(cnt/outside-cf.counter*cf.counterMult)<0.02,'… with a blow of ×'+(cf.counter*cf.counterMult).toFixed(1)+' your ATK ('+(cnt/outside).toFixed(2)+')');
+MD.realms.travel('fma');st.player.hp=1e12;C.reset(true);C.spawn('chimera',1);C.rt.phase='fighting';const en2=C.rt.fight.enemy;en2.hp=en2.maxHp=1e15;const h1=st.player.hp;C.enemyAttack(1);ok(st.shield.counters===1,'outside Melromarc: no counters without shield forms');
+MD.realms.travel('shield');C.reset(true);C.spawn('usapil',1);C.rt.phase='fighting';const en3=C.rt.fight.enemy;en3.hp=en3.maxHp=1e15;st.player.hp=1e12;const h2=st.player.hp;C.enemyAttack(1);const t2=h2-st.player.hp;
+MD.realms.travel('fma');C.reset(true);C.spawn('usapil',1);C.rt.phase='fighting';const en4=C.rt.fight.enemy;en4.hp=en4.maxHp=1e15;st.player.hp=1e12;const h3=st.player.hp;C.enemyAttack(1);const t3=h3-st.player.hp;ok(Math.abs(t2/t3-cf.taken)<0.02,'the shield protects: −30% damage taken here ('+(t2/t3).toFixed(2)+')');
+MD.abilities.acquire('orangeShield');MD.stats.invalidate();ok(SH.forms().includes('orangeShield')&&SH.counterMult()>0,'a shield form counters everywhere (×'+SH.counterMult().toFixed(2)+' ATK)');
+MD.realms.travel('shield');C.reset(true);C.spawn('usapil',1);C.rt.phase='fighting';const en5=C.rt.fight.enemy;en5.hp=en5.maxHp=1e15;const e5=en5.hp;for(let i=0;i<60;i++)SH.combatTick(0.1,en5);ok(en5.hp<e5,'Raphtalia and Filo strike on their own');
+N.rand=rd;N.chance=ch;}
 // ---------- Gintama: Genre Shift (secret realm) ----------
 {fresh();const st=MD.state,C=MD.combat,GT=MD.gintama,cf=MD.data.gintamaConfig;st.realm.progress.fma={frontier:'centralCity',zoneKills:{},bossesDefeated:{centralCity:true},lastZone:'centralCity'};st.stats.killsBy.lust=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('gintama'),'Gintama stays hidden without Strawberry Milk');
 st.items.strawberryMilk=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('gintama')&&MD.data.realms.gintama.secret,'… and opens (secret) after Lust with Strawberry Milk');

@@ -232,6 +232,8 @@
       desc: 'The strain of ascending −5%, +4% materials.' },
     worldLine19: { id: 'worldLine19', name: 'Worldline Theory XIX', group: 'realm', kind: 'minor', sage: 26, cost: 5e10, time: 4800, req: ['worldLine18'], needs: [{ type: 'realm', realm: 'fma' }], mods: { abilityDmgPct: 0.04, cooldownPct: 0.02 },
       desc: '+4% ability damage, −2% cooldowns.' },
+    worldLine20: { id: 'worldLine20', name: 'Worldline Theory XX', group: 'realm', kind: 'minor', sage: 27, cost: 1.2e11, time: 4800, req: ['worldLine19'], needs: [{ type: 'realm', realm: 'shield' }], mods: { defPct: 0.04, shieldCounter: 0.05 },
+      desc: '+4% DEF, shield counters +5%.' },
     depthSense: { id: 'depthSense', name: 'Depth Sense', group: 'dungeon', kind: 'minor', sage: 8, cost: 3000, time: 600, req: ['worldLine1'], mods: { materialPct: 0.05 },
       desc: '+5% materials.' },
     battlePlanning: { id: 'battlePlanning', name: 'Battle Planning', group: 'raid', kind: 'minor', sage: 8, cost: 3000, time: 600, req: ['worldLine1'], mods: { raidDmgPct: 0.05 },
