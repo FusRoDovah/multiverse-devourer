@@ -56,7 +56,7 @@
     goods() { return Object.keys(MD.data.tradeGoods).filter(it => MD.realms.unlocked(MD.data.tradeGoods[it].realm)); },
     escortsFree() {
       const busy = new Set(CV.st().list.map(c => c.escort).filter(Boolean));
-      return Object.keys(MD.data.escorts).filter(a => MD.tempest.named(a) && !busy.has(a));
+      return Object.keys(MD.data.escorts).filter(a => MD.tempest.active(a) && !busy.has(a));
     },
     esc(id) { return (id && MD.data.escorts[id]) || {}; },
     capacity(escort) { const c = KC(); return Math.floor((c.capacity + c.capacityPerLevel * CV.marketLevel()) * (CV.esc(escort).capacity || 1)); },

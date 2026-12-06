@@ -587,6 +587,8 @@
     tpBuild: id => MD.tempest.canBuild(id),
     tpName: id => MD.tempest.canName(id),
     tpJoin: id => MD.tempest.inParty(id) || MD.state.tempest.party.length < MD.tempest.partySize(),
+    tpEvolve: id => MD.tempest.canEvolve(id),
+    tpFestival: () => MD.tempest.evoReady().length > 0 && MD.tempest.afford(MD.tempest.festivalCost()),
     soulBuy: id => MD.prestige.canBuy(id),
     skillEvo: id => MD.abilities.canEvolveSkill(id).ok,
     fuse: id => MD.abilities.canFuse(id).ok,
@@ -652,6 +654,8 @@
     tpBuild: id => { const b = MD.data.buildings[id]; return MD.tempest.level(id) >= b.max ? ['max level'] : lackCost(MD.tempest.cost(id)); },
     tpName: id => { const a = MD.data.allies[id]; return reqsWhy(a.req).concat(lackCost({ essence: a.cost })); },
     tpJoin: () => ['party full (' + MD.tempest.partySize() + ')'],
+    tpEvolve: id => MD.tempest.evoWhy(id).concat(lackCost(MD.tempest.evoCost(id))),
+    tpFestival: () => lackCost(MD.tempest.festivalCost()),
     soulBuy: id => { const n = MD.data.soulTree[id]; return MD.prestige.level(id) >= n.max ? ['maxed'] : lackCost({ souls: MD.prestige.cost(id) }); },
     skillEvo: id => MD.abilities.canEvolveSkill(id).why,
     fuse: id => MD.abilities.canFuse(id).why,
@@ -986,6 +990,8 @@
     tpName: d => MD.tempest.name(d.id),
     tpJoin: d => { if (!MD.tempest.join(d.id)) U.toast('The party is full (' + MD.tempest.partySize() + '). Remove someone first.', 'warn'); },
     tpLeave: d => MD.tempest.leave(d.id),
+    tpEvolve: d => MD.tempest.evolve(d.id),
+    tpFestival: () => MD.tempest.evolve(MD.tempest.evoReady()),
     towerStart: d => { if (MD.tower.start(+d.f)) U.setTab('combat'); else U.toast('You cannot start a climb right now.', 'warn'); },
     towerLeave: () => U.modal({ title: 'Stop climbing?', html: '<p>The climb ends. Your record and everything you earned stay.</p>', buttons: [{ label: 'Keep climbing' }, { label: 'Stop', cls: 'danger', onClick: () => { MD.tower.leave(); } }] }),
     towerView: d => { if (d.v === 'rift' && !MD.rift.unlocked()) return; U.towerView = d.v; U.markDirty('tower'); },
@@ -2812,19 +2818,31 @@
       for (const c of MD.state.caravans.list) { const kt = k['cv_' + c.id], kb = k['cvb_' + c.id]; if (!kt) { U.markDirty('tempest'); break; }
         const left = Math.max(0, c.end - Date.now()); const t = MD.fmtTime(left / 1000) + ' left'; if (kt.textContent !== t) kt.textContent = t; setW(kb, 1 - left / Math.max(1, c.end - c.start)); }
       if (k.mealLeft) { const m = MD.kitchen.active(); const t = m ? MD.fmtTime((m.until - Date.now()) / 1000) : '—'; if (k.mealLeft.textContent !== t) k.mealLeft.textContent = t; } },
-    assistText(a) {
+    assistText(a, id) {
       const as = a.assist, bits = [];
       if (as.mult) bits.push(as.mult + '× ATK ' + (as.element ? MD.data.elements[as.element].name.toLowerCase() : 'physical') + ' damage' + (as.pierce ? ', ignores ' + MD.fmtPct(as.pierce) + ' armour' : ''));
       for (const sx of as.statuses || []) bits.push(MD.data.statuses[sx.id].name.toLowerCase() + ' ' + sx.dur + 's' + (sx.id === 'stun' ? ' (interrupts)' : ''));
       if (as.heal) bits.push('heals ' + MD.fmtPct(as.heal) + ' HP');
       if (as.cleanse) bits.push('removes poison, burn, fear and curse marks');
       if (as.evade) bits.push('blocks your next incoming attack');
+      if (id && MD.tempest.evolved(id)) return MD.tempest.assistName(id) + ' every ' + (+MD.tempest.cdOf(id).toFixed(1)) + 's: ' + bits.join(', ') + ' (evolved ×' + MD.data.tempestConfig.evo.assist + ')';
       return as.name + ' every ' + as.cd + 's: ' + bits.join(', ');
+    },
+    /** Harvest Festival card: evolve every ready ally at once (one festival, they sleep together). */
+    festival() {
+      const TP = MD.tempest, E = MD.data.tempestConfig.evo;
+      if (!MD.evolution.checkAll(E.req).ok) return '';
+      const ready = TP.evoReady(), asleep = Object.keys(MD.state.tempest.allies).filter(id => TP.sleeping(id));
+      const done = Object.keys(MD.data.allyEvolutions).filter(id => TP.evolved(id)).length, total = Object.keys(MD.data.allyEvolutions).length;
+      return '<div class="card"><div class="card-head"><h2>🌾 Harvest Festival</h2><span class="kicker">' + done + '/' + total + ' evolved' + (MD.state.tempest.festivals ? ' · ' + MD.state.tempest.festivals + ' festival' + (MD.state.tempest.festivals > 1 ? 's' : '') : '') + '</span></div>' +
+        '<p class="muted" style="font-size:13px;margin:0">You awoke as a True Demon Lord, and the souls flow on to the ones you named. An ally at level ' + E.minLevel + '+ can evolve: they sleep for ' + E.sleepH + 'h (no aura, assist or post — offline counts), then wake with aura ×' + E.aura + ', assist ×' + E.assist + ' every ×' + E.cd + ' the time, and a level cap of ' + E.maxLevel + '.</p>' +
+        (asleep.length ? '<p style="font-size:13px;margin:6px 0 0">💤 Sleeping: ' + asleep.map(id => esc(MD.data.allies[id].name) + ' <span class="dim">(' + MD.fmtTime((MD.state.tempest.allies[id].sleepUntil - Date.now()) / 1000) + ')</span>').join(', ') + '</p>' : '') +
+        (ready.length > 1 ? '<button class="btn primary sm" style="margin-top:8px" data-action="tpFestival" data-can="tpFestival">Evolve all ready (' + ready.length + ') · ' + costText(TP.festivalCost()) + '</button>' : '') + '</div>';
     },
     build() {
       const TP = MD.tempest, st = MD.state, tp = st.tempest;
       if (!TP.unlocked()) return '<div class="card"><div class="card-head"><h2>🏘 Tempest</h2><span class="chip">Locked</span></div><p class="muted">Name the wolf pack and the goblins — evolve into a <b>Demon Slime</b> — and a town will grow around you: buildings that strengthen you, and named allies who fight at your side.</p></div>';
-      const allyOpts = cur => '<option value="">— nobody —</option>' + Object.keys(tp.allies).map(id => { const where = TP.inParty(id) ? ' (in party)' : TP.postOf(id) && id !== cur ? ' (posted elsewhere)' : ''; return '<option value="' + id + '"' + (cur === id ? ' selected' : '') + '>' + esc(MD.data.allies[id].name) + where + '</option>'; }).join('');
+      const allyOpts = cur => '<option value="">— nobody —</option>' + Object.keys(tp.allies).filter(id => !TP.sleeping(id)).map(id => { const where = TP.inParty(id) ? ' (in party)' : TP.postOf(id) && id !== cur ? ' (posted elsewhere)' : ''; return '<option value="' + id + '"' + (cur === id ? ' selected' : '') + '>' + esc(MD.data.allies[id].name) + where + '</option>'; }).join('');
       const buildings = Object.keys(MD.data.buildings).map(id => {
         const b = MD.data.buildings[id], l = TP.level(id), max = l >= b.max, post = tp.posts[id], spec = Object.keys(MD.data.allies).filter(a => MD.data.allies[a].post === id).map(a => MD.data.allies[a].name);
         return '<div class="card tp-building"><div class="row between"><h3>' + b.icon + ' ' + esc(b.name) + '</h3><span class="chip">Lv ' + l + '/' + b.max + '</span></div>' +
@@ -2843,18 +2861,22 @@
             (reqOk ? '<p class="muted" style="font-size:12.5px;margin:4px 0">' + esc(a.desc) + '</p>' : '') + reqs +
             (reqOk ? '<button class="btn primary sm" data-action="tpName" data-id="' + id + '" data-can="tpName:' + id + '">Name · ◆ ' + fmt(a.cost) + '</button>' : '') + '</div>';
         }
-        const lvl = TP.allyLevel(id), pw = TP.allyPower(id), inP = TP.inParty(id), post = TP.postOf(id);
-        const aura = Object.keys(a.aura).map(k => { const f = MOD_LABELS[k]; return f ? f(a.aura[k] * pw) : k; }).join(', ');
-        return '<div class="card tp-ally named' + (inP ? ' in-party' : '') + '"><div class="row between"><h3>' + a.icon + ' ' + esc(a.name) + '</h3><span class="chip">Lv ' + lvl + '</span></div><div class="dim" style="font-size:12px">' + esc(a.title) + '</div>' +
-          '<ul class="fx"><li>Aura (in party): ' + esc(aura) + '</li><li>' + esc(PANELS.tempest.assistText(a)) + (pw > 1 ? ' <span class="dim">(power ×' + pw.toFixed(2) + ')</span>' : '') + '</li>' +
+        const lvl = TP.allyLevel(id), pw = TP.allyPower(id), inP = TP.inParty(id), post = TP.postOf(id), evo = TP.evolved(id), zz = TP.sleeping(id), ed = TP.evoDef(id);
+        const aura = Object.keys(a.aura).map(k => { const f = MOD_LABELS[k]; return f ? f(a.aura[k] * pw * TP.auraF(id)) : k; }).join(', ');
+        const why = ed && !evo ? TP.evoWhy(id) : [];
+        const evoHtml = zz ? '<div class="ds c-good">💤 Evolution sleep — wakes in ' + MD.fmtTime((MD.state.tempest.allies[id].sleepUntil - Date.now()) / 1000) + ' as a ' + esc(ed.title) + '</div>'
+          : evo ? '<div class="ds dim" style="font-size:12px">🌾 ' + esc(ed.text) + '</div>'
+          : ed && MD.evolution.checkAll(MD.data.tempestConfig.evo.req).ok ? (why.length ? '<div class="ds dim" style="font-size:12px">🌾 Evolution: ' + esc(why.join(', ')) + '</div>' : '<button class="btn sm primary" style="margin-top:6px" data-action="tpEvolve" data-id="' + id + '" data-can="tpEvolve:' + id + '">🌾 Evolve → ' + esc(ed.title) + ' · ' + costText(TP.evoCost(id)) + '</button>') : '';
+        return '<div class="card tp-ally named' + (inP ? ' in-party' : '') + (zz ? ' locked' : '') + '"><div class="row between"><h3>' + a.icon + ' ' + esc(a.name) + '</h3><span class="chip">' + (evo ? '🌾 ' : '') + 'Lv ' + lvl + (lvl >= TP.maxLevel(id) ? ' (max)' : '') + '</span></div><div class="dim" style="font-size:12px">' + esc(TP.titleOf(id)) + '</div>' +
+          '<ul class="fx"><li>Aura (in party): ' + esc(aura) + '</li><li>' + esc(PANELS.tempest.assistText(a, id)) + (pw > 1 ? ' <span class="dim">(power ×' + pw.toFixed(2) + ')</span>' : '') + '</li>' +
           (a.post ? '<li>Specialist: ' + esc(MD.data.buildings[a.post].name) + '</li>' : '') + '</ul>' +
-          '<div class="row">' + (inP ? '<button class="btn sm on" data-action="tpLeave" data-id="' + id + '">In party · remove</button>' : '<button class="btn sm" data-action="tpJoin" data-id="' + id + '" data-can="tpJoin:' + id + '">Join party</button>') +
-          (post ? '<span class="chip weak">Posted: ' + esc(MD.data.buildings[post].name) + '</span>' : '') + '</div></div>';
+          '<div class="row">' + (zz ? '' : inP ? '<button class="btn sm on" data-action="tpLeave" data-id="' + id + '">In party · remove</button>' : '<button class="btn sm" data-action="tpJoin" data-id="' + id + '" data-can="tpJoin:' + id + '">Join party</button>') +
+          (post ? '<span class="chip weak">Posted: ' + esc(MD.data.buildings[post].name) + '</span>' : '') + '</div>' + evoHtml + '</div>';
       }).join('');
       const party = tp.party.map(id => MD.data.allies[id].icon + ' ' + esc(MD.data.allies[id].name)).join(', ') || '<span class="dim">nobody</span>';
       return '<div class="card"><div class="card-head"><h2>🏘 Jura Tempest Federation</h2><span class="kicker">population ' + fmt(TP.population()) + ' · ' + Object.keys(tp.allies).length + ' named</span></div>' +
         '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + '. Party members add their aura and use their assist skill on their own in every fight — raids, dungeons and the Tower included — and grow stronger with every kill. An ally can be in the party <i>or</i> posted to a building.</p></div>' +
-        PANELS.tempest.kitchen() + PANELS.tempest.senshi() + PANELS.tempest.pups() + PANELS.tempest.shadows() + PANELS.tempest.caravans() +
+        PANELS.tempest.festival() + PANELS.tempest.kitchen() + PANELS.tempest.senshi() + PANELS.tempest.pups() + PANELS.tempest.shadows() + PANELS.tempest.caravans() +
         '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>' +
         '<div class="section-title"><h2>Named allies</h2><span class="dim">naming costs Essence — the magicules transform them</span></div><div class="grid grid-cards">' + allies + '</div>';
     }

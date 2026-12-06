@@ -474,6 +474,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '34-tempest.png'), fullPage: true });
   ok(await page.evaluate(() => ['market', 'expeditionOffice', 'colosseum'].every(id => document.querySelector('[data-action="tpBuild"][data-id="' + id + '"]'))), 'Tempest lists the Market, Expedition Office and Colosseum');
   await page.click('[data-action="tpJoin"][data-id="ranga"]'); await page.waitForTimeout(200);
+  { const sp = await page.evaluate(() => { const st = MD.state, sp = st.evolution.species; st.evolution.species = 3; st.items.falmuthInsignia = 6; st.tempest.allies.ranga.kills = 2000; MD.bus.emit('tempest:changed'); return sp; });
+    await page.waitForTimeout(300); await page.click('[data-action="tpEvolve"][data-id="ranga"]'); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => MD.tempest.evolved('ranga') && MD.tempest.sleeping('ranga') && /Evolution sleep/.test(document.querySelector('#panel-root, main').textContent)), 'Harvest Festival: evolve an ally via UI (evolution sleep)');
+    await page.evaluate(sp => { const a = MD.state.tempest.allies.ranga; a.evo = 0; a.sleepUntil = 0; a.kills = 0; MD.state.evolution.species = sp; MD.tempest.join('ranga'); MD.bus.emit('tempest:changed'); }, sp); await page.waitForTimeout(200); }
   await page.click('.tabs [data-tab="combat"]'); await page.waitForTimeout(500);
   ok(await page.$('.party-row') !== null, 'combat shows the party');
   ok(await page.evaluate(() => {

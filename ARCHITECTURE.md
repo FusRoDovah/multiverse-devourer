@@ -23,7 +23,7 @@ data/raids.js              raids: phases, keys, raid-exclusive rewards
 data/dungeons.js           dungeons, boons, dungeon events, dungeon rules
 data/tower.js              Infinite Tower configuration and floor rules
 data/rift.js               Multiverse Rift config, weekly boons, Rift gear, Rift shop
-data/tempest.js            Tempest buildings and named allies
+data/tempest.js            Tempest buildings, named allies and their Harvest Festival evolutions (allyEvolutions)
 data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies, Demon Lord's Haki)
 data/trade.js              Cabbage Season config, Season's Cabbage, trade routes, goods values, escorts
 data/youjo.js              realm Youjo Senki (Elinium Type 95: cast costs HP)
@@ -100,7 +100,7 @@ scripts/supply.js          Just-in-Time Synthesis: plan/run crafting of missing 
 scripts/minigames.js       Kaijin's Forge (timing strikes for crafting), Shion's Kitchen (meals), Grail Shard shop
 scripts/ciel.js            Raphael's guidance (auto room/boon/event choices) and Ciel's operations (dungeon delves, raid farming)
 scripts/fate.js            Servant slot: Noble Phantasm gauge, Command Seals, class affinity (Fate)
-scripts/tempest.js         Tempest: buildings, named allies (party auras + assist skills, posts), greenhouse potions
+scripts/tempest.js         Tempest: buildings, named allies (party auras + assist skills, posts), Harvest Festival evolutions, greenhouse potions
 scripts/background.js      animated backdrop (Great Sage / Raphael / Ciel), presentation only
 scripts/achievements.js    achievements, points bonus, titles
 scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties and guild rank bonuses
@@ -162,7 +162,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   abilities[id].stage (0|1: evolved passive) · abilities[id].mergedInto (fusion result or 'predator'/'greatSage') ·
   settings.admin / adminGod / adminSpeed · flags.adminUsed · expeditions.slots[].earned.items                                                     // v8
   achievements:{ done:{ [id]: timestamp }, title, raidsEver:{ [raidId]: true } }                                                       // v14
-  tempest:{ buildings:{ [id]: lvl }, allies:{ [id]: { kills } }, party:[allyId], posts:{ [buildingId]: allyId }, potionT }        // v13
+  tempest:{ buildings:{ [id]: lvl }, allies:{ [id]: { kills, evo, sleepUntil } }, party:[allyId], posts:{ [buildingId]: allyId }, potionT, festivals }        // v13
   settings.animatedBg
   prestige:{ count, totalSouls, tree:{ [node]: lvl }, lifeEssence0, best }  // Souls = resources.prestige                                      // v12
   abilities[id].temp: 'tower' (borrowed during a climb) · tower.climb.snapshot:{ analysis, absorbed }

@@ -1596,4 +1596,21 @@ const rk=MD.data.raids.orcDisaster.key,rr=Object.keys(MD.data.recipes).find(k=>M
 for(const k in MD.equipment.costOf(rr))if(MD.data.items[k])setItem(k,MD.equipment.costOf(rr)[k]);else st.resources[k]=1e12;
 ok(SU.covers({[rk]:1})&&SU.run(SU.plan({[rk]:1}))&&I.itemCount(rk)===1,'… a raid key is crafted when you have none');
 ok(MD.state.settings.supplyAsk===true,'… asks first by default (settings.supplyAsk)');}
+
+// ---- Harvest Festival: ally evolutions (v1.64.0)
+{fresh();const st=MD.state,TP=MD.tempest,EV=MD.data.tempestConfig.evo;st.evolution.species=1;st.resources.essence=1e12;
+st.tempest.allies.benimaru={kills:0};st.tempest.allies.shion={kills:0};st.tempest.allies.kaijin={kills:0};st.tempest.party=['benimaru','shion'];MD.stats.invalidate();
+ok(TP.evoWhy('kaijin')[0]==='does not evolve'&&TP.evoWhy('benimaru').indexOf('become a True Demon Lord')>=0&&!TP.canEvolve('benimaru'),'evolution: needs a True Demon Lord (Kaijin never evolves)');
+st.evolution.species=3;ok(TP.evoWhy('benimaru').some(w=>/ally level/.test(w)),'… and ally level '+EV.minLevel);
+st.tempest.allies.benimaru.kills=st.tempest.allies.shion.kills=8*(EV.minLevel-1)*(EV.minLevel-1);ok(TP.allyLevel('benimaru')===EV.minLevel&&!TP.canEvolve('benimaru'),'… and Falmuth Insignias');
+st.items.falmuthInsignia=EV.insignia*2;ok(TP.canEvolve('benimaru')&&TP.evoReady().join()==='benimaru,shion','… ready allies');
+const at0=MD.stats.get().atk,dps0=TP.assistDps({});const now=Date.now();
+ok(TP.evolve(TP.evoReady(),now)&&st.items.falmuthInsignia===0&&TP.evolved('shion')&&TP.sleeping('benimaru')&&!TP.inParty('benimaru')&&st.tempest.festivals===1,'one festival evolves every ready ally; they sleep and leave the party');
+ok(!TP.join('benimaru')&&!TP.post('council','benimaru')&&MD.stats.get().atk<at0&&TP.assistDps({})===0,'… asleep: no party, no post, no aura, no assist');
+TP.wake(now+EV.sleepH*3600000+1);ok(!TP.sleeping('benimaru')&&TP.join('benimaru')&&TP.join('shion'),'… they wake after '+EV.sleepH+'h');
+MD.stats.invalidate();ok(MD.stats.get().atk>at0&&Math.abs(TP.assistDps({})/dps0-EV.assist/EV.cd)<1e-9&&TP.titleOf('shion')==='Wicked Oni','… evolved: stronger aura and assist, new title');
+st.tempest.allies.shion.kills=1e9;ok(TP.allyLevel('shion')===EV.maxLevel&&TP.allyLevel('kaijin')<=MD.data.tempestConfig.allyMaxLevel,'… level cap '+EV.maxLevel);
+ok(!TP.evolve('shion'),'… only once');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.tempest.allies.shion.evo===1&&sv.tempest.allies.kaijin.evo===0&&sv.tempest.festivals===1,'evolutions survive save/load');
+MD.prestige.reincarnate();ok(TP.evolved('benimaru'),'… and reincarnation');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

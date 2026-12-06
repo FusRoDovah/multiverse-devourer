@@ -83,6 +83,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.64.0** (2026-12-06) — Tempest: the Harvest Festival — as a True Demon Lord, evolve your named allies (an evolution sleep, then stronger auras and assists, new titles and a level cap of 40).
 - **v1.63.0** (2026-12-06) — experimental profile pictures: a pixel emblem per realm (earned from its boss) or your own uploaded picture, in the header and on the Combat tab.
 - **v1.62.0** (2026-12-06) — secret realm The Slime Diaries: Seasons of Tempest (spring, summer, autumn and winter follow the clock), Milim's visit, the Great Snow Clearing, Christmas with a Santa who is definitely not Veldora, Rimuru's Diary; synergies with ATK/HP/mana-regen percentages now apply.
 - **v1.61.0** (2026-12-06) — Equivalent Exchange: choose the material that pays and lock materials it must not touch; duplicates can hunt a target of their own (Scent Tracking); Combat-tab strips for Equivalent Exchange and Band Together!.
@@ -168,6 +169,20 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Tempest: the Harvest Festival (v1.64.0)
+- First of five Tempest extensions (owner: "Do them all": evolutions, Army missions, tourism + Founder's Festival, Ramiris'
+  Labyrinth, new allies + diplomacy + town view).
+- `tempestConfig.evo` + `MD.data.allyEvolutions` (data/tempest.js). As a **True Demon Lord** (species 3), a named ally at level 15+
+  can evolve for max(4e6, naming cost × 40) Essence + 6 Falmuth Insignias. They fall into the **evolution sleep** for 2 real hours
+  (`allies[id].sleepUntil`; inactive: out of the party and posts, no aura/assist/kills; `TP.wake()` from `tick`, offline too), then
+  wake with aura ×1.6, assist ×1.5 every ×0.8 the time, a new title and assist name, and a level cap of 40 (`TP.maxLevel`).
+  Evolving several at once is one festival (`TP.evolve([ids])`, Tempest card "🌾 Harvest Festival"). Kept through reincarnation.
+- `TP.active(id)` (named and awake) replaces `named` for auras, assists, posts, kills and caravan escorts.
+- Lore: titles from the source where known — Shion **Wicked Oni**, Ranga **Tempest Starwolf King** (his base title is now Tempest
+  Wolf, as after his naming), Rigurd **Goblin Emperor**, Benimaru **Flame Spirit**, Souei **Dark Oni**. The others are descriptive
+  (`desc: true`: Gobta, Shuna, Hakurou, Geld, Gabiru, Diablo) — replace them if the owner wants exact race names. Kaijin (a dwarf)
+  and Veldora (a True Dragon) do not evolve.
 
 ## Profile pictures — experimental (v1.63.0)
 - Owner asked for character pictures; official art and recognisable fan/pixel versions of characters are not shipped (copyright —

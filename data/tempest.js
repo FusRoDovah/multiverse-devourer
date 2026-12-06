@@ -5,7 +5,12 @@
    Ally power grows with level (party kills): ×(1 + 6% per level above 1), level cap 25. */
 (function (MD) {
   'use strict';
-  MD.data.tempestConfig = { unlock: [{ type: 'species', value: 1 }], partyBase: 2, councilSlotLevel: 5, officeSlotLevel: 5, allyMaxLevel: 25, postSpecialty: 1.5, postOther: 1.2 };
+  MD.data.tempestConfig = { unlock: [{ type: 'species', value: 1 }], partyBase: 2, councilSlotLevel: 5, officeSlotLevel: 5, allyMaxLevel: 25, postSpecialty: 1.5, postOther: 1.2,
+    /* Harvest Festival (v1.64.0): once you are a True Demon Lord, a named ally at level `minLevel`+ can evolve. They fall into the
+       evolution sleep for `sleepH` real hours (no aura, assist or post — offline counts too), then wake with aura ×aura, assist
+       damage/heal ×assist on a cooldown ×cd, and a level cap of `maxLevel`. Cost: max(minCost, naming cost × costMult) Essence
+       plus Falmuth Insignias (the souls the festival was paid with). Evolving several at once is one festival: they all sleep together. */
+    evo: { req: [{ type: 'species', value: 3 }], minLevel: 15, sleepH: 2, minCost: 4e6, costMult: 40, insignia: 6, aura: 1.6, assist: 1.5, cd: 0.8, maxLevel: 40 } };
 
   MD.data.buildings = {
     residential: { name: 'Residential District', icon: '🏘', max: 10, cost: { essence: 2000, growth: 2.2, mats: { spiderSilk: 3, magicOre: 2 } },
@@ -41,7 +46,7 @@
   };
 
   MD.data.allies = {
-    ranga: { name: 'Ranga', title: 'Tempest Star Wolf', icon: '🐺', req: [{ type: 'boss', enemy: 'direWolfLeader' }], cost: 2000, post: null,
+    ranga: { name: 'Ranga', title: 'Tempest Wolf', icon: '🐺', req: [{ type: 'boss', enemy: 'direWolfLeader' }], cost: 2000, post: null,
       desc: 'The dire wolf pack\'s heir, named and grown into a storm wolf. He hides in your shadow.',
       aura: { speedPct: 0.1 }, assist: { name: 'Shadow Pounce', cd: 12, mult: 2.5, element: 'physical', statuses: [{ id: 'stun', dur: 0.8 }] } },
     rigurd: { name: 'Rigurd', title: 'Goblin Lord', icon: '👺', req: [{ type: 'boss', enemy: 'direWolfLeader' }, { type: 'species', value: 1 }], cost: 3000, post: 'residential',
@@ -80,5 +85,24 @@
     diablo: { name: 'Diablo', title: 'Primordial Demon', icon: '😈', req: [{ type: 'species', value: 3 }], cost: 1e8, post: 'market',
       desc: 'Summoned at the Harvest Festival. A primordial devil who asked only to serve you.',
       aura: { dmgPct: 0.15 }, assist: { name: 'Temptation World', cd: 40, mult: 2, element: 'arcane', statuses: [{ id: 'weaken', dur: 8 }, { id: 'stun', dur: 1 }] } }
+  };
+
+  /* Harvest Festival evolutions. title: the race after the festival; assist: the evolved assist's new name.
+     Lore: when Rimuru awakens as a True Demon Lord his named subordinates fall asleep and evolve (LN vol. 6 / anime S2).
+     Titles from the source where they are known (Shion's Wicked Oni, Ranga's Tempest Starwolf King, Rigurd's Goblin Emperor,
+     Benimaru's Flame Spirit, Souei's Dark Oni); the rest are descriptive (marked desc: true) — see CHECKPOINT. Kaijin (a dwarf,
+     not a monster) and Veldora (already a True Dragon) do not evolve. */
+  MD.data.allyEvolutions = {
+    ranga:    { title: 'Tempest Starwolf King', assist: 'Black Lightning Pounce', text: 'A storm-crowned wolf king; his horn calls black lightning.' },
+    rigurd:   { title: 'Goblin Emperor', assist: 'Imperial Rally', text: 'The goblin chief grows into an emperor of hobgoblins — and an even busier mayor.' },
+    gobta:    { title: 'Hobgoblin Champion', assist: 'Impossible Strike', desc: true, text: 'Still somehow survives everything. Now he lands it twice as hard.' },
+    benimaru: { title: 'Flame Spirit', assist: 'Black Hell Flare', text: 'His body turns half spirit; the black flames burn hotter than ever.' },
+    shion:    { title: 'Wicked Oni', assist: 'Ultra Cleaver', text: 'A wicked oni who refuses to stay dead. Her cooking is now a unique skill. Still do not eat it.' },
+    shuna:    { title: 'Spirit Shrine Maiden', assist: 'Divine Purification', desc: true, text: 'Her prayers reach further, and her analysis rivals Great Sage\'s.' },
+    souei:    { title: 'Dark Oni', assist: 'Shadow Thread Prison', text: 'A dark oni who moves through any shadow; his threads hold even a Demon Lord.' },
+    hakurou:  { title: 'Sword Saint Oni', assist: 'Heaven-Splitting Slash', desc: true, text: 'The old master is young again in body. His blade is faster than sight.' },
+    geld:     { title: 'Iron Orc Lord', assist: 'Fortress Wall', desc: true, text: 'Your shield grows into a fortress; his Yellow Numbers rebuild anything overnight.' },
+    gabiru:   { title: 'Dragonewt Commander', assist: 'Dragon Vortex Spear', desc: true, text: 'The dragonewt finally earns the respect he always claimed.' },
+    diablo:   { title: 'Demon Peer', assist: 'Temptation World: Eternal', desc: true, text: 'A primordial who drank the festival\'s souls and swore you eternal service.' }
   };
 })(window.MD);
