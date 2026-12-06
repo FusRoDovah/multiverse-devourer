@@ -119,6 +119,15 @@
     /** Stand Rules: a Stand user's attacks are invisible to someone without a Stand. */
     standHidden(en) { return !!(en.def.traits.standUser && !MD.state.stand); },
     playerDisabled() { return disabled(); },
+    /** Auto-attack switch (Combat tab). Off: basic attacks only when you press Attack (key A). Offline play, duplicates and the odds model
+        always assume you attack; raids, dungeons and the Tower follow the switch like everything else in live combat. */
+    autoAttack() { return MD.state.combat.autoAttack !== false; },
+    canAttack() { return rt.phase === 'fighting' && !!rt.fight && rt.fight.enemy.hp > 0 && !disabled() && rt.pTimer >= MD.stats.get().interval - 1e-9; },
+    attack() {
+      if (!C.canAttack()) return false;
+      rt.pTimer -= MD.stats.get().interval; if (C.hitEnemy(1, 'physical', { basic: true, canMiss: true }) > 0) MD.fate.onBasic();
+      return true;
+    },
     /** Chronarch (Frozen Moment): an interrupt or a dodge takes seconds off every cooldown. */
     tempoRefund() { const v = MD.stats.get().tempoRefund; if (!v) return; for (const k in rt.cooldowns) rt.cooldowns[k] = Math.max(0, rt.cooldowns[k] - v); },
     /** Chimera (Shrug Off): the first harmful status each fight does not take hold. */
@@ -713,7 +722,8 @@
       // Player basic attack
       if (!disabled() && en.hp > 0) {
         rt.pTimer += dt;
-        if (rt.pTimer >= s.interval) { rt.pTimer -= s.interval; if (C.hitEnemy(1, 'physical', { basic: true, canMiss: true }) > 0) MD.fate.onBasic(); }
+        if (!C.autoAttack()) rt.pTimer = Math.min(rt.pTimer, s.interval); // auto-attack off: the swing waits for you (C.attack)
+        else if (rt.pTimer >= s.interval) { rt.pTimer -= s.interval; if (C.hitEnemy(1, 'physical', { basic: true, canMiss: true }) > 0) MD.fate.onBasic(); }
       }
 
       // Enemy action

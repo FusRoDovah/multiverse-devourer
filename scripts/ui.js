@@ -343,6 +343,7 @@
       if (U.modalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key >= '1' && e.key <= String(MD.state.loadout.length)) { ACTIONS.cast({ slot: +e.key - 1 }); U.render(); }
       else if (e.key === 'f' || e.key === 'F') { ACTIONS.focus(); U.render(); }
+      else if ((e.key === 'a' || e.key === 'A') && !MD.combat.autoAttack()) { ACTIONS.attack(); U.render(); }
       else if ((e.key === 's' || e.key === 'S') && MD.state.stand) { ACTIONS.castStand(); U.render(); }
       else if ((e.key === 'h' || e.key === 'H') && MD.state.hero) { ACTIONS.castHero(); U.render(); }
       else if ((e.key === 'n' || e.key === 'N') && MD.state.servant) { ACTIONS.releaseNP(); U.render(); }
@@ -631,6 +632,7 @@
     castHero: () => !!MD.heroX.slotted() && MD.combat.canCast(MD.state.hero),
     releaseNP: () => MD.fate.canNP(),
     commandSeal: () => MD.fate.canSeal(),
+    attack: () => MD.combat.canAttack(),
     focus: () => MD.combat.rt.phase === 'fighting' && MD.combat.rt.focusCd <= 0 && MD.state.player.mana >= MD.sage.FOCUS_COST && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100,
     boss: () => !MD.combat.rt.raid && MD.combat.bossAvailable() && !(MD.combat.rt.fight && MD.combat.rt.fight.enemy.boss)
   };
@@ -743,6 +745,8 @@
     commandSeal: () => MD.fate.useSeal(),
     unequipStand: () => MD.abilities.unequipStand(),
     focus: () => { if (CAN.focus()) MD.combat.focus(); },
+    attack: () => { MD.combat.attack(); },
+    toggleAutoAttack: () => { MD.state.combat.autoAttack = !MD.combat.autoAttack(); MD.log('Auto-attack ' + (MD.combat.autoAttack() ? 'on.' : 'off — press Attack (A) to swing.'), 'info'); U.markDirty('combat'); },
     boss: () => { MD.combat.challengeBoss(); U.markDirty('combat'); },
     toggleAbsorb: () => MD.predator.toggleAuto(),
     toggleAutoAdvance: () => { MD.state.combat.autoAdvance = !MD.state.combat.autoAdvance; U.markDirty('combat'); },
@@ -1437,6 +1441,7 @@
         '<div class="fighter" data-k="efighter"><div data-k="ebody"></div></div>' +
         '</div>' +
         '<div class="actions">' + slots + standSlot + heroSlot + servantSlot +
+        (MD.combat.autoAttack() ? '' : wrap('<button class="slot attack" data-action="attack" data-can="attack" data-tip="A basic attack. Auto-attack is off, so you swing yourself. Key A."><span class="key">A</span><span class="nm">⚔ Attack</span><span class="meta" data-k="atkm"></span><span class="cd" data-k="atkcd"></span></button>')) +
         wrap('<button class="slot focus" data-action="focus" data-can="focus" data-tip="Great Sage concentrates on the current enemy: +' + MD.sage.FOCUS_AMOUNT + '% analysis (before bonuses). Key F."><span class="key">F</span><span class="nm">◉ Focus Analysis</span><span class="meta" data-k="focm"></span><span class="cd" data-k="foccd"></span></button>') +
         '</div>' +
         (!auto ? '<p class="dim" style="margin:8px 0 0;font-size:12.5px">Abilities are manual (click or number keys) until Great Sage researches <b>Parallel Thought: Auto-Cast</b>. Manual casts always train mastery twice as fast.</p>' : '') +
@@ -1444,6 +1449,7 @@
         (st.realm.current === 'herox' ? '<div class="trust-row" data-tip="Trust is your power in this realm (−30% to +50% damage). Wins raise it; defeats cost ' + (-MD.data.trustConfig.perDefeat) + '.">🤝 Trust <b data-k="trustc"></b> / ' + MD.data.trustConfig.max + '</div>' : '') +
         (MD.presets.list().length ? '<div class="preset-row"><span class="dim">Presets</span>' + MD.presets.list().map((p, i) => '<button class="chip-btn' + (MD.presets.matches(i) ? ' on' : '') + '" data-action="presetApply" data-i="' + i + '">' + esc(p.name) + '</button>').join('') + '</div>' : '') +
         '<div class="actions-sub">' +
+        toggle(MD.combat.autoAttack(), 'toggleAutoAttack', 'Auto-attack') +
         toggle(st.predator.autoAbsorb, 'toggleAbsorb', 'Auto-absorb (costs mana)') +
         (routine ? toggle(st.combat.autoAdvance, 'toggleAutoAdvance', 'Auto-advance zones') + toggle(st.combat.autoBoss, 'toggleAutoBoss', 'Auto-challenge bosses') : '<span class="dim" style="font-size:12.5px" data-tip="Research Combat Routine: Auto-Advance to automate zone progression.">Zone automation: not yet researched</span>') +
         '</div></div>' +
@@ -1563,6 +1569,7 @@
         setCls(k.standslot, 'nomana', p.mana < info.cost);
       }
       if (k.party) setHTML(k.party, '<span class="dim">Party:</span> ' + st.tempest.party.map(id => { const a = MD.data.allies[id], cd = MD.tempest.cds[id]; return '<span class="chip' + (cd != null && cd <= 0.5 ? ' weak' : '') + '" title="' + esc(a.assist.name) + '">' + a.icon + ' ' + esc(a.name) + ' · ' + (rt.phase === 'fighting' && cd != null ? (cd > 0 ? cd.toFixed(0) + 's' : 'now') : esc(a.assist.name)) + '</span>'; }).join(' '));
+      if (k.atkm) { const iv = MD.stats.get().interval, left = Math.max(0, iv - rt.pTimer); setText(k.atkm, left > 0.05 ? left.toFixed(1) + 's' : 'ready'); k.atkcd.style.height = (100 * left / iv).toFixed(0) + '%'; setCls(k.atkm.parentNode, 'ready', MD.combat.canAttack()); }
       setText(k.focm, MD.sage.FOCUS_COST + ' MP · ' + (rt.focusCd > 0 ? rt.focusCd.toFixed(1) + 's' : 'ready'));
       if (k.foccd) k.foccd.style.height = (100 * rt.focusCd / MD.sage.FOCUS_CD).toFixed(0) + '%';
       if (k.bossbtn && f && f.enemy.boss) setText(k.bossbtn, '★ Boss fight in progress');

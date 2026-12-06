@@ -94,6 +94,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.77.1** (2026-12-06) — Combat: an Auto-attack switch; with it off, an Attack button (key A) swings by hand whenever the attack timer is ready. Two Walpurgis tests no longer depend on the clock.
 - **v1.77.0** (2026-12-06) — archetype nodes 3–4 reworked so every tree has two plain nodes, two mechanic or scaling nodes and a keystone: Frozen Moment, Spell Momentum, Living Armour, Shrug Off, Long Absence and Infrastructure.
 - **v1.76.0** (2026-12-06) — reworked keystones for the first five archetypes: Gluttonous Form (Devourer), Stopped Clock (Chronarch), Glass Archmage (Arcane Sovereign), Perfect Mimic (Adaptive Chimera), Empire Builder (Realm Architect).
 - **v1.75.0** (2026-12-06) — Attuned Paths: only your primary (every node, its keystone and ranks) and secondary archetype (first three nodes at 50%) apply; changing a path re-attunes for 10 minutes; archetype ranks past the keystone; two new archetypes, Commander (allies, shadows, pups) and Brawler (basic attacks); 4 achievements.
@@ -194,6 +195,14 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Auto-attack switch (v1.77.1)
+- Owner: "We need a toggle to disable auto-attack." `state.combat.autoAttack` (default true, default-filled). Off: in `fightStep` the
+  attack timer fills to one interval and waits; `MD.combat.attack()` (Attack button on the Combat tab, key A, `CAN.attack`) swings once
+  when `canAttack()` (fighting, not stunned/feared/frozen, timer ready). Applies to all live combat (raids, dungeons, Tower, Rift, Grail
+  War); offline play, duplicates and the odds model always assume attacks.
+- Test fix: two Walpurgis tests assumed the period's debate topic would not touch Guy's or Milim's favour (they failed for some 8-hour
+  periods); they now set favour after the debate.
 
 ## Archetype nodes 3–4 (v1.77.0)
 - Owner asked whether only the keystones changed, then: rework the rest too. Pattern for all seven trees: nodes 1–2 plain bonuses,

@@ -368,6 +368,14 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="toggleAbsorb"]');
   ok(await page.evaluate(() => MD.state.predator.autoAbsorb) === !absorb0, 'auto-absorb toggle');
   await page.click('[data-action="toggleAbsorb"]');
+  await page.click('[data-action="toggleAutoAttack"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !MD.combat.autoAttack() && !!document.querySelector('[data-action="attack"]')), 'auto-attack toggle: off shows the Attack button');
+  await page.waitForFunction(() => MD.combat.canAttack(), null, { timeout: 5000 }).catch(() => {});
+  const bh0 = await page.evaluate(() => MD.state.stats.basicHits);
+  await page.keyboard.press('a'); await page.waitForTimeout(150);
+  ok(await page.evaluate(b => MD.state.stats.basicHits >= b + 1 || !MD.combat.rt.fight, bh0), '… key A swings by hand');
+  await page.click('[data-action="toggleAutoAttack"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.combat.autoAttack() && !document.querySelector('[data-action="attack"]')), '… on again hides it');
   await page.evaluate(() => { MD.state.player.mana = MD.stats.get().maxMana; });
   await page.waitForTimeout(300);
   const focusable = await page.evaluate(() => MD.combat.rt.phase === 'fighting' && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100);
