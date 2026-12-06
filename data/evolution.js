@@ -323,6 +323,8 @@
       desc: 'Rudeus never chants; Frieren never shows her mana. Spells cost 8% less and hit 10% harder.', mods: { manaCostPct: 0.08, abilityDmgPct: 0.1 } },
     ironStomach: { name: 'Iron Stomach', pair: ['shionCooking', 'predator'], need: 6,
       desc: 'Predator has eaten Shion\'s cooking and lived. Nothing on any battlefield will ever be worse. +15% poison resistance, +10% max HP, +5% damage.', mods: { hpPct: 0.1, dmgPct: 0.05, resist: { poison: 0.15 } } },
+    twoFools: { name: 'Magic Off, Muscles On', pair: ['foolsWorld', 'justAPunch'], need: 8,
+      desc: 'Glenn switches every spell off; Mash never needed one. Basic attacks +30%, +8% ATK.', mods: { basicPct: 0.3, atkPct: 0.08 } },
     shellInShell: { name: 'A Shell Within a Shell', pair: ['tortoiseShield', 'bodyArmor'], need: 8,
       desc: 'A slime\'s armour inside a mountain\'s shell. Very little gets through, and what does comes back. −8% damage taken, shield counters +20%.', mods: { enemyAtkReduce: 0.08, shieldCounter: 0.2 } },
     napSwordsmen: { name: 'Swordsmen Who Would Rather Nap', pair: ['shiroyashaSoul', 'swordSaint'], need: 8,

@@ -93,6 +93,9 @@
     shield: { name: 'Small Round Shield', realm: 'shield', pal: { k: K, s: '#3fa66b', l: '#8be0a8', d: '#1f5a3a', y: '#ffd54a' }, px: [
       '................', '..kkkkkkkkkkkk..', '..kllllllllssk..', '..klssssssssdk..', '..klsssyysssdk..', '..klssyyyysssk..', '..klsssyysssdk..', '..klssssssssdk..',
       '...klsssssssk...', '...klssssssdk...', '....klsssssk....', '.....klsssk.....', '......klsk......', '.......kk.......', '................', '................'] },
+    akashic: { name: 'Arcana Card: The Fool', realm: 'akashic', pal: { k: K, c: '#f4e6c3', b: '#2f5fb3', l: '#7fb2ff', y: '#e0b542' }, px: [
+      '................', '...kkkkkkkkkk...', '...kcccccccck...', '...kcyyyyyyck...', '...kcybbbbyck...', '...kcyblbbyck...', '...kcybblbyck...', '...kcyblbbyck...',
+      '...kcybbbbyck...', '...kcyyyyyyck...', '...kcccccccck...', '...kcbkbkbbck...', '...kcccccccck...', '...kkkkkkkkkk...', '................', '................'] },
     diaries: { name: 'Rimuru\'s Diary', realm: 'diaries', pal: { k: K, b: '#7c5cd6', l: '#b9a2ff', w: '#f4efe2', s: '#4fb3ff' }, px: [
       '................', '...kkkkkkkkkk...', '...kbbbbbbbbwk..', '...kblbbbbbbwk..', '...kbbbbssbbwk..', '...kbbbsssbbwk..', '...kbbssssbbwk..', '...kbbsssssbwk..',
       '...kbbbbbbbbwk..', '...kbbbbbbbbwk..', '...kbbbbbbbbwk..', '...kblbbbbbbwk..', '...kbbbbbbbbwk..', '...kkkkkkkkkk...', '................', '................'] }

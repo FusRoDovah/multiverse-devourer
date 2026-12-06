@@ -49,6 +49,7 @@
       walpurgis: { period: -1, sessions: 0, favour: {}, current: null, log: [], duels: {} },  // v23: Walpurgis Banquet
       cabbage: { checked: -1, caught: 0, seasons: 0, lastSeason: -1, consolation: 0 },  // v22: Cabbage Season
       caravans: { list: [], log: [], trips: 0, earned: 0, ambushed: 0, nextId: 1 },  // v22: Trade Caravans
+      akashic: { seals: 0, sealedHits: 0, fizzles: 0 },  // v1.74.0: the Fool's World (default-filled, kept)
       army: { units: {}, missions: [], log: [], done: 0, routed: 0, earned: 0, nextId: 1 },  // v1.65.0: the Tempest Army (default-filled, kept)
       tourism: { visitors: 0, earned: 0, tournaments: 0, wins: 0, champions: 0, best: 0, lastFest: -1, log: [] },  // v1.66.0: tourism and the Founder's Festival (kept)
       labyrinth: { floors: [], masters: {}, adventurers: 0, earned: 0 },  // v1.67.0: Ramiris' Labyrinth under Tempest (kept)
