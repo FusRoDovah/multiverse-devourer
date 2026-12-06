@@ -39,7 +39,7 @@
       saiki: { attention: 0, noticed: 0, quietWins: 0 },                      // Saiki K.: Keep a Low Profile (default-filled)
       abyss: { level: 0, until: 0, ascents: 0, worst: 0, deepest: 0 },        // Made in Abyss: the strain of ascending (default-filled)
       quartet: { fullWins: 0 },                                               // Isekai Quartet: wins with all four worlds in the loadout (default-filled)
-      alchemy: { exchanges: 0, stone: 0, paid: {} },                         // Fullmetal Alchemist: Equivalent Exchange record (default-filled)
+      alchemy: { exchanges: 0, stone: 0, paid: {}, pick: '', locked: {} },   // Fullmetal Alchemist: Equivalent Exchange record (default-filled)
       gintama: { arc: 'comedy', left: 12, episodes: 0 },                     // Gintama: Genre Shift (default-filled)
       shield: { counters: 0, best: 0 },                                       // Shield Hero: shield counters (default-filled)
       challenge: { bosses: {}, raids: {} },                                   // challenge codes: bosses/raid bosses defeated while each was on

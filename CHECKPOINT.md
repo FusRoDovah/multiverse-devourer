@@ -78,6 +78,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.61.0** (2026-12-06) — Equivalent Exchange: choose the material that pays and lock materials it must not touch; duplicates can hunt a target of their own (Scent Tracking); Combat-tab strips for Equivalent Exchange and Band Together!.
 - **v1.60.1** (2026-12-06) — polish after the five realms: mana-regen passives finally count (Infinite Energy Core, Semiramis, Soul Eater Shield…), three new skills' basic-attack bonuses work, the Quartet bonus updates as soon as the loadout changes, Equivalent Exchange never spends currencies (Tarot Cards, Arrow Fragments, Grail Shards, Soul Chips), a Gintama arc strip and an episode toast, the Reincarnation tab names the key items of the secret realms you have found.
 - **v1.60.0** (2026-12-06) — realm The Rising of the Shield Hero: the Legendary Shield (your hits 10%, counters, Raphtalia and Filo), shield forms, Glass, the Zombie Dragon, the Spirit Tortoise, the Wave Rift.
 - **v1.59.0** (2026-12-06) — secret realm Gintama: Genre Shift (Comedy, Serious and Parody arcs every 12 wins), Hosen in Yoshiwara, the Benizakura Arc, the Silver Soul Arc, the Underground Arena.
@@ -160,6 +161,17 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Equivalent Exchange choice, duplicate hunts, strips (v1.61.0)
+- **Equivalent Exchange** (`scripts/alchemy.js`): `state.alchemy.pick` (your choice, '' = automatic) pays first while it lasts,
+  then the automatic choice (most plentiful) takes over; `state.alchemy.locked = { itemId: true }` are skipped by the automatic
+  choice (your explicit choice may still use them). `payable(k)` = a trade good not in `reserve` (keys and reserved items can never
+  be chosen). UI: Combat-tab strip in Fullmetal Alchemist with “Choose…” → dialog (Automatic, Pay with this, 🔒/🔓 per material).
+- **Duplicate hunts** (`scripts/expeditions.js`): each slot may carry `hunt` (enemy id); `X.hunt(x)` validates it (Scent Tracking,
+  met, in the zone, not a boss, does not flee), `X.setHunt(i, id)`. `combat.dupPool(z, hunt)` / `huntPool(z, t)`; `zoneRates(…, power,
+  hunt)`, `odds/materialRates/lifetime(realm, zone, hunt)` and `simulate` use the hunted mix, so earnings, risk and offline time all
+  follow it. Your own Hunt still never changes a duplicate's mix. UI: 🎯 button on each deployed duplicate (with the research).
+- **Band Together!** strip on the Combat tab in Isekai Quartet (worlds, bonus, which worlds are missing).
 
 ## Polish after the five realms (v1.60.1)
 - **stats.js:** ability passives with `manaRegenPct` were silently ignored (the generic passive loop only adds keys that exist on `s`;

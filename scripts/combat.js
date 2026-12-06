@@ -1029,15 +1029,20 @@
     /** The encounter mix of a zone: its pool, or (hunting) the target at huntShare and the rest by their weights. */
     poolFor(z, realmId) {
       if (MD.tower.active() || rt.raid || MD.dungeons.active() || MD.grailWar.active()) return z.pool;
-      const t = C.huntTarget(z, realmId); if (!t) return z.pool;
+      const t = C.huntTarget(z, realmId); return t ? C.huntPool(z, t) : z.pool;
+    },
+    /** A zone's mix with target t at huntShare and the rest by their weights. */
+    huntPool(z, t) {
       const rest = z.pool.filter(p => p.enemy !== t), rw = rest.reduce((a, p) => a + p.w, 0), sh = C.huntShare();
       if (!rest.length || rw <= 0) return [{ enemy: t, w: 1 }];
       return [{ enemy: t, w: sh }].concat(rest.map(p => ({ enemy: p.enemy, w: (1 - sh) * p.w / rw })));
     },
+    /** A duplicate's encounter mix: its own hunt target (Scent Tracking), else the zone's pool. */
+    dupPool(z, hunt) { return hunt && MD.sage.has('scentTracking') && C.huntable(z, hunt) ? C.huntPool(z, hunt) : z.pool; },
     /** Expected per-second gains while auto-fighting in a zone (no bosses). */
-    zoneRates(zi, realmId, power) {
+    zoneRates(zi, realmId, power, hunt) {
       const z = realmId ? MD.data.realms[realmId].zones[zi] : C.zone(zi), s = MD.stats.get(); let tw = 0;
-      const pool = power && power < 1 ? z.pool : C.poolFor(z, realmId); // your own fights (live and offline) follow your Hunt; duplicates do not
+      const pool = power && power < 1 ? C.dupPool(z, hunt) : C.poolFor(z, realmId); // your own fights follow your Hunt; a duplicate follows its own
       for (const e of pool) tw += e.w;
       let time = 0, ess = 0, xp = 0; const kills = {};
       for (const e of pool) {
