@@ -14,6 +14,10 @@ standing rules → version history → tests → feature log (newest first) → 
 - **Realm ideas for later** (owner noted them, not scheduled): **Mob Psycho 100** (the ???% emotion gauge) · **Hunter × Hunter** (Nen vows:
   self-imposed restrictions for power) · **Made in Abyss** (Curse of the Abyss: descending is easy, ascending hurts) ·
   **Demon Slayer** (Breathing styles, dawn deadline).
+- **Secret realm queued (owner, Dec 6):** **Gintama** — Genre Shift: every few fights the realm flips between a comedy arc,
+  a serious arc and a parody arc, each with its own modifiers; enemies parody other series (original jokes, never copied
+  material); "censored" lines. Hardest to get right — research the lore and keep the parodies original. Other secret-realm
+  ideas offered (not chosen yet): The Way of the Househusband, Sakamoto Days, Spy × Family, Reborn as a Vending Machine.
 - ✅ **Multiple save slots** (owner idea, Dec 5) — done in v1.49.0.
 - ✅ **Four systems** (owner, Dec 5): Statistics + loadout presets + notifications + ability search (v1.51.0) · **True Dragon
   Ascension** (v1.52.0) · **Multiverse Rift** (v1.53.0). Codes: 15 fun, 8 challenges, 20 lore (v1.50.0).
