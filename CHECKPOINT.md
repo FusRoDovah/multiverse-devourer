@@ -11,13 +11,17 @@ standing rules → version history → tests → feature log (newest first) → 
   Muscles** as a *secret* silly realm (muscles beat magic).
 - **Realm queue (Dec 5, later):** ✅ **Frieren: Beyond Journey's End** · ✅ **The Disastrous Life of Saiki K.** (secret: Keep a Low
   Profile — an attention gauge; Coffee Jelly unlock).
-- **Realm ideas for later** (owner noted them, not scheduled): **Mob Psycho 100** (the ???% emotion gauge) · **Hunter × Hunter** (Nen vows:
-  self-imposed restrictions for power) · **Made in Abyss** (Curse of the Abyss: descending is easy, ascending hurts) ·
-  **Demon Slayer** (Breathing styles, dawn deadline).
-- **Secret realm queued (owner, Dec 6):** **Gintama** — Genre Shift: every few fights the realm flips between a comedy arc,
-  a serious arc and a parody arc, each with its own modifiers; enemies parody other series (original jokes, never copied
-  material); "censored" lines. Hardest to get right — research the lore and keep the parodies original. Other secret-realm
-  ideas offered (not chosen yet): The Way of the Househusband, Sakamoto Days, Spy × Family, Reborn as a Vending Machine.
+- **Realm queue (owner, Dec 6, the chosen five):**
+  - Main: **Made in Abyss** (Curse of the Abyss: descending is easy, ascending hurts) · **Fullmetal Alchemist** (Equivalent
+    Exchange: alchemy costs materials instead of mana, ties into Predator; a Philosopher's Stone late) · **The Rising of the
+    Shield Hero** (you deal no damage yourself: blocks, counters and the party; shield forms unlocked by absorbing monsters).
+  - Secret: **Gintama** (Genre Shift: comedy / serious / parody arcs with their own modifiers; parodies must be original
+    jokes, never copied material; "censored" lines) · **Isekai Quartet** (the casts of KonoSuba, Overlord, Re:Zero and Youjo
+    Senki in one school class; opens with all four realms; school festival, class election, dodgeball).
+- **Realm ideas not scheduled:** Mob Psycho 100 (???% emotion gauge) · Hunter × Hunter (Nen vows) · Demon Slayer (Breathing
+  styles, dawn deadline) · Attack on Titan (nape weak point, ODM gas) · One Piece (one Devil Fruit per life, Haki) · Dr. Stone
+  (science tree into Technology) · Hell's Paradise (five-elements Tao cycle); silly: The Way of the Househusband, Sakamoto Days,
+  Spy × Family, Reborn as a Vending Machine, Ranma ½, Bocchi the Rock!, The Slime Diaries.
 - ✅ **Multiple save slots** (owner idea, Dec 5) — done in v1.49.0.
 - ✅ **Four systems** (owner, Dec 5): Statistics + loadout presets + notifications + ability search (v1.51.0) · **True Dragon
   Ascension** (v1.52.0) · **Multiverse Rift** (v1.53.0). Codes: 15 fun, 8 challenges, 20 lore (v1.50.0).
