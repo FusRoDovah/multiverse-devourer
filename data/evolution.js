@@ -321,6 +321,8 @@
       desc: 'A bald hero and a boy with no magic agree: it is just a punch. +30% basic damage and +0.3× critical damage.', mods: { basicMult: 0.3, critMult: 0.3 } },
     thousandYears: { name: 'A Thousand Years of Practice', pair: ['zoltraak', 'chantlessMagic'], need: 8,
       desc: 'Rudeus never chants; Frieren never shows her mana. Spells cost 8% less and hit 10% harder.', mods: { manaCostPct: 0.08, abilityDmgPct: 0.1 } },
+    napSwordsmen: { name: 'Swordsmen Who Would Rather Nap', pair: ['shiroyashaSoul', 'swordSaint'], need: 8,
+      desc: 'Reinhard and Gintoki: one the strongest knight alive, the other asleep under a magazine. Both cut you when it matters. +12% ATK and +5% critical chance.', mods: { atkPct: 0.12, crit: 0.05 } },
     noCircleNoChant: { name: 'No Circle, No Chant', pair: ['clapAlchemy', 'chantlessMagic'], need: 8,
       desc: 'Edward claps; Rudeus does not even speak. Neither waits for anything. −8% cooldowns and +10% ability damage.', mods: { cooldownPct: 0.08, abilityDmgPct: 0.1 } },
     uselessParty: { name: 'A Goddess and an Explosion', pair: ['godBlow', 'explosion'], need: 6,

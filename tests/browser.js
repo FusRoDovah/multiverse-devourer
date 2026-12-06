@@ -814,6 +814,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.raids.cleared.ilblu = 1; MD.realms.checkUnlocks(); MD.realms.travel('fma'); MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'fma' && /Equivalent Exchange/.test(document.querySelector('.panel.active').textContent)), 'Fullmetal Alchemist: travel there; the Overview shows Equivalent Exchange');
+  await page.evaluate(() => { MD.state.items.strawberryMilk = 1; MD.state.stats.killsBy.lust = 1; const p = MD.state.realm.progress.fma || (MD.state.realm.progress.fma = { frontier: 'centralCity', zoneKills: {}, bossesDefeated: {}, lastZone: 'centralCity' }); p.bossesDefeated.centralCity = true; MD.realms.checkUnlocks(); MD.realms.travel('gintama'); MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.realm.current === 'gintama' && /Gintama: .* Arc/.test(document.querySelector('.panel.active').textContent)), 'Gintama (secret): opens with Strawberry Milk after Lust; the Overview shows the current arc');
   await page.evaluate(() => { MD.realms.travel('eminence'); });
   // "From realm" filters (abilities, gear) and the Raids subtabs
   await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all', realm: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });

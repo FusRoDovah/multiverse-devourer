@@ -221,6 +221,8 @@
         if (MD.abyss.inRealm()) { const d = MD.abyss.depth(), l = MD.abyss.level(), r = MD.abyss.resist(), c = MD.data.abyssConfig;
           if (l) out.push({ k: 'bad', t: 'The strain of ascending (layer ' + l + '): −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP for ' + MD.fmtTime(MD.abyss.left()) + (MD.abyss.numb() ? '; your senses are gone — no telegraphs' : MD.abyss.bleeding() ? '; you are bleeding' : '') + '. Going deeper does not hurt.' });
           else if (d > 1) out.push({ k: r >= 1 ? 'good' : 'tip', t: 'Layer ' + d + ': +' + Math.round(100 * c.lootPerLayer * d) + '% Essence and materials. ' + (r >= 1 ? 'The curse cannot touch you.' : 'Climbing up from here costs −' + MD.fmtPct(c.strainPerLayer * d * (1 - r)) + ' damage and max HP for ' + MD.fmtTime(c.strainSec * d * (1 - r)) + (d >= c.numbFrom ? ' and your senses' : d >= c.bleedFrom ? ' and blood' : '') + '.') }); }
+        if (MD.gintama.active()) { const a = MD.gintama.arc(), d = MD.gintama.def();
+          out.push({ k: a === 'serious' ? 'warn' : a === 'comedy' ? 'good' : 'tip', t: d.icon + ' ' + d.name + ': ' + d.desc + ' ' + MD.state.gintama.left + ' more wins until the next episode.' + (a === 'parody' ? ' Bring skills from other worlds.' : '') }); }
         if (MD.alchemy.active()) { const k = MD.alchemy.stone() ? null : MD.alchemy.material();
           out.push(MD.alchemy.stone() ? { k: 'good', t: 'Equivalent Exchange: the Philosopher\'s Stone pays for every cast (+50% damage). It is made of people. It does not complain.' }
             : k ? { k: 'good', t: 'Equivalent Exchange: skills cost no mana here; each cast is paid with ' + MD.data.items[k].name + ' (you have ' + MD.fmt(MD.resources.itemCount(k)) + ') and hits +50% harder.' }

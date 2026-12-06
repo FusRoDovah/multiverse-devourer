@@ -80,6 +80,11 @@
       description: 'Scar finally learns his brother\'s left arm: the third step of alchemy. Take it apart, and build it back as something that hurts.',
       active: { kind: 'damage', cost: 32, cooldown: 9, mult: 3.2, hits: 2, pierce: 1, element: 'arcane', statuses: [{ id: 'armorBreak', dur: 8 }, { id: 'stun', dur: 1 }], tags: ['interrupt'] },
       passive: { abilityDmgPct: 0.06 }, scaling: S(0.12, 0.05), upgrade: { base: 3e20, growth: 1.7, maxLevel: 10 } },
+    // Gintama
+    sadisticBazooka: { name: 'Sadistic Bazooka: Full Clip', rarity: 'unique', ep: 6,
+      description: 'Okita reloads before anyone can stop him. Several shells, one target, and a very satisfied smile.',
+      active: { kind: 'damage', cost: 34, cooldown: 9, mult: 2.2, hits: 3, pierce: 0.6, element: 'fire', statuses: [{ id: 'burn', dur: 6, power: 0.5 }], tags: [] },
+      passive: { critMult: 0.15 }, scaling: S(0.12, 0.05), upgrade: { base: 6e20, growth: 1.7, maxLevel: 10 } },
     // Isekai Quartet
     godBlow: { name: 'God Requiem', rarity: 'unique', ep: 5,
       description: 'Aqua\'s other sacred technique: the God Blow\'s big sister, delivered with a staff, a song and considerably more anger. Do not call her useless while she is charging it.',

@@ -71,7 +71,7 @@
         enraged: false, reforms: 0, killingElement: null, barrierUp: !!d.traits.barrier, stolen: 0, stealDone: false, atkStacks: 0, rewardMult: 1
       };
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0 };
-      if (!rt.raid && !MD.tower.active()) MD.realms.onSpawn(en);
+      if (!rt.raid && !MD.tower.active()) { MD.realms.onSpawn(en); MD.gintama.onSpawn(en); } // Gintama: the current arc
       MD.codes.onSpawn(en); // BEING-X-TRIAL
       MD.cabbage.onSpawn(en);
       MD.evolution.autoModes(d);
@@ -122,6 +122,7 @@
     chargeVisible(en) {
       if (MD.codes.silent()) return false; // NO-SAGE: nobody warns you
       if (MD.abyss.numb()) return false; // Made in Abyss: the 5th layer's strain takes your senses
+      if (MD.gintama.censored()) return false; // Gintama: the Parody Arc censors every telegraph
       if (C.standHidden(en) && MD.stats.get().spiritSight < 1) return false;
       if (en.fog && MD.stats.get().spiritSight < 1 && (en.fog === 'full' || MD.sage.analysis(en.id) < 50)) return false;
       if (MD.stats.get().spiritSight >= 1) return true;
@@ -385,6 +386,7 @@
       let mult = info.mult;
       if (id === 'explosion') mult *= 1 + s.explosionMult;
       if (rt.exchange && !echo) mult *= 1 + MD.alchemy.boost(); // Equivalent Exchange
+      mult *= MD.gintama.abilityMult(id); // Gintama: the Parody Arc
       if (act.kind === 'damage' && act.mult > 0) {
         st.stats.spellCasts++;
         for (let h = 0; h < info.hits && en.hp > 0; h++) {
@@ -757,7 +759,7 @@
       MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult * (MD.shadows.active() ? 1 + MD.data.shadowConfig.xpBonus : 1)); // Solo Leveling: the System
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d);
-      MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en); MD.saiki.onVictory(en, rt.fight.elapsed); MD.quartet.onVictory(); MD.codes.onVictory(en);
+      MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en); MD.saiki.onVictory(en, rt.fight.elapsed); MD.quartet.onVictory(); MD.gintama.onVictory(); MD.codes.onVictory(en);
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1; MD.statistics.onKill(en);
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
@@ -942,7 +944,8 @@
     /** Great Sage's odds model. power < 1 models a duplicate (damage and HP scaled). abilities=false ignores the loadout. */
     estimate(d, mult, power, opts) {
       const s = MD.stats.get(); power = power || 1; opts = opts || {};
-      const hc = MD.codes.enemyMult(), hp = d.hp * mult * hc, atk = d.atk * mult * hc * (1 - s.enemyAtkReduce), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
+      const ga = !MD.combat.rt.raid && !d.raid ? MD.gintama.def() : null; // Gintama: the current arc changes zone enemies
+      const hc = MD.codes.enemyMult(), hp = d.hp * mult * hc * (ga && ga.enemyHp || 1), atk = d.atk * mult * hc * (1 - s.enemyAtkReduce) * (ga && ga.enemyAtk || 1), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
       if (MD.codes.sealed()) { opts = Object.assign({}, opts, { abilities: false }); } // ONE-PUNCH: no skills
       const pRaw = s.atk * power;
       const affPhys = d.affinity.physical == null ? 1 : d.affinity.physical;
@@ -960,7 +963,7 @@
         if (ad.active.kind !== 'damage') continue;
         if (info.tier && tr.magicImmunity && info.tier + s.tierBonus <= tr.magicImmunity.maxTier) continue;
         const raw = pRaw * info.mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element];
-        pDps += 0.7 * raw * raw / (raw + armor * (1 - (info.active.pierce || 0))) * aff * dmgMult / info.cooldown;
+        pDps += 0.7 * raw * raw / (raw + armor * (1 - (info.active.pierce || 0))) * aff * dmgMult * MD.gintama.abilityMult(id) / info.cooldown;
       }
       if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
       const ins = C.insight(d.id);
