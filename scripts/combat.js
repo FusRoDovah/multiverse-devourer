@@ -119,8 +119,11 @@
     /** Stand Rules: a Stand user's attacks are invisible to someone without a Stand. */
     standHidden(en) { return !!(en.def.traits.standUser && !MD.state.stand); },
     playerDisabled() { return disabled(); },
+    /** Perfect Mimic: the element this enemy is weakest to (keeps yours if nothing beats it). */
+    mimicElement(aff, el) { let best = el, v = aff[el] == null ? 1 : aff[el]; for (const k in aff) if (aff[k] > v) { v = aff[k]; best = k; } return best; },
     chargeVisible(en) {
       if (MD.codes.silent()) return false; // NO-SAGE: nobody warns you
+      if (MD.stats.get().clockwork) return true; // Chronarch keystone: Stopped Clock
       if (MD.abyss.numb()) return false; // Made in Abyss: the 5th layer's strain takes your senses
       if (MD.gintama.censored()) return false; // Gintama: the Parody Arc censors every telegraph
       if (C.standHidden(en) && MD.stats.get().spiritSight < 1) return false;
@@ -167,6 +170,8 @@
     /* ---------- Damage ---------- */
     hitEnemy(mult, element, opts) {
       const en = rt.fight.enemy, s = MD.stats.get(), Ev = MD.evolution; opts = opts || {};
+      if (opts.basic && s.archmage) { const p = MD.state.player; p.mana = Math.min(s.maxMana, p.mana + s.maxMana * s.archmage); MD.state.stats.basicHits = (MD.state.stats.basicHits || 0) + 1; return 0; } // Glass Archmage
+      if (s.mimic && opts.source !== 'ally') element = C.mimicElement(en.def.affinity, element); // Perfect Mimic
       const myDomain = MD.jujutsu.playerDomain();
       if (opts.canMiss && !myDomain) {
         const ev = Math.max(0, (en.def.traits.evasion || 0) - s.accuracy);
@@ -309,6 +314,7 @@
       let dmg = raw * raw / (raw + s.def) * (1 - res) * N.rand(0.9, 1.1);
       if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).take;
       dmg *= MD.shield.takenMult(); // Shield Hero: the shield protects
+      dmg *= 1 + s.dmgTakenPct;     // Chronarch keystone trade-off
       p.hp -= dmg;
       if (dmg > 0) MD.fate.onHitTaken();
       if (en.def.traits.drain && dmg > 0) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
@@ -375,6 +381,7 @@
       if (!C.canCast(id) || (MD.state.loadout.indexOf(id) < 0 && MD.state.stand !== id && MD.state.hero !== id)) return false;
       const info = MD.abilities.activeInfo(id), own = MD.state.abilities[id];
       if (MD.codes.castCostsHp()) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * 0.01); } // Youjo Senki (or ELINIUM): mental pollution
+      if (MD.stats.get().gluttonous) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * 0.02); } // Gluttonous Form: hunger has a price
       if (id === 'explosion') {
         // Explosion spends everything (min cost) — or a Manatite Crystal pays instead
         if (MD.resources.itemCount('manatite') > 0 && MD.state.player.mana < MD.stats.get().maxMana * 0.9) { if (!(MD.sage.has('manatiteRefine') && N.chance(0.25))) MD.resources.spendItem('manatite', 1); clog('A Manatite Crystal pays for Explosion.', 'skill'); }
@@ -432,6 +439,7 @@
         }
         if (sx.id === 'stun') {
           dur *= 1 + s.stunDurPct;
+          if (s.clockwork && en.charging) dur = Math.max(dur, 2); // Stopped Clock: an interrupt freezes them
           if (id === 'ultrasonic' && MD.evolution.synergy('echoHunter')) dur += 0.5;
           if (en.charging) {
             clog(name + ' interrupted ' + en.charging.name + '!', 'good');
@@ -962,7 +970,8 @@
       const hc = MD.codes.enemyMult(), hp = d.hp * mult * hc * (ga && ga.enemyHp || 1), atk = d.atk * mult * hc * (1 - s.enemyAtkReduce) * (ga && ga.enemyAtk || 1) * (!MD.combat.rt.raid && !d.raid ? MD.diaries.enemyAtk() : 1), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
       if (MD.codes.sealed()) { opts = Object.assign({}, opts, { abilities: false }); } // ONE-PUNCH: no skills
       const pRaw = s.atk * power;
-      const affPhys = d.affinity.physical == null ? 1 : d.affinity.physical;
+      const affOf = el => { const e = s.mimic ? C.mimicElement(d.affinity, el) : el; return d.affinity[e] == null ? 1 : d.affinity[e]; }; // Perfect Mimic
+      const affPhys = s.archmage ? 0 : affOf('physical'); // Glass Archmage: basic attacks deal nothing
       const hitChance = 1 - Math.max(0, (tr.evasion || 0) - s.accuracy);
       const dmgMult = (1 + s.dmgPct + ((d.boss || opts.boss) ? s.bossDmgPct : 0)) * (MD.sage.analysis(d.id) >= 100 ? 1 + s.analysedBonus : 1);
       const bArmor = armor * (1 - (s.boneBreaker || 0)), brawl = (1 + 6 * (s.combo || 0)) * (s.heavyBlow ? 1 + 2 / s.heavyBlow : 1); // Brawler
@@ -978,7 +987,7 @@
         if ((info.active.tags || []).some(t => t === 'interrupt' || t === 'dodge') && !(tr.unstoppable && !(info.active.tags || []).includes('dodge'))) counters = true;
         if (ad.active.kind !== 'damage') continue;
         if (info.tier && tr.magicImmunity && info.tier + s.tierBonus <= tr.magicImmunity.maxTier) continue;
-        const raw = pRaw * info.mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element];
+        const raw = pRaw * info.mult, aff = affOf(ad.active.element);
         pDps += 0.7 * raw * raw / (raw + armor * (1 - (info.active.pierce || 0))) * aff * dmgMult * MD.gintama.abilityMult(id) / info.cooldown * (fs ? (MD.fool.isMagic(id) ? 1 - fs : 1 + fist * fs) : 1);
       }
       if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
@@ -1004,6 +1013,7 @@
         eDps = per * ch / d.interval * (MD.realms.has('deerLogic') ? 1 - C.DEER_LOGIC : 1) * Math.max(0.2, 1 - 0.06 * ins) * ((tr.unseen || (tr.standUser && !MD.state.stand)) && s.spiritSight < 1 ? 1 : 1 - s.playerEvasion);
         if (tr.enrage) eDps *= 1 + (tr.enrage.atkMult * tr.enrage.speedMult - 1) * tr.enrage.below;
         if (fs && tr.caster && tr.charge) eDps *= 1 - fs * 0.5; // the Fool's World: casters' spells fizzle while sealed
+        eDps *= 1 + s.dmgTakenPct; // Chronarch keystone trade-off
         if (tr.manaReader && MD.realms.has('manaSuppression') && !MD.tower.active()) eDps *= 0.95; // it underestimates you until your first spell
         if (tr.domain) { // Domain Expansion: share of the fight under the domain; your own domain cuts it short
           const ownDomain = MD.state.loadout.concat([MD.state.stand, MD.state.hero]).some(id => id && MD.data.abilities[id] && MD.data.abilities[id].active && (MD.abilities.activeInfo(id).active.tags || []).includes('domain'));

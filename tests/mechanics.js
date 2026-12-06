@@ -23,18 +23,18 @@ fresh();['shadowMotion','coercion'].forEach(a=>MD.abilities.acquire(a));E.ev().s
 en=fight('direWolf');C.cast('shadowMotion',true);C.enemyAttack(1);ok(en.statuses.some(s=>s.id==='weaken'),'Shadow Fang: dodge weakens enemy');
 ok(rt.playerStatuses.some(s=>s.id==='ambush')&&MD.state.abilities.shadowMotion.procs===1&&MD.state.stats.tempo>=1,'Shadow Step: ambush after dodge; procs+tempo counted');
 // Foresight
-fresh();E.ev().nodes.chronarch=5;E.paths().primary="chronarch";E.ev().species=1;MD.stats.invalidate();en=fight('armorsaurus');const hp0=MD.state.player.hp;C.enemyAttack(2.5,'Tail Slam');ok(MD.state.player.hp===hp0,'Foresight: first charged attack dodged');
+fresh();E.ev().nodes.chronarch=5;E.paths().primary="chronarch";E.ev().species=1;MD.stats.invalidate();en=fight('armorsaurus');const hp0=MD.state.player.hp;C.enemyAttack(2.5,'Tail Slam');ok(MD.state.player.hp===hp0,'Stopped Clock: the first charged attack is dodged');
 C.enemyAttack(2.5,'Tail Slam');ok(MD.state.player.hp<hp0,'Foresight: only once per fight');
 // windup
 en.def.traits; MD.stats.invalidate();ok(MD.stats.get().windupPct===0.35,'Chronarch windup stat');
 // Spell echo
 fresh();E.ev().nodes.arcane=5;E.paths().primary="arcane";E.ev().species=1;MD.stats.invalidate();MD.abilities.acquire('waterBlade');MD.state.loadout=['waterBlade',null,null];let echoes=0;
 for(let i=0;i<200;i++){en=fight('direWolf');en.hp=en.maxHp=1e9;rt.cooldowns={};MD.state.player.mana=1e4;rt.clog=[];C.cast('waterBlade',true);if(rt.clog.some(l=>/^Echo/.test(l.text)))echoes++;}
-ok(echoes>20&&echoes<70,'Spell Echo ~20% ('+echoes+'/200)');
+ok(echoes>35&&echoes<90,'Glass Archmage: abilities echo ~30% ('+echoes+'/200)');
 // Adaptation
 fresh();E.ev().nodes.chimera=5;E.paths().primary="chimera";E.ev().species=1;MD.stats.invalidate();en=fight('salamander');for(let i=0;i<10;i++)C.enemyAttack(1);ok(Math.abs(rt.fight.adapt.fire-0.3)<1e-9,'Adaptation caps at +30% fire');
 // Domain
-fresh();MD.state.realm.progress.jura.zoneKills={sealedCave:99,caveDepths:99};MD.stats.invalidate();const a0=MD.stats.get().atk;E.ev().nodes.architect=5;E.paths().primary="architect";E.ev().species=1;MD.stats.invalidate();ok(MD.stats.get().atk>a0*1.04,'Domain: ATK from cleared zones');
+fresh();MD.state.realm.progress.jura.zoneKills={sealedCave:99,caveDepths:99};MD.stats.invalidate();const a0=MD.stats.get().atk;E.ev().nodes.architect=5;E.paths().primary="architect";E.ev().species=1;MD.stats.invalidate();ok(MD.stats.get().atk>a0*1.04,'Empire Builder: ATK from cleared zones (Domain)');
 // Gluttony devour
 fresh();E.ev().uniques.predator=1;MD.state.sage.analysis.direWolf=100;MD.state.predator.level=5;MD.stats.invalidate();en=fight('direWolf');en.hp=en.maxHp*0.05;C.fightStep(0.1,MD.stats.get(),MD.state.player);
 ok(MD.state.stats.kills===1&&(MD.state.predator.absorbed.direWolf||0)>=1,'Gluttony devours <10% HP and absorbs');
@@ -1827,5 +1827,15 @@ C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=1e12;const h0=st.stats.bas
 ok(st.stats.basicHits===h0+5&&C.rt.fight.combo===5&&!en.charging,'… basic hits count, combo builds, the 5th blow breaks a wind-up');C.reset(true);}
 {fresh();const st=MD.state;st.evolution.nodes={devourer:5};st.evolution.ranks={devourer:3};st.evolution.paths={primary:'devourer',secondary:null,until:0,changes:0,v:1};st.evolution.species=3;st.player.level=60;
 const ep0=st.resources.evoPoints;const want=12+MD.evolution.rankSpent('devourer');MD.prestige.reincarnate&&MD.prestige.reincarnate(true);ok(st.evolution.ranks.devourer===undefined&&st.evolution.paths.primary==='devourer'&&st.resources.evoPoints>=ep0+want,'reincarnation refunds nodes and ranks; the paths stay chosen');}}
+
+// ---- Reworked keystones (v1.76.0)
+{const E=MD.evolution,C=MD.combat,key=(k)=>{fresh();MD.state.evolution.species=1;MD.state.evolution.nodes[k]=5;E.paths().primary=k;MD.stats.invalidate();return MD.stats.get();};
+let s=key('devourer');{const p=MD.state.player;C.spawn('giantBat',1);MD.abilities.acquire('waterBlade');MD.state.loadout=['waterBlade',null,null];p.hp=s.maxHp;p.mana=1e4;C.cast('waterBlade',true);ok(Math.abs(p.hp-s.maxHp*0.98)<1e-6,'Gluttonous Form: a cast costs 2% max HP');
+p.hp=s.maxHp*0.5;p.mana=0;MD.bus.emit('combat:victory',{id:'giantBat'});ok(Math.abs(p.hp-s.maxHp*0.58)<1e-6&&p.mana>0,'… every win restores 8% HP and mana');C.reset(true);}
+s=key('chronarch');C.spawn('giantBat',1);{const en=C.rt.fight.enemy;en.fog='full';ok(C.chargeVisible(en),'Stopped Clock: every wind-up is visible (even in fog)');MD.state.settings.codes=MD.state.settings.codes||{};ok(Math.abs(s.dmgTakenPct-0.15)<1e-9,'… trade-off: +15% damage taken');C.reset(true);}
+s=key('arcane');C.spawn('giantBat',1);{const en=C.rt.fight.enemy,h=en.hp,p=MD.state.player;p.mana=0;const d=C.hitEnemy(1,'physical',{basic:true,canMiss:true});ok(d===0&&en.hp===h&&Math.abs(p.mana-s.maxMana*0.03)<1e-9,'Glass Archmage: basic attacks deal nothing and restore 3% mana');ok(C.estimate(MD.data.enemies.giantBat,1,1,{abilities:false}).ttk===Infinity||!isFinite(C.estimate(MD.data.enemies.giantBat,1,1,{abilities:false}).ttk),'… the odds model knows fists do nothing');C.reset(true);}
+s=key('chimera');ok(C.mimicElement({fire:0.5,water:2,physical:1},'fire')==='water'&&C.mimicElement({fire:1},'physical')==='physical','Perfect Mimic: hits take the weakest element');
+C.spawn('salamander',1);{const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;const wk=Object.keys(en.def.affinity).sort((a,b)=>en.def.affinity[b]-en.def.affinity[a])[0];C.rt.clog=[];const d1=C.hitEnemy(1,'fire',{});ok(en.def.affinity[wk]>1&&d1>0,'… against a Salamander (weak to '+wk+')');C.reset(true);}
+s=key('architect');ok(s.essencePct>=1&&Math.abs(s.dmgPct+0.2)<1e-9&&s.duplicatePower>=0.2,'Empire Builder: +100% Essence, +20% duplicate power, −20% damage');}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

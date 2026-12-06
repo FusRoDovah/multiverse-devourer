@@ -222,6 +222,8 @@
           if (l) out.push({ k: 'bad', t: 'The strain of ascending (layer ' + l + '): −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP for ' + MD.fmtTime(MD.abyss.left()) + (MD.abyss.numb() ? '; your senses are gone — no telegraphs' : MD.abyss.bleeding() ? '; you are bleeding' : '') + '. Going deeper does not hurt.' });
           else if (d > 1) out.push({ k: r >= 1 ? 'good' : 'tip', t: 'Layer ' + d + ': +' + Math.round(100 * c.lootPerLayer * d) + '% Essence and materials. ' + (r >= 1 ? 'The curse cannot touch you.' : 'Climbing up from here costs −' + MD.fmtPct(c.strainPerLayer * d * (1 - r)) + ' damage and max HP for ' + MD.fmtTime(c.strainSec * d * (1 - r)) + (d >= c.numbFrom ? ' and your senses' : d >= c.bleedFrom ? ' and blood' : '') + '.') }); }
         if (MD.diaries.active()) { const s = MD.diaries.season(); out.push({ k: 'good', t: s.icon + ' ' + s.name + ' in Tempest: ' + s.desc + ' Next season in ' + MD.fmtTime(MD.diaries.left() / 1000) + '.' }); }
+        if ((MD.realms.has('foolsWorld') || MD.realms.has('muscles')) && !MD.tower.active() && MD.stats.get().archmage)
+          out.push({ k: 'bad', t: 'Glass Archmage leaves your fists empty — and this realm runs on fists. Consider another primary path here (Evolution).' });
         if ((MD.realms.has('foolsWorld') || MD.realms.has('muscles')) && !MD.tower.active() && MD.evolution.nodes('brawler') > 0 && !MD.evolution.pathOf('brawler'))
           out.push({ k: 'tip', t: 'Your Brawler nodes are dormant — this realm rewards fists. Put Brawler on a path (Evolution).' });
         if (MD.fool.active()) { const lo = MD.state.loadout.filter(Boolean), mg = lo.filter(id => MD.fool.isMagic(id)).length;

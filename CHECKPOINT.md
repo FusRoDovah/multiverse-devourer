@@ -94,6 +94,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.76.0** (2026-12-06) — reworked keystones for the first five archetypes: Gluttonous Form (Devourer), Stopped Clock (Chronarch), Glass Archmage (Arcane Sovereign), Perfect Mimic (Adaptive Chimera), Empire Builder (Realm Architect).
 - **v1.75.0** (2026-12-06) — Attuned Paths: only your primary (every node, its keystone and ranks) and secondary archetype (first three nodes at 50%) apply; changing a path re-attunes for 10 minutes; archetype ranks past the keystone; two new archetypes, Commander (allies, shadows, pups) and Brawler (basic attacks); 4 achievements.
 - **v1.74.1** (2026-12-06) — polish after the Akashic Records realm: research and synergies with a basic-attack bonus (Worldline XXI, Alzano Curriculum, Magic Theory, Magic Off, Muscles On) finally apply; ability slots show 🃏 sealed during the Fool's World; the strip counts down to the next seal; Fool's World mechanics tests.
 - **v1.74.0** (2026-12-06) — New realm: Akashic Records of Bastard Magic Instructor (Alzano Academy, Fejite, Saineria, the researchers' hideout; Celica's mansion secret zone; Magic Competition and Project: Revive Life raids; the Academy Archives dungeon). The Fool's World seals magic for 6 s of every 18 s — fists and physical skills hit +60%, enemy casters' spells fizzle.
@@ -192,6 +193,20 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Reworked keystones (v1.76.0)
+- Owner: "Please rework the five others" — the old capstones were small stat trade-offs; each fifth node (same id slot, same 4 EP,
+  owned nodes keep their place) is now a keystone that changes how you play (primary path only):
+  - **Gluttonous Form** (Devourer; was Insatiable): every win restores 8% HP and mana (`gluttonous`, `combat:victory` listener in
+    scripts/evolution.js — raids, dungeons, Tower and Grail War included); 15% of absorptions count double; every cast costs 2% max HP.
+  - **Stopped Clock** (Chronarch; was Foresight): `clockwork` → `combat.chargeVisible` is always true (fog, unseen, hidden Stands,
+    the Abyss's numbness, Gintama's censorship; not the NO-SAGE challenge); interrupt stuns last ≥ 2 s; Foresight kept; +15% damage
+    taken (new stat `dmgTakenPct`, `enemyAttack` and the odds model).
+  - **Glass Archmage** (Arcane Sovereign; was Spell Echo): abilities +25% and echo 30%; basic attacks deal nothing but restore 3% max
+    mana each (`archmage`, early return in `hitEnemy`; basic DPS 0 in the odds model). Great Sage warns in the Fool's World and Mashle.
+  - **Perfect Mimic** (Adaptive Chimera; was Adaptation): your hits (not allies') take the element the enemy is weakest to
+    (`combat.mimicElement`, also in the odds model) and Adaptation is kept; −10% ATK.
+  - **Empire Builder** (Realm Architect; was Domain): +100% Essence, duplicates +20% power, Domain kept; −20% damage.
 
 ## Attuned Paths: archetype restructure (v1.75.0)
 - Owner: "one could level everything and it may be pretty underwhelming" (late saves have 1,000+ EP; all 60 node EP was spent and

@@ -395,4 +395,9 @@
       E.claimAll();
     }
   };
+  // Devourer keystone (Gluttonous Form): every win feeds you
+  MD.bus.on('combat:victory', () => {
+    if (!MD.state) return; const s = MD.stats.get(); if (!s.gluttonous) return;
+    const p = MD.state.player; p.hp = Math.min(s.maxHp, p.hp + s.maxHp * s.gluttonous); p.mana = Math.min(s.maxMana, p.mana + s.maxMana * s.gluttonous);
+  });
 })(window.MD);

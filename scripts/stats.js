@@ -52,7 +52,9 @@
       // Fate
       npGainPct: 0, fearResist: 0, heroPowerPct: 0, bossDmgPct: 0, critOverflow: 0, revive: 0, shadowCap: 0, shadowPowerPct: 0, mealPowerPct: 0, simpleDomain: 0, attentionGainPct: 0, curseStrain: 0, shieldCounter: 0,
       // Attuned Paths: Commander and Brawler
-      allyDmgPct: 0, allyCdPct: 0, vanguard: 0, banner: 0, boneBreaker: 0, combo: 0, heavyBlow: 0
+      allyDmgPct: 0, allyCdPct: 0, vanguard: 0, banner: 0, boneBreaker: 0, combo: 0, heavyBlow: 0,
+      // Keystones (v1.76.0)
+      gluttonous: 0, clockwork: 0, dmgTakenPct: 0, archmage: 0, mimic: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
