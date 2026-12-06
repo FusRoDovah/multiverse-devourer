@@ -54,7 +54,9 @@
       // Attuned Paths: Commander and Brawler
       allyDmgPct: 0, allyCdPct: 0, vanguard: 0, banner: 0, boneBreaker: 0, combo: 0, heavyBlow: 0,
       // Keystones (v1.76.0)
-      gluttonous: 0, clockwork: 0, dmgTakenPct: 0, archmage: 0, mimic: 0
+      gluttonous: 0, clockwork: 0, dmgTakenPct: 0, archmage: 0, mimic: 0,
+      // Nodes 3–4 rework (v1.77.0)
+      tempoRefund: 0, spellMomentum: 0, shrug: 0, livingArmour: 0, infrastructure: 0, longAbsence: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -62,7 +64,7 @@
     const nm = E.nodeMods();
     for (const k in nm) {
       const v = nm[k];
-      if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'manaPct') manaPct += v;
+      if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'manaPct') manaPct += v; else if (k === 'defPct') defPct += v;
       else if (k === 'basicPct') s.basicMult += v;
       else if (k === 'resistAll') { s.resist.fire = (s.resist.fire || 0) + v; s.resist.poison = (s.resist.poison || 0) + v; }
       else if (k in s) s[k] += v;

@@ -85,7 +85,7 @@
         { name: 'Quickened Mind', cost: 1, mods: { speedPct: 0.08 }, text: '+8% attack speed' },
         { name: 'Tempo', cost: 2, mods: { cooldownPct: 0.1 }, text: '−10% ability cooldowns' },
         { name: 'Slowed Perception', cost: 2, mods: { windupPct: 0.35 }, text: 'Enemy charged attacks take 35% longer to wind up' },
-        { name: 'Frozen Moment', cost: 3, mods: { stunDurPct: 0.4 }, text: 'Stuns you inflict last 40% longer' },
+        { name: 'Frozen Moment', cost: 3, mods: { stunDurPct: 0.2, tempoRefund: 2 }, text: 'Every interrupt and dodge takes 2 s off all your ability cooldowns; stuns you inflict last 20% longer' },
         { name: 'Stopped Clock', cost: 4, mods: { foresight: 1, clockwork: 1, dmgTakenPct: 0.15 }, text: 'You see every wind-up (fog, unseen attacks, hidden Stands, numbness and censorship included), your interrupts stun for at least 2 s and the first charged attack each fight is dodged · trade-off: +15% damage taken' }
       ]
     },
@@ -96,7 +96,7 @@
         { name: 'Spell Focus', cost: 1, mods: { abilityDmgPct: 0.15 }, text: '+15% ability damage' },
         { name: 'Deep Reserves', cost: 2, mods: { manaPct: 0.2 }, text: '+20% max mana' },
         { name: 'Elemental Insight', cost: 2, mods: { weaknessBonus: 0.25 }, text: 'Hitting a weakness deals +0.25× extra' },
-        { name: 'Efficient Casting', cost: 3, mods: { manaCostPct: 0.15 }, text: 'Abilities cost 15% less mana' },
+        { name: 'Spell Momentum', cost: 3, mods: { manaCostPct: 0.1, spellMomentum: 0.05 }, text: 'Each damaging cast in a fight makes the next ones +5% stronger (max 6 stacks); abilities cost 10% less mana' },
         { name: 'Glass Archmage', cost: 4, mods: { spellEcho: 0.3, abilityDmgPct: 0.25, archmage: 0.03 }, text: 'Damaging abilities hit +25% and echo (cast again for free) 30% of the time; every basic attack restores 3% max mana · trade-off: basic attacks deal no damage' }
       ]
     },
@@ -106,8 +106,8 @@
       nodes: [
         { name: 'Grafted Traits', cost: 1, mods: { passivePowerPct: 0.1 }, text: 'Passive abilities +10% stronger' },
         { name: 'Dense Body', cost: 2, mods: { hpPct: 0.15 }, text: '+15% max HP' },
-        { name: 'Hardened Tissue', cost: 2, mods: { resistAll: 0.1 }, text: '+10% fire and poison resistance' },
-        { name: 'Shrug Off', cost: 3, mods: { statusTakenPct: 0.3 }, text: 'Harmful statuses on you last 30% shorter' },
+        { name: 'Living Armour', cost: 2, mods: { resistAll: 0.1, livingArmour: 0.005 }, text: '+0.5% DEF for every ability you own (max +40%), +10% fire and poison resistance' },
+        { name: 'Shrug Off', cost: 3, mods: { statusTakenPct: 0.3, shrug: 1 }, text: 'The first harmful status each fight does not take hold; the rest last 30% shorter' },
         { name: 'Perfect Mimic', cost: 4, mods: { mimic: 1, adaptation: 1, atkPct: -0.1 }, text: 'Your hits take the element the enemy is weakest to, and each elemental hit you take grants +5% resistance to it for the fight (max +30%) · trade-off: −10% ATK' }
       ]
     },
@@ -117,8 +117,8 @@
       nodes: [
         { name: 'Prosperity', cost: 1, mods: { essencePct: 0.15 }, text: '+15% Essence income' },
         { name: 'Archives', cost: 2, mods: { researchPct: 0.25 }, text: '+25% Research Data' },
-        { name: 'Long Absence', cost: 2, mods: { offlineCapH: 4, offlineEffAdd: 0.1 }, text: 'Offline cap +4h and +10% offline efficiency' },
-        { name: 'Infrastructure', cost: 3, mods: { upgradeCostPct: 0.1 }, text: 'Essence upgrades cost 10% less' },
+        { name: 'Long Absence', cost: 2, mods: { offlineCapH: 4, longAbsence: 0.01 }, text: 'Offline cap +4h; +1% offline efficiency for every realm you have reached (max +25%)' },
+        { name: 'Infrastructure', cost: 3, mods: { infrastructure: 0.01 }, text: 'For every realm you have reached: Essence upgrades −1% cost and research +1% faster (max 25%)' },
         { name: 'Empire Builder', cost: 4, mods: { essencePct: 1, duplicatePower: 0.2, domain: 1, dmgPct: -0.2 }, text: '+100% Essence, duplicates fight with +20% power, and +5% ATK and Essence per cleared zone in the current realm · trade-off: −20% damage' }
       ]
     },
@@ -154,7 +154,7 @@
   MD.data.archetypeConfig = {
     secondaryNodes: 3, secondaryPower: 0.5, reattuneMin: 10, reattunePower: 0.5,
     rankMax: 20, rankCost: 4, rankCostGrowth: 1.2,
-    flags: ['feast', 'foresight', 'decodeReduce', 'adaptation', 'domain', 'vanguard', 'heavyBlow', 'clockwork', 'mimic']
+    flags: ['feast', 'foresight', 'decodeReduce', 'adaptation', 'domain', 'vanguard', 'heavyBlow', 'clockwork', 'mimic', 'shrug']
   };
   const RANKS = {
     devourer: { growth: 1.6, mods: { materialPct: 0.05, atkPct: 0.02 }, text: '+5% materials, +2% ATK' },

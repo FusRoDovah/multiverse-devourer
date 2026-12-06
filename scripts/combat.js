@@ -119,6 +119,10 @@
     /** Stand Rules: a Stand user's attacks are invisible to someone without a Stand. */
     standHidden(en) { return !!(en.def.traits.standUser && !MD.state.stand); },
     playerDisabled() { return disabled(); },
+    /** Chronarch (Frozen Moment): an interrupt or a dodge takes seconds off every cooldown. */
+    tempoRefund() { const v = MD.stats.get().tempoRefund; if (!v) return; for (const k in rt.cooldowns) rt.cooldowns[k] = Math.max(0, rt.cooldowns[k] - v); },
+    /** Chimera (Shrug Off): the first harmful status each fight does not take hold. */
+    shrug(name) { const f = rt.fight; if (!MD.stats.get().shrug || !f || f.shrugged) return false; f.shrugged = true; clog('You shrug off ' + name + '.', 'good'); return true; },
     /** Perfect Mimic: the element this enemy is weakest to (keeps yours if nothing beats it). */
     mimicElement(aff, el) { let best = el, v = aff[el] == null ? 1 : aff[el]; for (const k in aff) if (aff[k] > v) { v = aff[k]; best = k; } return best; },
     chargeVisible(en) {
@@ -268,7 +272,7 @@
     },
     onDodge(label, mult) {
       const en = rt.fight.enemy, st = MD.state;
-      st.stats.tempo++;
+      st.stats.tempo++; C.tempoRefund();
       clog('You slipped past ' + (label || en.name + '\'s attack') + '!', 'good');
       if (MD.abilities.owned('shadowMotion')) {
         MD.abilities.gainMastery('shadowMotion', mult > 1 ? 3 : 1);
@@ -352,7 +356,7 @@
         if (take > 0) { MD.state.resources.essence -= take; en.stolen += take; clog(en.name + ' pockets ' + MD.fmt(take) + ' of your Essence!', 'hurt'); }
       }
       const oh = en.def.traits.onHit;
-      if (oh && N.chance(oh.chance)) {
+      if (oh && N.chance(oh.chance) && !C.shrug(MD.data.statuses[oh.status].name)) {
         addStatus(rt.playerStatuses, oh.status, oh.dur * (1 - s.statusTakenPct), oh.power, en.atk);
         clog('You are afflicted with ' + MD.data.statuses[oh.status].name + '.', 'hurt');
       }
@@ -408,6 +412,7 @@
       if ((act.tags || []).indexOf('foolsWorld') >= 0) MD.fool.trigger(); // The Fool's World: seal the field now
       if (act.kind === 'damage' && act.mult > 0) {
         st.stats.spellCasts++;
+        if (s.spellMomentum) { const f = rt.fight; mult *= 1 + s.spellMomentum * Math.min(6, f.momentum || 0); f.momentum = (f.momentum || 0) + 1; } // Arcane: Spell Momentum
         for (let h = 0; h < info.hits && en.hp > 0; h++) {
           const dmg = C.hitEnemy(mult, act.element, { pierce: act.pierce, name: (echo ? 'Echo: ' : '') + name + ' hits', source: id, tier: info.tier });
           if (id === 'drainTouch' && dmg > 0) {
@@ -435,7 +440,7 @@
         if (unstop && (sx.id === 'stun' || sx.id === 'slow' || sx.id === 'timeStop')) { clog(en.name + ' does not even notice ' + MD.data.statuses[sx.id].name.toLowerCase() + '.', 'miss'); continue; }
         if (sx.id === 'timeStop') {
           clog('⏱ ' + name + ': time stops for ' + dur.toFixed(1) + 's.', 'crit');
-          if (en.charging) { clog(name + ' interrupted ' + en.charging.name + '!', 'good'); en.charging = null; en.timer = 0; MD.abilities.gainMastery(id, 3); st.abilities[id].procs++; }
+          if (en.charging) { clog(name + ' interrupted ' + en.charging.name + '!', 'good'); en.charging = null; en.timer = 0; MD.abilities.gainMastery(id, 3); st.abilities[id].procs++; C.tempoRefund(); }
         }
         if (sx.id === 'stun') {
           dur *= 1 + s.stunDurPct;
@@ -443,7 +448,7 @@
           if (id === 'ultrasonic' && MD.evolution.synergy('echoHunter')) dur += 0.5;
           if (en.charging) {
             clog(name + ' interrupted ' + en.charging.name + '!', 'good');
-            en.charging = null; en.timer = 0;
+            en.charging = null; en.timer = 0; C.tempoRefund();
             MD.abilities.gainMastery(id, 3);
             st.abilities[id].procs++;
           }
@@ -675,7 +680,7 @@
         if (f.fearT >= tr.fearAura.every) {
           f.fearT = 0;
           if (s.mindProtection >= 1) { if (!f.fearNoted) { f.fearNoted = true; clog('Your mind holds firm against the fear aura.', 'good'); } }
-          else { addStatus(rt.playerStatuses, 'fear', tr.fearAura.dur * (1 - s.statusTakenPct), 0, 0); clog('Fear grips you — you cannot move!', 'hurt'); }
+          else if (!C.shrug('the fear')) { addStatus(rt.playerStatuses, 'fear', tr.fearAura.dur * (1 - s.statusTakenPct), 0, 0); clog('Fear grips you — you cannot move!', 'hurt'); }
         }
       }
 
@@ -988,7 +993,7 @@
         if (ad.active.kind !== 'damage') continue;
         if (info.tier && tr.magicImmunity && info.tier + s.tierBonus <= tr.magicImmunity.maxTier) continue;
         const raw = pRaw * info.mult, aff = affOf(ad.active.element);
-        pDps += 0.7 * raw * raw / (raw + armor * (1 - (info.active.pierce || 0))) * aff * dmgMult * MD.gintama.abilityMult(id) / info.cooldown * (fs ? (MD.fool.isMagic(id) ? 1 - fs : 1 + fist * fs) : 1);
+        pDps += 0.7 * raw * raw / (raw + armor * (1 - (info.active.pierce || 0))) * aff * dmgMult * (1 + 3 * (s.spellMomentum || 0)) * MD.gintama.abilityMult(id) / info.cooldown * (fs ? (MD.fool.isMagic(id) ? 1 - fs : 1 + fist * fs) : 1);
       }
       if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
       const ins = C.insight(d.id);

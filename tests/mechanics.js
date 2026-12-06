@@ -1838,4 +1838,13 @@ s=key('chimera');ok(C.mimicElement({fire:0.5,water:2,physical:1},'fire')==='wate
 C.spawn('salamander',1);{const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;const wk=Object.keys(en.def.affinity).sort((a,b)=>en.def.affinity[b]-en.def.affinity[a])[0];C.rt.clog=[];const d1=C.hitEnemy(1,'fire',{});ok(en.def.affinity[wk]>1&&d1>0,'… against a Salamander (weak to '+wk+')');C.reset(true);}
 s=key('architect');ok(s.essencePct>=1&&Math.abs(s.dmgPct+0.2)<1e-9&&s.duplicatePower>=0.2,'Empire Builder: +100% Essence, +20% duplicate power, −20% damage');}
 
+// ---- Nodes 3–4 rework (v1.77.0)
+{const E=MD.evolution,C=MD.combat,key=(k)=>{fresh();MD.state.evolution.species=1;MD.state.evolution.nodes[k]=4;E.paths().primary=k;MD.stats.invalidate();return MD.stats.get();};
+let s=key('chronarch');C.spawn('giantBat',1);C.rt.cooldowns={waterBlade:5};C.onDodge('Test',1);ok(Math.abs(C.rt.cooldowns.waterBlade-3)<1e-9,'Frozen Moment: a dodge takes 2 s off every cooldown');C.reset(true);
+s=key('arcane');MD.abilities.acquire('waterBlade');C.spawn('direWolf',1);{const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;const info=MD.abilities.activeInfo('waterBlade');for(let i=0;i<8;i++)C.applyAbility('waterBlade',info,true);ok(C.rt.fight.momentum===8,'Spell Momentum: every damaging cast stacks (the bonus counts up to 6)');}C.reset(true);
+s=key('chimera');{const n=Object.keys(MD.state.abilities).length,base=(()=>{const P=E.paths();P.primary=null;MD.stats.invalidate();const d=MD.stats.get().def;P.primary='chimera';MD.stats.invalidate();return d;})();ok(MD.stats.get().def>base,'Living Armour: DEF from the abilities you own ('+n+')');}
+C.spawn('giantBat',1);{const f=C.rt.fight;ok(C.shrug('Poison')&&!C.shrug('Poison')&&f.shrugged,'Shrug Off: only the first harmful status each fight is shrugged off');}C.reset(true);
+s=key('architect');{const n=Object.keys(MD.state.realm.unlocked).length;ok(Math.abs(MD.evolution.nodeMods().upgradeCostPct-Math.min(0.25,0.01*n))<1e-9&&MD.evolution.nodeMods().researchSpeedPct>0,'Infrastructure: −1% upgrade cost and +1% research speed per realm reached ('+n+')');
+for(const r of MD.data.realmOrder)MD.state.realm.unlocked[r]=true;ok(MD.evolution.nodeMods().upgradeCostPct===0.25&&MD.evolution.nodeMods().offlineEffAdd===0.25,'… capped at 25% (Long Absence too)');}}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
