@@ -221,6 +221,7 @@
       if (has(en.statuses, 'calmed')) dmg *= 3;                              // munching a deer cracker
       if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { dmg *= 3; clog('Deer logic.', 'crit'); }
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
+      dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
       C.dealEnemy(dmg, element, opts.source || 'basic', opts.meter);
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       const label = opts.name ? opts.name : 'You hit';
@@ -300,10 +301,12 @@
       const res = Math.min(0.9, (s.resist[el] || 0) + ((f.adapt && f.adapt[el]) || 0));
       let dmg = raw * raw / (raw + s.def) * (1 - res) * N.rand(0.9, 1.1);
       if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).take;
+      dmg *= MD.shield.takenMult(); // Shield Hero: the shield protects
       p.hp -= dmg;
       if (dmg > 0) MD.fate.onHitTaken();
       if (en.def.traits.drain && dmg > 0) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
       C.adapt(el);
+      if (dmg > 0) MD.shield.onHit(); // Shield Hero: every hit is countered
       clog((label ? en.name + ' unleashes ' + label : en.name + ' hits you') + ' for ' + MD.fmt(dmg, 1) + '.', label ? 'danger' : 'hurt');
       // Curse marks (Re:Zero mabeasts)
       const cu = en.def.traits.curse;
@@ -680,6 +683,7 @@
 
       // Named allies' assist skills (Tempest)
       if (en.hp > 0) MD.tempest.combatTick(dt, en);
+      if (en.hp > 0) MD.shield.combatTick(dt, en); // Shield Hero: Raphtalia and Filo
       if (en.hp > 0) MD.pups.combatTick(dt, en);
       if (en.hp > 0) MD.shadows.combatTick(dt, en); // Solo Leveling: the Shadow Army
 
@@ -968,7 +972,8 @@
       if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
       const ins = C.insight(d.id);
       pDps *= 1 + 0.06 * ins;
-      { const ad = MD.tempest.assistDps(d.affinity) + MD.pups.assistDps(d.affinity) + MD.shadows.assistDps(d.affinity); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult; } // party assists (ad = Σ mult/cooldown)
+      if (MD.shield.active()) pDps *= MD.data.shieldConfig.ownDmg; // Shield Hero: your own hits deal 10%
+      { const ad = MD.tempest.assistDps(d.affinity) + MD.pups.assistDps(d.affinity) + MD.shadows.assistDps(d.affinity) + MD.shield.assistDps(); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult; } // party assists (ad = Σ mult/cooldown)
       if (opts.abilities !== false && MD.fate.servant()) { const ad = MD.data.abilities[MD.fate.servant()], raw = pRaw * MD.abilities.activeInfo(ad.id).mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element]; pDps += MD.fate.npRate(s.interval) / Math.max(1e-9, MD.abilities.activeInfo(ad.id).mult) * raw * raw / (raw + armor * (1 - (ad.active.pierce || 0))) * aff * dmgMult; }
       if (tr.standUser && !MD.state.stand) pDps *= 0.5;
       const fa = tr.servantClass ? MD.fate.affinity(d) : null; if (fa) pDps *= fa.deal;
@@ -992,6 +997,7 @@
           const share = tr.domain.dur / (tr.domain.every + tr.domain.dur) * (ownDomain ? 0.4 : 1), m = 1 + (tr.domain.mult - 1) * Math.max(0, 1 - Math.min(1, s.simpleDomain || 0));
           eDps *= 1 + share * (m * (1 + ((s.simpleDomain || 0) < 1 ? s.playerEvasion : 0)) - 1); }
         if (fa) eDps *= fa.take;
+        { const cm = MD.shield.counterMult(s); if (cm > 0) { const r = pRaw * cm; pDps += r * r / (r + armor) * dmgMult / d.interval; } eDps *= MD.shield.takenMult(); } // Shield Hero: counters, protection
         if (tr.drain) pDps -= eDps * tr.drain.pct;
       }
       if (tr.aura) eDps += atk * tr.aura.dps * (1 - (s.resist[tr.aura.element] || 0));

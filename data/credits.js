@@ -30,6 +30,7 @@
     abyss: { title: 'Made in Abyss', by: 'Akihito Tsukushi' },
     fma: { title: 'Fullmetal Alchemist', by: 'Hiromu Arakawa' },
     gintama: { title: 'Gintama', by: 'Hideaki Sorachi' },
+    shield: { title: 'The Rising of the Shield Hero', by: 'Aneko Yusagi (story), Seira Minami (illustrations); manga by Aiya Kyū' },
     quartet: { title: 'Isekai Quartet', by: 'Studio Puyukai and Kadokawa, with the works of Natsume Akatsuki, Kugane Maruyama, Tappei Nagatsuki and Carlo Zen' }
   };
   MD.data.creditsOther = [

@@ -80,6 +80,11 @@
       description: 'Scar finally learns his brother\'s left arm: the third step of alchemy. Take it apart, and build it back as something that hurts.',
       active: { kind: 'damage', cost: 32, cooldown: 9, mult: 3.2, hits: 2, pierce: 1, element: 'arcane', statuses: [{ id: 'armorBreak', dur: 8 }, { id: 'stun', dur: 1 }], tags: ['interrupt'] },
       passive: { abilityDmgPct: 0.06 }, scaling: S(0.12, 0.05), upgrade: { base: 3e20, growth: 1.7, maxLevel: 10 } },
+    // The Rising of the Shield Hero
+    filolialKick: { name: 'Haikuikku', rarity: 'unique', ep: 6,
+      description: 'Filo\'s high-speed mode: for a moment she is everywhere at once, kicking. Fitoria taught her; she taught you.',
+      active: { kind: 'damage', cost: 30, cooldown: 7, mult: 1.6, hits: 5, pierce: 0.5, element: 'physical', statuses: [{ id: 'stun', dur: 1.2 }], tags: ['interrupt'] },
+      passive: { speedPct: 0.1 }, scaling: S(0.12, 0.05), upgrade: { base: 3e21, growth: 1.7, maxLevel: 10 } },
     // Gintama
     sadisticBazooka: { name: 'Sadistic Bazooka: Full Clip', rarity: 'unique', ep: 6,
       description: 'Okita reloads before anyone can stop him. Several shells, one target, and a very satisfied smile.',
