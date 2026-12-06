@@ -430,6 +430,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="fuseSkill"][data-id="universalDetection"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.abilities.owned('universalDetection') && MD.abilities.merged('senseHeat') === 'universalDetection'), 'fuse skills via UI');
   await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.querySelector('.panel.active').textContent.includes('Contains'), null, { timeout: 3000 }).catch(() => {});
   ok((await page.textContent('.panel.active')).includes('Contains'), 'fused skill lists what it contains');
   await page.click('[data-action="abCls"][data-v="unique"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active .card.ability:not(.locked)')].every(c => c.classList.contains('unique'))) && await page.$('.panel.active .card.ability.extra') === null, 'filter abilities by class');
@@ -882,8 +883,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // Secret realms' dungeons stay secret in the Dungeons tab (one secret realm is closed for the check, then restored)
   const secTxt = await page.evaluate(() => { const D = MD.data, st = MD.state, id = Object.keys(D.dungeons).find(x => D.realms[D.dungeons[x].realm].secret), r = D.dungeons[id].realm;
     window._secBak = { id, r, un: st.realm.unlocked[r], best: st.dungeons.best[id], cur: st.realm.current }; if (st.realm.current === r) MD.realms.travel('jura');
-    delete st.realm.unlocked[r]; delete st.dungeons.best[id]; MD.ui.setTab('dungeons'); MD.ui.markDirty('*'); return D.dungeons[id].name; });
-  await page.waitForTimeout(300);
+    delete st.realm.unlocked[r]; delete st.dungeons.best[id]; for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); MD.ui.setTab('dungeons'); MD.ui.markDirty('*'); MD.ui.render(); return D.dungeons[id].name; });
+  await page.waitForFunction(n => { const t = document.querySelector('.panel.active').textContent; return !t.includes(n) && /✧ \?\?\?/.test(t); }, secTxt, { timeout: 3000 }).catch(() => {});
   ok(await page.evaluate(n => !document.querySelector('.panel.active').textContent.includes(n) && /✧ \?\?\?/.test(document.querySelector('.panel.active').textContent), secTxt), 'Dungeons: a secret realm\'s dungeon is ??? until the realm opens');
   await page.evaluate(() => { const b = window._secBak, st = MD.state; if (b.un) st.realm.unlocked[b.r] = b.un; if (b.best) st.dungeons.best[b.id] = b.best; });
   // Secret realms' achievements: ??? until earned, no progress bar
@@ -893,8 +894,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // Research and Technology of an undiscovered secret realm are ??? (Saiki K. is closed for the check, then restored)
   await page.evaluate(() => { const st = MD.state; window._sk = { un: st.realm.unlocked.saiki, done: Object.assign({}, st.sage.research.done), tech: Object.assign({}, st.tech.done) };
     if (st.realm.current === 'saiki') MD.realms.travel('jura'); delete st.realm.unlocked.saiki; delete st.sage.research.done.psychicCamouflage; delete st.sage.research.done.coffeeJellyStudy; delete st.tech.done.limiterLab;
-    MD.ui.rf = 'all'; MD.ui.resView = 'sage'; MD.ui.setTab('sage'); MD.ui.markDirty('*'); });
-  await page.waitForTimeout(400);
+    for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); MD.ui.rf = 'all'; MD.ui.resView = 'sage'; MD.ui.setTab('sage'); MD.ui.markDirty('*'); MD.ui.render(); });
+  await page.waitForFunction(() => { document.querySelectorAll('.panel.active details').forEach(d => d.open = true); const t = document.querySelector('.panel.active').textContent; return !/Saiki|Psychic Camouflage|Coffee Jelly Appreciation/.test(t) && /✧ \?\?\?/.test(t); }, null, { timeout: 3000 }).catch(() => {});
   const resTxt = await page.evaluate(() => { document.querySelectorAll('.panel.active details').forEach(d => d.open = true); return document.querySelector('.panel.active').textContent; });
   ok(!/Saiki|Psychic Camouflage|Coffee Jelly Appreciation/.test(resTxt) && /✧ \?\?\?/.test(resTxt), 'Research: a secret realm\'s research is ??? until the realm is found');
   await page.evaluate(() => { MD.ui.resView = 'tech'; MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
@@ -914,6 +915,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active a')].some(a => /privacy\.html$/.test(a.getAttribute('href') || ''))), 'Settings: a link to the privacy page');
   { const pp = await browser.newPage(); const ext = []; pp.on('request', r => { if (!r.url().startsWith('file:')) ext.push(r.url()); });
     await pp.goto('file://' + path.join(__dirname, '..', 'privacy.html')); await pp.waitForTimeout(400);
+    ok(await pp.evaluate(() => { const a = document.querySelector('a[href^="mailto:"]'); return !!a && a.getAttribute('href') === 'mailto:' + a.textContent && /@gmail\.com$/.test(a.textContent); }), 'Privacy page: the contact email becomes a normal mail link');
     ok(/drive\.appdata/.test(await pp.textContent('body')) && !ext.length, 'Privacy page: loads with no request to another site' + (ext.length ? ' (' + ext.join(', ') + ')' : '')); await pp.close(); }
   // Credits dialog (Settings → About): the series of found realms, secret ones counted but not named
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
