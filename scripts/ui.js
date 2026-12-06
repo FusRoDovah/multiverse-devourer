@@ -139,6 +139,7 @@
       B.on('walpurgis:changed', () => U.markDirty('raids'));
       B.on('caravans:changed', () => U.markDirty('tempest', 'overview'));
       B.on('army:changed', () => U.markDirty('tempest', 'overview'));
+      B.on('labyrinth:changed', () => U.markDirty('tempest'));
       B.on('tourism:festival', () => { U.markDirty('tempest', 'overview'); U.toast('🎆 The Founder\'s Festival begins in Tempest! The Martial Arts Tournament is open.', 'level'); });
       B.on('pups:changed', () => U.markDirty('tempest', 'overview', 'combat'));
       B.on('pups:born', p => U.toast('🐺 A litter is born: ' + p.born.map(x => esc(x.name)).join(', '), 'level'));
@@ -289,7 +290,7 @@
       setText(k.ess, fmt(st.resources.essence));
       const inc = MD.resources.income(), ie = inc.essence, ir = inc.research;
       setText(k.essr, '+' + fmt(ie.total, 1) + '/s');
-      const tipE = 'Essence: ~' + fmt(ie.total, 1) + '/s in total. Passive ' + fmt(ie.passive, 1) + '/s (exact) · kills ' + fmt(ie.combat, 1) + '/s · duplicates ' + fmt(ie.duplicates, 1) + '/s (both measured over the last minute)' + (ie.tourism ? ' · tourism ' + fmt(ie.tourism, 1) + '/s (exact)' : '') + '. One-off rewards are not counted.';
+      const tipE = 'Essence: ~' + fmt(ie.total, 1) + '/s in total. Passive ' + fmt(ie.passive, 1) + '/s (exact) · kills ' + fmt(ie.combat, 1) + '/s · duplicates ' + fmt(ie.duplicates, 1) + '/s (both measured over the last minute)' + (ie.tourism ? ' · tourism and the Labyrinth ' + fmt(ie.tourism, 1) + '/s (exact)' : '') + '. One-off rewards are not counted.';
       if (k.essr.parentNode.dataset.tip !== tipE) k.essr.parentNode.dataset.tip = tipE;
       setText(k.rd, fmt(st.resources.research, 1));
       setText(k.rdr, '+' + fmt(ir.total, 2) + '/s');
@@ -587,6 +588,7 @@
     dgEnter: id => MD.dungeons.canEnter(id),
     towerStart: f => MD.tower.canStart(+f),
     tpBuild: id => MD.tempest.canBuild(id),
+    lbRecruit: id => MD.labyrinth.canRecruit(id),
     tpName: id => MD.tempest.canName(id),
     tpJoin: id => MD.tempest.inParty(id) || MD.state.tempest.party.length < MD.tempest.partySize(),
     tpEvolve: id => MD.tempest.canEvolve(id),
@@ -655,7 +657,8 @@
     denBuy: id => { const it = MD.data.denShop[id]; return it.give.equip && MD.equipment.owned(it.give.equip) ? ['already owned'] : lackCost({ soulChip: it.cost }); },
     ascend: id => MD.fate.ascendCheck(id).why,
     deploy: x => { const [r, z] = x.split('|'), X = MD.expeditions; if (X.slots().length >= X.slotCount()) return ['a free duplicate slot (' + X.slotCount() + ' in use)']; return lackCost(X.deployCost(r, +z)); },
-    tpBuild: id => { const b = MD.data.buildings[id]; return MD.tempest.level(id) >= b.max ? ['max level'] : lackCost(MD.tempest.cost(id)); },
+    tpBuild: id => { const b = MD.data.buildings[id]; return MD.tempest.level(id) >= b.max ? ['max level'] : (b.req ? reqsWhy(b.req) : []).concat(lackCost(MD.tempest.cost(id))); },
+    lbRecruit: id => MD.labyrinth.masterWhy(id).concat(lackCost({ essence: MD.data.labyrinthMasters[id].cost })),
     tpName: id => { const a = MD.data.allies[id]; return reqsWhy(a.req).concat(lackCost({ essence: a.cost })); },
     tpJoin: () => ['party full (' + MD.tempest.partySize() + ')'],
     tpEvolve: id => MD.tempest.evoWhy(id).concat(lackCost(MD.tempest.evoCost(id))),
@@ -992,6 +995,7 @@
         } }] });
     },
     tpBuild: d => MD.tempest.build(d.id),
+    lbRecruit: d => MD.labyrinth.recruit(d.id),
     tpName: d => MD.tempest.name(d.id),
     tpJoin: d => { if (!MD.tempest.join(d.id)) U.toast('The party is full (' + MD.tempest.partySize() + '). Remove someone first.', 'warn'); },
     tpLeave: d => MD.tempest.leave(d.id),
@@ -1205,6 +1209,7 @@
     cvDest: v => { U.caravan.dest = v; U.markDirty('tempest'); },
     armyUnit: v => { U.army.unit = v; U.markDirty('tempest'); },
     tourChamp: v => { U.champion = v; U.markDirty('tempest'); },
+    lbFloor: (v, el) => { MD.labyrinth.place(+el.dataset.f, v || null); },
     armyRealm: v => { U.army.realm = v; U.markDirty('tempest'); },
     cvCargo: v => { U.caravan.cargo = v; U.caravan.qty = 0; U.markDirty('tempest'); },
     cvQty: v => { U.caravan.qty = Math.max(0, Math.floor(+v || 0)); U.markDirty('tempest'); },
@@ -2359,6 +2364,7 @@
     offlineCapH: v => 'Offline cap +' + v.toFixed(1) + 'h', offlineEffAdd: v => '+' + MD.fmtPct(v) + ' offline efficiency',
     standPowerPct: v => '+' + MD.fmtPct(v) + ' Stand power', timeStopDmg: v => 'Time-stopped enemies take +' + MD.fmtPct(v) + ' more damage',
     npGainPct: v => '+' + MD.fmtPct(v) + ' NP gain', fearResist: v => '+' + MD.fmtPct(v) + ' Fear resistance', tieredDmgPct: v => '+' + MD.fmtPct(v) + ' tiered-magic damage', enemyAtkReduce: v => 'Enemies deal ' + MD.fmtPct(v) + ' less damage',
+    dungeonLootPct: v => '+' + MD.fmtPct(v) + ' dungeon loot',
     visitorPct: v => '+' + MD.fmtPct(v) + ' visitors to Tempest',
     weaknessBonus: v => 'Hits on a weakness deal +' + MD.fmtPct(v) + ' more', analysedBonus: v => '+' + MD.fmtPct(v) + ' damage vs fully analysed enemies', raidDmgPct: v => '+' + MD.fmtPct(v) + ' damage in raids',
     duplicatePower: v => 'Duplicates +' + MD.fmtPct(v) + ' power', def: v => '+' + fmt(v, 1) + ' DEF',
@@ -2874,6 +2880,28 @@
       }
       return tour + fest;
     },
+    /** Ramiris' Labyrinth under Tempest: guardians, adventurers, masters. */
+    labyrinth() {
+      const LB = MD.labyrinth, C = MD.data.labyrinthConfig, st = MD.state.labyrinth, M = MD.data.labyrinthMasters, E = MD.data.enemies;
+      if (!LB.unlocked()) return '<div class="card dashed"><p class="dim" style="margin:0">Ramiris wants to move her labyrinth under Tempest. Reach <b>floor 10</b> in any dungeon, then build the <b>🌀 Labyrinth Gate</b> (Town): place fully analysed monsters as floor guardians, and adventurers will pay to delve — offline too. Labyrinth Masters join later.</p></div>';
+      const cands = LB.candidates().sort((a, b) => LB.guardianBonus(b) - LB.guardianBonus(a));
+      const head = '<div class="card"><div class="card-head"><h2>🌀 Ramiris\' Labyrinth</h2><span class="kicker">' + fmt(st.adventurers) + ' adventurers · ◆ ' + fmt(st.earned) + ' earned</span></div>' +
+        '<div class="ds">' + fmt(LB.adventurersPerHour()) + ' adventurers an hour' + (MD.tourism.festivalOn() ? ' <span class="c-good">(festival ×' + C.festival + ')</span>' : '') + ' · ◆ ' + fmt(LB.essencePerHour()) + ' an hour · guardians and masters +' + MD.fmtPct(LB.bonus()) + '</div>' +
+        '<p class="dim" style="font-size:12px;margin:4px 0 0">Nobody really dies in here — Ramiris revives the ones who fall, and they pay to try again. A guardian adds ' + MD.fmtPct(C.guardianBase) + ' + ' + MD.fmtPct(C.guardianPerStep) + ' per realm step of its home (bosses ×' + C.bossFactor + '); every master +' + MD.fmtPct(C.masterBonus) + '. Only fully analysed monsters can guard a floor.</p></div>';
+      const floors = '<div class="section-title"><h2>Floors</h2><span class="dim">one guardian per floor · more floors with the Gate</span></div><div class="grid grid-cards" style="align-items:start">' +
+        Array.from({ length: LB.level() }, (_, i) => { const g = st.floors[i] || '';
+          const opts = '<option value="">— empty —</option>' + (g ? '<option value="' + g + '" selected>' + E[g].icon + ' ' + esc(E[g].name) + '</option>' : '') + cands.map(id => '<option value="' + id + '">' + E[id].icon + ' ' + esc(E[id].name) + ' (+' + MD.fmtPct(LB.guardianBonus(id)) + ')</option>').join('');
+          return '<div class="card"><div class="row between"><h3>Floor ' + (i + 1) + '</h3>' + (g ? '<span class="chip">+' + MD.fmtPct(LB.guardianBonus(g)) + '</span>' : '<span class="chip weak">empty</span>') + '</div>' +
+            '<select class="btn sm" style="margin-top:6px;max-width:100%" data-change="lbFloor" data-f="' + i + '">' + opts + '</select></div>'; }).join('') + '</div>';
+      const masters = '<div class="section-title"><h2>Labyrinth Masters</h2></div><div class="grid grid-cards" style="align-items:start">' + Object.keys(M).map(id => { const m = M[id], has = LB.master(id), why = LB.masterWhy(id);
+        const fx = Object.keys(m.mods).map(k => { const f = MOD_LABELS[k]; return f ? f(m.mods[k]) : k; }).join(', ');
+        return '<div class="card tp-ally' + (has ? ' named' : why.length ? ' locked' : '') + '"><div class="row between"><h3>' + (has || !why.length ? m.icon + ' ' + esc(m.name) : '❔ ???') + '</h3><span class="chip">' + (has ? 'Master' : why.length ? 'Locked' : 'Ready') + '</span></div>' +
+          (has || !why.length ? '<div class="dim" style="font-size:12px">' + esc(m.title) + '</div><p class="muted" style="font-size:12.5px;margin:4px 0">' + esc(m.desc) + '</p>' : '') +
+          '<ul class="fx"><li>' + esc(fx) + ', +' + MD.fmtPct(C.masterBonus) + ' adventurers</li></ul>' +
+          (has ? '' : why.length ? '<ul class="reqs">' + m.req.map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>'
+            : '<button class="btn primary sm" data-action="lbRecruit" data-id="' + id + '" data-can="lbRecruit:' + id + '">Invite · ◆ ' + fmt(m.cost) + '</button>') + '</div>'; }).join('') + '</div>';
+      return head + floors + masters;
+    },
     /** Tempest Army: missions to other realms. */
     army() {
       const AR = MD.army, C = MD.data.armyConfig, UN = MD.data.armyUnits, st = MD.state.army, o = U.army;
@@ -2934,6 +2962,7 @@
           '<p class="muted" style="font-size:12.5px;margin:4px 0">' + esc(b.desc) + '</p>' +
           '<div class="ds">' + (l ? 'Now: ' + esc(b.text(l)) + (TP.postMult(id) > 1 ? ' <span class="c-good">×' + TP.postMult(id) + ' (' + esc(MD.data.allies[post].name) + ')</span>' : '') : '<span class="dim">Not built</span>') + '</div>' +
           (max ? '' : '<div class="ds dim">Next: ' + esc(b.text(l + 1)) + '</div>') +
+          (b.req && !TP.buildingOpen(id) ? '<ul class="reqs">' + b.req.map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>' : '') +
           '<label class="row" style="margin-top:6px;font-size:12.5px"><span class="dim">Post an ally:</span><select class="btn sm" data-change="tpPost" data-b="' + id + '">' + allyOpts(post) + '</select></label>' +
           (spec.length ? '<div class="dim" style="font-size:12px">Specialist: ' + esc(spec.join(', ')) + ' (×' + MD.data.tempestConfig.postSpecialty + '; anyone else ×' + MD.data.tempestConfig.postOther + ')</div>' : '<div class="dim" style="font-size:12px">Any ally here: ×' + MD.data.tempestConfig.postOther + '</div>') +
           (max ? '<span class="chip weak" style="margin-top:6px">Max level</span>' : '<button class="btn sm" style="margin-top:6px" data-action="tpBuild" data-id="' + id + '" data-can="tpBuild:' + id + '">' + (l ? 'Upgrade' : 'Build') + ' · ' + costText(TP.cost(id)) + '</button>') + '</div>';
@@ -2962,11 +2991,13 @@
       const V = U.tpView, AR = MD.army;
       const tabs = '<div class="subtabs">' + [['town', '🏘 Town', ''],
         ['allies', '👥 Allies', Object.keys(tp.allies).length + '/' + Object.keys(MD.data.allies).length],
+        ['labyrinth', '🌀 Labyrinth' + (MD.labyrinth.unlocked() ? '' : ' 🔒'), MD.labyrinth.unlocked() ? MD.labyrinth.guardians().length + '/' + MD.labyrinth.level() : ''],
         ['army', '⚔ Army' + (AR.unlocked() ? '' : ' 🔒'), AR.unlocked() ? AR.st().missions.length + '/' + AR.slots() : ''],
         ['life', '🍲 Daily Life', ''], ['trade', '🐎 Trade', MD.caravans.unlocked() ? MD.state.caravans.list.length + '/' + MD.caravans.slots() : '']]
         .map(t => '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="tpView" data-v="' + t[0] + '">' + t[1] + (t[2] ? ' <span class="dim">' + t[2] + '</span>' : '') + '</button>').join('') + '</div>';
       const body = V === 'allies' ? PANELS.tempest.festival() + '<div class="section-title"><h2>Named allies</h2><span class="dim">naming costs Essence — the magicules transform them</span></div><div class="grid grid-cards">' + allies + '</div>'
         : V === 'army' ? PANELS.tempest.army()
+        : V === 'labyrinth' ? PANELS.tempest.labyrinth()
         : V === 'life' ? PANELS.tempest.kitchen() + PANELS.tempest.senshi() + PANELS.tempest.pups() + PANELS.tempest.shadows()
         : V === 'trade' ? PANELS.tempest.caravans()
         : PANELS.tempest.tourism() + '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>';

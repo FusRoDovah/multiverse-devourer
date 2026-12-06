@@ -27,6 +27,7 @@ data/tempest.js            Tempest buildings, named allies and their Harvest Fes
 data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies, Demon Lord's Haki)
 data/trade.js              Cabbage Season config, Season's Cabbage, trade routes, goods values, escorts
 data/tourism.js            tourism config, Founder's Festival + tournament config, tournament opponents, Hot Spring Inn + Restaurant Street, Founder's Medal, Festival Fame
+data/labyrinth.js          Ramiris' Labyrinth under Tempest: config, Labyrinth Masters (Apito, Kumara, Adalmann, Zegion), the Labyrinth Gate building (req)
 data/army.js               the Tempest Army: corps (commanders, pace, haul, risk), mission config, the Barracks building
 data/youjo.js              realm Youjo Senki (Elinium Type 95: cast costs HP)
 data/gachiakuta.js         realm Gachiakuta (Vital Instruments: mastery → power; trashBeast trait)
@@ -83,6 +84,7 @@ scripts/grailwar.js        Holy Grail War Tournament: rotating bracket, matches,
 scripts/walpurgis.js       Walpurgis Banquet: debates, Demon Lord favour, patronage
 scripts/trade.js           Cabbage Season (timed KonoSuba event) and Tempest Trade Caravans
 scripts/tourism.js         tourism (visitors/hour × spend, live + offline in 10-min steps), the Founder's Festival clock + mods, the Martial Arts Tournament
+scripts/labyrinth.js       the Labyrinth: floor guardians (fully analysed monsters), adventurers/hour × fee (live + offline), masters' mods
 scripts/army.js            the Tempest Army: timed missions to reached realms (haul from the zone's monsters, rout risk by reach), corps XP
 scripts/herox.js           To Be Hero X: Trust, Fear Erosion, the Hero slot
 scripts/den.js             Gamblers' Den: poker with D'Arby, Terence's game room, Soul Chip counter
@@ -178,6 +180,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   den:{ patience, patienceAt, hands, won, lost, streak, best, caught, hand: null|{ stake, mine, his, cheated, tell, suspicious, raised }, dolls:{ id: true }, matches, match: null|{ doll, me, him, rounds, planned, hint, log } }   // v20
   trust:{ value, best, gained } · hero: abilityId|null (an ability with `hero: true`)   // v21
   tourism:{ visitors, earned, tournaments, wins, champions, best, lastFest, log }   // v1.66.0 (default-filled, kept)
+  labyrinth:{ floors:[enemyId|null], masters:{ id: true }, adventurers, earned }   // v1.67.0 (default-filled, kept)
   army:{ units:{ id: { xp, missions, routs } }, missions:[{ id, unit, realm, zone, hours, start, end, risk }], log, done, routed, earned, nextId }   // v1.65.0 (default-filled, kept)
   cabbage:{ checked, caught, seasons, lastSeason, consolation } · caravans:{ list:[{ id, dest, cargo, qty, ret, escort, start, end }], log, trips, earned, ambushed, nextId }   // v22
   walpurgis:{ period, sessions, favour:{ lord: favour+100 }, current: null|{ period, topics, idx, picks }, log }   // v23
@@ -202,6 +205,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   dragon:{ count, factors, totalFactors, tree, souls0, lives0, auto:{ on, target }, best }   // v1.52.0 True Dragon Ascension (not `ascension`: that is Servant ascension)
   stats.{ deathsBy, bossKills, crits, raidClears, bestHit, realmTime } · presets:[{ name, loadout, stand, hero, servant, gear }] · settings.notify   // v1.51.0 (default-filled)
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
+Buildings may carry `req` (`MD.tempest.buildingOpen`; requirement type `building` { id, value } checks a Tempest building's level).
 Realms may be `secret` (hidden until unlocked, excluded from the Tower and the Rift; their dungeons show as ??? until then, `MD.dungeons.hidden`) or carry `towerFrom` (Tower floors from which their enemies appear); dungeons may carry their own `pool`.
 Dungeons carry `secret` (F40/50) and `deep` (F100) rewards (`ability` | `equip` | `evolve`); threat growth halves past `dungeonRules.DEEP_FROM`.
 Research may carry `realm` (classification) and, if repeatable, `modsPer` (stat bonus × level, generic in stats.js). Every realm must pass the

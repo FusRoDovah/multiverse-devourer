@@ -1656,4 +1656,20 @@ MD.stats.invalidate();ok(MD.data.upgrades.festivalFame.cost.item==='founderMedal
 st.upgrades.festivalFame=4;MD.stats.invalidate();ok(Math.abs(MD.stats.get().visitorPct-0.2)<1e-9&&TO.visitorsPerHour(off)>2*TC.visitorsPerLevel*1.5,'… +5% visitors per level');
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.tourism.champions===1&&sv.tourism.log.length===2,'tourism survives save/load');
 st.evolution.species=3;MD.prestige.reincarnate();ok(st.tourism.champions===1&&!TO.unlocked(),'reincarnation: records stay; the inn is rebuilt');}
+
+// ---- Ramiris' Labyrinth under Tempest (v1.67.0)
+{fresh();const st=MD.state,LB=MD.labyrinth,LC=MD.data.labyrinthConfig,TP=MD.tempest;st.evolution.species=1;st.resources.essence=1e12;for(const k of ['magicOre','spiderSilk'])st.items[k]=500;
+ok(!TP.buildingOpen('labyrinthGate')&&!TP.canBuild('labyrinthGate')&&!LB.unlocked(),'Labyrinth Gate: needs floor 10 in a dungeon');
+st.dungeons.best.labyrinth=10;ok(TP.canBuild('labyrinthGate')&&TP.build('labyrinthGate')&&LB.unlocked()&&LB.level()===1,'… then it can be built');
+ok(LB.adventurersPerHour(0)>0&&LB.fee()>0&&LB.essencePerHour(0)>0,'adventurers come and pay');
+ok(!LB.place(0,'goblin'),'only fully analysed monsters can guard');
+st.sage.analysis.goblin=100;st.sage.analysis.direWolfLeader=100;const a0=LB.adventurersPerHour(0);
+ok(LB.candidates().indexOf('goblin')>=0&&LB.place(0,'goblin')&&LB.adventurersPerHour(0)>a0&&!LB.place(1,'direWolfLeader'),'a guardian draws adventurers; one floor per Gate level');
+st.tempest.buildings.labyrinthGate=2;ok(LB.place(1,'direWolfLeader')&&LB.isBoss('direWolfLeader')&&Math.abs(LB.guardianBonus('direWolfLeader')-LC.bossFactor*LC.guardianBase)<1e-9&&!LB.place(0,'direWolfLeader'),'… bosses count double; no monster on two floors');
+ok(!LB.canRecruit('apito')||LB.recruit('apito'),'Apito joins at Gate 2');ok(LB.master('apito')&&MD.stats.get().materialPct>0&&!LB.canRecruit('zegion')&&LB.masterWhy('zegion').length===2,'… masters add their bonus; Zegion needs Gate 8 and Veldora');
+const e0=st.resources.essence;LB.tick(3600,0);ok(st.resources.essence>e0&&st.labyrinth.adventurers>0,'adventurers pay live');const g=LB.offline(7200,0);ok(g>0,'… and while you are away');
+const m0=MD.stats.get().dungeonLootPct;ok(m0===0.1,'the Gate adds dungeon loot (+5% per level)');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.labyrinth.floors.join()==='goblin,direWolfLeader'&&sv.labyrinth.masters.apito,'Labyrinth survives save/load');
+const bad=JSON.parse(JSON.stringify(st));bad.labyrinth.floors=['goblin','goblin','nope'];bad.labyrinth.masters.nobody=true;const sb=MD.stateSchema.sanitize(bad);ok(sb.labyrinth.floors.join()==='goblin,,'&&!sb.labyrinth.masters.nobody,'… duplicates and unknowns are dropped');
+st.evolution.species=3;MD.prestige.reincarnate();ok(LB.master('apito')&&st.labyrinth.floors[0]==='goblin'&&!LB.unlocked()&&!Object.keys(LB.mods()).length,'reincarnation: masters and guardians stay, but rest until the Gate is rebuilt');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

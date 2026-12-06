@@ -83,6 +83,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.67.0** (2026-12-06) — Ramiris' Labyrinth under Tempest: the Labyrinth Gate (after floor 10 of a dungeon), fully analysed monsters as floor guardians, adventurers who pay to delve (offline too), Labyrinth Masters Apito, Kumara, Adalmann and Zegion, +dungeon loot.
 - **v1.66.0** (2026-12-06) — Tempest tourism and the Founder's Festival: the Hot Spring Inn and Restaurant Street bring visitors who spend Essence (offline too); every 12 hours a one-hour festival (×3 visitors, +25% Essence and XP) with a Martial Arts Tournament for Founder's Medals (Festival Fame).
 - **v1.65.0** (2026-12-06) — the Tempest Army: name a commander and their corps (Goblin Riders, Kurenai, Purple Corps, Yellow Numbers, Hiryu, Souei's Agents) takes 1/4/8-hour missions to the realms you have reached; the Barracks; the Tempest tab gets subtabs (Town, Allies, Army, Daily Life, Trade).
 - **v1.64.0** (2026-12-06) — Tempest: the Harvest Festival — as a True Demon Lord, evolve your named allies (an evolution sleep, then stronger auras and assists, new titles and a level cap of 40).
@@ -171,6 +172,21 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Tempest: Ramiris' Labyrinth (v1.67.0)
+- Fourth Tempest extension. `data/labyrinth.js`, `scripts/labyrinth.js` (`MD.labyrinth`), `state.labyrinth` (default-filled, kept;
+  guardians and masters rest until the Gate is rebuilt after a reincarnation). Lore: Ramiris moves her labyrinth under Tempest
+  (Founder's Festival arc): guardians on every floor, adventurers revived when they fall, the Labyrinth Masters.
+- Building **Labyrinth Gate** (`req: dungeonFloor 10` — buildings can now carry `req`, `TP.buildingOpen`; shown on the card and in the
+  tooltip): one guardian floor per level, +5% dungeon loot per level (new stat `dungeonLootPct`, applied in `dungeons.addLoot`).
+- Floors: any **fully analysed** monster, one floor each (`place(floor, id)`); bonus 5% + 1% per realm step of its home realm
+  (`statistics.enemyRealm`), ×2 for zone bosses. Adventurers/h = 12 × Gate level × (1 + guardians + 25% per master), ×2 during the
+  Founder's Festival; each pays 10% of what a frontier monster is worth (`tourism.spend() × 2`). Live tick + offline (10-min steps);
+  in the header's Essence tooltip with tourism.
+- **Labyrinth Masters** (invite with Essence once their requirements are met; new requirement type `building`): Apito (Gate 2;
+  +10% materials) · Kumara (Gate 4 + a Walpurgis Banquet; +10% ATK) · Adalmann (Gate 6 + Walpurgis: The Trial — Clayman's former
+  puppet; +10% HP, regeneration) · Zegion (Gate 8 + Veldora named; +15% damage). Their mods apply only while the Gate stands.
+- Tempest subtab 🌀 Labyrinth.
 
 ## Tempest: tourism and the Founder's Festival (v1.66.0)
 - Third Tempest extension. `data/tourism.js`, `scripts/tourism.js` (`MD.tourism`), `state.tourism` (default-filled, kept).
