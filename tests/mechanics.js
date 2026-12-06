@@ -1749,4 +1749,15 @@ ok(DN.buy('titleGambler')&&!DN.canBuy('titleGambler')&&MD.data.achievements.denG
 st.settings.labUnlocked=false;st.settings.experimental=false;ok(!DN.canBuy('emblem'),'… the emblem only with Experimental features');
 ok(DN.buy('deck')&&MD.equipment.owned('darbyDeck'),'counter: D\'Arby\'s Marked Deck');
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.den.week.best>=50&&sv.den.bought.titleGambler,'High-Roller and purchases survive save/load');}
+
+// ---- Walpurgis duels (v1.72.0)
+{fresh();const st=MD.state,WP=MD.walpurgis,DC=MD.data.duelConfig,R=MD.data.raids;st.evolution.species=3;
+ok(Object.keys(MD.data.duels).length===7&&Object.keys(MD.data.duels).every(l=>R[MD.data.duels[l].raid]&&R[MD.data.duels[l].raid].duel===l&&MD.data.abilities[MD.data.duels[l].skill]),'a duel (raid) and a signature skill for every Demon Lord');
+ok(!MD.raids.unlocked('duelMilim'),'duels need favour '+DC.favour);WP.setFavour('milim',DC.favour);ok(MD.raids.unlocked('duelMilim')&&MD.evolution.check({type:'favour',lord:'milim',value:DC.favour}).ok,'… favour '+DC.favour+' opens the duel (requirement type favour)');
+const m0=R.duelMilim.mult;st.walpurgis.duels.milim=2;ok(Math.abs(R.duelMilim.mult-Math.round(MD.data.duels.milim.mult*DC.rankGrowth**2))<=1&&m0===MD.data.duels.milim.mult,'every win makes the next duel ×'+DC.rankGrowth+' harder');st.walpurgis.duels.milim=0;
+st.items.walpurgisInvitation=1;MD.realms.travel('jura');ok(MD.raids.enter('duelMilim')&&MD.combat.rt.raid.id==='duelMilim'&&st.items.walpurgisInvitation===0,'a duel costs a Walpurgis Summons');
+const f0=WP.favour('milim');MD.raids.complete();ok(MD.abilities.owned('dragoNova')&&WP.duelRank('milim')===1&&WP.favour('milim')===f0+DC.favourPerWin&&st.items.octagramSigil>=DC.sigils[0],'first win: Drago Nova, rank 1, favour, Octagram Sigils');
+ok(!MD.tower.bosses(1e6).some(id=>/^duel/.test(id))&&!MD.ciel.farmableRaids().includes('duelMilim'),'duels stay out of the Tower and Ciel\'s raid farming');
+ok(MD.data.achievements.allRaids.check({raids:{cleared:{}},achievements:{raidsEver:Object.fromEntries(Object.keys(R).filter(k=>!R[k].duel).map(k=>[k,true]))}}),'"every raid" does not need the duels');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.walpurgis.duels.milim===1,'duel ranks survive save/load');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

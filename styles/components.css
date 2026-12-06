@@ -477,10 +477,12 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .wp-stance { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .wp-stance .btn { text-align: left; justify-content: flex-start; white-space: normal; }
 .wp-lords { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
-.wp-lord { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.wp-lord, .wp-duel { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
 .wp-bar { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgba(255, 107, 107, .5), rgba(255, 255, 255, .08) 50%, rgba(110, 231, 160, .5)); margin: 3px 0; }
 .wp-bar b { position: absolute; top: -3px; width: 4px; height: 12px; margin-left: -2px; border-radius: 2px; background: #fff; }
 @media (max-width: 700px) { .wp-lords { grid-template-columns: 1fr; } }
+.wp-duel.locked { opacity: .55; }
+.wp-lords.duels { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 .asc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-bottom: 4px; }
 .asc-stars { color: #fbbf24; letter-spacing: 1px; font-size: 14px; }
 .grail-banner { border-color: rgba(250, 204, 21, .55); }

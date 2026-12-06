@@ -39,7 +39,7 @@
     },
     /** Floor the delve stops at: the target if set, never deeper than your best floor so far. */
     floorLimit(id) { const best = MD.state.dungeons.best[id] || 0, t = CI.st().dungeon.target; return t > 0 ? Math.min(t, best) : best; },
-    farmableRaids() { return Object.keys(MD.data.raids).filter(id => (MD.state.raids.cleared[id] || 0) > 0 && MD.raids.unlocked(id)); },
+    farmableRaids() { return Object.keys(MD.data.raids).filter(id => !MD.data.raids[id].duel && (MD.state.raids.cleared[id] || 0) > 0 && MD.raids.unlocked(id)); },
 
     /* ---------- Room, boon and event choices (Raphael and Ciel) ---------- */
     /** Safety margin of a fight from current HP (Great Sage's odds model). */

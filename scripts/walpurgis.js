@@ -1,5 +1,5 @@
 /* walpurgis.js — the Walpurgis Banquet: a council of Demon Lords every few hours (real time).
-   state.walpurgis = { period, sessions, favour:{ lord: favour + 100 }, current: null | { period, topics:[ids], idx, picks:[n] }, log:[…] }
+   state.walpurgis = { period, sessions, favour:{ lord: favour + 100 }, current: null | { period, topics:[ids], idx, picks:[n] }, log:[…], duels:{ lord: wins } }
    Patronage (favour ≥ 25 / 50 / 75 with a lord) is a permanent bonus read by stats.js through MD.walpurgis.mods(). */
 (function (MD) {
   'use strict';
@@ -57,6 +57,19 @@
       MD.log('🌙 The banquet ends. +◆ ' + MD.fmt(essence) + ' and a Walpurgis Summons' + (st.sessions === 1 ? ' — Clayman\'s trial awaits (Raids).' : '.'), 'level');
       return { done: true, essence, first: st.sessions === 1 };
     },
+    /* ---------- Duels (v1.72.0) ---------- */
+    /** Wins against a lord so far (= the duel's rank: each win makes the next one ×rankGrowth harder). */
+    duelRank(lord) { return (WP.st().duels && WP.st().duels[lord]) || 0; },
+    duelRaid(lord) { const d = MD.data.duels[lord]; return d ? d.raid : null; },
+    /** After a won duel (raid:complete): rank up, favour, extra sigils by rank. */
+    onDuel(raidId) {
+      const r = MD.data.raids[raidId]; if (!r || !r.duel) return;
+      const lord = r.duel, st = WP.st(), C2 = MD.data.duelConfig, rank = WP.duelRank(lord);
+      st.duels[lord] = rank + 1; WP.setFavour(lord, WP.favour(lord) + C2.favourPerWin);
+      const extra = Math.floor(rank * C2.sigilsPerRank); if (extra > 0) MD.resources.addItem('octagramSigil', extra);
+      MD.log('🌙 ' + L()[lord].name + ' accepts defeat' + (lord === 'milim' ? ' (and demands a rematch)' : '') + '. Duel rank ' + (rank + 1) + ' — the next one is harder.' + (extra ? ' +' + extra + ' extra Octagram Sigils.' : ''), 'level');
+      MD.stats.invalidate(); MD.bus.emit('walpurgis:changed');
+    },
     /** Patronage tiers a lord grants at their current favour. */
     tiers(lord) { const f = WP.favour(lord), p = L()[lord].patronage; return Object.keys(p).map(Number).filter(t => f >= t); },
     mods() {
@@ -66,4 +79,5 @@
       return out;
     }
   };
+  MD.bus.on('raid:complete', p => MD.walpurgis.onDuel(p.id));
 })(window.MD);

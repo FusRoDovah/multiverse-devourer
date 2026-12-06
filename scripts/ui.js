@@ -1049,6 +1049,7 @@
     towerStart: d => { if (MD.tower.start(+d.f)) U.setTab('combat'); else U.toast('You cannot start a climb right now.', 'warn'); },
     towerLeave: () => U.modal({ title: 'Stop climbing?', html: '<p>The climb ends. Your record and everything you earned stay.</p>', buttons: [{ label: 'Keep climbing' }, { label: 'Stop', cls: 'danger', onClick: () => { MD.tower.leave(); } }] }),
     tpView: d => { U.tpView = d.v; U.markDirty('tempest'); },
+    duelView: d => { U.duelPick = U.duelPick === d.id ? null : d.id; U.markDirty('raids'); },
     tourHold: () => { const r = MD.tourism.hold(U.champion); if (r) U.toast('🏆 ' + esc(MD.data.allies[U.champion].name) + (r.champion ? ' is the champion of the Founder\'s Festival!' : ' won ' + r.won + ' round' + (r.won === 1 ? '' : 's') + '.') + (r.medals ? ' +' + r.medals + ' 🎖' : ''), r.champion ? 'level' : r.won ? 'good' : 'warn'); },
     armySend: () => { const o = U.army, m = MD.army.send(o.unit, o.realm, +o.hours); if (m) { U.toast(MD.data.armyUnits[m.unit].icon + ' ' + esc(MD.data.armyUnits[m.unit].name) + ' march on ' + esc(MD.data.realms[m.realm].name) + '.', 'good'); U.army.unit = ''; } },
     armyRecall: d => MD.army.recall(+d.id),
@@ -1656,7 +1657,7 @@
       else if (MD.tower.unlocked() && !st.tower.climbs) out.push('The Infinite Tower has opened (Tower tab).');
       if (MD.dungeons.active()) { const run = MD.dungeons.run(); out.unshift('Dungeon run in progress: ' + MD.dungeons.def(run.id).name + ', floor ' + run.floor + ' (Dungeons tab).'); }
       else for (const id in MD.data.dungeons) if (MD.dungeons.unlocked(id) && !st.dungeons.best[id]) out.push('A dungeon has opened: ' + MD.data.dungeons[id].name + ' (Dungeons tab).');
-      for (const id in MD.data.raids) if (MD.raids.unlocked(id) && !st.raids.cleared[id]) out.push('Raid available: ' + MD.data.raids[id].name + (MD.resources.itemCount(MD.data.raids[id].key) ? ' — you have a key.' : ' — craft its key in Gear & Crafting.'));
+      for (const id in MD.data.raids) if (!MD.data.raids[id].duel && MD.raids.unlocked(id) && !st.raids.cleared[id]) out.push('Raid available: ' + MD.data.raids[id].name + (MD.resources.itemCount(MD.data.raids[id].key) ? ' — you have a key.' : ' — craft its key in Gear & Crafting.'));
       const craftable = Object.keys(MD.data.recipes).filter(id => MD.equipment.canCraft(id) && MD.data.recipes[id].out.equip && !MD.equipment.owned(MD.data.recipes[id].out.equip));
       if (craftable.length) out.push('New gear can be crafted: ' + craftable.map(id => MD.data.equipment[MD.data.recipes[id].out.equip].name).join(', ') + '.');
       if (MD.resources.canCraftPotion()) out.push('You have enough Hipokute Herbs to craft a Full Potion (Inventory).');
@@ -1724,7 +1725,7 @@
       const st = MD.state, rows = [];
       const realms = MD.realms.list().filter(r => r.implemented && MD.realms.unlocked(r.id));
       rows.push(['Realms', realms.map(r => { const n = r.zones.filter((z, i) => !z.secret && MD.combat.zoneClearedIn(r.id, i)).length, t = r.zones.filter(z => !z.secret).length; return '<span class="' + (n >= t ? 'c-good' : '') + '">' + esc(r.name) + ' ' + n + '/' + t + '</span>'; }).join('<br>')]);
-      const rAll = Object.keys(MD.data.raids).filter(id => MD.raids.unlocked(id) || st.raids.cleared[id]); rows.push(['Raids', Object.keys(st.raids.cleared).length + ' cleared' + (rAll.length ? ' · ' + rAll.filter(id => !st.raids.cleared[id]).length + ' open, not cleared' : '')]);
+      const rAll = Object.keys(MD.data.raids).filter(id => !MD.data.raids[id].duel && (MD.raids.unlocked(id) || st.raids.cleared[id])); rows.push(['Raids', Object.keys(st.raids.cleared).length + ' cleared' + (rAll.length ? ' · ' + rAll.filter(id => !st.raids.cleared[id]).length + ' open, not cleared' : '')]);
       const dg = Object.keys(st.dungeons.best); if (dg.length) rows.push(['Dungeons', dg.map(id => esc(MD.data.dungeons[id].name) + ' F' + st.dungeons.best[id]).join(' · ')]);
       if (st.tower.best) rows.push(['Infinite Tower', 'record floor ' + st.tower.best]);
       if (MD.rift.unlocked()) rows.push(['Multiverse Rift', 'this week floor ' + st.rift.best + ' · best ' + st.rift.bestEver + ' · 💠 ' + fmt(st.rift.shards) + ' shards']);
@@ -2601,8 +2602,22 @@
         const pat = tiers.map(t => { const on = f >= t, m = l.patronage[t]; return '<span class="chip' + (on ? ' weak' : '') + '" data-tip="' + esc(Object.keys(m).map(k => k === 'resist' ? Object.keys(m.resist).map(e => '+' + Math.round(m.resist[e] * 100) + '% ' + e + ' resistance').join(', ') : (MOD_LABELS[k] ? MOD_LABELS[k](m[k]) : k + ' +' + m[k])).join(', ')) + '">' + t + (on ? ' ✓' : '') + '</span>'; }).join('');
         return '<div class="wp-lord" data-tip="' + esc(l.line) + '"><div class="row between"><b>' + l.icon + ' ' + esc(l.name) + '</b><span class="' + (f > 0 ? 'c-good' : f < 0 ? 'c-warn' : 'dim') + '">' + (f > 0 ? '+' : '') + f + '</span></div><div class="dim" style="font-size:12px">' + esc(l.title) + '</div>' +
           '<div class="wp-bar"><i style="left:50%;width:0"></i><b style="left:' + pct.toFixed(1) + '%"></b></div><div class="row" style="gap:4px">' + pat + '</div></div>'; }).join('');
+      const duels = PANELS.raids.duels();
       return head + '<div class="card wp-card"><div class="grid grid-2"><div>' + main + '<p class="dim" style="font-size:12.5px;margin:10px 0 0">Banquets attended: ' + st.sessions + '. Each brings ' + cfg.essenceMinutes + ' minutes of Essence income and a Walpurgis Summons (the key to Clayman\'s trial).</p></div>' +
-        '<div><div class="kicker">Favour and patronage (25 / 50 / 75)</div><div class="wp-lords">' + lords + '</div></div></div></div>';
+        '<div><div class="kicker">Favour and patronage (25 / 50 / 75)</div><div class="wp-lords">' + lords + '</div></div></div></div>' + duels;
+    },
+    /** Demon Lord duels: one raid per lord, opened at favour 50+, ranks up with every win. */
+    duels() {
+      const WP = MD.walpurgis, DU = MD.data.duels, L = MD.data.demonLords, C = MD.data.duelConfig, st = MD.state;
+      if (!WP.unlocked() && !st.walpurgis.sessions) return '';
+      const open = Object.keys(DU).filter(l => MD.raids.unlocked(DU[l].raid));
+      const list = Object.keys(DU).map(l => { const r = MD.data.raids[DU[l].raid], rank = WP.duelRank(l), on = MD.raids.unlocked(r.id), sk = MD.data.abilities[DU[l].skill];
+        return '<div class="wp-duel' + (on ? '' : ' locked') + '"><div class="row between"><b>' + L[l].icon + ' ' + esc(L[l].name) + '</b><span class="' + (rank ? 'c-good' : 'dim') + '">' + (rank ? 'rank ' + rank : on ? 'ready' : 'favour ' + WP.favour(l) + '/' + C.favour) + '</span></div>' +
+          '<div class="dim" style="font-size:12px">Threat ×' + fmt(r.mult) + ' · first win: ' + (MD.abilities.owned(sk.id) ? '✓ ' : '') + esc(sk.name) + '</div>' +
+          (on ? '<button class="btn sm' + (rank ? '' : ' primary') + '" style="margin-top:6px" data-action="duelView" data-id="' + r.id + '">' + (rank ? 'Rematch' : 'Challenge') + '…</button>' : '') + '</div>'; }).join('');
+      const pick = U.duelPick && MD.data.raids[U.duelPick] && MD.raids.unlocked(U.duelPick) ? PANELS.raids.raidCard(U.duelPick) : '';
+      return '<div class="section-title"><h2>⚔ Demon Lord Duels</h2><span class="dim">' + open.length + '/' + Object.keys(DU).length + ' open · favour ' + C.favour + '+ to challenge · each costs a Walpurgis Summons</span></div>' +
+        '<div class="card"><p class="muted" style="font-size:13px;margin:0 0 8px">Demon Lords spar as often as they argue. Win once and Great Sage copies a signature technique; every win raises that lord\'s rank (next duel ×' + C.rankGrowth + '), pays more 🔯 Octagram Sigils and +' + C.favourPerWin + ' favour.</p><div class="wp-lords duels">' + list + '</div></div>' + pick;
     },
     live(k) {
       if (k.wpNext) { const left = MD.walpurgis.nextPeriod() - Date.now(); if (left <= 0) U.markDirty('raids'); else { const t = MD.fmtTime(left / 1000); if (k.wpNext.textContent !== t) k.wpNext.textContent = t; } }
@@ -2672,6 +2687,27 @@
       if (!rows.length) return '';
       return '<div class="gw-auto"><div class="kicker">Great Sage\'s Grail automation</div>' + rows.map(r => '<div style="margin-top:6px">' + r + '</div>').join('') + '</div>';
     },
+    /** One raid's card (the Raids list and the Walpurgis duels). */
+    raidCard(id) {
+      const st = MD.state, RD = MD.raids, act = RD.active();
+        const r = MD.data.raids[id], un = RD.unlocked(id), cleared = st.raids.cleared[id] || 0, best = st.raids.best[id] || 0;
+      const keyItem = MD.data.items[r.key], keyRec = Object.keys(MD.data.recipes).find(k => MD.data.recipes[k].out.item === r.key);
+      const reqs = '<ul class="reqs">' + r.unlock.map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
+      const phases = '<ol class="phases">' + r.phases.map((ph, i) => {
+        const e = MD.data.enemies[ph.enemy], seen = MD.sage.has('raidSimulation') || MD.sage.analysis(ph.enemy) > 0 || i < Math.max(best, 1);
+        return '<li class="' + (i < best ? 'done' : '') + '"><b>' + esc(ph.name) + '</b>' + (ph.waves > 1 ? ' ×' + ph.waves : '') + ' — ' + (seen ? esc(ph.briefing) : '<span class="unknown">Great Sage has no data yet. Reach this phase to learn it.</span>') + (seen ? ' <span class="dim">(' + Math.floor(MD.sage.analysis(e.id)) + '% analysed)</span>' : '') + '</li>';
+      }).join('') + '</ol>';
+      const excl = r.exclusive.abilities.map(a => (MD.abilities.owned(a) ? '✓ ' : '') + MD.data.abilities[a].name).concat(r.exclusive.equipment.map(e => (MD.equipment.owned(e) || MD.state.equipment.traits[e] ? '✓ ' : '') + MD.data.equipment[e].name));
+      const here = st.realm.current === r.realm;
+      let action;
+      if (act && act.id === id) action = '<button class="btn danger" data-action="abandonRaid">Abandon raid</button>';
+      else action = '<button class="btn primary" data-action="enterRaid" data-id="' + id + '" data-can="raid:' + id + '">' + 'Enter raid · ' + keyItem.icon + ' 1 ' + esc(keyItem.name) + (here ? '' : ' (travels to ' + esc(MD.data.realms[r.realm].name) + ')') + jitMark('raid', id, MD.raids.canEnter(id)) + '</button>';
+      return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + r.icon + ' ' + esc(r.name) + '</h2><span class="kicker">' + esc(MD.data.realms[r.realm].name) + ' · threat ×' + r.mult + '</span></div>' +
+        '<p class="muted">' + esc(r.desc) + '</p>' + (un ? '' : reqs) + phases +
+        '<div class="excl"><div class="kicker">Raid-exclusive rewards (first clear) — obtainable nowhere else</div><div>' + excl.map(x => '<span class="chip weak">' + esc(x) + '</span>').join(' ') + '</div>' +
+        '<div class="dim" style="font-size:12px;margin-top:4px">Every clear: ' + Object.keys(r.repeat.items).map(i => MD.data.items[i].name).join(', ') + ', ' + r.repeat.fragments + ' Realm Fragments (×3 on first clear), 5 EP once.' + (r.exclusive.equipment.length ? ' Repeat clears: ' + Math.round(MD.raids.REPEAT_GEAR_CHANCE * 100) + '% chance to get its exclusive gear again with a new quality roll (the better one is kept); you can also reforge it in Gear & Crafting.' : '') + '</div></div>' +
+        '<div class="row between" style="margin-top:10px"><span class="dim">Key: ' + keyItem.icon + ' ' + esc(keyItem.name) + ' ×' + MD.resources.itemCount(r.key) + (keyRec ? (MD.equipment.recipeKnown(keyRec) ? ' (craft in Gear & Crafting)' : ' (recipe not yet known)') : '') + ' · cleared ' + cleared + '× · best ' + best + '/' + r.phases.length + '</span>' + action + '</div></div>';
+    },
     build() {
       const st = MD.state, RD = MD.raids, act = RD.active(), V = U.rqView;
       // Subtabs: Raids · Events (Walpurgis, Loops, Holy Grail War) · Quests (Axel Guild)
@@ -2685,29 +2721,11 @@
       const realmsWith = MD.data.realmOrder.filter(r => MD.realms.unlocked(r) || !MD.data.realms[r].secret).filter(r => Object.keys(MD.data.raids).some(id => MD.data.raids[id].realm === r));
       let RF = U.raidRealm === 'here' ? st.realm.current : U.raidRealm;
       if (RF !== 'all' && realmsWith.indexOf(RF) < 0) RF = 'all';
-      const raidIds = Object.keys(MD.data.raids).filter(id => realmsWith.indexOf(MD.data.raids[id].realm) >= 0 && (RF === 'all' || MD.data.raids[id].realm === RF));
+      const raidIds = Object.keys(MD.data.raids).filter(id => !MD.data.raids[id].duel && realmsWith.indexOf(MD.data.raids[id].realm) >= 0 && (RF === 'all' || MD.data.raids[id].realm === RF));
       const chips = '<div class="filter-row"><button class="chip-btn' + (U.raidRealm === 'here' ? ' on' : '') + '" data-action="raidRealm" data-v="here">This realm</button><button class="chip-btn' + (U.raidRealm === 'all' ? ' on' : '') + '" data-action="raidRealm" data-v="all">All</button>' +
-        realmsWith.map(r => { const ids = Object.keys(MD.data.raids).filter(id => MD.data.raids[id].realm === r), done = ids.filter(id => st.raids.cleared[id]).length, open = ids.some(id => RD.unlocked(id) && !st.raids.cleared[id]);
+        realmsWith.map(r => { const ids = Object.keys(MD.data.raids).filter(id => MD.data.raids[id].realm === r && !MD.data.raids[id].duel), done = ids.filter(id => st.raids.cleared[id]).length, open = ids.some(id => RD.unlocked(id) && !st.raids.cleared[id]);
           return '<button class="chip-btn' + (U.raidRealm === r ? ' on' : '') + '" data-action="raidRealm" data-v="' + r + '">' + esc(MD.data.realms[r].name) + ' <span class="dim">' + done + '/' + ids.length + '</span>' + (open ? ' <span class="badge-dot" title="a raid is open and not yet cleared"></span>' : '') + '</button>'; }).join('') + '</div>';
-      const cards = raidIds.map(id => {
-        const r = MD.data.raids[id], un = RD.unlocked(id), cleared = st.raids.cleared[id] || 0, best = st.raids.best[id] || 0;
-        const keyItem = MD.data.items[r.key], keyRec = Object.keys(MD.data.recipes).find(k => MD.data.recipes[k].out.item === r.key);
-        const reqs = '<ul class="reqs">' + r.unlock.map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
-        const phases = '<ol class="phases">' + r.phases.map((ph, i) => {
-          const e = MD.data.enemies[ph.enemy], seen = MD.sage.has('raidSimulation') || MD.sage.analysis(ph.enemy) > 0 || i < Math.max(best, 1);
-          return '<li class="' + (i < best ? 'done' : '') + '"><b>' + esc(ph.name) + '</b>' + (ph.waves > 1 ? ' ×' + ph.waves : '') + ' — ' + (seen ? esc(ph.briefing) : '<span class="unknown">Great Sage has no data yet. Reach this phase to learn it.</span>') + (seen ? ' <span class="dim">(' + Math.floor(MD.sage.analysis(e.id)) + '% analysed)</span>' : '') + '</li>';
-        }).join('') + '</ol>';
-        const excl = r.exclusive.abilities.map(a => (MD.abilities.owned(a) ? '✓ ' : '') + MD.data.abilities[a].name).concat(r.exclusive.equipment.map(e => (MD.equipment.owned(e) || MD.state.equipment.traits[e] ? '✓ ' : '') + MD.data.equipment[e].name));
-        const here = st.realm.current === r.realm;
-        let action;
-        if (act && act.id === id) action = '<button class="btn danger" data-action="abandonRaid">Abandon raid</button>';
-        else action = '<button class="btn primary" data-action="enterRaid" data-id="' + id + '" data-can="raid:' + id + '">' + 'Enter raid · ' + keyItem.icon + ' 1 ' + esc(keyItem.name) + (here ? '' : ' (travels to ' + esc(MD.data.realms[r.realm].name) + ')') + jitMark('raid', id, MD.raids.canEnter(id)) + '</button>';
-        return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + r.icon + ' ' + esc(r.name) + '</h2><span class="kicker">' + esc(MD.data.realms[r.realm].name) + ' · threat ×' + r.mult + '</span></div>' +
-          '<p class="muted">' + esc(r.desc) + '</p>' + (un ? '' : reqs) + phases +
-          '<div class="excl"><div class="kicker">Raid-exclusive rewards (first clear) — obtainable nowhere else</div><div>' + excl.map(x => '<span class="chip weak">' + esc(x) + '</span>').join(' ') + '</div>' +
-          '<div class="dim" style="font-size:12px;margin-top:4px">Every clear: ' + Object.keys(r.repeat.items).map(i => MD.data.items[i].name).join(', ') + ', ' + r.repeat.fragments + ' Realm Fragments (×3 on first clear), 5 EP once.' + (r.exclusive.equipment.length ? ' Repeat clears: ' + Math.round(MD.raids.REPEAT_GEAR_CHANCE * 100) + '% chance to get its exclusive gear again with a new quality roll (the better one is kept); you can also reforge it in Gear & Crafting.' : '') + '</div></div>' +
-          '<div class="row between" style="margin-top:10px"><span class="dim">Key: ' + keyItem.icon + ' ' + esc(keyItem.name) + ' ×' + MD.resources.itemCount(r.key) + (keyRec ? (MD.equipment.recipeKnown(keyRec) ? ' (craft in Gear & Crafting)' : ' (recipe not yet known)') : '') + ' · cleared ' + cleared + '× · best ' + best + '/' + r.phases.length + '</span>' + action + '</div></div>';
-      }).join('');
+      const cards = raidIds.map(id => PANELS.raids.raidCard(id)).join('');
       const G = MD.guild, gg = st.guild;
       const guild = !G.unlocked() ? '<div class="card dashed"><p class="dim" style="margin:0">The Axel Adventurers\' Guild opens once you reach the KonoSuba realm.</p></div>' :
         '<div class="card"><div class="card-head"><h2>Axel Adventurers\' Guild</h2><span class="kicker">' + esc(G.rankName()) + ' rank · ' + gg.completed + ' quests</span></div>' +

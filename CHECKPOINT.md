@@ -31,6 +31,13 @@ standing rules → version history → tests → feature log (newest first) → 
   mask…) matched per item and tinted by grade and realm (recommended); templates now and hand-drawn God items later; or hand-draw
   all 179. Rollout: experimental first (like profile pictures) or for everyone. Same rule as profile pictures: original designs of
   objects, never characters or copies of a series' signature artwork.
+- **Idea (owner, Dec 6, "add it to the idea list"): Holy Grail War Draft Mode.** Bracket shown first; draft 3 Servants from a random
+  pool of 6 (owned or not) at a fixed, equal power; pick the Servant per match by class affinity; prizes: Grail Shards, draft-only
+  rewards (title, Blessing level), mastery for owned drafted Servants. A small Fate follow-up; lower priority than new systems.
+- **Realm idea (Dec 6, sketched for the owner): Akashic Records of Bastard Magic Instructor** — rule "The Fool's World" (the field
+  periodically seals all magic for both sides: physical hits harder, charging spells fizzle), Alzano Academy → Fejite → Melgalius →
+  the Researchers of Heaven's Wisdom (Jatice); Glenn's Eclipse Blast as a deep dungeon secret; synergy with Iggy's The Fool. Research
+  the lore before building. (If the owner meant Tensura's Akashic Records instead, it is a different, meta design.)
 - **Ideas for later (owner, Dec 5, "keep it as an idea"):**
   - **Hide the admin code** like the lore codes (store only its hash, drop it from CODES.md). True owner-only access is impossible
     without a server: the game runs entirely in the player's browser, and anyone can edit a save with the developer tools.
@@ -83,6 +90,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.72.0** (2026-12-06) — Walpurgis duels: challenge each Demon Lord at favour 50+ (a Walpurgis Summons each); first win copies a signature technique (Drago Nova, Napalm Burst, Light of Metatron, Embracing Drain, Illusion Maze, Ashura Form, Slothful Rest); every win ranks the duel up; Octagram Sigils for two new pieces of gear.
 - **v1.71.0** (2026-12-06) — Gamblers' Den: High-Roller Night (weekly points from every Den win, Soul Chip milestones) and a bigger Soul Chip counter (Realm Fragments, refills for D'Arby's patience and Aqua's purse, D'Arby's Marked Deck, two titles, a profile emblem); 8 Den achievements.
 - **v1.70.0** (2026-12-06) — Gamblers' Den: D'Arby's cat bet and coin glass, Kazuma's rock-paper-scissors table with Aqua (luck matters), Terence's second floor (F-MEGA and "Oh! That's a Baseball!"), Den subtabs.
 - **v1.69.0** (2026-12-06) — polish after the Tempest batch: Harvest Festival titles checked against the source (Mystic Oni for Benimaru, Shuna, Souei, Hakurou and now Kurobe; Wicked Oni; Tempest Star Wolf; Geld and Gabiru keep their race, awakened; Goblin King; Devil Lord), 7 Tempest achievements, notifications for corps, the festival and waking allies, live sleep countdowns, Statistics rows, a Harvest Festival objective, shorter Tempest intro, small fixes.
@@ -176,6 +184,24 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Walpurgis: Demon Lord duels (v1.72.0)
+- Owner picked the duels (and Tower floor events next). Lore checked (TV Tropes, Demon Lords page): Milim — Drago Nova / Drago
+  Buster, Wrathful King Satan; Guy — Prideful King Lucifer (copies skills), fire magic Napalm Burst; Ramiris — Labyrinth Creation,
+  illusion magic (her guard Beretta is the arch doll Rimuru built her); Dagruel — Magic Nullification, true form Ashura, no ultimate;
+  Luminous — Lustful King Asmodeus, Embracing Drain, holy magic; Leon — Purity King Metatron (light); Deeno (Dino) — Slothful King
+  Belphegor, lazy until he draws Crumbling Fang.
+- Each duel is a raid (`MD.data.duels`, raids `duelRamiris` … `duelMilim`, `duel: lord`, realm Jura, key Walpurgis Summons, unlock
+  True Demon Lord + favour 50 — new requirement type `favour` { lord, value }). First win: the signature technique (raid-exclusive
+  ability: Illusion Maze, Slothful Rest, Ashura Form, Embracing Drain, Light of Metatron, Napalm Burst, Drago Nova). Every win:
+  `walpurgis.duels[lord]++` (rank), +5 favour, Octagram Sigils (1–2 + rank/2); the next duel is ×1.3 harder (`mult` getter, max rank 30).
+- Ladder at the end-of-Fate reference build (odds ratio): Ramiris 1.8 (Beretta) · Deeno 3 · Dagruel 6 · Luminous 12 · Leon 20 · Guy
+  36 · Milim 56 (Fate raids 33–36, Mushoku 47–66).
+- Gear from Octagram Sigils: **Octagram Signet** (Legend accessory, recipe after beating Ramiris) and **Demon Lord's Mantle** (God
+  armour, after Milim). Achievements A Friendly Spar, Equal Among Lords (title Ninth Demon Lord), Best Friends, Rank 10 (title
+  Milim's Rival).
+- UI: "⚔ Demon Lord Duels" under the Walpurgis card (status per lord; Challenge/Rematch opens the normal raid card —
+  `PANELS.raids.raidCard(id)` was extracted from the raid list for this).
 
 ## Gamblers' Den: High-Roller Night and the counter (v1.71.0)
 - **High-Roller Night** (`MD.denGames.hr/score`, `state.den.week`, `MD.data.highRoller`): weeks like the Rift's (`MD.rift.week`,
