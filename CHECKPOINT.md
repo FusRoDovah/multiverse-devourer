@@ -83,6 +83,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.69.0** (2026-12-06) — polish after the Tempest batch: Harvest Festival titles checked against the source (Mystic Oni for Benimaru, Shuna, Souei, Hakurou and now Kurobe; Wicked Oni; Tempest Star Wolf; Geld and Gabiru keep their race, awakened; Goblin King; Devil Lord), 7 Tempest achievements, notifications for corps, the festival and waking allies, live sleep countdowns, Statistics rows, a Harvest Festival objective, shorter Tempest intro, small fixes.
 - **v1.68.0** (2026-12-06) — Tempest: seven new named allies (Treyni, Kurobe, Vester, Mjöllmile and Diablo's primordials Testarossa, Ultima, Carrera), diplomacy (the Embassy; treaties with Blumund, Dwargon and Eurazania) and a town view of every building.
 - **v1.67.0** (2026-12-06) — Ramiris' Labyrinth under Tempest: the Labyrinth Gate (after floor 10 of a dungeon), fully analysed monsters as floor guardians, adventurers who pay to delve (offline too), Labyrinth Masters Apito, Kumara, Adalmann and Zegion, +dungeon loot.
 - **v1.66.0** (2026-12-06) — Tempest tourism and the Founder's Festival: the Hot Spring Inn and Restaurant Street bring visitors who spend Essence (offline too); every 12 hours a one-hour festival (×3 visitors, +25% Essence and XP) with a Martial Arts Tournament for Founder's Medals (Festival Fame).
@@ -174,6 +175,26 @@ merged change — minor for content, patch for fixes — and add a line here (a 
 
 # Feature log (newest first)
 
+## Polish after the Tempest batch (v1.69.0)
+- **Harvest Festival titles checked** (owner asked; Japanese character guides, e.g. k2-hobbyworld and naroten blogs): at the festival
+  Benimaru, Shuna, Souei, Hakurou and Kurobe become 妖鬼 **Mystic Oni**; Shion 悪鬼 **Wicked Oni**. Benimaru's Flame Spirit (炎霊鬼) is
+  his *later* awakening (after the Empire war) — the first draft had it wrong, and "Dark Oni" for Souei was made up. Geld (Orc King)
+  and Gabiru (Dragonewt) keep their race but grow far stronger → "(Awakened)"; Gobta stays a hobgoblin → "Hobgoblin (Awakened)".
+  Rigurd → **Goblin King** (canon line Lord → King; the earlier "Goblin Emperor" came from an unreliable page). Ranga → **Tempest
+  Star Wolf** (canon: during the Orc war; here at the festival). Diablo → **Devil Lord** (悪魔王, his canon awakening after the Empire
+  war; he is named after the festival). **Kurobe** now evolves too. The reasoning is in the comment above `MD.data.allyEvolutions`.
+- A sleeping ally shows the old title until waking; sleep countdowns are live (`data-until`); the wake log/notification no longer
+  says "a Orc King"; event `tempest:woke`.
+- Achievements (Tempest): Harvest Festival, Gifts of the Festival (title Lord of the Harvest), Marching Orders (10 missions), The
+  Federation's Army (100, title Grand Marshal), Martial Arts Champion (title Founder's Champion), Masters of the Labyrinth, Recognised by
+  the World.
+- Desktop notifications: corps returning, the Founder's Festival, allies waking. Statistics: a Tempest row (caravan trips, missions,
+  visitors, adventurers) and tournament records. Objective: an ally ready to evolve. Reincarnation list: the dormant systems.
+- UI: built buildings never show as locked on the town map (the Labyrinth Gate after a reincarnation); unknown guardian ids are
+  ignored; shorter treaty names (Blumund, Dwargon, Eurazania; nation in the subtitle; the ⛰ glyph was missing in the font); the
+  active subtab's counter is readable; the Tempest intro is one line. Checked: audit of every tab with everything unlocked (no
+  errors, no NaN/overflow), phone width for all seven Tempest subtabs (no overflow), stat keys and labels of every new mod.
+
 ## Tempest: new allies, diplomacy, town view (v1.68.0)
 - Fifth and last of the Tempest extensions (owner: "Do them all", Dec 6 — all five done: v1.64.0 – v1.68.0).
 - `data/federation.js`: allies **Treyni** (Orc Disaster + Greenhouse 3; post Labyrinth Gate), **Kurobe** (Orc Disaster + Forge 3; post
@@ -245,10 +266,8 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   wake with aura ×1.6, assist ×1.5 every ×0.8 the time, a new title and assist name, and a level cap of 40 (`TP.maxLevel`).
   Evolving several at once is one festival (`TP.evolve([ids])`, Tempest card "🌾 Harvest Festival"). Kept through reincarnation.
 - `TP.active(id)` (named and awake) replaces `named` for auras, assists, posts, kills and caravan escorts.
-- Lore: titles from the source where known — Shion **Wicked Oni**, Ranga **Tempest Starwolf King** (his base title is now Tempest
-  Wolf, as after his naming), Rigurd **Goblin Emperor**, Benimaru **Flame Spirit**, Souei **Dark Oni**. The others are descriptive
-  (`desc: true`: Gobta, Shuna, Hakurou, Geld, Gabiru, Diablo) — replace them if the owner wants exact race names. Kaijin (a dwarf)
-  and Veldora (a True Dragon) do not evolve.
+- Lore: titles corrected in v1.69.0 after checking Japanese character guides (see that entry and the comment in data/tempest.js).
+  Ranga's base title is Tempest Wolf (after his naming). Kaijin (a dwarf) and Veldora (a True Dragon) do not evolve.
 
 ## Profile pictures — experimental (v1.63.0)
 - Owner asked for character pictures; official art and recognisable fan/pixel versions of characters are not shipped (copyright —

@@ -11,7 +11,7 @@
     level() { return MD.tempest.level(C().building); },
     unlocked() { return !!MD.state && MD.tempest.unlocked() && LB.level() >= 1; },
     /** Guardians on the floors the Gate reaches. */
-    guardians() { return LB.st().floors.slice(0, LB.level()).filter(Boolean); },
+    guardians() { return LB.st().floors.slice(0, LB.level()).filter(id => id && MD.data.enemies[id]); },
     /** Monsters that can guard a floor: fully analysed, not already placed. */
     candidates() {
       const placed = new Set(LB.st().floors.filter(Boolean));

@@ -42,13 +42,13 @@
 
   /* Treaties: { name, icon, ruler, desc, req, cost:{ essence, mats }, mods } — mods × (1 + 5% per Embassy level) × post (Testarossa). */
   MD.data.treaties = {
-    blumund: { name: 'Blumund', icon: '🏰', ruler: 'Guildmaster Fuze', req: [{ type: 'building', id: 'embassy', value: 1 }],
+    blumund: { name: 'Blumund', icon: '🏰', ruler: 'The Kingdom of Blumund · Guildmaster Fuze', req: [{ type: 'building', id: 'embassy', value: 1 }],
       desc: 'The small kingdom next door, home of the Free Guild branch that first took you seriously. Adventurers travel to Tempest.',
       cost: { essence: 1e6, mats: { hipokute: 10 } }, mods: { visitorPct: 0.15, luck: 3 } },
-    dwargon: { name: 'The Armed Nation of Dwargon', icon: '⛰', ruler: 'King Gazel Dwargo', req: [{ type: 'building', id: 'embassy', value: 2 }, { type: 'ally', ally: 'kaijin' }],
+    dwargon: { name: 'Dwargon', icon: '🏔', ruler: 'The Armed Nation · King Gazel Dwargo', req: [{ type: 'building', id: 'embassy', value: 2 }, { type: 'ally', ally: 'kaijin' }],
       desc: 'Kaijin\'s homeland. King Gazel was the first to recognise the Federation; dwarven craft and magisteel flow both ways.',
       cost: { essence: 1e7, mats: { magicOre: 20, spiderSilk: 10 } }, mods: { gearCostPct: 0.1, craftQuality: 0.01, researchSpeedPct: 0.05 } },
-    eurazania: { name: 'The Beast Kingdom of Eurazania', icon: '🦁', ruler: 'Carillon, the Beast King', req: [{ type: 'building', id: 'embassy', value: 3 }, { type: 'walpurgis', value: 1 }],
+    eurazania: { name: 'Eurazania', icon: '🦁', ruler: 'The Beast Kingdom · Carillon, the Beast King', req: [{ type: 'building', id: 'embassy', value: 3 }, { type: 'walpurgis', value: 1 }],
       desc: 'After the Walpurgis Banquet the Beast King serves Milim — and his warriors train beside yours.',
       cost: { essence: 1e8, mats: { wolfFang: 20, orcTusk: 4 } }, mods: { atkPct: 0.08, hpPct: 0.08, raidDmgPct: 0.05 } }
   };

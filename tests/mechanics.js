@@ -1687,4 +1687,11 @@ const f0=DP.factor();TP.name('testarossa');TP.post('embassy','testarossa');ok(Ma
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.diplomacy.treaties.blumund>0&&sv.tempest.allies.testarossa,'treaties and new allies survive save/load');
 st.evolution.species=3;MD.prestige.reincarnate();ok(DP.signed('blumund')&&!DP.unlocked()&&!Object.keys(DP.mods()).length,'reincarnation: treaties stay, dormant until the Embassy is rebuilt');
 ok(MD.evolution.check({type:'building',id:'embassy',value:1}).ok===false,'requirement type building');}
+
+// ---- Polish v1.69.0: Harvest Festival titles checked against the source; sleeping allies keep their old title
+{fresh();const AE=MD.data.allyEvolutions,TP=MD.tempest,st=MD.state;
+ok(AE.shion.title==='Wicked Oni'&&['benimaru','shuna','souei','hakurou','kurobe'].every(id=>AE[id].title==='Mystic Oni')&&AE.ranga.title==='Tempest Star Wolf'&&/Awakened/.test(AE.geld.title)&&/Awakened/.test(AE.gabiru.title),'festival titles follow the source (Mystic Oni, Wicked Oni, Tempest Star Wolf; Geld and Gabiru keep their race)');
+ok(Object.keys(AE).every(id=>MD.data.allies[id]&&!AE[id].desc),'every evolution belongs to an ally; no placeholder titles left');
+st.tempest.allies.shion={kills:0,evo:1,sleepUntil:Date.now()+1e6};ok(TP.titleOf('shion')===MD.data.allies.shion.title,'… asleep: still the old title');st.tempest.allies.shion.sleepUntil=0;ok(TP.titleOf('shion')==='Wicked Oni','… awake: the new one');
+ok(['harvest1','harvestAll','army10','army100','tourChampion','labMasters','treatiesAll'].every(id=>MD.data.achievements[id]),'achievements for the new Tempest systems');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

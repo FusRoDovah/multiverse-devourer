@@ -104,16 +104,16 @@
     },
     /** Wake allies whose sleep has ended (game loop and offline). */
     wake(now) {
-      const t = now == null ? Date.now() : now; let any = false;
-      for (const id in TP.st().allies) { const a = TP.st().allies[id]; if (a.sleepUntil && t >= a.sleepUntil) { a.sleepUntil = 0; any = true; const e = TP.evoDef(id); MD.log('🌅 ' + MD.data.allies[id].name + ' wakes as a ' + (e ? e.title : 'new being') + '!', 'level'); } }
-      if (any) { MD.stats.invalidate(); MD.bus.emit('tempest:changed'); }
+      const t = now == null ? Date.now() : now; let any = false; const woke = [];
+      for (const id in TP.st().allies) { const a = TP.st().allies[id]; if (a.sleepUntil && t >= a.sleepUntil) { a.sleepUntil = 0; any = true; woke.push(MD.data.allies[id].name); const e = TP.evoDef(id); MD.log('🌅 ' + MD.data.allies[id].name + ' wakes from the evolution sleep' + (e ? ': ' + e.title : '') + '!', 'level'); } }
+      if (any) { MD.stats.invalidate(); MD.bus.emit('tempest:changed'); MD.bus.emit('tempest:woke', { names: woke.join(', ') }); }
       return any;
     },
     /** Aura and assist factors for an evolved ally. */
     auraF(id) { return TP.evolved(id) ? CFG().evo.aura : 1; },
     assistF(id) { return TP.evolved(id) ? CFG().evo.assist : 1; },
     cdOf(id) { return MD.data.allies[id].assist.cd * (TP.evolved(id) ? CFG().evo.cd : 1); },
-    titleOf(id) { const e = TP.evolved(id) && TP.evoDef(id); return e ? e.title : MD.data.allies[id].title; },
+    titleOf(id) { const e = TP.evolved(id) && !TP.sleeping(id) && TP.evoDef(id); return e ? e.title : MD.data.allies[id].title; },
     assistName(id) { const e = TP.evolved(id) && TP.evoDef(id); return e ? e.assist : MD.data.allies[id].assist.name; },
     allyPower(id) { return 1 + 0.06 * (TP.allyLevel(id) - 1); },
     partySize() { return CFG().partyBase + (TP.level('council') >= CFG().councilSlotLevel ? 1 : 0); },
