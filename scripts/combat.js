@@ -222,6 +222,7 @@
       if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { dmg *= 3; clog('Deer logic.', 'crit'); }
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
       dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
+      dmg *= MD.fool.dealMult(opts);                                         // Akashic Records: fists in the Fool's World
       C.dealEnemy(dmg, element, opts.source || 'basic', opts.meter);
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       const label = opts.name ? opts.name : 'You hit';
@@ -360,6 +361,7 @@
       if (rt.phase !== 'fighting' || !rt.fight) return false;
       if ((rt.cooldowns[id] || 0) > 0) return false;
       if (disabled()) return false;
+      if (MD.fool.blocks(id)) return false; // Akashic Records: the Fool's World seals magic
       if (id === 'explosion' && MD.resources.itemCount('manatite') > 0) return true;
       return MD.state.player.mana + 1e-9 >= MD.alchemy.manaCost(id, MD.abilities.activeInfo(id).cost); // Fullmetal Alchemist: Equivalent Exchange
     },
@@ -390,6 +392,7 @@
       if (id === 'explosion') mult *= 1 + s.explosionMult;
       if (rt.exchange && !echo) mult *= 1 + MD.alchemy.boost(); // Equivalent Exchange
       mult *= MD.gintama.abilityMult(id); // Gintama: the Parody Arc
+      if ((act.tags || []).indexOf('foolsWorld') >= 0) MD.fool.trigger(); // The Fool's World: seal the field now
       if (act.kind === 'damage' && act.mult > 0) {
         st.stats.spellCasts++;
         for (let h = 0; h < info.hits && en.hp > 0; h++) {
@@ -684,6 +687,7 @@
       // Named allies' assist skills (Tempest)
       if (en.hp > 0) MD.tempest.combatTick(dt, en);
       if (en.hp > 0) MD.shield.combatTick(dt, en); // Shield Hero: Raphtalia and Filo
+      if (en.hp > 0) MD.fool.combatTick(dt); // Akashic Records: the Fool's World
       if (en.hp > 0) MD.pups.combatTick(dt, en);
       if (en.hp > 0) MD.shadows.combatTick(dt, en); // Solo Leveling: the Shadow Army
 
@@ -705,7 +709,7 @@
           if (en.timer >= en.def.interval) {
             en.timer -= en.def.interval; en.attacks++;
             if (tr.charge && en.attacks % tr.charge.every === 0 && C.offerCracker(en)) { /* calmed instead */ }
-            else if (tr.charge && en.attacks % tr.charge.every === 0) {
+            else if (tr.charge && en.attacks % tr.charge.every === 0 && MD.fool.canCharge(en)) {
               const wind = tr.charge.windup * (1 + s.windupPct);
               en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult, instantDeath: !!tr.charge.instantDeath, erase: !!tr.charge.erase, timeStop: tr.charge.timeStop || 0 };
               if (C.chargeVisible(en)) clog('⚠ ' + en.name + ' is charging ' + tr.charge.name + '!', 'danger');
@@ -956,6 +960,7 @@
       const hitChance = 1 - Math.max(0, (tr.evasion || 0) - s.accuracy);
       const dmgMult = (1 + s.dmgPct + ((d.boss || opts.boss) ? s.bossDmgPct : 0)) * (MD.sage.analysis(d.id) >= 100 ? 1 + s.analysedBonus : 1);
       let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval * (tr.counter ? 1 - tr.counter.chance : 1) * (tr.trashBeast ? 0.5 : 1);
+      const fs = MD.fool.share(), fist = MD.data.foolConfig.fist; if (fs) pDps *= 1 + fist * fs; // the Fool's World: fists hit harder while sealed
       if (MD.codes.sealed()) pDps *= 1 + (MD.data.challengeConfig.onePunch.mult * (pRaw + armor) / pRaw - 1) / MD.data.challengeConfig.onePunch.every; // every Nth basic: serious, ignores armour
       let counters = false;
       // Equipped damage abilities, assuming they are cast on cooldown at 70% uptime
@@ -967,7 +972,7 @@
         if (ad.active.kind !== 'damage') continue;
         if (info.tier && tr.magicImmunity && info.tier + s.tierBonus <= tr.magicImmunity.maxTier) continue;
         const raw = pRaw * info.mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element];
-        pDps += 0.7 * raw * raw / (raw + armor * (1 - (info.active.pierce || 0))) * aff * dmgMult * MD.gintama.abilityMult(id) / info.cooldown;
+        pDps += 0.7 * raw * raw / (raw + armor * (1 - (info.active.pierce || 0))) * aff * dmgMult * MD.gintama.abilityMult(id) / info.cooldown * (fs ? (MD.fool.isMagic(id) ? 1 - fs : 1 + fist * fs) : 1);
       }
       if (tr.fearAura && s.mindProtection < 1) pDps *= 1 - tr.fearAura.dur / tr.fearAura.every;
       const ins = C.insight(d.id);
@@ -991,6 +996,7 @@
         const ch = tr.charge && !crackers ? (tr.charge.every - 1 + tr.charge.mult * (1 - Math.min(0.6, s.chargeReduce))) / tr.charge.every : tr.charge ? (tr.charge.every - 1) / tr.charge.every * (1 - tr.cracker.dur / (d.interval * tr.charge.every + tr.cracker.dur)) : 1;
         eDps = per * ch / d.interval * (MD.realms.has('deerLogic') ? 1 - C.DEER_LOGIC : 1) * Math.max(0.2, 1 - 0.06 * ins) * ((tr.unseen || (tr.standUser && !MD.state.stand)) && s.spiritSight < 1 ? 1 : 1 - s.playerEvasion);
         if (tr.enrage) eDps *= 1 + (tr.enrage.atkMult * tr.enrage.speedMult - 1) * tr.enrage.below;
+        if (fs && tr.caster && tr.charge) eDps *= 1 - fs * 0.5; // the Fool's World: casters' spells fizzle while sealed
         if (tr.manaReader && MD.realms.has('manaSuppression') && !MD.tower.active()) eDps *= 0.95; // it underestimates you until your first spell
         if (tr.domain) { // Domain Expansion: share of the fight under the domain; your own domain cuts it short
           const ownDomain = MD.state.loadout.concat([MD.state.stand, MD.state.hero]).some(id => id && MD.data.abilities[id] && MD.data.abilities[id].active && (MD.abilities.activeInfo(id).active.tags || []).includes('domain'));

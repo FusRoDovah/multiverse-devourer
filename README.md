@@ -60,6 +60,7 @@ Every realm is a tribute to a series. All of them belong to their creators and r
 - **Made in Abyss** — Akihito Tsukushi
 - **Fullmetal Alchemist** — Hiromu Arakawa
 - **The Rising of the Shield Hero** — Aneko Yusagi (story), Seira Minami (illustrations); manga by Aiya Kyū
+- **Akashic Records of Bastard Magic Instructor** — Tarō Hitsuji (story), Kurone Mishima (illustrations); manga by Aosa Tsunemi; anime by Liden Films
 
 <details><summary>Secret realms (spoilers)</summary>
 

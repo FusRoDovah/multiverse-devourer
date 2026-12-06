@@ -65,6 +65,11 @@
       description: 'After a Black Flash, a sorcerer is in the zone: cursed energy flows like breathing. Bigger, faster, and it keeps going.',
       active: { kind: 'damage', cost: 26, cooldown: 7, mult: 8.5, element: 'arcane', statuses: [{ id: 'stun', dur: 1 }], selfStatuses: [{ id: 'ambush', dur: 6 }], tags: ['interrupt', 'burst'] },
       passive: { critMult: 0.4, crit: 0.03 }, scaling: S(0.12, 0.05), upgrade: { base: 6e17, growth: 1.6, maxLevel: 10 } },
+    // Akashic Records
+    lightningPierce: { name: 'Lightning Pierce: "Bang!"', rarity: 'magic', ep: 8,
+      description: 'Three phrases, one phrase, one word. You chant it the way Jin Ganis did — and it is gone before anyone hears the word.',
+      active: { kind: 'damage', cost: 26, cooldown: 5, mult: 7, pierce: 0.8, element: 'lightning', statuses: [{ id: 'stun', dur: 0.5 }], tags: ['interrupt'] },
+      passive: { cooldownPct: 0.03 }, scaling: S(0.12, 0.05), upgrade: { base: 3e21, growth: 1.7, maxLevel: 10 } },
     // Mashle
     justAPunch: { name: 'Just a Punch (Full Power)', rarity: 'ultimate', ep: 8,
       description: 'Mash stops holding back. It is still just a punch. The sun Innocent Zero made would like a word, but it is gone.',

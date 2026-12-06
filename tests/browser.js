@@ -913,6 +913,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.raids.cleared.promisedDay = 1; MD.realms.checkUnlocks(); MD.realms.travel('shield'); MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'shield' && /Legendary Shield/.test(document.querySelector('.panel.active').textContent)), 'Shield Hero: travel there; the Overview shows the Legendary Shield');
+  await page.evaluate(() => { MD.state.raids.cleared.spiritTortoise = 1; MD.realms.checkUnlocks(); MD.realms.travel('akashic'); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.realm.current === 'akashic' && /The Fool's World/.test(document.querySelector('.panel.active').textContent)), 'Akashic Records: travel there; the Combat tab explains the Fool\'s World');
+  await page.waitForFunction(() => !!MD.combat.rt.fight, null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => { if (!MD.combat.rt.fight) return 'no fight'; MD.fool.t = MD.data.foolConfig.first + 1; const s = MD.fool.sealed(), m = MD.fool.blocks('fireball'); MD.fool.reset(); return s && m && !MD.fool.sealed(); }), '… the field seals after the first seconds and blocks magic');
   await page.evaluate(() => { MD.realms.travel('eminence'); });
   // "From realm" filters (abilities, gear) and the Raids subtabs
   await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all', realm: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });

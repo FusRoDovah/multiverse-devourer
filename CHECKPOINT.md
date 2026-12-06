@@ -90,6 +90,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.74.0** (2026-12-06) — New realm: Akashic Records of Bastard Magic Instructor (Alzano Academy, Fejite, Saineria, the researchers' hideout; Celica's mansion secret zone; Magic Competition and Project: Revive Life raids; the Academy Archives dungeon). The Fool's World seals magic for 6 s of every 18 s — fists and physical skills hit +60%, enemy casters' spells fizzle.
 - **v1.73.0** (2026-12-06) — Infinite Tower floor events: about one floor in seven, something waits on the stairs — a wandering merchant, a cursed treasure, a hidden shortcut, a quiet room or a fallen climber's notes; Raphael can choose for you.
 - **v1.72.0** (2026-12-06) — Walpurgis duels: challenge each Demon Lord at favour 50+ (a Walpurgis Summons each); first win copies a signature technique (Drago Nova, Napalm Burst, Light of Metatron, Embracing Drain, Illusion Maze, Ashura Form, Slothful Rest); every win ranks the duel up; Octagram Sigils for two new pieces of gear.
 - **v1.71.0** (2026-12-06) — Gamblers' Den: High-Roller Night (weekly points from every Den win, Soul Chip milestones) and a bigger Soul Chip counter (Realm Fragments, refills for D'Arby's patience and Aqua's purse, D'Arby's Marked Deck, two titles, a profile emblem); 8 Den achievements.
@@ -185,6 +186,19 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Realm: Akashic Records of Bastard Magic Instructor (v1.74.0)
+- data/akashic.js (realm `akashic`, order 27, towerFrom 250, unlocked by the Spirit Tortoise raid), scripts/akashic.js (`MD.fool`).
+  Zones Alzano Academy → Fejite → Saineria → Researchers' Hideout (boss Jatice); secret Celica's Mansion (analyse Jin Ganis to 100).
+- **The Fool's World** (realm modifier `foolsWorld`, `MD.data.foolConfig`): first seal at 10 s, then 6 s of every 18 s. While sealed
+  `combat.canCast` refuses magic (category 'magical' or a tiered spell), basic attacks and physical skills deal ×1.6 (`dealMult`),
+  enemies with trait `caster` cannot start a charge and a charge in progress fizzles when the seal begins. The ability The Fool's
+  World (raid Magic Competition) seals the field at once in the realm; elsewhere it interrupts. Not active in the Tower.
+  Odds model: basic DPS ×(1 + 0.6·⅓), magic ×⅔, physical ×1.2, casters' DPS ×(1 − ⅙).
+- Raids Magic Competition (Royal Guards → Eleanor; The Fool's World, Fool card) and Project: Revive Life (Revive soldiers → the
+  Revive master; Penetrator, Rele's greatsword). Dungeon Academy Archives (Melgalius' tome; F40 Extinction Ray; F100 World card).
+- Copied spells Shock Bolt, Lightning Pierce, Blaze Burst; absorbed Magical Punch, Revive Cells. state.akashic = { seals, sealedHits, fizzles }.
+  UI: event strip, seal on the enemy card, Overview row; Great Sage warns about an all-magic loadout.
 
 ## Infinite Tower: floor events (v1.73.0)
 - `MD.data.towerEvents` / `towerEventConfig` (data/tower.js), logic in scripts/tower.js (`eventAfter`, `choose`, `eventTick`,

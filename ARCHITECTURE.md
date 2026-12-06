@@ -40,6 +40,7 @@ data/mashle.js             secret realm Mashle (Muscles: basic ×3, skills ×0.5
 data/frieren.js            realm Frieren (Mana Suppression; manaReader trait)
 data/saiki.js              secret realm Saiki K. (Keep a Low Profile: attention gauge, scripts/saiki.js)
 data/diaries.js            secret realm The Slime Diaries (Seasons of Tempest: the season follows the clock; scripts/diaries.js)
+data/akashic.js            realm Akashic Records of Bastard Magic Instructor (The Fool's World seal; scripts/akashic.js)
 data/shield.js             realm The Rising of the Shield Hero (Legendary Shield: 10% own damage, counters, party; scripts/shield.js)
 data/gintama.js            secret realm Gintama (Genre Shift: Comedy / Serious / Parody arcs; scripts/gintama.js)
 data/fma.js                realm Fullmetal Alchemist (Equivalent Exchange: skills paid in materials; scripts/alchemy.js)
@@ -98,6 +99,7 @@ scripts/senshi.js          Delicious in Dungeon: Senshi's pot (monsters eaten �
 scripts/jujutsu.js         Jujutsu Kaisen: enemy/player domains, Simple Domain, Black Flash, Sukuna's fingers
 scripts/saiki.js           Saiki K.: attention gauge (wins/flashy casts add, time calms), realm damage/Essence by attention
 scripts/diaries.js         The Slime Diaries: season by clock (an hour each), season mods in the realm, winter enemy damage, wins per season
+scripts/akashic.js         Fool's World: canCast blocks magic while sealed, hitEnemy ×1.6 physical, caster charges fizzle (fightStep, estimate)
 scripts/shield.js          Shield Hero: own hits ×0.1 (hitEnemy), −30% taken and counter blows (enemyAttack), Raphtalia/Filo (fightStep), stat shieldCounter
 scripts/gintama.js         Gintama: arcs every 12 zone wins; enemy changes at spawn, player mods, parody skill boost, censored telegraphs
 scripts/alchemy.js         Fullmetal Alchemist: Equivalent Exchange (combat.canCast/cast pay materials, +50%; Philosopher's Stone)
@@ -200,6 +202,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   saiki:{ attention, noticed, quietWins }   // Saiki K. (default-filled)
   quartet:{ fullWins }   // Isekai Quartet (default-filled)
   diaries:{ wins:{ season: n } }   // The Slime Diaries (default-filled, kept on reincarnation)
+  akashic:{ seals, sealedHits, fizzles }   // Fool's World counters (default-filled)
   shield:{ counters, best }   // Shield Hero (default-filled, kept on reincarnation)
   gintama:{ arc, left, episodes }   // Gintama: Genre Shift (default-filled, kept on reincarnation)
   alchemy:{ exchanges, stone, paid:{ itemId: n } }   // Fullmetal Alchemist (default-filled, kept on reincarnation)
