@@ -83,6 +83,7 @@ scripts/jujutsu.js         Jujutsu Kaisen: enemy/player domains, Simple Domain, 
 scripts/saiki.js           Saiki K.: attention gauge (wins/flashy casts add, time calms), realm damage/Essence by attention
 scripts/loops.js           Return by Death Loops: runs, deaths, stars, rewards
 scripts/tech.js            Technology tree: workshops, real-time projects, outputs, permanent mods
+scripts/supply.js          Just-in-Time Synthesis: plan/run crafting of missing materials (recursive) before a Technology project, craft or raid
 scripts/minigames.js       Kaijin's Forge (timing strikes for crafting), Shion's Kitchen (meals), Grail Shard shop
 scripts/ciel.js            Raphael's guidance (auto room/boon/event choices) and Ciel's operations (dungeon delves, raid farming)
 scripts/fate.js            Servant slot: Noble Phantasm gauge, Command Seals, class affinity (Fate)

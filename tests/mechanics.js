@@ -1458,4 +1458,32 @@ A.acquire('turboPower');st.abilities.turboPower.mastery=1e9;A.evolveSkill('turbo
 // ---------- Great Sage's Echo ----------
 {fresh();const st=MD.state;st.evolution.species=3;st.sage.level=19;st.prestige.tree.sageEcho=4;MD.prestige.reincarnate();ok(st.sage.level===13,'Great Sage\'s Echo: Great Sage keeps up to level 1 + 3 per rank ('+st.sage.level+')');
 st.sage.level=5;st.evolution.species=3;MD.prestige.reincarnate();ok(st.sage.level===5,'… never more than it had');}
+// ---------- Just-in-Time Synthesis (v1.55.0) ----------
+{fresh();const st=MD.state,SU=MD.supply,I=MD.resources;const R=MD.data.research.jitSynth;
+ok(!!R&&R.req.includes('autoKeys')&&/Automation/.test(R.desc),'Just-in-Time Synthesis: an automation research after Automated Quartermaster');
+['heroAlloy','magisteelAlloy','heroAlloyPlate'].forEach(r=>st.equipment.recipes[r]=true);st.resources.essence=1e10;
+const setItem=(k,n)=>{st.items[k]=n;};
+setItem('heroAlloy',3);setItem('spiritThread',6);setItem('magisteelAlloy',1);setItem('alienAlloy',10);setItem('magicOre',20);setItem('cursedSteel',6);
+let p=SU.plan(MD.equipment.costOf('heroAlloyPlate'));const row=k=>p.rows.find(r=>r.k===k);
+ok(p.ok&&p.crafts.map(c=>c.item+':'+c.times).join(',')==='magisteelAlloy:3,heroAlloy:2','… plans nested crafts in order: 2 Hero Alloy need 4 Magisteel (have 1) → 3 Magisteel first');
+ok(row('heroAlloy').have===3&&row('heroAlloy').crafted===2&&row('heroAlloy').used===5&&row('heroAlloy').left===0&&row('magicOre').used===18&&row('magicOre').left===2&&row('alienAlloy').left===6,'… the table: have, crafted, used, left after (Magic Ore 20 → 2 left)');
+ok(Math.abs(row('essence').used-(3*2e5+2*2e8+8e8))<1,'… Essence for every craft and the item itself');
+const inv0=JSON.stringify(st.items);ok(JSON.stringify(st.items)===inv0&&I.itemCount('heroAlloy')===3,'… planning changes nothing');
+ok(!SU.covers(MD.equipment.costOf('heroAlloyPlate')),'… without the research nothing is crafted (only a hint)');
+st.sage.research.done.jitSynth=true;ok(SU.covers(MD.equipment.costOf('heroAlloyPlate')),'… with it the craft is covered');
+ok(SU.run(SU.plan(MD.equipment.costOf('heroAlloyPlate')),'test')&&I.itemCount('heroAlloy')===5&&I.itemCount('magisteelAlloy')===0&&I.itemCount('magicOre')===2&&MD.equipment.canCraft('heroAlloyPlate'),'… run crafts exactly the plan, then the item can be crafted');
+setItem('magicOre',3);p=SU.plan({magisteelAlloy:2});ok(!p.ok&&p.missing.magicOre===9,'… a missing base material blocks it and says how many ('+JSON.stringify(p.missing)+')');
+setItem('magicOre',100);st.resources.essence=1;p=SU.plan({magisteelAlloy:2});ok(!p.ok&&p.missing.essence>0,'… so does Essence');
+st.resources.essence=1e10;p=SU.plan({magisteelAlloy:0});ok(!p.ok&&!p.crafts.length,'… nothing to craft: not offered');
+delete st.equipment.recipes.magisteelAlloy;ok(!SU.plan({magisteelAlloy:2}).ok,'… unknown recipes are never used');st.equipment.recipes.magisteelAlloy=true;
+// a Technology project
+st.realm.unlocked.konosuba=st.realm.unlocked.jojo={};st.tempest.buildings=st.tempest.buildings||{};st.tempest.buildings.institute=1;st.tech.done.magisteelAlloy=true;setItem('magisteelAlloy',0);setItem('cursedSteel',100);
+const tn=MD.data.techNodes.railgun;for(const k in tn.cost)if(k!=='magisteelAlloy')(k==='essence'||k==='research')?st.resources[k]=Math.max(st.resources[k]||0,tn.cost[k]*2+1e9):setItem(k,tn.cost[k]);
+ok(MD.tech.ready('railgun')&&!MD.tech.canStart('railgun')&&SU.covers(tn.cost),'… a Technology project without its Magisteel Alloy is covered'+(MD.tech.ready('railgun')?'':' (not ready: '+MD.tech.lack('railgun')+')'));
+SU.run(SU.plan(tn.cost));ok(MD.tech.start('railgun')&&I.itemCount('magisteelAlloy')===0,'… crafts exactly the 6 it needs, then the workshop starts');
+// a raid key
+const rk=MD.data.raids.orcDisaster.key,rr=Object.keys(MD.data.recipes).find(k=>MD.data.recipes[k].out.item===rk);st.equipment.recipes[rr]=true;setItem(rk,0);
+for(const k in MD.equipment.costOf(rr))if(MD.data.items[k])setItem(k,MD.equipment.costOf(rr)[k]);else st.resources[k]=1e12;
+ok(SU.covers({[rk]:1})&&SU.run(SU.plan({[rk]:1}))&&I.itemCount(rk)===1,'… a raid key is crafted when you have none');
+ok(MD.state.settings.supplyAsk===true,'… asks first by default (settings.supplyAsk)');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

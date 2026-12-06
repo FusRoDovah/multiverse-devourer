@@ -18,7 +18,7 @@
     realmMemory: { name: 'Realm Memory', icon: '◎', max: 1, base: 20, growth: 1, text: () => 'Keep realm unlocks (zones and raids still reset)', mods: () => ({}) },
     extraSlot: { name: 'Expanded Soul', icon: '✦', max: 1, base: 40, growth: 1, text: () => '+1 ability slot (permanent)', mods: () => ({}) }
   };
-  const AUTOMATION_RESEARCH = ['autocast', 'autoAdvance', 'scentTracking', 'autoBuy', 'autoSynth', 'researchQueue', 'autoKeys', 'towerAutomation', 'grailProtocol', 'sealTactics', 'shardLedger'];
+  const AUTOMATION_RESEARCH = ['autocast', 'autoAdvance', 'scentTracking', 'autoBuy', 'autoSynth', 'researchQueue', 'autoKeys', 'jitSynth', 'towerAutomation', 'grailProtocol', 'sealTactics', 'shardLedger'];
 
   const P = MD.prestige = {
     st() { return MD.state.prestige; },

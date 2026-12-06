@@ -158,6 +158,8 @@
       desc: 'Great Sage simulates raids: every phase briefing is revealed and you deal +10% damage in raids.' },
     autoKeys: { id: 'autoKeys', name: 'Automated Quartermaster', group: 'advanced', sage: 6, cost: 400, time: 300, req: ['autoSynth'],
       desc: 'Automation. Crafts a raid key whenever you have none and can afford it (toggle in Raids).' },
+    jitSynth: { id: 'jitSynth', name: 'Just-in-Time Synthesis', group: 'advanced', sage: 6, cost: 450, time: 360, req: ['autoKeys'],
+      desc: 'Automation. When a Technology project, a craft or a raid needs materials you can craft yourself, Great Sage offers to craft the missing ones first — showing what you have, what is used and what is left (Settings: ask first or not).' },
     thought2: { id: 'thought2', kind: 'keystone', name: 'Thought Acceleration II', group: 'advanced', sage: 7, cost: 600, time: 500, req: ['thought'],
       desc: '+10% attack speed and −5% ability cooldowns.' },
     isolation2: { id: 'isolation2', kind: 'keystone', name: 'Isolation Processing II', group: 'advanced', sage: 7, cost: 700, time: 600, req: ['isolation'],

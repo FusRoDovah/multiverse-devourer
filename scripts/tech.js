@@ -28,6 +28,8 @@
       return out;
     },
     canStart(id) { return TE.unlocked() && TE.state(id) === 'available' && !TE.lack(id).length; },
+    /** Everything but the cost is in place (Just-in-Time Synthesis may craft missing materials). */
+    ready(id) { return TE.unlocked() && TE.state(id) === 'available' && TE.st().active.length < TE.slots(); },
     start(id) {
       if (!TE.canStart(id)) return false;
       const n = N()[id];

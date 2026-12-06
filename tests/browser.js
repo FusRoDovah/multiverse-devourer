@@ -917,6 +917,21 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     await pp.goto('file://' + path.join(__dirname, '..', 'privacy.html')); await pp.waitForTimeout(400);
     ok(await pp.evaluate(() => { const a = document.querySelector('a[href^="mailto:"]'); return !!a && a.getAttribute('href') === 'mailto:' + a.textContent && /@gmail\.com$/.test(a.textContent); }), 'Privacy page: the contact email becomes a normal mail link');
     ok(/drive\.appdata/.test(await pp.textContent('body')) && !ext.length, 'Privacy page: loads with no request to another site' + (ext.length ? ' (' + ext.join(', ') + ')' : '')); await pp.close(); }
+  // Just-in-Time Synthesis: a Technology project missing its Magisteel Alloy asks to craft it (have / used / left), then starts
+  await page.evaluate(() => { for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); const st = MD.state, n = MD.data.techNodes.railgun;
+    window._jit = { tech: JSON.parse(JSON.stringify(st.tech)), items: Object.assign({}, st.items), res: Object.assign({}, st.resources), inst: st.tempest.buildings.institute, rec: Object.assign({}, st.equipment.recipes), done: !!st.sage.research.done.jitSynth, ask: st.settings.supplyAsk };
+    ['jura', 'konosuba', 'jojo'].forEach(r => { if (!st.realm.unlocked[r]) st.realm.unlocked[r] = {}; }); st.tempest.buildings.institute = Math.max(1, st.tempest.buildings.institute || 0);
+    st.tech.done.magisteelAlloy = true; delete st.tech.done.railgun; st.tech.active = []; st.equipment.recipes.magisteelAlloy = true; st.sage.research.done.jitSynth = true; st.settings.supplyAsk = true;
+    for (const k in n.cost) { if (k === 'essence' || k === 'research') st.resources[k] = Math.max(st.resources[k], n.cost[k] * 3 + 1e9); else st.items[k] = k === 'magisteelAlloy' ? 1 : n.cost[k]; }
+    st.items.magicOre = 40; st.items.cursedSteel = 11; MD.ui.resView = 'tech'; MD.ui.setTab('sage'); MD.ui.markDirty('*'); MD.ui.render(); });
+  await page.waitForTimeout(300);
+  const jitBtn = '[data-action="techStart"][data-id="railgun"]';
+  ok(await page.evaluate(s => { const b = document.querySelector(s); return !!b && !b.disabled && /⚗/.test(b.textContent); }, jitBtn), 'Just-in-Time Synthesis: Build is enabled with ⚗ when the missing materials can be crafted');
+  await page.click(jitBtn); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => { const t = document.querySelector('#modal-root .modal').textContent; return /Craft 5×/.test(t) && /Magisteel Alloy/.test(t) && /Left after/.test(t) && /Magic Ore\s*40\s*—\s*30\s*10/.test(t.replace(/\s+/g, ' ')); }), '… the dialog lists the crafts and have / crafted / used / left after (Magic Ore 40 → 10 left)');
+  await page.click('#modal-root footer .btn.primary'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !!MD.tech.active('railgun') && MD.state.items.magisteelAlloy === 0 && MD.state.items.magicOre === 10 && MD.state.items.cursedSteel === 1), '… "Craft & build" crafts exactly what is missing and starts the project');
+  await page.evaluate(() => { const st = MD.state, b = window._jit; st.tech = b.tech; st.items = b.items; st.resources = b.res; st.tempest.buildings.institute = b.inst; st.equipment.recipes = b.rec; if (!b.done) delete st.sage.research.done.jitSynth; st.settings.supplyAsk = b.ask; MD.stats.invalidate(); MD.ui.markDirty('*'); });
   // Credits dialog (Settings → About): the series of found realms, secret ones counted but not named
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => /unofficial, non-commercial fan game/.test(document.querySelector('.panel.active').textContent)), 'Settings: the fan-game disclaimer is shown');

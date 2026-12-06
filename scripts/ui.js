@@ -502,6 +502,36 @@
     }
   };
 
+  /* Just-in-Time Synthesis: what a Build / Craft / Enter raid button would craft first ({ ok, crafts, rows, what } or null). */
+  const SUPPLY = {
+    tech: id => MD.tech.ready(id) ? { cost: MD.data.techNodes[id].cost, what: MD.data.techNodes[id].name } : null,
+    craft2: id => { if (!MD.equipment.recipeKnown(id)) return null; const o = MD.data.recipes[id].out; return { cost: MD.equipment.costOf(id), what: o.equip ? MD.data.equipment[o.equip].name : MD.data.items[o.item].name }; },
+    raid: id => MD.raids.ready(id) ? { cost: { [MD.data.raids[id].key]: 1 }, what: MD.data.raids[id].name } : null
+  };
+  const supplyPlan = (kind, id) => { const s = SUPPLY[kind](id); if (!s) return null; const p = MD.supply.plan(s.cost); return p.ok ? Object.assign(p, { what: s.what }) : null; };
+  /** The button can only go ahead by crafting first (research done): ⚗ mark + tooltip. */
+  const jit = (kind, id, can) => !can && MD.supply.has() && !!supplyPlan(kind, id);
+  const jitMark = (kind, id, can) => jit(kind, id, can) ? ' <span data-tip="Great Sage crafts the missing materials first (Just-in-Time Synthesis)">⚗</span>' : '';
+  /** Missing-materials hint for players without the research. */
+  const jitHint = (kind, id) => !MD.supply.has() && supplyPlan(kind, id) ? ['(Just-in-Time Synthesis research would craft the missing materials for you)'] : [];
+  U.supplyHtml = p => {
+    const R = MD.resources, nm = k => MD.data.items[k] ? MD.data.items[k].icon + ' ' + esc(MD.data.items[k].name) : (k === 'essence' ? '◆ ' : k === 'research' ? '◉ ' : '✦ ') + esc(R.names[k] || k);
+    const crafts = p.crafts.map(c => { const r = MD.data.recipes[c.recipe], per = r.out.n || 1; return '<li>Craft <b>' + c.times + '×</b> ' + nm(c.item) + (per > 1 ? ' <span class="dim">(makes ' + c.n + ')</span>' : '') + '</li>'; }).join('');
+    const rank = r => r.crafted ? 0 : MD.data.items[r.k] ? 1 : 2; // crafted first, then materials, then Essence / Research
+    const rows = p.rows.filter(r => r.used > 1e-9 || r.crafted).sort((a, b) => rank(a) - rank(b)).map(r => '<tr><td>' + nm(r.k) + '</td><td class="r mono">' + fmt(r.have) + '</td><td class="r mono">' + (r.crafted ? '+' + fmt(r.crafted) : '—') + '</td><td class="r mono">' + fmt(r.used) + '</td><td class="r mono"><b>' + fmt(Math.max(0, r.left)) + '</b></td></tr>').join('');
+    return '<p>You are missing materials for <b>' + esc(p.what) + '</b>, but Great Sage knows how to make them. First:</p><ul style="margin:0 0 10px">' + crafts + '</ul>' +
+      '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Material</th><th class="r">Have</th><th class="r">Crafted</th><th class="r">Used</th><th class="r">Left after</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;cursor:pointer"><input type="checkbox" id="jit-noask"><span class="dim">Don\'t ask again — craft missing materials right away (Settings → Preferences)</span></label>';
+  };
+  /** Craft what a button is missing (asking first unless switched off), then continue. */
+  U.supplyThen = (kind, id, verb, then) => {
+    if (!MD.supply.has()) return; const p = supplyPlan(kind, id); if (!p) return;
+    const go = () => { const p2 = supplyPlan(kind, id); if (p2 && MD.supply.run(p2, p2.what)) { U.markDirty('inventory', 'sage', 'raids'); then(); } else U.toast('Great Sage could not craft the missing materials (something changed).', 'warn'); };
+    if (!MD.supply.ask()) { go(); return; }
+    U.modal({ title: '⚗ Craft the missing materials?', html: U.supplyHtml(p),
+      buttons: [{ label: 'Cancel' }, { label: 'Craft & ' + verb, cls: 'primary', onClick: m => { const c = m && m.querySelector('#jit-noask'); if (c && c.checked) { MD.state.settings.supplyAsk = false; U.markDirty('settings'); } go(); } }] });
+  };
+
   /* ======================================================================
      Capability checks for data-can
      ====================================================================== */
@@ -522,12 +552,12 @@
     respec: tr => MD.evolution.canRespec(tr),
     gearUp: id => MD.equipment.canUpgrade(id),
     gearAnalyse: id => MD.equipment.canAnalyse(id),
-    craft2: id => MD.equipment.canCraft(id),
+    craft2: id => MD.equipment.canCraft(id) || jit('craft2', id, false),
     travelRealm: id => !MD.raids.active() && MD.realms.unlocked(id),
-    raid: id => MD.raids.canEnter(id),
+    raid: id => MD.raids.canEnter(id) || jit('raid', id, false),
     grailwar: () => MD.grailWar.canEnter(),
     gshop: id => MD.grailShop.can(id),
-    tech: id => MD.tech.canStart(id),
+    tech: id => MD.tech.canStart(id) || jit('tech', id, false),
     pupBreed: () => { const s = U.pupSel || {}; return s.b !== '' && s.b != null && MD.pups.canBreed(s.a, s.b); },
     pierce: i => MD.arrow.can(+i),
     tarot: () => MD.tarot.can(),
@@ -586,11 +616,11 @@
       else if (!S.freeSlot() && MD.state.sage.research.queue.length >= S.queueMax()) out.push('a free research slot or queue space');
       return out; },
     craft: () => !MD.sage.has('potion') ? ['research Full Potion Synthesis'] : MD.resources.itemCount('fullPotion') >= MD.resources.POTION_MAX ? ['potion bag full (' + MD.resources.POTION_MAX + ')'] : lackCost({ hipokute: MD.resources.POTION_HERBS }),
-    craft2: id => lackCost(MD.equipment.costOf(id)),
+    craft2: id => lackCost(MD.equipment.costOf(id)).concat(jitHint('craft2', id)),
     gearUp: id => { const o = MD.equipment.eq().owned[id]; if (o && o.level >= MD.equipment.maxLevel()) return ['max level']; return lackCost(MD.equipment.upgradeCost(id)); },
     gearAnalyse: id => lackCost({ research: MD.equipment.analyseCost(id) }),
     reforge: id => lackCost(MD.equipment.reforgeCost(id)),
-    raid: id => { const r = MD.data.raids[id], out = reqsWhy(r.unlock); if (!MD.realms.unlocked(r.realm)) out.push('reach ' + MD.data.realms[r.realm].name); const b = busyWhy(); if (b) out.push('not while ' + b); return out.concat(lackCost({ [r.key]: 1 })); },
+    raid: id => { const r = MD.data.raids[id], out = reqsWhy(r.unlock); if (!MD.realms.unlocked(r.realm)) out.push('reach ' + MD.data.realms[r.realm].name); const b = busyWhy(); if (b) out.push('not while ' + b); return out.concat(lackCost({ [r.key]: 1 }), jitHint('raid', id)); },
     dgEnter: id => { const b = busyWhy(); return b ? ['not while ' + b] : reqsWhy(MD.dungeons.def(id).unlock); },
     towerStart: () => { const b = busyWhy(); return b ? ['not while ' + b] : []; },
     grailwar: () => { const b = busyWhy(); return b ? ['not while ' + b] : MD.grailWar.unlocked() ? [] : ['defeat Heracles']; },
@@ -622,7 +652,7 @@
     cook: () => { const sel = U.kitchen.sel || [], need = {}; if (sel.length < MD.data.kitchenConfig.slots) return ['pick ' + MD.data.kitchenConfig.slots + ' ingredients']; sel.forEach(id => need[id] = (need[id] || 0) + MD.data.kitchenConfig.units); return lackCost(need); },
     cvSend: () => { const CV = MD.caravans, o = PANELS.tempest.cvOrder(), out = []; if (CV.st().list.length >= CV.slots()) out.push('a free caravan slot (' + CV.slots() + ' on the road)'); if (o && o.cargo) { const q = Math.floor(o.qty); if (q > CV.capacity(o.escort)) out.push('at most ' + CV.capacity(o.escort) + ' per caravan'); out.push.apply(out, lackCost({ [o.cargo]: q })); } return out; },
     reroll: () => ['a swap is ready every 30 minutes of play'],
-    tech: id => MD.tech.lack(id),
+    tech: id => MD.tech.lack(id).concat(jitHint('tech', id)),
     pupBreed: () => { const PU = MD.pups, s = U.pupSel || {}, st = MD.state.pups; if (st.litter) return ['a litter is on the way']; if (PU.room() < 1) return ['room in the kennel (' + MD.data.pupConfig.kennel + ')']; if (s.b === '' || s.b == null) return ['pick a partner']; if (+s.a === +s.b) return ['two different parents']; return lackCost(PU.cost()); }
   };
   /** Text for a disabled `data-can` button: "Missing: …" (or ''). */
@@ -729,6 +759,7 @@
       buttons: [{ label: 'Keep the item' }, { label: 'Absorb', cls: 'danger', onClick: () => { MD.equipment.absorb(d.id); } }]
     }),
     craft2: d => {
+      if (!MD.equipment.canCraft(d.id)) { if (!d.supplied) U.supplyThen('craft2', d.id, 'craft', () => ACTIONS.craft2(Object.assign({}, d, { supplied: true }))); return; }
       const rec = MD.data.recipes[d.id];
       if (rec && rec.out.equip && MD.forge.handMode() && !d.forged) {
         if (!MD.equipment.canCraft(d.id)) return;
@@ -790,7 +821,7 @@
     loopAbandon: () => { MD.loops.abandon(); U.markDirty('raids'); },
     gwAuto: d => { const a = MD.grailWar.auto(); a[d.k] = !a[d.k]; if (d.k === 'enter') a.warned = -1; U.markDirty('raids'); },
     resView: d => { U.resView = d.v; U.markDirty('sage'); },
-    techStart: d => { if (MD.tech.start(d.id)) U.markDirty('sage'); },
+    techStart: d => { const go = () => { if (MD.tech.start(d.id)) U.markDirty('sage'); }; if (MD.tech.canStart(d.id)) go(); else U.supplyThen('tech', d.id, 'build', go); },
     upView: d => { U.upView = d.v; U.markDirty('upgrades'); },
     upRealm: d => { U.upRealm = d.v; U.markDirty('upgrades'); },
     rqView: d => { U.rqView = d.v; U.markDirty('raids'); },
@@ -872,6 +903,7 @@
     gwEnter: () => { if (MD.grailWar.enter()) U.setTab('combat'); },
     gwForfeit: () => U.modal({ title: 'Forfeit the Holy Grail War?', html: '<p>You leave the bracket. Grail Shards from matches you already won stay yours.</p>', buttons: [{ label: 'Keep fighting' }, { label: 'Forfeit', cls: 'danger', onClick: () => { MD.grailWar.forfeit(); } }] }),
     enterRaid: d => {
+      if (!MD.raids.canEnter(d.id)) { if (!d.supplied) U.supplyThen('raid', d.id, 'enter', () => ACTIONS.enterRaid(Object.assign({}, d, { supplied: true }))); return; }
       const r = MD.data.raids[d.id];
       U.modal({
         title: 'Enter ' + r.name + '?',
@@ -1984,7 +2016,7 @@
         const realms = n.realms.map(r => '<span class="chip' + (MD.realms.unlocked(r) ? '' : ' bad') + '">' + esc(MD.realms.unlocked(r) || !MD.data.realms[r].secret ? MD.data.realms[r].name : '???') + '</span>').join(' ');
         const req = n.req.length ? '<div class="ds">Needs: ' + n.req.map(q => '<span class="' + (TE.done(q) ? 'c-good' : 'c-warn') + '">' + esc(TE.spoiler(q) ? '???' : N[q].name) + '</span>').join(', ') + '</div>' : '';
         const act = sti === 'done' ? '<span class="chip weak">✓ Done</span>' : a ? '<span class="chip">⏳ <span class="mono" data-until="' + a.end + '">' + MD.fmtTime(Math.max(0, a.end - Date.now()) / 1000) + '</span></span>'
-          : '<button class="btn sm' + (sti === 'available' ? ' primary' : '') + '" data-action="techStart" data-id="' + id + '" data-can="tech:' + id + '">Build · ' + MD.fmtTime(TE.minutes(id) * 60) + '</button>';
+          : '<button class="btn sm' + (sti === 'available' ? ' primary' : '') + '" data-action="techStart" data-id="' + id + '" data-can="tech:' + id + '">Build · ' + MD.fmtTime(TE.minutes(id) * 60) + jitMark('tech', id, TE.canStart(id)) + '</button>';
         return '<div class="tech-node ' + sti + '"><div class="row between"><b>' + n.icon + ' ' + esc(n.name) + '</b>' + act + '</div><div class="row" style="gap:4px;flex-wrap:wrap;margin:4px 0">' + realms + '</div>' +
           '<div class="ds">' + esc(n.desc) + '</div><div class="ds c-accent">' + esc(outText(n.out)) + '</div>' + req + (sti === 'done' ? '' : '<div class="ds dim">' + costText(n.cost) + '</div>') + '</div>'; };
       const tiers = [1, 2, 3, 4].map(t => { const ids = Object.keys(N).filter(id => N[id].tier === t);
@@ -2329,14 +2361,14 @@
       } else if (view === 'craft') {
         const f = U.inv.slot, only = U.inv.craftable;
         const all = Object.keys(MD.data.recipes).filter(id => EQ.recipeKnown(id)), unknown = Object.keys(MD.data.recipes).length - all.length;
-        const known = all.filter(id => { const r = MD.data.recipes[id]; const g = r.out.equip ? slotGroup(EQ.def(r.out.equip).slot) : 'item'; return (f === 'all' || g === f) && (!only || EQ.canCraft(id)); });
+        const known = all.filter(id => { const r = MD.data.recipes[id]; const g = r.out.equip ? slotGroup(EQ.def(r.out.equip).slot) : 'item'; return (f === 'all' || g === f) && (!only || EQ.canCraft(id) || jit('craft2', id, false)); });
         known.sort((a, b) => (EQ.canCraft(b) ? 1 : 0) - (EQ.canCraft(a) ? 1 : 0));
         const recipes = known.map(id => {
           const r = MD.data.recipes[id], d = r.out.equip && EQ.def(r.out.equip), outName = d ? d.name : MD.data.items[r.out.item].name;
           const ownedNote = d && EQ.owned(r.out.equip) ? ' <span class="chip">owned · reforges quality</span>' : r.out.item ? ' <span class="dim">(have ' + MD.resources.itemCount(r.out.item) + ')</span>' : '';
           const desc = d ? modText(d.mods).join(', ') : MD.data.items[r.out.item].desc;
           const ic = d ? '<div class="ic slot-ic" title="' + MD.data.equipSlots[d.slot] + '">' + SLOT_ICON[d.slot] + '</div>' : '<div class="ic slot-ic" title="Item">' + MD.data.items[r.out.item].icon + '</div>';
-          return '<div class="item-row">' + ic + '<div class="body"><div class="nm">' + (d ? '<span class="rarity-text ' + d.rarity + '">' + esc(outName) + '</span> <span class="chip">' + MD.data.equipSlots[d.slot] + ' · ' + MD.data.gearGrades[d.rarity].name + '</span>' : esc(outName) + ' <span class="chip">Item</span>') + ownedNote + '</div><div class="ds">' + esc(desc) + '</div><div class="ds">' + costText(EQ.costOf(id)) + '</div></div><button class="btn" data-action="craft2" data-id="' + id + '" data-can="craft2:' + id + '">Craft</button></div>';
+          return '<div class="item-row">' + ic + '<div class="body"><div class="nm">' + (d ? '<span class="rarity-text ' + d.rarity + '">' + esc(outName) + '</span> <span class="chip">' + MD.data.equipSlots[d.slot] + ' · ' + MD.data.gearGrades[d.rarity].name + '</span>' : esc(outName) + ' <span class="chip">Item</span>') + ownedNote + '</div><div class="ds">' + esc(desc) + '</div><div class="ds">' + costText(EQ.costOf(id)) + '</div></div><button class="btn" data-action="craft2" data-id="' + id + '" data-can="craft2:' + id + '">Craft' + jitMark('craft2', id, EQ.canCraft(id)) + '</button></div>';
         }).join('');
         body = '<div class="section-title"><h2>Recipes</h2><span class="dim">' + all.length + ' known' + (unknown ? ' · ' + unknown + ' still to discover (analyse enemies, beat bosses, explore realms)' : '') + '</span></div>' + filterRow('invSlot', f, true) +
           '<div style="margin:-2px 0 10px">' + toggle(only, 'invCraftable', 'Only show what I can craft now') + '</div>' +
@@ -2544,7 +2576,7 @@
         const here = st.realm.current === r.realm;
         let action;
         if (act && act.id === id) action = '<button class="btn danger" data-action="abandonRaid">Abandon raid</button>';
-        else action = '<button class="btn primary" data-action="enterRaid" data-id="' + id + '" data-can="raid:' + id + '">' + 'Enter raid · ' + keyItem.icon + ' 1 ' + esc(keyItem.name) + (here ? '' : ' (travels to ' + esc(MD.data.realms[r.realm].name) + ')') + '</button>';
+        else action = '<button class="btn primary" data-action="enterRaid" data-id="' + id + '" data-can="raid:' + id + '">' + 'Enter raid · ' + keyItem.icon + ' 1 ' + esc(keyItem.name) + (here ? '' : ' (travels to ' + esc(MD.data.realms[r.realm].name) + ')') + jitMark('raid', id, MD.raids.canEnter(id)) + '</button>';
         return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + r.icon + ' ' + esc(r.name) + '</h2><span class="kicker">' + esc(MD.data.realms[r.realm].name) + ' · threat ×' + r.mult + '</span></div>' +
           '<p class="muted">' + esc(r.desc) + '</p>' + (un ? '' : reqs) + phases +
           '<div class="excl"><div class="kicker">Raid-exclusive rewards (first clear) — obtainable nowhere else</div><div>' + excl.map(x => '<span class="chip weak">' + esc(x) + '</span>').join(' ') + '</div>' +
@@ -3219,6 +3251,7 @@
         toggle(se.bgFlash !== false, 'toggleSetting', 'Background lights up on notifications', 'data-key="bgFlash"') +
         PANELS.settings.notifyRow() +
         toggle(se.handForge !== false, 'toggleSetting', 'Forge gear by hand (Kaijin\'s timing strikes)', 'data-key="handForge"') +
+        (MD.supply.has() ? toggle(se.supplyAsk !== false, 'toggleSetting', 'Just-in-Time Synthesis asks before crafting missing materials', 'data-key="supplyAsk"') : '') +
         '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, H your Hero power, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs' + (MD.codes.on('photoMode') ? ', P photo mode' : '') + '.</p>' +
         '<div class="section-title" style="margin-top:10px"><h3>About</h3><span class="dim">Multiverse Devourer v' + MD.VERSION + '</span></div>' +
         '<p class="dim" style="font-size:12.5px;margin:0 0 8px">' + esc(MD.data.disclaimer) + '</p>' +
