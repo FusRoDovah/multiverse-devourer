@@ -66,7 +66,7 @@
         current: 'jura', zone: 'sealedCave', unlocked: { jura: true },
         progress: { jura: { frontier: 'sealedCave', zoneKills: {}, bossesDefeated: {}, lastZone: 'sealedCave' } }
       },
-      combat: { autoAdvance: true, autoBoss: true, calib: {}, hunt: {} },   // hunt: { 'realm:zoneId': enemyId } (Scent Tracking)
+      combat: { autoAdvance: true, autoBoss: true, autoAttack: true, calib: {}, hunt: {} },   // hunt: { 'realm:zoneId': enemyId } (Scent Tracking)
       stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0, basicHits: 0,
         deathsBy: {}, bossKills: 0, crits: 0, raidClears: 0, bestHit: { dmg: 0, source: '', enemy: '', t: 0 }, realmTime: {} }, // v1.51.0 Statistics page (default-filled)
       presets: [],   // loadout presets (presets.js)

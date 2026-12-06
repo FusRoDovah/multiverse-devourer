@@ -958,11 +958,10 @@ ok(r&&r.done&&st.walpurgis.sessions===1&&st.items.walpurgisInvitation===1&&st.wa
 ok(MD.raids.unlocked('walpurgisTrial')&&MD.data.raids.walpurgisTrial.exclusive.abilities[0]==='demonLordHaki','the first banquet opens Clayman\'s trial (raid, Demon Lord\'s Haki)');
 WP.setFavour('milim',50);MD.stats.invalidate();const a1=MD.stats.get();ok(WP.tiers('milim').join()==='25,50'&&WP.mods().atkPct>=0.1,'patronage: favour 25 and 50 grant Milim\'s gifts');
 WP.setFavour('luminous',50);MD.stats.invalidate();ok(MD.stats.get().resist.holy>=0.2&&MD.stats.get().regenPct>0,'patronage: Luminous grants regeneration and holy resistance');
-WP.setFavour('guy',-500);
-st.walpurgis.current=null;st.walpurgis.period=-1;WP.convene();WP.choose(0);const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));
+st.walpurgis.current=null;st.walpurgis.period=-1;WP.convene();WP.choose(0);st.walpurgis.favour.guy=-500;const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));
 ok(sv.walpurgis.current&&sv.walpurgis.current.idx===1&&sv.walpurgis.favour.guy===cfg.min+100&&MD.SAVE_VERSION>=23,'a banquet in progress survives save/load; favour is clamped (save v23+)');
 const bad=JSON.parse(JSON.stringify(st));bad.walpurgis.current.topics=['nope'];bad.walpurgis.favour.nobody=5;const sb=MD.stateSchema.sanitize(bad);ok(!sb.walpurgis.current&&!('nobody' in sb.walpurgis.favour),'broken banquets and unknown lords are dropped');
-const fm=WP.favour('milim');MD.prestige.reincarnate();ok(!st.walpurgis.current&&WP.favour('milim')===fm&&fm>=50&&st.walpurgis.sessions===1&&!WP.unlocked(),'reincarnation: the banquet in progress is abandoned, favour stays, invitations wait for the next True Demon Lord');}
+WP.setFavour('milim',50);const fm=WP.favour('milim');MD.prestige.reincarnate();ok(!st.walpurgis.current&&WP.favour('milim')===fm&&fm>=50&&st.walpurgis.sessions===1&&!WP.unlocked(),'reincarnation: the banquet in progress is abandoned, favour stays, invitations wait for the next True Demon Lord');}
 // ---------- Batch: Masterwork Servants ----------
 {const FT=MD.fate,AC=MD.data.ascensionConfig;fresh();const st=MD.state;
 MD.abilities.acquire('cuChulainn');FT.summon('cuChulainn');ok(FT.ascension('cuChulainn')===0&&!FT.ascendCheck('cuChulainn').ok,'ascension: needs mastery and materials');
@@ -1846,5 +1845,13 @@ s=key('chimera');{const n=Object.keys(MD.state.abilities).length,base=(()=>{cons
 C.spawn('giantBat',1);{const f=C.rt.fight;ok(C.shrug('Poison')&&!C.shrug('Poison')&&f.shrugged,'Shrug Off: only the first harmful status each fight is shrugged off');}C.reset(true);
 s=key('architect');{const n=Object.keys(MD.state.realm.unlocked).length;ok(Math.abs(MD.evolution.nodeMods().upgradeCostPct-Math.min(0.25,0.01*n))<1e-9&&MD.evolution.nodeMods().researchSpeedPct>0,'Infrastructure: −1% upgrade cost and +1% research speed per realm reached ('+n+')');
 for(const r of MD.data.realmOrder)MD.state.realm.unlocked[r]=true;ok(MD.evolution.nodeMods().upgradeCostPct===0.25&&MD.evolution.nodeMods().offlineEffAdd===0.25,'… capped at 25% (Long Absence too)');}}
+
+// ---- Auto-attack switch (v1.77.1)
+{fresh();const C=MD.combat,st=MD.state;ok(C.autoAttack(),'auto-attack is on by default');C.spawn('direWolf',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;C.rt.phase='fighting';
+st.combat.autoAttack=false;st.player.hp=1e15;const s=MD.stats.get(),h0=st.stats.basicHits;C.rt.pTimer=0;for(let i=0;i<50;i++)C.fightStep(0.1,MD.stats.get(),st.player);
+ok(st.stats.basicHits===h0&&Math.abs(C.rt.pTimer-s.interval)<1e-9,'auto-attack off: no basic attacks, the swing waits');
+const c1=C.canAttack(),a1=C.attack();ok(c1&&a1&&C.rt.pTimer<1e-9&&!C.canAttack(),'… Attack swings once, then waits for the attack timer');
+st.combat.autoAttack=true;C.rt.pTimer=0;for(let i=0;i<50;i++)C.fightStep(0.1,MD.stats.get(),st.player);ok(st.stats.basicHits>h0+1,'auto-attack on again: basic attacks resume');C.reset(true);
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.combat.autoAttack===true,'the switch survives save and load');}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
