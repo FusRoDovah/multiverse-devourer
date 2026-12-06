@@ -26,6 +26,11 @@ standing rules → version history → tests → feature log (newest first) → 
 - ✅ **Four systems** (owner, Dec 5): Statistics + loadout presets + notifications + ability search (v1.51.0) · **True Dragon
   Ascension** (v1.52.0) · **Multiverse Rift** (v1.53.0). Codes: 15 fun, 8 challenges, 20 lore (v1.50.0).
 - **IRONMAN = real permadeath** (owner, Dec 5, v1.53.2): a defeat deletes the slot's game and backup; settings, name and codes carry over. It stays switchable off at any time (owner: "leave it like that for now"; locking it once on was offered as an option).
+- **Idea (owner, Dec 6, "put it on the list"): pictures for Unique+ gear.** 179 pieces (28 Unique, 82 Legend, 69 God). Options
+  offered: ~20 original pixel templates (sword, katana, staff, gun, gauntlet, armour, cloak, ring, amulet, badge, book, orb, crown,
+  mask…) matched per item and tinted by grade and realm (recommended); templates now and hand-drawn God items later; or hand-draw
+  all 179. Rollout: experimental first (like profile pictures) or for everyone. Same rule as profile pictures: original designs of
+  objects, never characters or copies of a series' signature artwork.
 - **Ideas for later (owner, Dec 5, "keep it as an idea"):**
   - **Hide the admin code** like the lore codes (store only its hash, drop it from CODES.md). True owner-only access is impossible
     without a server: the game runs entirely in the player's browser, and anyone can edit a save with the developer tools.
