@@ -1267,6 +1267,17 @@ const cost=MD.abilities.activeInfo('waterBlade').cost;st.player.mana=cost*2;C.rt
 ok(Math.abs(paid/plain-1.5)<0.02,'paid casts hit +50% harder ('+(paid/plain).toFixed(2)+')');
 st.equipment.owned.philosopherStone={level:1,quality:1,analysed:true};st.equipment.equipped.artifact='philosopherStone';MD.stats.invalidate();st.player.mana=0;C.rt.cooldowns={};ok(C.canCast('waterBlade')&&C.cast('waterBlade',true)&&st.alchemy.stone===1,'the Philosopher\'s Stone pays for everything');
 MD.num.rand=rd;MD.num.chance=ch;st.realm.unlocked.abyss=true;MD.realms.travel('abyss');st.player.mana=0;C.reset(true);C.spawn('hammerbeak',1);C.rt.phase='fighting';ok(!C.canCast('waterBlade'),'outside Amestris, skills cost mana as usual');}
+// ---------- Gintama: Genre Shift (secret realm) ----------
+{fresh();const st=MD.state,C=MD.combat,GT=MD.gintama,cf=MD.data.gintamaConfig;st.realm.progress.fma={frontier:'centralCity',zoneKills:{},bossesDefeated:{centralCity:true},lastZone:'centralCity'};st.stats.killsBy.lust=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('gintama'),'Gintama stays hidden without Strawberry Milk');
+st.items.strawberryMilk=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('gintama')&&MD.data.realms.gintama.secret,'… and opens (secret) after Lust with Strawberry Milk');
+MD.realms.travel('gintama');st.gintama.arc='comedy';MD.stats.invalidate();const base=C.zone().mult;C.reset(true);C.spawn('amantoThug',1);let en=C.rt.fight.enemy;const atkC=en.atk,hpC=en.maxHp;
+st.gintama.arc='serious';C.spawn('amantoThug',1);en=C.rt.fight.enemy;ok(Math.abs(en.atk/atkC-1.5/0.65)<0.01&&Math.abs(en.maxHp/hpC-1.5)<0.01&&en.rewardMult===2,'arcs change zone enemies: Serious +50% HP/ATK and double rewards, Comedy −35% ATK');
+MD.stats.invalidate();ok(Math.abs(GT.mods().dmgPct-0.3)<1e-9&&GT.mods().materialPct===1,'… and you: Serious +30% damage, double materials');
+st.gintama.arc='parody';MD.stats.invalidate();C.spawn('hijikataQ',1);en=C.rt.fight.enemy;en.charging=true;ok(/█/.test(en.name)&&!C.chargeVisible(en),'Parody: names get a bleep, telegraphs are censored ('+en.name+')');
+MD.abilities.acquire('waterBlade');ok(Math.abs(GT.abilityMult('waterBlade')-1.4)<1e-9,'… skills from other worlds +40%');
+st.gintama.arc='comedy';st.gintama.left=1;const ep=st.gintama.episodes;C.spawn('madao',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.gintama.arc!=='comedy'&&st.gintama.left===cf.episode&&st.gintama.episodes===ep+1,'every 12 wins: the next episode, a different arc ('+st.gintama.arc+')');
+st.gintama.arc='nonsense';ok(GT.arcDef()===cf.arcs.comedy,'an unknown arc reads as Comedy');st.gintama.arc='serious';
+ok(!MD.tower.pool||!MD.tower.pool(400).some(e=>(e.id||e)==='amantoThug'),'secret realm stays out of the Tower');}
 // ---------- Isekai Quartet: Band Together! (secret realm) ----------
 {fresh();const st=MD.state,QT=MD.quartet,cf=MD.data.quartetConfig;['konosuba','overlord','rezero','youjo'].forEach(r=>st.realm.unlocked[r]=true);MD.realms.checkUnlocks();ok(!MD.realms.unlocked('quartet'),'Isekai Quartet stays hidden without a red button');
 st.realm.unlocked.youjo=false;st.items.redButton=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('quartet'),'… and without all four worlds');

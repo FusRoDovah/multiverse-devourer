@@ -15,7 +15,7 @@ standing rules → version history → tests → feature log (newest first) → 
   - Main: ✅ **Made in Abyss** (v1.56.0; Curse of the Abyss: descending is easy, ascending hurts) · ✅ **Fullmetal Alchemist** (v1.58.0; Equivalent
     Exchange: alchemy costs materials instead of mana, ties into Predator; a Philosopher's Stone late) · **The Rising of the
     Shield Hero** (you deal no damage yourself: blocks, counters and the party; shield forms unlocked by absorbing monsters).
-  - Secret: **Gintama** (Genre Shift: comedy / serious / parody arcs with their own modifiers; parodies must be original
+  - Secret: ✅ **Gintama** (v1.59.0; Genre Shift: comedy / serious / parody arcs with their own modifiers; parodies must be original
     jokes, never copied material; "censored" lines) · **Isekai Quartet** (the casts of KonoSuba, Overlord, Re:Zero and Youjo
     Senki in one school class; ✅ v1.57.0).
 - **Realm ideas not scheduled:** Mob Psycho 100 (???% emotion gauge) · Hunter × Hunter (Nen vows) · Demon Slayer (Breathing
@@ -78,6 +78,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.59.0** (2026-12-06) — secret realm Gintama: Genre Shift (Comedy, Serious and Parody arcs every 12 wins), Hosen in Yoshiwara, the Benizakura Arc, the Silver Soul Arc, the Underground Arena.
 - **v1.58.0** (2026-12-06) — realm Fullmetal Alchemist: Equivalent Exchange (skills paid in materials, +50%; double mana without), Lust, Sloth in the Briggs tunnel, the Promised Day (King Bradley, Father, the Philosopher's Stone), the Ruins of Xerxes.
 - **v1.57.0** (2026-12-06) — secret realm Isekai Quartet: Band Together! (the four worlds' skills in your loadout), the Destroyer at the school festival, Field Day, Detention with Roswaal, the Principal's Office.
 - **v1.56.0** (2026-12-06) — realm Made in Abyss: the Curse of the Abyss (zones are layers; going deeper pays, climbing back up strains), the Orbed Piercer, Bondrewd at the Ido Front, Faputa in the Capital of the Unreturned, the Final Maelstrom.
@@ -157,6 +158,31 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Secret realm: Gintama (v1.59.0)
+- `data/gintama.js`, `scripts/gintama.js` (`MD.gintama`, `state.gintama = { arc, left, episodes }`, default-filled, kept). Lore: Hideaki
+  Sorachi's manga (Edo after the Amanto, the sword ban, the Yorozuya — Gintoki the former Shiroyasha with his TV-shopping wooden sword
+  "Lake Toya" and strawberry milk, Shinpachi, Kagura the Yato with her umbrella, Sadaharu — Otose's snack bar and the rent, Hasegawa
+  the MADAO, the Shinsengumi with mayonnaise Hijikata and sadist Okita's bazooka, Katsura ("not Zura") and Elizabeth's signs, the
+  Kiheitai and the Benizakura that eats Nizo Okada, Yoshiwara with the Hyakka and Hosen, King of the Night, the Naraku and Utsuro,
+  the underground arena, Weekly Shōnen Jump and the self-censoring bleep). Every joke is original — no copied lines. **Secret**
+  (order 25, out of the Tower). Opens after Lust **and** carrying Strawberry Milk (recipe after Lust: 3 per craft).
+- **Realm rule Genre Shift (`genreShift`):** the realm runs in arcs; every 12 wins in its zones (not raids or the dungeon) the arc
+  changes to another at random. Comedy: enemies −35% ATK at spawn; you +20% damage, +25% Essence. Serious: enemies +50% HP and ATK and
+  ×2 rewards; you +30% damage, +100% materials. Parody: skills whose home is another world +40% (`combat.applyAbility`, odds model),
+  telegraphs censored (`combat.chargeVisible`), enemy names get a "█". Enemy-side arc effects apply to zone fights only
+  (`MD.gintama.onSpawn`; the odds model reads them too). An unknown arc in a save reads as Comedy. Combat bit, Overview row, Great
+  Sage advice. Tuned arc-neutral: regulars ~200, Hosen 524, raids 1309/1652.
+- Zones: Kabukicho (6150), The Shinsengumi Barracks (6230), The Kiheitai Ship (6310), Yoshiwara (6450, boss **Hosen, King of the
+  Night**, 46 EP); secret **The Yorozuya Office** (6380; fully analyse Hasegawa): Gintoki (→ Soul of the Shiroyasha), Sadaharu.
+  Raids **The Benizakura Arc** (6700: Kiheitai Elite ×4 → Nizo Okada; Elizabeth's Sign + Wooden Sword "Lake Toya") and **The Silver
+  Soul Arc** (7000: Naraku ×3 → Utsuro, immortal ×2; Silver Soul + Kagura's Umbrella). Dungeon **The Underground Arena** (×6200;
+  relic Jump Back Issue; F40 It's Not a Bomb, It's Katsura; F100 Okita's Bazooka).
+- Skills Sadistic Bazooka, Mayonnaise Addiction, Night King's Fist, Soul of the Shiroyasha (copies); evolution Sadistic Bazooka: Full
+  Clip; synergy Swordsmen Who Would Rather Nap (Soul of the Shiroyasha + Sword Saint); materials Weekly Shōnen J█mp, Mayonnaise,
+  Umbrella Ribs; craft Wave-Pattern Kimono, Shinsengumi Armband; upgrades Jump Every Monday, The Mayonnaise Diet; research A
+  Samurai's Soul + The Episode Archive; technology Strawberry Milk Plant; caravan route Kabukicho; 6 secret achievements (title Odd
+  Jobs Gin).
 
 ## Realm: Fullmetal Alchemist (v1.58.0)
 - `data/fma.js`, `scripts/alchemy.js` (`MD.alchemy`, `state.alchemy = { exchanges, stone, paid }`, default-filled, kept). Lore: Hiromu
