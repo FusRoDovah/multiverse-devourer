@@ -1283,6 +1283,18 @@ MD.realms.travel('fma');C.reset(true);C.spawn('usapil',1);C.rt.phase='fighting';
 MD.abilities.acquire('orangeShield');MD.stats.invalidate();ok(SH.forms().includes('orangeShield')&&SH.counterMult()>0,'a shield form counters everywhere (×'+SH.counterMult().toFixed(2)+' ATK)');
 MD.realms.travel('shield');C.reset(true);C.spawn('usapil',1);C.rt.phase='fighting';const en5=C.rt.fight.enemy;en5.hp=en5.maxHp=1e15;const e5=en5.hp;for(let i=0;i<60;i++)SH.combatTick(0.1,en5);ok(en5.hp<e5,'Raphtalia and Filo strike on their own');
 N.rand=rd;N.chance=ch;}
+// ---------- Profile pictures (experimental, v1.63.0) ----------
+{fresh();const st=MD.state,AV=MD.avatars,D=MD.data.avatars;
+ok(MD.data.realmOrder.every(r=>Object.values(D).some(a=>a.realm===r)),'every realm has a profile-picture emblem');
+ok(Object.values(D).every(a=>a.px.length===16&&a.px.every(r=>r.length===16&&[...r].every(c=>c==='.'||a.pal[c]))),'… each a valid 16×16 pixel design');
+ok(!AV.on(),'profile pictures are experimental (off without the lab switch)');
+ok(AV.earned('slime')&&!AV.earned('frieren')&&!AV.choose('frieren')&&/^data:image\/svg/.test(AV.current()),'the slime is the default; unearned emblems cannot be chosen');
+const b=AV.bossOf('frieren');st.realm.progress.frieren={frontier:b.zone,zoneKills:{},bossesDefeated:{[b.zone]:true},lastZone:b.zone};ok(b.boss==='aura'&&AV.earned('frieren')&&AV.choose('frieren')&&AV.current()===AV.url('frieren'),'… a realm\'s boss earns its emblem (Frieren: Aura)');
+ok(AV.hidden('saiki')&&!AV.hidden('frieren'),'secret realms\' emblems stay hidden until the realm is found');
+st.settings.avatar={kind:'upload',id:'frieren',data:'javascript:alert(1)'};ok(AV.current()===AV.url('frieren'),'only real image data is ever shown as an upload');
+st.settings.avatar={kind:'upload',id:'frieren',data:'data:image/png;base64,AAAA'};ok(AV.current()==='data:image/png;base64,AAAA'&&!AV.pixelated(),'an uploaded picture is used when chosen');
+AV.clearUpload();ok(st.settings.avatar.kind==='emblem'&&st.settings.avatar.id==='frieren'&&!st.settings.avatar.data,'… and removing it goes back to the emblem');
+ok(D.herox.name==='The X','To Be Hero X\'s emblem is the X');}
 // ---------- The Slime Diaries: Seasons of Tempest (secret realm) ----------
 {fresh();const st=MD.state,DI=MD.diaries,cf=MD.data.diariesConfig,C=MD.combat;st.items.blankDiary=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('diaries'),'The Slime Diaries stays hidden before a Walpurgis Banquet');
 st.walpurgis.sessions=1;st.items.blankDiary=0;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('diaries'),'… and without a Blank Diary');st.items.blankDiary=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('diaries')&&MD.data.realms.diaries.secret,'… and opens (secret) with both');
