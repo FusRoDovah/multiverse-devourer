@@ -54,7 +54,8 @@
       labyrinth: { floors: [], masters: {}, adventurers: 0, earned: 0 },  // v1.67.0: Ramiris' Labyrinth under Tempest (kept)
       diplomacy: { treaties: {} },  // v1.68.0: treaties with Blumund, Dwargon, Eurazania (kept)
       hero: null,  // v21: the Hero slot
-      den: { patience: 20, patienceAt: 0, hands: 0, won: 0, lost: 0, streak: 0, best: 0, caught: 0, hand: null, dolls: {}, matches: 0, match: null },  // v20: Gamblers' Den
+      den: { patience: 20, patienceAt: 0, hands: 0, won: 0, lost: 0, streak: 0, best: 0, caught: 0, hand: null, dolls: {}, matches: 0, match: null,  // v20: Gamblers' Den
+        games: { cat: { won: 0, lost: 0, caught: 0, bet: null }, coin: { won: 0, lost: 0, game: null }, rps: { purse: 12, purseAt: 0, won: 0, lost: 0, draws: 0, saves: 0, streak: 0, best: 0 }, fmega: { won: 0, lost: 0 }, baseball: { won: 0, lost: 0, game: null } } },  // v1.70.0: more Den games
       ciel: { rooms: true, risk: 'balanced', dungeon: { on: false, id: null, target: 0 }, raid: { on: false, id: null }, log: [], stats: { runs: 0, raids: 0 } }, // v16         // v15: Command Seals
       autoCast: {},
       predator: { level: 1, xp: 0, autoAbsorb: true, absorbed: {} },
@@ -219,7 +220,13 @@
       for (const k of ['hands', 'won', 'lost', 'streak', 'best', 'caught', 'matches']) d[k] = Math.max(0, Math.floor(+d[k] || 0));
       for (const k in d.dolls) if (!MD.data.soulDolls.some(x => x.id === k)) delete d.dolls[k];
       const h = d.hand; if (h && !(isFinite(h.stake) && h.mine >= 1 && h.mine <= 13 && h.his >= 1 && h.his <= 13)) d.hand = null;
-      const m = d.match; if (m && !(MD.data.soulDolls.some(x => x.id === m.doll) && MD.data.denMoves[m.planned] && MD.data.denMoves[m.hint] && Array.isArray(m.log))) d.match = null; }
+      const m = d.match; if (m && !(MD.data.soulDolls.some(x => x.id === m.doll) && MD.data.denMoves[m.planned] && MD.data.denMoves[m.hint] && Array.isArray(m.log))) d.match = null;
+      const g = d.games, cnt = o => { for (const k in o) if (typeof o[k] === 'number' || o[k] == null && k !== 'bet' && k !== 'game') o[k] = Math.max(0, Math.floor(+o[k] || 0)); };
+      for (const k of ['cat', 'coin', 'rps', 'fmega', 'baseball']) cnt(g[k]);
+      g.rps.purse = Math.min(g.rps.purse, MD.data.denGames.rps.purse);
+      const cb = g.cat.bet; if (cb && !(isFinite(cb.stake) && cb.stake > 0 && cb.his >= 0 && cb.his <= 2 && cb.target >= -1 && cb.target <= 2)) g.cat.bet = null;
+      const cg = g.coin.game; if (cg && !(isFinite(cg.stake) && cg.stake > 0 && cg.coins >= 0 && Array.isArray(cg.log))) g.coin.game = null;
+      const bg = g.baseball.game; if (bg && !(bg.hits >= 0 && bg.strikes >= 0 && bg.standLeft >= 0 && Array.isArray(bg.log))) g.baseball.game = null; }
     { const t = st.tarot, cards = MD.data.majorArcana;
       for (const k in t.progress) if (!cards.some(c => c.id === k && c.stand) || !(t.progress[k] > 0)) delete t.progress[k]; else t.progress[k] = Math.floor(t.progress[k]);
       for (const e in t.fated) if (!(MD.data.enemies[e] && MD.data.enemies[e].fated) || (t.fated[e] !== 'pending' && t.fated[e] !== 'met')) delete t.fated[e];

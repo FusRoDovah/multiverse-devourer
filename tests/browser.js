@@ -706,12 +706,41 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '49-poker.png') });
   await page.click('[data-action="pokerAct"][data-v="call"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !MD.state.den.hand && !!document.querySelector('.pk-last')), 'poker: calling settles the hand and shows the result');
+  // D'Arby's other bets
+  await page.evaluate(() => { MD.state.den.patience = 20; MD.state.resources.essence += 1e11; MD.bus.emit('den:changed'); }); await page.waitForTimeout(200);
+  await page.click('[data-action="catDeal"][data-i="0"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => !!MD.state.den.games.cat.bet && document.querySelectorAll('[data-action="catPlay"]').length === 3), 'cat bet: two plates to bet on and "That is your cat!"');
+  await page.click('[data-action="catPlay"][data-v="accuse"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => !MD.state.den.games.cat.bet && !!document.querySelector('.pk-last')), 'cat bet: resolved via UI');
+  await page.click('[data-action="coinStart"][data-i="0"]'); await page.waitForTimeout(250);
+  for (let i = 0; i < 40 && await page.evaluate(() => !!MD.state.den.games.coin.game); i++) { await page.click('[data-action="coinPlay"][data-v="drop"]'); await page.waitForTimeout(80); }
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !MD.state.den.games.coin.game && MD.state.den.games.coin.won + MD.state.den.games.coin.lost >= 0 && /in the glass\)/.test(document.querySelector('.panel.active').textContent)), 'coin glass: played to the end via UI');
+  await page.screenshot({ path: path.join(out, '49b-darby-table.png'), fullPage: true });
+  await page.click('[data-action="denView"][data-v="terence"]'); await page.waitForTimeout(250);
   await page.click('[data-action="dollGo"][data-id="midler"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !!MD.state.den.match && document.querySelectorAll('[data-action="denPlay"]').length === 4), "Terence: a match via UI offers three moves and 'Let your Stand play'");
   await page.screenshot({ path: path.join(out, '50-terence.png') });
   for (let i = 0; i < 9; i++) { if (!(await page.evaluate(() => !!MD.state.den.match))) break; await page.click('[data-action="denPlay"][data-v="guard"]'); await page.waitForTimeout(150); }
   ok(await page.evaluate(() => !MD.state.den.match && !!document.querySelector('#modal-root .modal')), 'Terence: the match ends with a result dialog');
   await page.evaluate(() => MD.ui.closeModal());
+  // Terence's second floor and Kazuma's table
+  await page.evaluate(() => { MD.state.den.dolls.terence = true; MD.state.realm.unlocked.konosuba = true; MD.bus.emit('den:changed'); }); await page.waitForTimeout(250);
+  await page.click('[data-action="bbStart"]'); await page.waitForTimeout(250);
+  for (let i = 0; i < 12 && await page.evaluate(() => !!MD.state.den.games.baseball.game); i++) { await page.click('[data-action="bbPitch"][data-v="curve"]'); await page.waitForTimeout(100); }
+  ok(await page.evaluate(() => !MD.state.den.games.baseball.game && MD.state.den.games.baseball.won + MD.state.den.games.baseball.lost === 1 && !!document.querySelector('#modal-root .modal')), "Oh! That's a Baseball!: a game via UI ends with a result");
+  await page.evaluate(() => MD.ui.closeModal()); await page.waitForTimeout(150);
+  await page.click('[data-action="fmegaGo"]'); await page.waitForTimeout(300);
+  for (let i = 0; i < 5; i++) { await page.click('#modal-root .modal footer .btn.primary'); await page.waitForTimeout(120); }
+  await page.waitForFunction(() => /You beat Terence|Terence wins/.test((document.querySelector('#modal-root .modal') || {}).textContent || ''), null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => MD.state.den.games.fmega.won + MD.state.den.games.fmega.lost === 1), 'F-MEGA: five boosts via UI, then the result');
+  await page.screenshot({ path: path.join(out, '50b-fmega.png') });
+  await page.evaluate(() => MD.ui.closeModal()); await page.waitForTimeout(150);
+  await page.click('[data-action="denView"][data-v="kazuma"]'); await page.waitForTimeout(250);
+  await page.click('[data-action="rpsThrow"][data-v="rock"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => { const g = MD.state.den.games.rps; return g.won + g.lost + g.draws === 1 && !!document.querySelector('.pk-last'); }), "Kazuma's table: a throw against Aqua via UI");
+  await page.screenshot({ path: path.join(out, '50c-kazuma.png'), fullPage: true });
+  await page.click('[data-action="denView"][data-v="darby"]'); await page.waitForTimeout(150);
   // ---- To Be Hero X (secret realm) ----
   await page.evaluate(() => { MD.ui.setTab('realms'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);

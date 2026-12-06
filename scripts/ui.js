@@ -49,7 +49,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', tpView: 'town', champion: '', army: { unit: '', realm: '', hours: 4 }, den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', preView: 'life', towerView: 'tower', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', denView: 'darby', tpView: 'town', champion: '', army: { unit: '', realm: '', hours: 4 }, den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', preView: 'life', towerView: 'tower', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -440,6 +440,25 @@
           '<p class="dim" style="margin-top:10px">Away combat runs at ' + MD.fmtPct(s.efficiency) + ' efficiency and does not fight bosses or absorb. Passive production runs at 100%.' + (s.calib && s.calib !== 1 ? ' Great Sage calibrated this zone from your live play: ×' + s.calib.toFixed(2) + ' (branches, synergies and casting habits included).' : '') + '</p>';
     },
 
+    /** F-MEGA against Terence: boost through five corners (timing bar). Closing the dialog concedes the race. */
+    fmega() {
+      const DG = MD.denGames, F = MD.data.denGames.fmega, marks = [], t0 = performance.now(), centers = MD.forge.centers(F.corners);
+      let done = false;
+      const zones = c => '<i class="fz good" style="left:' + ((c - F.good) * 100).toFixed(2) + '%;width:' + (F.good * 200).toFixed(2) + '%"></i><i class="fz perfect" style="left:' + ((c - F.perfect) * 100).toFixed(2) + '%;width:' + (F.perfect * 200).toFixed(2) + '%"></i>';
+      const finish = () => { if (done) return; done = true; while (marks.length < F.corners) marks.push('miss'); const r = DG.fmegaFinish(marks);
+        PANELS.den.f2Result('🏎 F-MEGA', r.won, r.reward, 'Your lap: ' + r.score + ' points (Terence\'s: ' + (r.need - 1) + '). ' + marks.map(x => x === 'perfect' ? '✦' : x === 'good' ? '◆' : '✗').join(' ')); U.markDirty('den', 'inventory'); };
+      U.modal({ title: '🏎 F-MEGA — race Terence',
+        html: '<p class="muted" style="margin-top:0">Five corners. Boost when the marker crosses the racing line: <b class="c-good">perfect</b> 2 points, <b>good</b> 1. Terence\'s lap is worth ' + (F.need - 1) + ' — beat it. Closing this dialog concedes the race.</p>' +
+          '<div class="forge-bar" data-f="bar">' + zones(centers[0]) + '<b class="fmark" data-f="mark"></b></div><div class="row" style="gap:6px;margin-top:10px" data-f="marks"><span class="dim">Corner 1 of ' + F.corners + '</span></div>',
+        buttons: [{ label: 'Boost! (Space)', cls: 'primary', onClick: m => {
+          const pos = MD.forge.pos((performance.now() - t0) / 1000, F.speed), res = DG.fmegaJudge(pos, centers[marks.length]); marks.push(res);
+          m.querySelector('[data-f="marks"]').innerHTML = marks.map(x => '<span class="chip ' + (x === 'perfect' ? 'weak' : x === 'miss' ? 'bad' : '') + '">' + (x === 'perfect' ? '✦ Perfect' : x === 'good' ? '◆ Good' : '✗ Wide') + '</span>').join('') + (marks.length < F.corners ? '<span class="dim">Corner ' + (marks.length + 1) + ' of ' + F.corners + '</span>' : '');
+          const bar = m.querySelector('[data-f="bar"]'); bar.classList.remove('hit-perfect', 'hit-good', 'hit-miss'); void bar.offsetWidth; bar.classList.add('hit-' + res);
+          if (marks.length >= F.corners) { setTimeout(() => { U.closeModal(); }, 380); return false; }
+          [...bar.querySelectorAll('.fz')].forEach(n => n.remove()); bar.insertAdjacentHTML('afterbegin', zones(centers[marks.length])); return false; } }],
+        onClose: finish,
+        onOpen: m => { const mk = m.querySelector('[data-f="mark"]'); const step = () => { if (!mk.isConnected) return; mk.style.left = (MD.forge.pos((performance.now() - t0) / 1000, F.speed) * 100).toFixed(2) + '%'; requestAnimationFrame(step); }; requestAnimationFrame(step); } });
+    },
     /** Result dialog for crafting/reforging gear: shows the quality rolled, with an "again" button. */
     /** Kaijin's Forge: three timed strikes, then done({ bonus, cap, marks }). Closing the dialog cancels (nothing is spent). */
     forge(equipId, title, done) {
@@ -581,6 +600,10 @@
     cvSend: () => MD.caravans.canSend(PANELS.tempest.cvOrder()),
     dollGo: id => MD.den.canChallenge(id),
     denBuy: id => MD.den.canBuy(id),
+    catDeal: i => MD.denGames.canCat(+i),
+    coinStart: i => MD.denGames.canCoin(+i),
+    rpsThrow: () => MD.denGames.canRps(U.den.rpsStake || 0),
+    floor2: () => MD.denGames.canFloor2(),
     cook: () => MD.kitchen.canCook(U.kitchen.sel),
     reroll: () => MD.guild.canReroll(),
     deploy: x => { const [r, z] = x.split('|'); return MD.expeditions.canDeploy(r, +z); },
@@ -655,6 +678,10 @@
     tarot: () => lackCost(MD.data.tarotConfig.cost),
     deal: i => MD.den.st().hand ? ['finish the current hand'] : MD.den.patience() < 1 ? ['D\'Arby\'s patience (one returns every few minutes)'] : lackCost({ essence: MD.data.denConfig.stakes[+i] * 2 }),
     dollGo: id => { const D = MD.data.soulDolls, i = MD.den.dollIndex(id), prev = D.slice(0, i).filter(d => !MD.den.freed(d.id)); return (MD.den.st().match ? ['finish the current match'] : []).concat(prev.length ? ['free ' + prev[0].name + ' first'] : [], lackCost({ essence: MD.data.denConfig.entry })); },
+    catDeal: i => MD.den.st().hand || MD.denGames.st().cat.bet ? ['finish the current bet'] : MD.den.patience() < 1 ? ['D\'Arby\'s patience (one returns every few minutes)'] : lackCost({ essence: MD.data.denGames.cat.stakes[+i] }),
+    coinStart: i => MD.denGames.st().coin.game ? ['finish the current glass'] : MD.den.patience() < 1 ? ['D\'Arby\'s patience (one returns every few minutes)'] : lackCost({ essence: MD.data.denGames.coin.stakes[+i] }),
+    rpsThrow: () => MD.denGames.purse() < 1 ? ['Aqua is out of money (her purse refills over time)'] : lackCost({ essence: MD.data.denGames.rps.stakes[U.den.rpsStake || 0] }),
+    floor2: () => MD.denGames.st().baseball.game ? ['finish the current game'] : MD.den.st().match ? ['finish the match downstairs'] : lackCost({ essence: MD.data.denGames.floor2.entry }),
     denBuy: id => { const it = MD.data.denShop[id]; return it.give.equip && MD.equipment.owned(it.give.equip) ? ['already owned'] : lackCost({ soulChip: it.cost }); },
     ascend: id => MD.fate.ascendCheck(id).why,
     deploy: x => { const [r, z] = x.split('|'), X = MD.expeditions; if (X.slots().length >= X.slotCount()) return ['a free duplicate slot (' + X.slotCount() + ' in use)']; return lackCost(X.deployCost(r, +z)); },
@@ -951,6 +978,17 @@
       }
     },
     denForfeit: () => { MD.den.forfeit(); U.markDirty('den'); },
+    denView: d => { U.denView = d.v; U.markDirty('den'); },
+    catDeal: d => { if (MD.denGames.catDeal(+d.i)) { U.den.catLast = null; U.markDirty('den'); } },
+    catPlay: d => { const r = MD.denGames.catPlay(d.v); if (r) { U.den.catLast = r; U.markDirty('den', 'inventory'); } },
+    coinStart: d => { if (MD.denGames.coinStart(+d.i)) { U.den.coinLast = null; U.markDirty('den'); } },
+    coinPlay: d => { const r = MD.denGames.coinPlay(d.v); if (r && r.end) { U.den.coinLast = r; U.markDirty('den', 'inventory'); } },
+    rpsStake: d => { U.den.rpsStake = +d.i; U.markDirty('den'); },
+    rpsThrow: d => { const r = MD.denGames.rps(U.den.rpsStake || 0, d.v); if (r) { U.den.rpsLast = r; U.markDirty('den', 'inventory'); } },
+    fmegaGo: () => { if (MD.denGames.fmegaStart()) U.fmega(); },
+    bbStart: () => { if (MD.denGames.bbStart()) { U.den.bbLast = null; U.markDirty('den'); } },
+    bbPitch: d => { const r = MD.denGames.bbPitch(d.v); if (r) { U.den.bbLast = r; if (r.end) PANELS.den.f2Result('⚾ Oh! That\'s a Baseball!', r.end === 'won', r.reward, (r.end === 'won' ? 'Six strikes — Terence never read a thing.' : 'Three hits — Atum read you.')); U.markDirty('den', 'inventory'); } },
+    bbForfeit: () => { MD.denGames.bbForfeit(); U.markDirty('den'); },
     denBuy: d => { if (MD.den.buy(d.id)) { U.toast(MD.data.denShop[d.id].name + ' bought.', 'good'); U.markDirty('den', 'inventory'); } },
     gshopBuy: d => { if (MD.grailShop.buy(d.id)) { U.toast(MD.data.grailShop[d.id].name + ' bought.', 'good'); U.markDirty('raids', 'combat'); } },
     cook: () => {
@@ -3085,6 +3123,82 @@
         '<p class="muted" style="font-size:13px;margin-top:0">Terence keeps the souls of everyone who lost to him in dolls. Beat him (Strike beats Feint, Feint beats Guard, Guard beats Strike — first to 3) to free one and copy its Stand. Entry ◆ ' + fmt(cfg.entry) + ' per match.</p>' +
         match + '<div class="doll-grid">' + dolls + '</div></div>';
     },
+    /** D'Arby's cat bet. */
+    cat() {
+      const DG = MD.denGames, C = MD.data.denGames.cat, st = DG.st().cat, b = st.bet, L = U.den.catLast, plate = i => ['🍣 Left', '🍣 Middle', '🍣 Right'][i];
+      let body;
+      if (b) {
+        const tell = b.tell === -1 ? 'it is not hungry at all' : 'it keeps looking at the <b>' + plate(b.tell).slice(3).toLowerCase() + ' plate</b>';
+        body = '<p style="margin:0 0 6px">Stake ◆ ' + fmt(b.stake) + '. D\'Arby has taken the <b>' + plate(b.his).slice(3).toLowerCase() + '</b> plate. Great Sage watches the cat: ' + tell + '.</p>' +
+          (b.suspicious ? '<div class="c-warn" style="margin-bottom:6px"><b>Great Sage: that cat knows D\'Arby. It may be his own.</b></div>' : '<div class="dim" style="margin-bottom:6px">Great Sage notices nothing odd about the cat.</div>') +
+          '<div class="row" style="gap:6px;flex-wrap:wrap">' + [0, 1, 2].filter(i => i !== b.his).map(i => '<button class="btn primary" data-action="catPlay" data-v="' + i + '">Bet on ' + plate(i) + '</button>').join('') +
+          '<button class="btn danger" data-action="catPlay" data-v="accuse" data-tip="If it is his trained cat you win ' + C.accuseWin + ' stakes and a Soul Chip. If not, you pay a stake.">"That is your cat!"</button></div>';
+      } else {
+        const R = { win: '<b class="c-good">The cat eats from your plate!</b>', lose: 'The cat eats from another plate.', push: 'The cat wanders off — bets returned.', caught: '<b class="c-good">It was his own trained cat!</b>', falseAccusation: '<b class="c-warn">An ordinary stray.</b> You pay a stake.' };
+        body = (L ? '<div class="pk-last">' + R[L.outcome] + ' <b>' + (L.delta >= 0 ? '+' : '−') + '◆ ' + fmt(Math.abs(L.delta)) + '</b></div>' : '') +
+          '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">' + C.stakes.map((v, i) => '<button class="btn' + (i === 0 ? ' primary' : '') + '" data-action="catDeal" data-i="' + i + '" data-can="catDeal:' + i + '">Bet ◆ ' + fmt(v) + '</button>').join('') + '</div>';
+      }
+      return '<div class="card den-card"><div class="card-head"><h3>🐈 The Cat Bet</h3><span class="kicker">won ' + st.won + ' · lost ' + st.lost + (st.caught ? ' · rigs caught ' + st.caught : '') + '</span></div>' +
+        '<p class="muted" style="font-size:13px;margin-top:0">Three plates of salmon. Bet which one the cat eats from: ×' + C.payout + '. Sometimes the cat is D\'Arby\'s own, trained to eat from his plate — call it out for ×' + C.accuseWin + ' and a Soul Chip. Uses D\'Arby\'s patience.</p>' + body + '</div>';
+    },
+    /** D'Arby's coin glass. */
+    coin() {
+      const DG = MD.denGames, C = MD.data.denGames.coin, st = DG.st().coin, g = st.game, L = U.den.coinLast;
+      let body;
+      if (g) {
+        const log = g.log.slice(-4).map(x => '<li>' + (x.who === 'you' ? 'You' : 'D\'Arby') + (x.cheat ? ' (a little trick)' : '') + ' drop a coin.</li>').join('');
+        body = '<p style="margin:0 0 6px">Stake ◆ ' + fmt(g.stake) + ' · <b>' + g.coins + ' coins</b> in the glass. Next coin spills it ' + MD.fmtPct(DG.spill(g.coins)) + ' of the time (' + MD.fmtPct(DG.spill(g.coins) * C.cheatFactor) + ' with a trick).</p>' +
+          '<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn primary" data-action="coinPlay" data-v="drop">🪙 Drop a coin</button>' +
+          '<button class="btn" data-action="coinPlay" data-v="cheat" data-tip="A steadier drop (spill chance ×' + C.cheatFactor + ') — but D\'Arby sees it ' + MD.fmtPct(C.cheatSeen) + ' of the time, and then you lose.">🤞 A little trick</button>' +
+          '<button class="btn ghost" data-action="coinPlay" data-v="quit">Walk away (keep ' + MD.fmtPct(C.giveUpKeep) + ')</button></div>' + (log ? '<ul class="fx" style="margin-top:6px">' + log + '</ul>' : '');
+      } else {
+        const R = { won: '<b class="c-good">D\'Arby spills it!</b>', caught: '<b class="c-good">You caught his trick coin!</b>', spilled: '<b class="c-warn">You spill it.</b>', seen: '<b class="c-warn">He saw your trick.</b>', quit: 'You walked away.', draw: 'A full glass and nobody spilled — a draw.' };
+        body = (L ? '<div class="pk-last">' + R[L.end] + ' (' + L.coins + ' coin' + (L.coins === 1 ? '' : 's') + ' in the glass)</div>' : '') +
+          '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">' + C.stakes.map((v, i) => '<button class="btn' + (i === 0 ? ' primary' : '') + '" data-action="coinStart" data-i="' + i + '" data-can="coinStart:' + i + '">Fill a glass · ◆ ' + fmt(v) + '</button>').join('') + '</div>';
+      }
+      return '<div class="card den-card"><div class="card-head"><h3>🥃 The Coin Glass</h3><span class="kicker">won ' + st.won + ' · lost ' + st.lost + '</span></div>' +
+        '<p class="muted" style="font-size:13px;margin-top:0">A glass filled to the brim. You and D\'Arby drop coins in turn; whoever spills it loses (win ×' + C.payout + '). He cheats too — Great Sage catches it ' + MD.fmtPct(MD.den.catchChance()) + ' of the time' + (MD.den.sp() ? ' (Star Platinum sees everything)' : '') + '. Uses D\'Arby\'s patience.</p>' + body + '</div>';
+    },
+    /** Kazuma's table: rock-paper-scissors with Aqua. */
+    rps() {
+      const DG = MD.denGames, C = MD.data.denGames.rps, st = DG.st().rps, M = MD.data.rpsMoves, L = U.den.rpsLast, si = U.den.rpsStake || 0;
+      if (!DG.rpsUnlocked()) return '<div class="card dashed"><p class="dim" style="margin:0">Somewhere there is a world where a boy has never lost at rock-paper-scissors — and a goddess who keeps betting against him. Reach <b>KonoSuba</b>.</p></div>';
+      const nx = DG.rpsPeek(), R = { win: '<b class="c-good">You win!</b> Aqua cries.', lose: '<b class="c-warn">You lose.</b> Aqua is unbearable about it.', draw: 'A draw — throw again.' };
+      return '<div class="card den-card"><div class="card-head"><h3>✊ Kazuma\'s Table</h3><span class="kicker">Aqua\'s purse <span data-k="purse">' + DG.purse() + '</span>/' + C.purse + '</span></div>' +
+        '<p class="muted" style="font-size:13px;margin-top:0">Rock-paper-scissors with Aqua, who has bet against Kazuma\'s luck and lost every time. A win pays ×' + C.payout + ', a draw costs nothing. <b>Luck</b> turns ' + MD.fmtPct(DG.luckSave()) + ' of your losses into draws. Every ' + C.streakChip + ' wins in a row: a 🪙 Soul Chip.</p>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap">' + C.stakes.map((v, i) => '<button class="btn sm' + (i === si ? ' on' : '') + '" data-action="rpsStake" data-i="' + i + '">◆ ' + fmt(v) + '</button>').join('') + '</div>' +
+        '<p style="margin:8px 0">Great Sage (' + MD.fmtPct(DG.rpsHint()) + ' sure): <b>Aqua is about to throw ' + M[nx.hint].icon + ' ' + M[nx.hint].name + '</b>.</p>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap">' + Object.keys(M).map(k => '<button class="btn' + (M[k].beats === nx.hint ? ' primary' : '') + '" data-action="rpsThrow" data-v="' + k + '" data-can="rpsThrow">' + M[k].icon + ' ' + M[k].name + '</button>').join('') + '</div>' +
+        (L ? '<div class="pk-last" style="margin-top:8px">' + M[L.mine].icon + ' vs ' + M[L.hers].icon + ' — ' + R[L.res] + (L.saved ? ' <span class="c-good">(your luck saved you)</span>' : '') + '</div>' : '') +
+        '<div class="dim" style="font-size:12.5px;margin-top:8px">Won ' + st.won + ' · lost ' + st.lost + ' · draws ' + st.draws + ' (' + st.saves + ' by luck) · best streak ' + st.best + '</div></div>';
+    },
+    /** Terence's second floor: F-MEGA and baseball. */
+    floor2() {
+      const DG = MD.denGames, F = MD.data.denGames, st = DG.st(), g = st.baseball.game, P = MD.data.pitches, L = U.den.bbLast;
+      if (!DG.floor2()) return '<div class="card dashed"><p class="dim" style="margin:0">Terence\'s second floor stays locked until you beat <b>Terence himself</b> in the game room. He has more games up there.</p></div>';
+      let bb;
+      if (g) {
+        const log = g.log.slice(-4).map(x => '<li>' + (x.stand ? '「Stand」 ' : '') + P[x.mine].icon + ' ' + P[x.mine].name + ' — ' + (x.hit ? '<b class="c-warn">hit</b>' + (x.read ? ' (Atum read it)' : ' (a lucky guess)') : '<b class="c-good">strike</b>') + '</li>').join('');
+        bb = '<p style="margin:6px 0">Strikes <b>' + g.strikes + '/' + F.baseball.strikesToWin + '</b> · hits <b>' + g.hits + '/' + F.baseball.hitsToLose + '</b>. Atum reads your pitch ' + MD.fmtPct(DG.bbRead()) + ' of the time.</p>' +
+          '<div class="row" style="gap:6px;flex-wrap:wrap">' + Object.keys(P).map(k => '<button class="btn" data-action="bbPitch" data-v="' + k + '">' + P[k].icon + ' ' + P[k].name + '</button>').join('') +
+          '<button class="btn primary" data-action="bbPitch" data-v="stand"' + (g.standLeft > 0 ? '' : ' disabled') + ' data-tip="Your Stand throws — a pitch you never chose, so Atum cannot read it.">「Stand pitch」 ×' + g.standLeft + '</button>' +
+          '<button class="btn ghost" data-action="bbForfeit">Concede</button></div>' + (log ? '<ul class="fx" style="margin-top:6px">' + log + '</ul>' : '');
+      } else bb = '<button class="btn primary" data-action="bbStart" data-can="floor2">⚾ Pitch against Terence · ◆ ' + fmt(F.floor2.entry) + '</button>';
+      return '<div class="card den-card"><div class="card-head"><h3>🕹 Terence\'s Second Floor</h3><span class="kicker">F-MEGA ' + st.fmega.won + ' won · baseball ' + st.baseball.won + ' won</span></div>' +
+        '<p class="muted" style="font-size:13px;margin-top:0">First win of each game: its prize and ' + F.floor2.firstWinChips + ' 🪙; later wins ' + F.floor2.winChips + ' 🪙.</p>' +
+        '<h4 style="margin:6px 0">🏎 F-MEGA</h4><p class="dim" style="font-size:12.5px;margin:0 0 6px">Kakyoin lost this race by a hair. Boost through ' + F.fmega.corners + ' corners on the racing line — pure reflexes, Atum cannot help him here.</p>' +
+        '<button class="btn primary" data-action="fmegaGo" data-can="floor2">Race · ◆ ' + fmt(F.floor2.entry) + '</button>' +
+        '<h4 style="margin:12px 0 6px">⚾ Oh! That\'s a Baseball!</h4><p class="dim" style="font-size:12.5px;margin:0 0 6px">You pitch, Terence bats. Atum reads every pitch you choose — so let your Stand choose some (Jotaro won when the pitches stopped being his own). ' + F.baseball.strikesToWin + ' strikes win, ' + F.baseball.hitsToLose + ' hits lose.</p>' + bb + '</div>';
+    },
+    tabs() {
+      const V = U.denView, DG = MD.denGames;
+      return '<div class="subtabs">' + [['darby', '🃏 D\'Arby\'s Table'], ['terence', '🎮 Terence\'s Game Room'], ['kazuma', '✊ Kazuma\'s Table' + (DG.rpsUnlocked() ? '' : ' 🔒')], ['counter', '🪙 Soul Chip Counter <span class="dim">' + fmt(MD.resources.itemCount('soulChip')) + '</span>']]
+        .map(t => '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="denView" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+    },
+    f2Result(title, won, reward, text) {
+      U.modal({ title, html: '<p>' + (won ? '<b class="c-good">You beat Terence!</b>' : '<b class="c-warn">Terence wins.</b> "I read every yes and no in your soul."') + '</p><p>' + esc(text) + '</p>' +
+        (reward ? '<p>+' + reward.chips + ' 🪙 Soul Chips' + (reward.gear ? ' · ' + esc(MD.data.equipment[reward.gear].name) + ' (' + esc(MD.data.equipment[reward.gear].desc) + ')' : '') + '</p>' : ''), buttons: [{ label: 'OK', cls: 'primary' }] });
+    },
     shop() {
       const SH = MD.data.denShop;
       return '<div class="card den-card"><div class="card-head"><h3>🪙 Soul Chip Counter</h3><span class="kicker">you have 🪙 ' + fmt(MD.resources.itemCount('soulChip')) + '</span></div><div class="row" style="gap:6px;flex-wrap:wrap">' +
@@ -3094,9 +3208,13 @@
     build() {
       if (!MD.den.unlocked()) return '<div class="card dashed"><div class="card-head"><h2>🎲 Gamblers\' Den</h2><span class="chip">Locked</span></div><p class="muted">Defeat <b>Daniel J. D\'Arby</b> in Cairo (JoJo realm). The gambler and his younger brother Terence will have a table waiting.</p></div>';
       return '<div class="section-title"><h2>🎲 Gamblers\' Den</h2><span class="dim">live play only · Essence stakes · Soul Chips</span></div>' +
-        '<div class="grid grid-2">' + PANELS.den.poker() + PANELS.den.terence() + '</div>' + PANELS.den.shop();
+        PANELS.den.tabs() + (U.denView === 'terence' ? '<div class="grid grid-2">' + PANELS.den.terence() + PANELS.den.floor2() + '</div>'
+          : U.denView === 'kazuma' ? '<div class="grid grid-2">' + PANELS.den.rps() + '</div>'
+          : U.denView === 'counter' ? PANELS.den.shop()
+          : '<div class="grid grid-2">' + PANELS.den.poker() + PANELS.den.coin() + PANELS.den.cat() + '</div>');
     },
-    live(k) { if (k.pat) { const v = String(MD.den.patience()); if (k.pat.textContent !== v) { k.pat.textContent = v; U.liveCan(document.querySelector('.panel[data-panel="den"]')); } } }
+    live(k) { if (k.pat) { const v = String(MD.den.patience()); if (k.pat.textContent !== v) { k.pat.textContent = v; U.liveCan(document.querySelector('.panel[data-panel="den"]')); } }
+      if (k.purse) { const v = String(MD.denGames.purse()); if (k.purse.textContent !== v) { k.purse.textContent = v; U.liveCan(document.querySelector('.panel[data-panel="den"]')); } } }
   };
 
   /* ---------------- Dungeons (roguelike delves) ---------------- */

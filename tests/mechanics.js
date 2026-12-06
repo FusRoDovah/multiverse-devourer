@@ -1694,4 +1694,42 @@ ok(AE.shion.title==='Wicked Oni'&&['benimaru','shuna','souei','hakurou','kurobe'
 ok(Object.keys(AE).every(id=>MD.data.allies[id]&&!AE[id].desc),'every evolution belongs to an ally; no placeholder titles left');
 st.tempest.allies.shion={kills:0,evo:1,sleepUntil:Date.now()+1e6};ok(TP.titleOf('shion')===MD.data.allies.shion.title,'… asleep: still the old title');st.tempest.allies.shion.sleepUntil=0;ok(TP.titleOf('shion')==='Wicked Oni','… awake: the new one');
 ok(['harvest1','harvestAll','army10','army100','tourChampion','labMasters','treatiesAll'].every(id=>MD.data.achievements[id]),'achievements for the new Tempest systems');}
+
+// ---- More Den games (v1.70.0)
+{fresh();const st=MD.state,DG=MD.denGames,GC=MD.data.denGames,seq=a=>{let i=0;return()=>a[i++%a.length];};
+st.realm.unlocked.jojo=true;{const z=MD.data.realms.jojo.zones.find(z=>z.boss==='darby');st.realm.progress.jojo={frontier:z.id,zoneKills:{},bossesDefeated:{},lastZone:z.id};st.realm.progress.jojo.bossesDefeated[z.id]=true;}st.resources.essence=1e12;st.den.patience=20;
+ok(MD.den.unlocked()&&DG.canCat(0)&&DG.canCoin(0),'Den games open with the Den');
+// cat bet: rigged → accuse wins; honest → win/lose/push
+let b=DG.catDeal(0,seq([0.0,0.0,0.9,0.9,0.9]));ok(b&&b.rigged&&b.target===b.his&&!DG.canCat(0),'cat bet: D\'Arby\'s trained cat goes to his plate; one bet at a time');
+const e0=st.resources.essence;let r=DG.catPlay('accuse');ok(r.outcome==='caught'&&st.resources.essence-e0===GC.cat.stakes[0]*GC.cat.accuseWin&&st.items.soulChip>=1,'… call it out: three stakes and a Soul Chip');
+b=DG.catDeal(0,seq([0.1,0.9,0.9,0.5,0.9,0.9]));const other=[0,1,2].find(x=>x!==b.his&&x===b.target);ok(b.target>=0&&!b.rigged,'… an honest cat');
+const e1=st.resources.essence;r=DG.catPlay(other);ok(r.outcome==='win'&&st.resources.essence-e1===GC.cat.stakes[0]*GC.cat.payout,'… the cat eats from your plate: ×'+GC.cat.payout);
+b=DG.catDeal(0,seq([0.1,0.9,0.1,0.9,0.9]));ok(b.target===-1&&DG.catPlay([0,1,2].find(x=>x!==b.his)).outcome==='push','… it wanders off: stakes back');
+ok(DG.catPlay(0)===null,'… no bet, nothing to play');
+// coin glass
+ok(DG.spill(0)<DG.spill(10)&&DG.spill(1000)<=0.95,'coin glass: every coin raises the spill chance');
+let g=DG.coinStart(0);ok(g&&!DG.canCoin(0),'coin glass: one glass at a time');
+r=DG.coinPlay('drop',seq([0.99,0.99,0.0]));ok(r.end==='won'&&st.den.games.coin.won===1,'… D\'Arby spills: you win');
+DG.coinStart(0);r=DG.coinPlay('cheat',seq([0.0]));ok(r.end==='seen'&&st.den.games.coin.lost===1,'… your trick can be seen');
+DG.coinStart(0);r=DG.coinPlay('drop',seq([0.99,0.0,0.0]));ok(r.end==='caught','… you can catch his trick coin');
+DG.coinStart(0);const e2=st.resources.essence;r=DG.coinPlay('quit');ok(r.end==='quit'&&st.resources.essence-e2===GC.coin.stakes[0]*GC.coin.giveUpKeep,'… walk away with half');
+// RPS
+ok(!DG.rpsUnlocked(),'Kazuma\'s table needs KonoSuba');st.realm.unlocked.konosuba=true;ok(DG.rpsUnlocked()&&DG.purse()===GC.rps.purse,'… then Aqua plays (full purse)');
+DG.rpsNext={hers:'scissors',hint:'scissors'};r=DG.rps(0,'rock');ok(r.res==='win'&&st.den.games.rps.won===1&&DG.purse()===GC.rps.purse-1,'rock beats scissors; a throw uses her purse');
+DG.rpsNext={hers:'paper',hint:'paper'};st.upgrades={};MD.stats.invalidate();const sv0=DG.luckSave();r=DG.rps(0,'rock',()=>0.99);ok(r.res==='lose'&&st.den.games.rps.streak===0,'… a loss breaks the streak');
+DG.rpsNext={hers:'paper',hint:'paper'};r=DG.rps(0,'rock',()=>0);ok(sv0>0?r.res==='draw'&&r.saved:r.res==='lose','… Kazuma\'s luck turns some losses into draws');
+DG.rpsNext={hers:'rock',hint:'rock'};const pu=DG.purse();r=DG.rps(0,'rock');ok(r.res==='draw'&&DG.purse()===pu,'… a draw costs nothing');
+st.den.games.rps.purse=0;st.den.games.rps.purseAt=Date.now();ok(!DG.canRps(0)&&DG.purse(Date.now()+3600000/GC.rps.perHour+1)===1,'… her purse refills over time');
+// floor 2
+ok(!DG.floor2()&&!DG.fmegaStart(),'Terence\'s second floor needs Terence beaten');st.den.dolls.terence=true;
+ok(DG.fmegaStart()&&DG.fmegaFinish(['perfect','perfect','perfect','good','miss']).won&&MD.equipment.owned('fmegaCartridge'),'F-MEGA: '+GC.fmega.need+' points beat Terence; first win: the cartridge');
+ok(!DG.fmegaFinish(['good','good','miss','miss','miss']).won&&st.den.games.fmega.lost===1,'… a slow lap loses');
+ok(DG.fmegaJudge(0.5,0.5)==='perfect'&&DG.fmegaJudge(0.5,0.9)==='miss','… timing judge');
+st.stand=null;g=DG.bbStart();ok(g&&g.standLeft===0&&DG.bbPitch('stand')===null,'baseball: no Stand, no Stand pitches');
+for(let i=0;i<GC.baseball.hitsToLose;i++)r=DG.bbPitch('fastball',()=>0);ok(r.end==='lost'&&st.den.games.baseball.lost===1,'… Atum reads every pitch: three hits and Terence wins');
+MD.abilities.acquire('starPlatinum');st.stand='starPlatinum';g=DG.bbStart();ok(g.standLeft===GC.baseball.standPitches,'… with a Stand: '+GC.baseball.standPitches+' unreadable pitches');
+r=DG.bbPitch('stand',()=>0.0);ok(!r.pitch.read&&r.pitch.stand,'… a Stand pitch is never read');
+for(let i=0;i<20&&st.den.games.baseball.game;i++)r=DG.bbPitch('curve',seq([0.99,0.0]));ok(r.end==='won'&&MD.equipment.owned('terenceBaseball'),'… six strikes win (first win: Terence\'s Baseball)');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.den.games.rps.won===1&&sv.den.games.fmega.won===1,'Den games survive save/load');
+DG.coinStart(1);st.evolution.species=3;MD.prestige.reincarnate();ok(!st.den.games.coin.game&&st.den.games.baseball.won===1,'reincarnation ends an unfinished glass; records stay');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
