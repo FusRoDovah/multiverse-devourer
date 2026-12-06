@@ -13,9 +13,9 @@
     st() { return MD.state.raids; },
     active() { return MD.combat.rt.raid || null; },
     unlocked(id) { return MD.evolution.checkAll(RD.def(id).unlock).ok && MD.realms.unlocked(RD.def(id).realm); },
-    canEnter(id) {
-      return RD.unlocked(id) && !RD.active() && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active() && MD.resources.itemCount(RD.def(id).key) >= 1;
-    },
+    /** Everything but the key is in place. */
+    ready(id) { return RD.unlocked(id) && !RD.active() && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active(); },
+    canEnter(id) { return RD.ready(id) && MD.resources.itemCount(RD.def(id).key) >= 1; },
     enter(id) {
       if (!RD.canEnter(id)) return false;
       const r = RD.def(id);

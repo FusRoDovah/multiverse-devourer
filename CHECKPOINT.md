@@ -70,6 +70,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.55.0** (2026-12-06) — Just-in-Time Synthesis (automation research): Technology projects, crafts and raids that lack craftable materials offer to craft them first, with a have / crafted / used / left-after table.
 - **v1.54.6** (2026-12-06) — contact email (`MD.CONTACT`; Settings → About and the privacy page, assembled from parts so address scrapers miss it); three timing-flaky browser checks now wait for the render.
 - **v1.54.5** (2026-12-06) — Google Drive cloud save is a normal feature (the Google app is published); the Experimental switch keeps only the research views.
 - **v1.54.4** (2026-12-06) — fan-game disclaimer (Settings → About, the welcome dialog, README, privacy page) and Credits for every series and its creators (in-game dialog, README).
@@ -145,6 +146,21 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Just-in-Time Synthesis (v1.55.0)
+- Owner idea (Dec 6): when a Technology project or similar needs materials you could craft, craft them on the fly after a prompt
+  that shows what you have, what is used and what is left.
+- Research **Just-in-Time Synthesis** (`jitSynth`, advanced, Sage 6, needs Automated Quartermaster; automation, kept by Akashic
+  Records I). `scripts/supply.js` (`MD.supply`): `plan(cost)` works on a copy of the stock and recursively plans item recipes
+  you know (Hero Alloy → Magisteel Alloy, depth ≤ 4; `equipment.costOf`, so Raid Logistics counts) → `{ ok, crafts, rows:
+  { k, have, crafted, used, left }, missing }`; `run(plan)` crafts with `equipment.craft(id, null, quiet)` and writes one log line.
+- Hooked into three buttons (ui.js `SUPPLY`): Technology **Build** (`tech.ready`), **Craft** (gear and items; the Kaijin's Forge
+  dialog follows) and **Enter raid** (`raids.ready`, crafts the key). With the research the button is enabled and marked ⚗;
+  clicking opens “Craft the missing materials?” (crafts + table) → “Craft & build/craft/enter”. A “Don't ask again” box sets
+  `settings.supplyAsk = false`; the switch is in Settings → Preferences (shown once researched). Without the research the
+  disabled button's tooltip says the research would craft them. “Only craftable” in Crafting includes covered recipes.
+- Only item recipes are used (never gear); costs of Tempest buildings and upgrades use no craftable items today — add a
+  `SUPPLY` entry if that changes.
 
 ## Hunt (v1.54.0)
 - Research **Scent Tracking** (`scentTracking`: Sage 4, needs Combat Routine; kept by Akashic Records I as automation). Combat tab

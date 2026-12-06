@@ -183,14 +183,14 @@
       }
       return true;
     },
-    craft(id, forge) {
+    craft(id, forge, quiet) { // quiet: no log line (Just-in-Time Synthesis writes one summary)
       if (!EQ.canCraft(id)) return false;
       const r = MD.data.recipes[id], c = EQ.costOf(id);
       for (const k in c) { if (k === 'essence' || k === 'fragments' || k === 'research') MD.resources.spend(k, c[k]); else MD.resources.spendItem(k, c[k]); }
       MD.bus.emit('equipment:crafted', { id });
       let result;
       if (r.out.equip) { EQ.gain(r.out.equip, 'craft', forge); if (forge) MD.bus.emit('forge:struck', forge); result = Object.assign({ kind: 'equip', forge }, EQ.lastResult); }
-      else { MD.resources.addItem(r.out.item, r.out.n || 1); MD.log('Crafted ' + MD.data.items[r.out.item].name + '.', 'loot'); result = { kind: 'item', id: r.out.item, n: r.out.n || 1 }; }
+      else { MD.resources.addItem(r.out.item, r.out.n || 1); if (!quiet) MD.log('Crafted ' + MD.data.items[r.out.item].name + '.', 'loot'); result = { kind: 'item', id: r.out.item, n: r.out.n || 1 }; }
       MD.bus.emit('equipment:changed');
       return result;
     },
