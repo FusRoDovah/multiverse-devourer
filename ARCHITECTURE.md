@@ -57,6 +57,7 @@ data/tech.js               Technology tree: projects, new materials/recipes/gear
 data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard shop
 data/fate.js               Servant classes (class skills, affinity) and Fate configuration
 data/achievements.js       achievement definitions (checks are pure functions of state)
+data/avatars.js            profile-picture emblems: one original 16×16 pixel design per realm + the slime (experimental)
 data/credits.js            fan-game disclaimer and credits: every realm's series and creators (tested against README.md)
 scripts/state.js           schema, createState(), sanitize/merge, migrations
 scripts/resources.js       resource add/spend/canAfford, rates, upgrade purchase
@@ -106,6 +107,7 @@ scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties a
 scripts/admin.js           admin mode (code in Settings): Admin tab tools, god mode, game speed, raw state editor
 scripts/statistics.js      lifetime statistics (deaths by enemy, best hit, time per realm…) for the Statistics page; homeOf(kind, id) = home realm of an ability/gear
 scripts/presets.js         loadout presets (abilities, Stand, Hero, Servant, gear)
+scripts/avatars.js         profile pictures (experimental): emblems earned per realm boss, uploads shrunk to 128×128 in settings.avatar
 scripts/notify.js          optional desktop notifications for long timers while the tab is hidden
 scripts/codes.js           fun, challenge and lore codes (Settings → Code; see CODES.md): effects, switches, splits, challenge rules, flags.lore
 scripts/saveManager.js     localStorage, save slots (3) with a backup each, export/import, corruption recovery

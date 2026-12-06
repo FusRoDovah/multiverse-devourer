@@ -78,6 +78,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.63.0** (2026-12-06) — experimental profile pictures: a pixel emblem per realm (earned from its boss) or your own uploaded picture, in the header and on the Combat tab.
 - **v1.62.0** (2026-12-06) — secret realm The Slime Diaries: Seasons of Tempest (spring, summer, autumn and winter follow the clock), Milim's visit, the Great Snow Clearing, Christmas with a Santa who is definitely not Veldora, Rimuru's Diary; synergies with ATK/HP/mana-regen percentages now apply.
 - **v1.61.0** (2026-12-06) — Equivalent Exchange: choose the material that pays and lock materials it must not touch; duplicates can hunt a target of their own (Scent Tracking); Combat-tab strips for Equivalent Exchange and Band Together!.
 - **v1.60.1** (2026-12-06) — polish after the five realms: mana-regen passives finally count (Infinite Energy Core, Semiramis, Soul Eater Shield…), three new skills' basic-attack bonuses work, the Quartet bonus updates as soon as the loadout changes, Equivalent Exchange never spends currencies (Tarot Cards, Arrow Fragments, Grail Shards, Soul Chips), a Gintama arc strip and an episode toast, the Reincarnation tab names the key items of the secret realms you have found.
@@ -162,6 +163,19 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Profile pictures — experimental (v1.63.0)
+- Owner asked for character pictures; official art and recognisable fan/pixel versions of characters are not shipped (copyright —
+  the game is public). Instead: **original pixel emblems** (`data/avatars.js`: an object or symbol per realm, 16×16, e.g. the
+  whistle for Made in Abyss, a transmutation circle, strawberry milk, an X for To Be Hero X — owner's wish) and **your own upload**.
+- `scripts/avatars.js` (`MD.avatars`), `settings.avatar = { kind: 'emblem'|'upload', id, data }` (default-filled; kept through
+  Ironman's permadeath like all settings). Emblems are earned by the boss of a realm's last main zone (`bossOf`); secret realms'
+  emblems are hidden (one "??? n secret realms" tile). Uploads: FileReader → canvas cover-crop to 128×128 → WebP (JPEG fallback),
+  ≤ ~60 KB, stored as a data URL; only `data:image/(png|jpeg|webp|gif);base64,` is ever shown. Never sent anywhere except the
+  player's own exports / Google Drive copy.
+- **Experimental:** only with Experimental features on (`MD.admin.labOn()`, code GREAT-SAGE-LAB). UI: a header button
+  (`#hdr-pfp`, `U.updatePfp`), the Combat fighter card (`U.pfpAvatar`), the picker dialog (`pfpPick`; upload via
+  `data-change="pfpFile"`). To graduate it: drop the `labOn()` check in `MD.avatars.on()` and the toggle label.
 
 ## Secret realm: The Slime Diaries (v1.62.0)
 - `data/diaries.js`, `scripts/diaries.js` (`MD.diaries`, `state.diaries = { wins: { season: n } }`, default-filled, kept). Lore: Shiba's

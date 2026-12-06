@@ -956,6 +956,15 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('#modal-root footer .btn.primary'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !!MD.tech.active('railgun') && MD.state.items.magisteelAlloy === 0 && MD.state.items.magicOre === 10 && MD.state.items.cursedSteel === 1), '… "Craft & build" crafts exactly what is missing and starts the project');
   await page.evaluate(() => { const st = MD.state, b = window._jit; st.tech = b.tech; st.items = b.items; st.resources = b.res; st.tempest.buildings.institute = b.inst; st.equipment.recipes = b.rec; if (!b.done) delete st.sage.research.done.jitSynth; st.settings.supplyAsk = b.ask; MD.stats.invalidate(); MD.ui.markDirty('*'); });
+  // Profile pictures (experimental): hidden without the lab switch; with it, the header button, an emblem and an upload
+  ok(await page.evaluate(() => { MD.state.settings.experimental = false; MD.ui.updatePfp(); return document.querySelector('#hdr-pfp').hidden; }), 'Profile pictures: hidden while experimental features are off');
+  await page.evaluate(() => { for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); MD.state.settings.labUnlocked = true; MD.state.settings.experimental = true; MD.ui.updatePfp(); });
+  await page.click('#hdr-pfp'); await page.waitForTimeout(300);
+  const pfpFile = path.join(require('os').tmpdir(), 'md-pfp.png');
+  require('fs').writeFileSync(pfpFile, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAFklEQVR4nGP8z8Dwn4GBgYGJAQoAAAD//wMAPQEDAU9dDmYAAAAASUVORK5CYII=', 'base64'));
+  await page.setInputFiles('#modal-root input[type=file][data-change="pfpFile"]', pfpFile); await page.waitForTimeout(800);
+  ok(await page.evaluate(() => MD.state.settings.avatar.kind === 'upload' && /^data:image\/(webp|jpeg);base64,/.test(MD.state.settings.avatar.data) && MD.state.settings.avatar.data.length < 60000 && document.querySelector('#hdr-pfp img').src.startsWith('data:image/') && !!document.querySelector('.fighter .pfp-av img')), 'Profile pictures: an uploaded picture is shrunk, saved, and shown in the header and the combat card');
+  await page.evaluate(() => { MD.ui.closeModal(); MD.avatars.clearUpload(); MD.state.settings.experimental = false; MD.ui.updatePfp(); MD.ui.markDirty('*'); });
   // Credits dialog (Settings → About): the series of found realms, secret ones counted but not named
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => /unofficial, non-commercial fan game/.test(document.querySelector('.panel.active').textContent)), 'Settings: the fan-game disclaimer is shown');

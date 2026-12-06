@@ -90,6 +90,8 @@
       B.on('upgrade:bought', () => U.markDirty('upgrades', 'inventory', 'overview'));
       B.on('abyss:strain', () => U.markDirty('combat', 'overview'));
       B.on('alchemy:changed', () => U.markDirty('combat', 'overview'));
+      B.on('avatar:changed', () => { U.updatePfp(); U.markDirty('combat'); });
+      B.on('state:loaded', () => U.updatePfp());
       B.on('diaries:season', p => { U.markDirty('combat', 'overview'); const s = MD.data.diariesConfig.seasons.find(x => x.id === p.season); if (s && MD.diaries.active()) U.toast('📔 ' + s.icon + ' <b>' + esc(s.name) + '</b> comes to Tempest.', 'info'); });
       B.on('gintama:arc', p => { U.markDirty('combat', 'overview'); const d = MD.data.gintamaConfig.arcs[p.arc]; U.toast('📺 Next episode: ' + d.icon + ' <b>' + esc(d.name) + '</b>', 'info'); });
       B.on('dungeon:secret', p => { U.markDirty('dungeons', 'abilities', 'inventory', 'combat'); U.modal({ title: '✧ Dungeon secret', html: '<p>At the bottom of <b>' + esc(MD.data.dungeons[p.id].name) + '</b> you find <b>' + esc(p.name) + '</b>.</p>', buttons: [{ label: 'Wonderful', cls: 'primary' }] }); });
@@ -235,13 +237,19 @@
       });
     },
 
+    /* ---------- Profile picture (experimental) ---------- */
+    pfpImg(cls) { return '<img class="' + (cls || 'pfp') + (MD.avatars.pixelated() ? ' px' : '') + '" src="' + esc(MD.avatars.current()) + '" alt="Profile picture">'; },
+    /** The fighter's avatar on the Combat tab: the profile picture when the experiment is on, else the slime. */
+    pfpAvatar() { return MD.avatars.on() ? '<div class="avatar pfp-av">' + U.pfpImg('pfp') + '</div>' : '<div class="avatar"><div class="slime"></div></div>'; },
+    updatePfp() { const b = $('#hdr-pfp'); if (!b) return; const on = MD.avatars.on(); b.hidden = !on; if (on) b.innerHTML = U.pfpImg('pfp'); },
     /* ---------- Header ---------- */
     buildHeader() {
       { const v = $('#hdr-ver'); if (v) { v.textContent = 'v' + MD.VERSION; v.dataset.tip = 'Game version ' + MD.VERSION + ' (' + MD.VERSION_DATE + ') · save format v' + MD.SAVE_VERSION; } }
-      $('#hdr-player').innerHTML =
+      $('#hdr-player').innerHTML = '<button class="pfp-btn" id="hdr-pfp" data-action="pfpPick" aria-label="Profile picture" data-tip="Profile picture (experimental) — click to change" hidden></button>' +
         '<div class="player-chip"><div class="nm" data-k="pname"></div><div class="ttl-line" data-k="ptitle"></div>' + bar('xp', 'pxp') + '</div>' +
         '<div class="mini-bars"><div class="lab"><span>HP</span><span data-k="hpt"></span></div>' + bar('hp', 'hpb') +
         '<div class="lab"><span>Mana</span><span data-k="mpt"></span></div>' + bar('mana', 'mpb') + '</div>';
+      U.updatePfp();
       $('#hdr-res').innerHTML =
         '<div class="res-pill" data-tip="Essence: magicules you have condensed. Spent on upgrades and ability levels."><span class="ic c-essence">◆</span><span class="val c-essence" data-k="ess"></span><span class="rate" data-k="essr"></span></div>' +
         '<div class="res-pill" data-tip="Research Data: produced by Great Sage and by analysing enemies. Spent on research."><span class="ic c-research">◉</span><span class="val c-research" data-k="rd"></span><span class="rate" data-k="rdr"></span></div>' +
@@ -801,6 +809,21 @@
         buttons: [{ label: 'Close' }].concat(cur ? [{ label: 'Stop hunting', cls: 'ghost', onClick: () => { C.setHunt(null); U.markDirty('combat'); } }] : []) });
     },
     huntSet: d => { if (MD.combat.setHunt(d.id)) { U.closeModal(); U.toast('🎯 Hunting ' + esc(MD.data.enemies[d.id].name) + ' in ' + esc(MD.combat.zone().name) + '.', 'good'); U.markDirty('combat'); } },
+    pfpPick: () => {
+      const AV = MD.avatars, D = MD.data.avatars, a = AV.st();
+      const cells = Object.keys(D).filter(id => !AV.hidden(id) || AV.earned(id)).map(id => { const e = D[id], got = AV.earned(id), on = a.kind === 'emblem' && a.id === id, b = e.realm ? AV.bossOf(e.realm) : null;
+        const how = !e.realm ? 'Default' : esc(MD.data.realms[e.realm].name) + (b ? ' · ' + (got ? esc(MD.data.enemies[b.boss].name) : 'defeat its boss') : '');
+        return '<button class="pfp-cell' + (on ? ' on' : '') + (got ? '' : ' locked') + '"' + (got ? ' data-action="pfpSet" data-id="' + id + '"' : ' disabled') + '><img class="px" src="' + esc(AV.url(id)) + '" alt=""><b>' + (got ? esc(e.name) : '???') + '</b><span class="q">' + how + '</span></button>'; });
+      const secret = Object.keys(D).filter(id => AV.hidden(id) && !AV.earned(id)).length;
+      U.modal({ title: '🖼 Profile picture (experimental)', html: '<p class="muted" style="margin-top:0">Pixel emblems you earn by defeating each realm\'s boss — or upload any picture. An uploaded picture is shrunk to 128×128 and stays in your save on this device (and in your own exports / Google Drive copy); it is never sent anywhere else.</p>' +
+        '<div class="pfp-grid">' + cells.join('') + (secret ? '<div class="pfp-cell locked"><img class="px" src="' + esc(AV.url('slime')) + '" alt=""><b>???</b><span class="q">' + secret + ' secret realm' + (secret > 1 ? 's' : '') + '</span></div>' : '') + '</div>' +
+        '<div class="pfp-upl">' + (a.data ? '<img class="pfp" src="' + esc(a.data) + '" alt="">' : '<div class="pfp pfp-empty">＋</div>') + '<div style="flex:1"><b>Your own picture</b><div class="muted" style="font-size:13px">PNG, JPG, GIF or WebP · shrunk to 128×128 · stays on your device</div></div>' +
+        (a.data && a.kind !== 'upload' ? '<button class="btn sm" data-action="pfpUseUpload">Use it</button>' : '') + (a.data ? '<button class="btn sm ghost" data-action="pfpClear">Remove</button>' : '') +
+        '<label class="btn sm">Upload…<input type="file" accept="image/*" data-change="pfpFile" hidden></label></div>', buttons: [{ label: 'Close' }] });
+    },
+    pfpSet: d => { if (MD.avatars.choose(d.id)) { U.closeModal(); ACTIONS.pfpPick(); } },
+    pfpUseUpload: () => { const a = MD.avatars.st(); if (a.data) { a.kind = 'upload'; MD.bus.emit('avatar:changed'); U.closeModal(); ACTIONS.pfpPick(); } },
+    pfpClear: () => { MD.avatars.clearUpload(); U.closeModal(); ACTIONS.pfpPick(); },
     alchemyPick: () => {
       const AL = MD.alchemy, a = MD.state.alchemy, I = MD.data.items, lock = a.locked || {}, cur = AL.stone() ? null : AL.material();
       const own = Object.keys(MD.data.tradeGoods).filter(k => AL.payable(k) && MD.resources.itemCount(k) > 0).sort((x, y) => MD.resources.itemCount(y) - MD.resources.itemCount(x));
@@ -1033,7 +1056,7 @@
       if (MD.codes.isChallenge(d.id) && !MD.codes.on(d.id)) return U.modal({ title: c.icon + ' Start the challenge: ' + c.name + '?', html: '<p>' + esc(c.desc) + '</p><p class="dim">You can switch it off again at any time. Bosses you defeat while it is on count towards its achievement.</p>',
         buttons: [{ label: 'Not now' }, { label: 'Switch it on', cls: 'danger', onClick: () => { MD.codes.toggle(d.id); U.markDirty('settings', 'overview', 'combat'); } }] });
       MD.codes.toggle(d.id); },
-    toggleSetting: d => { MD.state.settings[d.key] = !MD.state.settings[d.key]; U.applySettings(); U.markDirty('settings', 'sage'); },
+    toggleSetting: d => { MD.state.settings[d.key] = !MD.state.settings[d.key]; U.applySettings(); U.updatePfp(); U.markDirty('settings', 'sage', 'combat'); },
     exportSave: () => {
       const str = MD.saveManager.exportString();
       U.modal({
@@ -1156,6 +1179,7 @@
   const realmPass = (kind, id, f) => f === 'all' || (f === '_other' ? !U.homeRealm(kind, id) : U.homeRealm(kind, id) === f);
 
   const CHANGES = {
+    pfpFile: (v, el) => { const f = el && el.files && el.files[0]; if (!f) return; MD.avatars.upload(f).then(() => { U.toast('🖼 Profile picture updated.', 'good'); U.closeModal(); ACTIONS.pfpPick(); }, e => U.toast(esc(e.message), 'warn')); },
     rebirthTarget: v => { const n = Math.max(1, Math.floor(+v || 0)); MD.state.dragon.auto.target = n; U.markDirty('prestige'); },
     abRealm: v => { U.abf.realm = v; U.markDirty('abilities'); },
     invRealm: v => { U.inv.realm = v; U.markDirty('inventory'); },
@@ -1325,7 +1349,7 @@
         (z.boss ? '<button class="btn sm" data-action="boss" data-can="boss" data-k="bossbtn" data-tip="Challenge ' + esc(MD.data.enemies[z.boss].name) + '. Available after exploring the zone.">★ Challenge ' + esc(MD.data.enemies[z.boss].name) + '</button>' : '') +
         '</div>' +
         '<div class="arena">' +
-        '<div class="fighter"><div class="who"><div class="avatar"><div class="slime"></div></div><div><div class="nm">' + esc(st.player.name) + '</div><div class="sub" data-k="psub"></div></div></div>' +
+        '<div class="fighter"><div class="who">' + U.pfpAvatar() + '<div><div class="nm">' + esc(st.player.name) + '</div><div class="sub" data-k="psub"></div></div></div>' +
         '<div><div class="bar-label"><span>HP</span><b data-k="php"></b></div>' + bar('hp thick', 'phpb') + '</div>' +
         '<div><div class="bar-label"><span>Mana</span><b data-k="pmp"></b></div>' + bar('mana', 'pmpb') + '</div>' +
         '<div><div class="bar-label"><span>Next attack</span></div>' + bar('xp', 'patk') + '</div>' +
@@ -3289,7 +3313,7 @@
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +
         (MD.admin.on() ? '<p class="muted">Admin access is active. The 🛠 Admin tab gives full control over this save.</p><div class="row"><button class="btn" data-action="tab" data-tab="admin">Open Admin tab</button><button class="btn danger" data-action="adminRevoke">Remove admin access</button></div>'
           : '') +
-        (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views)', 'data-key="experimental"') : '') +
+        (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views, profile pictures)', 'data-key="experimental"') : '') +
         (MD.codes.count() ? '<div class="kicker" style="margin-top:6px">Your codes · ' + MD.codes.count() + ' / ' + Object.keys(MD.data.codes).length + ' found</div><div class="list code-list">' +
           Object.keys(MD.data.codes).filter(MD.codes.redeemed).map(id => { const c = MD.data.codes[id], ch = MD.codes.isChallenge(id), nb = ((MD.state.challenge || {}).bosses || {})[id] || 0;
             return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">' + (c.permadeath ? '☠ permadeath' : 'challenge') + '</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + (id === 'photoMode' && MD.codes.on(id) ? '<button class="btn sm" data-action="photoMode" style="margin-right:6px">📷 Enter (P)</button>' : '') + toggle(MD.codes.on(id), 'codeSwitch', MD.codes.on(id) ? 'On' : 'Off', 'data-id="' + id + '"') + '</div>'; }).join('') + '</div>' : '') +
