@@ -23,18 +23,18 @@ fresh();['shadowMotion','coercion'].forEach(a=>MD.abilities.acquire(a));E.ev().s
 en=fight('direWolf');C.cast('shadowMotion',true);C.enemyAttack(1);ok(en.statuses.some(s=>s.id==='weaken'),'Shadow Fang: dodge weakens enemy');
 ok(rt.playerStatuses.some(s=>s.id==='ambush')&&MD.state.abilities.shadowMotion.procs===1&&MD.state.stats.tempo>=1,'Shadow Step: ambush after dodge; procs+tempo counted');
 // Foresight
-fresh();E.ev().nodes.chronarch=5;E.ev().species=1;MD.stats.invalidate();en=fight('armorsaurus');const hp0=MD.state.player.hp;C.enemyAttack(2.5,'Tail Slam');ok(MD.state.player.hp===hp0,'Foresight: first charged attack dodged');
+fresh();E.ev().nodes.chronarch=5;E.paths().primary="chronarch";E.ev().species=1;MD.stats.invalidate();en=fight('armorsaurus');const hp0=MD.state.player.hp;C.enemyAttack(2.5,'Tail Slam');ok(MD.state.player.hp===hp0,'Foresight: first charged attack dodged');
 C.enemyAttack(2.5,'Tail Slam');ok(MD.state.player.hp<hp0,'Foresight: only once per fight');
 // windup
 en.def.traits; MD.stats.invalidate();ok(MD.stats.get().windupPct===0.35,'Chronarch windup stat');
 // Spell echo
-fresh();E.ev().nodes.arcane=5;E.ev().species=1;MD.stats.invalidate();MD.abilities.acquire('waterBlade');MD.state.loadout=['waterBlade',null,null];let echoes=0;
+fresh();E.ev().nodes.arcane=5;E.paths().primary="arcane";E.ev().species=1;MD.stats.invalidate();MD.abilities.acquire('waterBlade');MD.state.loadout=['waterBlade',null,null];let echoes=0;
 for(let i=0;i<200;i++){en=fight('direWolf');en.hp=en.maxHp=1e9;rt.cooldowns={};MD.state.player.mana=1e4;rt.clog=[];C.cast('waterBlade',true);if(rt.clog.some(l=>/^Echo/.test(l.text)))echoes++;}
 ok(echoes>20&&echoes<70,'Spell Echo ~20% ('+echoes+'/200)');
 // Adaptation
-fresh();E.ev().nodes.chimera=5;E.ev().species=1;MD.stats.invalidate();en=fight('salamander');for(let i=0;i<10;i++)C.enemyAttack(1);ok(Math.abs(rt.fight.adapt.fire-0.3)<1e-9,'Adaptation caps at +30% fire');
+fresh();E.ev().nodes.chimera=5;E.paths().primary="chimera";E.ev().species=1;MD.stats.invalidate();en=fight('salamander');for(let i=0;i<10;i++)C.enemyAttack(1);ok(Math.abs(rt.fight.adapt.fire-0.3)<1e-9,'Adaptation caps at +30% fire');
 // Domain
-fresh();MD.state.realm.progress.jura.zoneKills={sealedCave:99,caveDepths:99};MD.stats.invalidate();const a0=MD.stats.get().atk;E.ev().nodes.architect=5;E.ev().species=1;MD.stats.invalidate();ok(MD.stats.get().atk>a0*1.04,'Domain: ATK from cleared zones');
+fresh();MD.state.realm.progress.jura.zoneKills={sealedCave:99,caveDepths:99};MD.stats.invalidate();const a0=MD.stats.get().atk;E.ev().nodes.architect=5;E.paths().primary="architect";E.ev().species=1;MD.stats.invalidate();ok(MD.stats.get().atk>a0*1.04,'Domain: ATK from cleared zones');
 // Gluttony devour
 fresh();E.ev().uniques.predator=1;MD.state.sage.analysis.direWolf=100;MD.state.predator.level=5;MD.stats.invalidate();en=fight('direWolf');en.hp=en.maxHp*0.05;C.fightStep(0.1,MD.stats.get(),MD.state.player);
 ok(MD.state.stats.kills===1&&(MD.state.predator.absorbed.direWolf||0)>=1,'Gluttony devours <10% HP and absorbs');
@@ -279,7 +279,7 @@ ok(MD.abilities.fuse('universalDetection')&&MD.abilities.merged('senseHeat')==='
 MD.stats.invalidate();ok(MD.stats.get().spiritSight>=1&&MD.stats.get().playerEvasion===ev0,'fused skill adds its effects; merged ingredients keep theirs');
 const fz=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(fz.abilities.feralInstinct.mergedInto==='universalDetection','fusion survives save/load');
 // Insatiable doubles materials
-fresh();E.ev().nodes.devourer=5;MD.stats.invalidate();MD.stats.get().devourChance=1;MD.state.predator.level=1;const h0=MD.resources.itemCount('salamanderScale');let tot=0;
+fresh();E.ev().nodes.devourer=5;E.paths().primary="devourer";MD.stats.invalidate();MD.stats.get().devourChance=1;MD.state.predator.level=1;const h0=MD.resources.itemCount('salamanderScale');let tot=0;
 for(let k=0;k<200;k++){const b=MD.resources.itemCount('salamanderScale');MD.predator.absorb('salamander',1);tot+=MD.resources.itemCount('salamanderScale')-b;}
 ok(tot>=160,'Insatiable: double absorptions also double materials ('+tot+' scales from 200, avg 1 each when doubled)');
 // Falmuth raid
@@ -1795,5 +1795,37 @@ const eOn=MD.combat.estimate(MD.data.enemies.jinGanis,7780,1,{});MD.realms.trave
 st.tower.climb={floor:1,start:1,snapshot:{analysis:{},absorbed:{}}};ok(!F.active(),'not in the Tower');st.tower.climb=null;
 MD.stats.invalidate();const b0=MD.stats.get().basicMult;st.sage.research.done.worldLine21=true;MD.stats.invalidate();ok(Math.abs(MD.stats.get().basicMult-b0-0.06)<1e-9,'research with basicPct raises basic attacks (Worldline XXI)');
 MD.combat.reset(true);}
+
+// ---- Attuned Paths (v1.75.0)
+{fresh();const st=MD.state,E=MD.evolution,AC=MD.data.archetypeConfig,ev=st.evolution;st.resources.evoPoints=1e4;ev.species=1;
+const old=JSON.parse(JSON.stringify(st));old.evolution.nodes={devourer:5,arcane:3,chimera:1};delete old.evolution.paths;delete old.evolution.ranks;
+const mg=MD.stateSchema.sanitize(old);ok(mg.evolution.paths.primary==='devourer'&&mg.evolution.paths.secondary==='arcane'&&mg.evolution.paths.v===1,'an older save puts its two strongest archetypes on the paths');
+ok(Object.keys(MD.data.archetypes).length===7&&MD.data.archetypes.commander&&MD.data.archetypes.brawler,'seven archetypes (Commander and Brawler are new)');
+st.stats.absorbs=1e9;st.stats.spellCasts=1e9;st.stats.basicHits=1e9;
+for(let i=0;i<5;i++)E.buyNode('devourer');ok(E.paths().primary==='devourer'&&!E.reattuning(),'the first archetype you buy fills the primary path (free)');
+for(let i=0;i<5;i++)E.buyNode('arcane');ok(E.paths().secondary==='arcane','… the next one the secondary path');
+for(let i=0;i<2;i++)E.buyNode('brawler');
+let m=E.nodeMods();ok(Math.abs(m.materialPct-0.15)<1e-9&&m.devourChance===0.15,'primary: every node, keystone included');
+ok(Math.abs(m.abilityDmgPct-0.15*AC.secondaryPower)<1e-9&&!m.spellEcho&&!m.manaCostPct,'secondary: the first '+AC.secondaryNodes+' nodes at '+AC.secondaryPower*100+'%, no keystone');
+ok(!m.speedPct&&!m.basicPct,'a third archetype rests (dormant)');
+const t0=1e13;ok(E.setPath('secondary','brawler',t0)&&E.paths().secondary==='brawler'&&E.reattuning(t0+1000)&&!E.reattuning(t0+AC.reattuneMin*60000+1),'changing a path re-attunes for '+AC.reattuneMin+' minutes');
+E.paths().until=Date.now()+60000;m=E.nodeMods();ok(Math.abs(m.materialPct-0.15*AC.reattunePower)<1e-9&&m.devourChance===0.15*AC.reattunePower,'… effects at '+AC.reattunePower*100+'% while re-attuning');E.paths().until=0;
+E.setPath('primary','brawler');ok(E.paths().primary==='brawler'&&E.paths().secondary==='devourer','taking the other path\'s archetype swaps them');
+E.paths().until=0;E.setPath('primary','devourer');E.paths().until=0;
+ok(E.rankStatus('devourer').state==='ready'&&E.buyRank('devourer')&&E.buyRank('devourer')&&E.rank('devourer')===2,'ranks: bought with EP past the keystone');
+m=E.nodeMods();ok(Math.abs(m.materialPct-(0.15+2*MD.data.archetypes.devourer.rankMods.materialPct))<1e-9,'… each rank adds its bonus on the primary path');
+st.stats.absorbs=0;ok(E.rankStatus('devourer').state==='attune','… and needs attunement');st.stats.absorbs=1e9;
+st.resources.essence=1e12;const ep0=st.resources.evoPoints,spent=E.rankSpent('devourer')+12;ok(E.respec('devourer')&&st.resources.evoPoints===ep0+spent&&E.rank('devourer')===0,'respec refunds nodes and ranks');
+// Commander
+fresh();{const st=MD.state,E=MD.evolution;st.resources.evoPoints=1e4;st.evolution.species=1;st.tempest.allies.ranga={kills:1e6,evo:0};st.evolution.nodes.commander=5;E.paths().primary='commander';MD.stats.invalidate();
+ok(E.attunement('commander')===1e6,'Commander attunement: kills by your party allies');
+const s=MD.stats.get();ok(Math.abs(s.allyDmgPct-0.7)<1e-9&&s.vanguard===1&&Math.abs(s.allyCdPct-0.2)<1e-9,'Commander: ally damage, Vanguard, keystone cooldowns');}
+// Brawler
+fresh();{const st=MD.state,E=MD.evolution,C=MD.combat;st.evolution.nodes.brawler=5;st.evolution.species=1;E.paths().primary='brawler';MD.stats.invalidate();const s=MD.stats.get();
+ok(s.boneBreaker===0.25&&s.combo===0.04&&s.heavyBlow===5,'Brawler: Bone Breaker, Combo, One-Inch Punch');
+C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=1e12;const h0=st.stats.basicHits;for(let i=0;i<4;i++)C.hitEnemy(1,'physical',{basic:true});en.charging={name:'Test'};C.hitEnemy(1,'physical',{basic:true});
+ok(st.stats.basicHits===h0+5&&C.rt.fight.combo===5&&!en.charging,'… basic hits count, combo builds, the 5th blow breaks a wind-up');C.reset(true);}
+{fresh();const st=MD.state;st.evolution.nodes={devourer:5};st.evolution.ranks={devourer:3};st.evolution.paths={primary:'devourer',secondary:null,until:0,changes:0,v:1};st.evolution.species=3;st.player.level=60;
+const ep0=st.resources.evoPoints;const want=12+MD.evolution.rankSpent('devourer');MD.prestige.reincarnate&&MD.prestige.reincarnate(true);ok(st.evolution.ranks.devourer===undefined&&st.evolution.paths.primary==='devourer'&&st.resources.evoPoints>=ep0+want,'reincarnation refunds nodes and ranks; the paths stay chosen');}}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

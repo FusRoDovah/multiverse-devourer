@@ -112,7 +112,7 @@
     /** Aura and assist factors for an evolved ally. */
     auraF(id) { return TP.evolved(id) ? CFG().evo.aura : 1; },
     assistF(id) { return TP.evolved(id) ? CFG().evo.assist : 1; },
-    cdOf(id) { return MD.data.allies[id].assist.cd * (TP.evolved(id) ? CFG().evo.cd : 1); },
+    cdOf(id) { return MD.data.allies[id].assist.cd * (TP.evolved(id) ? CFG().evo.cd : 1) * (1 - (MD.state ? MD.stats.get().allyCdPct || 0 : 0)); }, // Commander keystone
     titleOf(id) { const e = TP.evolved(id) && !TP.sleeping(id) && TP.evoDef(id); return e ? e.title : MD.data.allies[id].title; },
     assistName(id) { const e = TP.evolved(id) && TP.evoDef(id); return e ? e.assist : MD.data.allies[id].assist.name; },
     allyPower(id) { return 1 + 0.06 * (TP.allyLevel(id) - 1); },
@@ -157,7 +157,7 @@
       for (const id of st.party) {
         const a = MD.data.allies[id]; if (!a || !TP.active(id)) continue;
         const cd = TP.cdOf(id), nm = TP.assistName(id);
-        TP.cds[id] = (TP.cds[id] == null ? cd * 0.5 : TP.cds[id]) - dt;
+        TP.cds[id] = (TP.cds[id] == null ? (s.vanguard ? 0 : cd * 0.5) : TP.cds[id]) - dt; // Commander: Vanguard
         if (TP.cds[id] > 0 || en.hp <= 0) continue;
         TP.cds[id] = cd;
         const as = a.assist, pw = TP.allyPower(id) * TP.assistF(id);
@@ -195,4 +195,6 @@
       }
     }
   };
+  // Commander: Vanguard — every party ally opens a fight with their assist
+  MD.bus.on('combat:spawn', () => { if (MD.state && MD.stats.get().vanguard) for (const id of MD.state.tempest.party) MD.tempest.cds[id] = 0; });
 })(window.MD);

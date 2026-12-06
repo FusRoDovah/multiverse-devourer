@@ -17,7 +17,7 @@ data/abilities.js          ability definitions (pure data)
 data/enemies.js            enemy definitions (pure data)
 data/realms.js             realm + zone definitions (pure data)
 data/upgrades.js           upgrades, research projects, items (pure data)
-data/evolution.js          species, unique-skill chains, archetypes, ability branches, synergies, EP sources
+data/evolution.js          species, unique-skill chains, archetypes (7) + archetypeConfig (Attuned Paths, ranks), ability branches, synergies, EP sources
 data/equipment.js          equipment & artifacts, realm set bonuses, crafting recipes
 data/raids.js              raids: phases, keys, raid-exclusive rewards
 data/dungeons.js           dungeons, boons, dungeon events, dungeon rules
@@ -70,7 +70,7 @@ scripts/stats.js           derived player stats (single place stats are computed
 scripts/abilities.js       acquire, level up, mastery, loadout, passive aggregation
 scripts/predator.js        absorption eligibility, absorb, skill decoding
 scripts/sage.js            analysis, research slots + queue, combat advice, sage levelling
-scripts/evolution.js       EP claims, species, unique tiers, archetype nodes/respec, branches, synergy discovery
+scripts/evolution.js       EP claims, species, unique tiers, archetype nodes/respec, Attuned Paths (nodeMods applies only the primary/secondary path), ranks, branches, synergy discovery
 scripts/combat.js          real-time combat: encounters, timers, statuses, telegraphs, rewards
 scripts/automation.js      auto-buy upgrades, auto-synthesis (researched automation)
 scripts/realms.js          realm unlocks, travel between realms, realm modifiers (e.g. KonoSuba chaos events)
@@ -161,7 +161,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
                progress:{ [realmId]: { frontier: zoneId, lastZone: zoneId, zoneKills:{ [zoneId]: n }, bossesDefeated:{ [zoneId]: true } } } }, // v6: by ID
   combat:    { autoAdvance, autoBoss },                               // toggles; live fight is transient, never saved
   stats:     { kills, deaths, absorbs, essenceEarned, killsBy:{ [enemyId]: n }, tempo, spellCasts },
-  evolution: { species, uniques:{ greatSage, predator }, nodes:{ [track]: 0..5 },
+  evolution: { species, uniques:{ greatSage, predator }, nodes:{ [track]: 0..5 }, ranks:{ [track]: 0..20 }, paths:{ primary, secondary, until, changes, v },   // Attuned Paths v1.75.0
                branches:{ [abilityId]: activeModeId }, branchOwned:{ [abilityId]: [branchId…≤2] }, branchSpent:{ [abilityId]: EP },  // v3
                synergies:{ [id]:true }, claimed:{ [epKey]:true }, respecs, branchRespecs },
   automation:{ autoBuy:{ [upgradeId]:bool }, autoSynth, autoModes },

@@ -53,11 +53,12 @@
       // Souls
       st.resources.prestige += gain; pr.totalSouls += gain; pr.count++;
       pr.best.souls = Math.max(pr.best.souls || 0, gain); pr.best.level = Math.max(pr.best.level || 0, st.player.level); // Statistics: highest level
-      // Evolution: species and archetype nodes reset, every EP spent on them is refunded
+      // Evolution: species, archetype nodes and ranks reset, every EP spent on them is refunded
       let refund = 0;
       for (let i = 1; i <= ev.species; i++) refund += MD.data.species[i].cost;
       for (const t in ev.nodes) for (let i = 0; i < ev.nodes[t]; i++) refund += MD.data.archetypes[t].nodes[i].cost;
-      ev.species = 0; ev.nodes = {};
+      for (const t in ev.ranks || {}) if (MD.data.archetypes[t]) refund += MD.evolution.rankSpent(t); // archetype ranks too (Attuned Paths keep their choice)
+      ev.species = 0; ev.nodes = {}; ev.ranks = {}; if (ev.paths) ev.paths.until = 0;
       st.resources.evoPoints += refund;
       // The world resets
       const sw = P.level('swiftAscent'), hs = P.level('headStart');

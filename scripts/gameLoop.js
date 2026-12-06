@@ -21,7 +21,7 @@
       MD.tempest.tick(dt);
       MD.tourism.tick(dt); MD.labyrinth.tick(dt);
       MD.fate.tick(dt);
-      MD.kitchen.tick(); MD.senshi.tick(); MD.jujutsu.tick(); MD.saiki.tick(dt); MD.abyss.tick(dt); MD.diaries.tick();
+      MD.kitchen.tick(); MD.senshi.tick(); MD.jujutsu.tick(); MD.saiki.tick(dt); MD.abyss.tick(dt); MD.diaries.tick(); MD.evolution.pathTick();
       MD.cabbage.tick();
       MD.caravans.tick(); MD.army.tick();
       MD.pups.tick();

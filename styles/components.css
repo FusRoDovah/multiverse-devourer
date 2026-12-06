@@ -337,6 +337,13 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .nodes .node.owned .dot { background: var(--arch); border-color: var(--arch); }
 .nodes .node.ready .dot { border-color: var(--arch); box-shadow: 0 0 8px var(--arch); }
 .nodes .node.later { opacity: .55; }
+.nodes .node.owned.dormant { color: var(--muted); }
+.nodes .node.owned.dormant .dot { background: transparent; }
+.arch.on-path { box-shadow: 0 0 0 1px var(--arch) inset; }
+.arch.dormant-arch .nodes { opacity: .8; }
+.path-card { margin-bottom: 14px; }
+.path-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 10px; }
+.path-slots > div { padding: 8px 10px; border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--bg-2); }
 .branch { border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 8px 10px; background: var(--bg-2); display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .branch.chosen { border-color: rgba(185, 140, 255, .5); }
 .branch-opt { display: flex; gap: 10px; align-items: center; justify-content: space-between; }

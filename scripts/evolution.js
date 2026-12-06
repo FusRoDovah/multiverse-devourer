@@ -141,6 +141,8 @@
         case 'chronarch': return st.stats.tempo;
         case 'arcane': return st.stats.spellCasts;
         case 'chimera': return Object.keys(st.abilities).length;
+        case 'commander': { let n = 0; const al = st.tempest && st.tempest.allies; for (const id in al || {}) n += al[id].kills || 0; return n; }
+        case 'brawler': return st.stats.basicHits || 0;
         case 'architect': {
           let n = 0;
           for (const rid in st.realm.progress) { const r = MD.data.realms[rid]; if (!r) continue; r.zones.forEach((z, i) => { if (MD.combat.zoneClearedIn(rid, i)) n++; }); }
@@ -168,6 +170,8 @@
       const node = MD.data.archetypes[track].nodes[i];
       MD.resources.spend('evoPoints', node.cost);
       E.ev().nodes[track] = i + 1;
+      const P = E.paths(); // the first nodes you buy choose your paths (no re-attunement for an empty slot)
+      if (!P.primary) P.primary = track; else if (!P.secondary && P.primary !== track) P.secondary = track;
       MD.stats.invalidate();
       MD.log('Archetype node gained: ' + MD.data.archetypes[track].name + ' — ' + node.name + '.', 'level');
       MD.bus.emit('evolution:changed', { kind: 'node', track });
@@ -181,28 +185,79 @@
       MD.resources.spend('essence', E.respecCost());
       const a = MD.data.archetypes[track]; let refund = 0;
       for (let i = 0; i < E.nodes(track); i++) refund += a.nodes[i].cost;
-      E.ev().nodes[track] = 0; E.ev().respecs++;
+      refund += E.rankSpent(track);
+      E.ev().nodes[track] = 0; E.ev().ranks[track] = 0; E.ev().respecs++;
       MD.resources.add('evoPoints', refund);
       MD.stats.invalidate();
       MD.log('Respec: ' + a.name + ' reset, ' + refund + ' EP refunded.', 'warn');
       MD.bus.emit('evolution:changed', { kind: 'respec' });
       return true;
     },
-    /** Title from the two strongest tracks. Hybrid when they are close. */
-    title() {
-      const tr = Object.keys(MD.data.archetypes).map(k => ({ k, n: E.nodes(k) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
-      if (!tr.length) return 'Unaligned';
-      const A = MD.data.archetypes;
-      if (tr.length > 1 && tr[0].n - tr[1].n <= 1) return A[tr[0].k].name + ' / ' + A[tr[1].k].name;
-      return A[tr[0].k].name;
+    /* ---------- Attuned Paths (v1.75.0) ---------- */
+    paths() { const ev = E.ev(); return ev.paths || (ev.paths = { primary: null, secondary: null, until: 0, changes: 0 }); },
+    pathOf(track) { const P = E.paths(); return P.primary === track ? 'primary' : P.secondary === track ? 'secondary' : null; },
+    reattuning(now) { return E.paths().until > (now == null ? Date.now() : now); },
+    /** Put an archetype on a path ('primary' | 'secondary'; null track = empty). Taking the other path's archetype swaps them. */
+    setPath(slot, track, now) {
+      const P = E.paths(), A = MD.data.archetypes, other = slot === 'primary' ? 'secondary' : 'primary';
+      if ((slot !== 'primary' && slot !== 'secondary') || (track && !A[track]) || P[slot] === track) return false;
+      const had = P[slot];
+      if (track && P[other] === track) P[other] = had || null;
+      P[slot] = track || null;
+      if (had) { P.until = (now == null ? Date.now() : now) + MD.data.archetypeConfig.reattuneMin * 60000; P.changes++; } // filling an empty path is free
+      MD.stats.invalidate();
+      MD.log('Attuned Paths: ' + (track ? A[track].name : 'nothing') + ' on your ' + slot + ' path' + (had ? ' — re-attuning for ' + MD.data.archetypeConfig.reattuneMin + ' minutes.' : '.'), 'info');
+      MD.bus.emit('evolution:changed', { kind: 'path' });
+      return true;
     },
-    /** Sum of all owned node mods (read by stats.js). */
+    /** Game loop: refresh stats once re-attunement ends. */
+    pathTick(now) {
+      if (!MD.state) return; const P = E.paths(), on = E.reattuning(now);
+      if (E._re && !on) { MD.stats.invalidate(); MD.log('Attuned Paths: re-attunement complete — your archetypes are at full strength.', 'good'); MD.bus.emit('evolution:changed', { kind: 'path' }); }
+      E._re = on; return P;
+    },
+    /* Ranks: past the keystone, attunement keeps paying (primary only). */
+    rank(track) { return E.ev().ranks[track] || 0; },
+    rankNeed(track, r) { const a = MD.data.archetypes[track]; return Math.ceil(a.thresholds[4] * Math.pow(a.rankGrowth, r)); },
+    rankCost(r) { const c = MD.data.archetypeConfig; return Math.ceil(c.rankCost * Math.pow(c.rankCostGrowth, r - 1)); },
+    rankSpent(track) { let n = 0; for (let r = 1; r <= E.rank(track); r++) n += E.rankCost(r); return n; },
+    rankStatus(track) {
+      const r = E.rank(track) + 1, c = MD.data.archetypeConfig;
+      if (r > c.rankMax) return { state: 'maxed' };
+      if (E.nodes(track) < 5) return { state: 'later', why: 'Gain the keystone (node 5) first' };
+      if (E.attunement(track) < E.rankNeed(track, r)) return { state: 'attune', why: 'Needs ' + MD.fmt(E.rankNeed(track, r)) + ' ' + MD.data.archetypes[track].attune.label + ' (have ' + MD.fmt(E.attunement(track)) + ')' };
+      if (E.ep() < E.rankCost(r)) return { state: 'ep', why: 'Needs ' + E.rankCost(r) + ' EP' };
+      return { state: 'ready' };
+    },
+    buyRank(track) {
+      if (E.rankStatus(track).state !== 'ready') return false;
+      const r = E.rank(track) + 1; MD.resources.spend('evoPoints', E.rankCost(r)); E.ev().ranks[track] = r;
+      MD.stats.invalidate(); MD.log(MD.data.archetypes[track].name + ' rank ' + r + '.', 'level');
+      MD.bus.emit('evolution:changed', { kind: 'rank', track }); return true;
+    },
+    /** Title from your paths (hybrid with a secondary). */
+    title() {
+      const P = E.paths(), A = MD.data.archetypes;
+      if (!P.primary) return 'Unaligned';
+      return A[P.primary].name + (P.secondary ? ' / ' + A[P.secondary].name : '');
+    },
+    /** How strongly each owned node applies (0 = dormant). */
+    nodePower(track, i) {
+      const c = MD.data.archetypeConfig, w = E.pathOf(track);
+      if (w === 'primary') return 1;
+      if (w === 'secondary' && i < c.secondaryNodes) return c.secondaryPower;
+      return 0;
+    },
+    /** Mods of the active paths (read by stats.js). */
     nodeMods() {
-      const out = {};
+      const out = {}, c = MD.data.archetypeConfig, flags = c.flags, re = E.reattuning() ? c.reattunePower : 1;
+      const add = (m, f) => { for (const k in m) { const v = flags.indexOf(k) >= 0 ? m[k] : m[k] * f * re; out[k] = flags.indexOf(k) >= 0 ? Math.max(out[k] || 0, v) : (out[k] || 0) + v; } };
       for (const k in MD.data.archetypes) {
-        const n = E.nodes(k), nodes = MD.data.archetypes[k].nodes;
-        for (let i = 0; i < n; i++) for (const m in nodes[i].mods) out[m] = (out[m] || 0) + nodes[i].mods[m];
+        const n = E.nodes(k), a = MD.data.archetypes[k];
+        for (let i = 0; i < n; i++) { const f = E.nodePower(k, i); if (f > 0) add(a.nodes[i].mods, f); }
+        if (E.pathOf(k) === 'primary' && E.rank(k)) { const rm = {}; for (const m in a.rankMods) rm[m] = a.rankMods[m] * E.rank(k); add(rm, 1); }
       }
+      if (out.banner) { const TP = MD.tempest, n = (TP.st().party || []).filter(id => MD.data.allies[id] && TP.active(id)).length; out.atkPct = (out.atkPct || 0) + out.banner * n; out.hpPct = (out.hpPct || 0) + out.banner * n; }
       return out;
     },
     has(mod) { return !!E.nodeMods()[mod]; },
