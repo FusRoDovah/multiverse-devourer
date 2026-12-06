@@ -108,6 +108,7 @@
     for (const src of [MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods()]) for (const k in src) {
       const v = src[k];
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
+      else if (k === 'manaRegenPct') manaRegenPct += v; // technology (Magic Stone Engine) and others
       else if (k in s) s[k] += v;
     }
     // Walpurgis: the Demon Lords' patronage
@@ -152,6 +153,7 @@
       for (const k in p) {
         if (['hp', 'atk', 'def', 'mana', 'manaRegen', 'essenceRate', 'researchRate', 'regen', 'crit', 'hpPct', 'atkPct', 'absorbCostPct', 'materialPct'].indexOf(k) >= 0) continue;
         if (k === 'defPct') defPct += p[k] * eff; else if (k === 'manaPct') manaPct += p[k] * eff;
+        else if (k === 'manaRegenPct') manaRegenPct += p[k] * eff;
         else if (k in s && typeof s[k] === 'number') s[k] += p[k] * eff;
       }
     }
@@ -196,6 +198,7 @@
       if (p.absorbMana) s.absorbMana += p.absorbMana;
       // Any other stat key (newer skills): scales with power like the rest
       for (const k in p) if (PASSIVE_HANDLED.indexOf(k) < 0 && k in s && typeof s[k] === 'number') s[k] += p[k] * pw;
+      if (p.manaRegenPct) manaRegenPct += p.manaRegenPct * pw; // was silently ignored before v1.60.1 (Infinite Energy Core, Semiramis, …)
     }
 
     // Research
