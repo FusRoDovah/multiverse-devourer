@@ -66,7 +66,7 @@
       const spent = h.stake * (h.raised ? 2 : 1) + (outcome === 'falseAccusation' ? h.stake : 0);
       const delta = back - spent;
       const won = outcome === 'win' || outcome === 'heFolds' || outcome === 'caught';
-      if (won) { st.won++; st.streak++; st.best = Math.max(st.best, st.streak); if (st.streak % cfg.streakChip === 0) MD.resources.addItem('soulChip', 1); }
+      if (won) { MD.denGames.score(outcome === 'caught' ? 'pokerCaught' : 'poker'); st.won++; st.streak++; st.best = Math.max(st.best, st.streak); if (st.streak % cfg.streakChip === 0) MD.resources.addItem('soulChip', 1); }
       else if (outcome !== 'tie') { st.lost++; st.streak = 0; }
       const res = Object.assign({ outcome, delta, won }, h);
       st.hand = null;
@@ -129,7 +129,7 @@
       const out = { end, doll: doll.id, round: m.log[m.log.length - 1], match: m, chips: 0, stand: null };
       if (end === 'won') {
         const first = !st.dolls[doll.id];
-        out.chips = first ? cfg.firstWinChips : cfg.winChips;
+        out.chips = first ? cfg.firstWinChips : cfg.winChips; MD.denGames.score('doll');
         MD.resources.addItem('soulChip', out.chips);
         if (first) {
           st.dolls[doll.id] = true;
@@ -144,13 +144,24 @@
     forfeit() { if (!DN.st().match) return false; DN.st().match = null; MD.log('🎮 You leave Terence\'s table.', 'info'); MD.bus.emit('den:changed'); return true; },
 
     /* ================= The Soul Chip counter ================= */
-    canBuy(id) { const it = MD.data.denShop[id]; if (!it || !DN.unlocked() || MD.resources.itemCount('soulChip') < it.cost) return false; return !(it.give.equip && MD.equipment.owned(it.give.equip)); },
+    canBuy(id) {
+      const it = MD.data.denShop[id]; if (!it || !DN.unlocked() || MD.resources.itemCount('soulChip') < it.cost) return false;
+      if (it.lab && !MD.avatars.on()) return false;
+      if (it.give.flag && DN.st().bought[it.give.flag]) return false;
+      if (it.give.refill === 'patience' && DN.patience() >= C().handsPerHour) return false;
+      if (it.give.refill === 'purse' && (!MD.denGames.rpsUnlocked() || MD.denGames.purse() >= MD.data.denGames.rps.purse)) return false;
+      return !(it.give.equip && MD.equipment.owned(it.give.equip));
+    },
     buy(id) {
       if (!DN.canBuy(id)) return false;
       const it = MD.data.denShop[id];
       MD.resources.spendItem('soulChip', it.cost);
       if (it.give.item) MD.resources.addItem(it.give.item, it.give.n || 1);
       if (it.give.equip) MD.equipment.gain(it.give.equip, 'raid');
+      if (it.give.fragments) MD.resources.add('fragments', it.give.fragments);
+      if (it.give.flag) DN.st().bought[it.give.flag] = true;
+      if (it.give.refill === 'patience') { DN.st().patience = C().handsPerHour; DN.st().patienceAt = Date.now(); }
+      if (it.give.refill === 'purse') { const g = MD.denGames.st().rps; g.purse = MD.data.denGames.rps.purse; g.purseAt = Date.now(); }
       MD.log('🪙 Soul Chip counter: ' + it.name + '.', 'loot');
       MD.bus.emit('den:changed');
       return true;
