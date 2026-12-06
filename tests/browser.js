@@ -804,7 +804,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.items.coffeeJelly = 1; MD.state.stats.killsBy.aura = 1; MD.state.realm.progress.frieren = MD.state.realm.progress.frieren || { frontier: 'granat', zoneKills: {}, bossesDefeated: {}, lastZone: 'granat' }; MD.state.realm.progress.frieren.bossesDefeated.granat = true; MD.realms.checkUnlocks(); MD.realms.travel('saiki'); MD.state.saiki.attention = 42; MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'saiki' && /Attention \(Saiki K\.\)/.test(document.querySelector('.panel.active').textContent) && /42%/.test(document.querySelector('.panel.active').textContent)), 'Saiki K. (secret): opens with Coffee Jelly; the Overview shows attention');
-  await page.evaluate(() => { MD.realms.travel('eminence'); });
+  await page.evaluate(() => { MD.state.raids.cleared.serieReplica = 1; MD.realms.checkUnlocks(); MD.realms.travel('abyss'); const p = MD.state.realm.progress.abyss; p.zoneKills = { edgeOfAbyss: 999, forestTemptation: 999, greatFault: 999 }; p.frontier = 'gobletsGiants';
+    MD.combat.selectZone(3); MD.combat.selectZone(0); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.state.realm.current === 'abyss' && MD.abyss.level() === 4 && /Strain of ascending/.test(document.body.textContent)), 'Made in Abyss: climbing up from layer 4 brings the strain, shown in combat');
+  await page.evaluate(() => { MD.state.abyss.level = 0; MD.state.abyss.until = 0; MD.stats.invalidate(); MD.realms.travel('eminence'); });
   // "From realm" filters (abilities, gear) and the Raids subtabs
   await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.abf = { cls: 'all', kind: 'all', realm: 'all' }; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);
@@ -937,7 +941,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => /unofficial, non-commercial fan game/.test(document.querySelector('.panel.active').textContent)), 'Settings: the fan-game disclaimer is shown');
   await page.evaluate(() => { window._sk2 = MD.state.realm.unlocked.saiki; if (MD.state.realm.current === 'saiki') MD.realms.travel('jura'); delete MD.state.realm.unlocked.saiki; for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
   await page.click('[data-action="showCredits"]');
-  await page.waitForFunction(() => { const h = document.querySelector('#modal-root .modal h2'); return h && h.textContent === 'Credits'; }, null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => { const h = document.querySelector('#modal-root .modal h2'); return h && h.textContent === 'Credits' && /secret realm/.test(document.querySelector('#modal-root .modal').textContent); }, null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => { const t = document.querySelector('#modal-root .modal').textContent; return /That Time I Got Reincarnated as a Slime/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t) && /secret realm/.test(t); }), 'Credits: lists the series and creators; an undiscovered secret realm stays unnamed');
   await page.evaluate(() => { if (window._sk2) MD.state.realm.unlocked.saiki = window._sk2; MD.ui.closeModal(); });
   // Settings → About: a link to the game's GitHub (new tab)

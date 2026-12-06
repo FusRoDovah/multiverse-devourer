@@ -121,6 +121,7 @@
     playerDisabled() { return disabled(); },
     chargeVisible(en) {
       if (MD.codes.silent()) return false; // NO-SAGE: nobody warns you
+      if (MD.abyss.numb()) return false; // Made in Abyss: the 5th layer's strain takes your senses
       if (C.standHidden(en) && MD.stats.get().spiritSight < 1) return false;
       if (en.fog && MD.stats.get().spiritSight < 1 && (en.fog === 'full' || MD.sage.analysis(en.id) < 50)) return false;
       if (MD.stats.get().spiritSight >= 1) return true;
@@ -153,7 +154,9 @@
     selectZone(i) {
       if (rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active()) return false;
       if (i < 0 || i >= C.realm().zones.length || !C.zoneOpen(i)) return false;
+      const from = { realm: MD.state.realm.current, zone: MD.state.realm.zone };
       MD.state.realm.zone = C.realm().zones[i].id;
+      MD.abyss.moved(from); // Made in Abyss: going back up hurts
       rt.fight = null; rt.phase = 'resting'; rt.timer = 0.5; rt.consecutiveDefeats = 0;
       clog('Moved to ' + C.zone().name + '.', 'info');
       MD.bus.emit('zone:changed');

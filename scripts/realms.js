@@ -31,10 +31,12 @@
       if (MD.raids.active() || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active()) return false;
       const st = MD.state;
       RM.ensureProgress(st.realm.current).lastZone = st.realm.zone;
+      const from = { realm: st.realm.current, zone: st.realm.zone };
       st.realm.current = id;
       const p = RM.ensureProgress(id);
       const li = MD.combat.zoneIndexOf(id, p.lastZone);
       st.realm.zone = li >= 0 && MD.combat.zoneOpen(li, id) ? p.lastZone : (p.frontier || MD.data.realms[id].zones[0].id);
+      MD.abyss.moved(from); // Made in Abyss: leaving the Abyss is an ascent
       MD.combat.reset(true);
       MD.stats.invalidate();
       MD.log('Travelled to ' + r.name + '.', 'info');

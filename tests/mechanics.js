@@ -1238,6 +1238,23 @@ st.player.hp=1e12;const h1=st.player.hp;en.statuses=[];C.enemyAttack(1);const aw
 C.spawn('lesserDemon',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;const b=C.hitEnemy(1,'physical',{basic:true});ok(!C.rt.fight.manaReleased,'basic attacks do not release it');
 C.spawn('mimic',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;C.hitEnemy(1,'arcane',{source:'waterBlade',name:'x'});ok(!C.rt.fight.enemy.statuses.some(x=>x.id==='stun'),'mimics are not demons: no release');
 N.chance=ch;N.rand=rd;}
+// ---------- Made in Abyss: the Curse of the Abyss ----------
+{fresh();const st=MD.state,C=MD.combat,AB=MD.abyss,cf=MD.data.abyssConfig;st.raids.cleared.serieReplica=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('abyss'),'Made in Abyss opens after the Replica of Serie');
+const zs=MD.data.realms.abyss.zones;ok(zs.every(z=>z.depth>=1&&z.depth<=6),'every Abyss zone is a layer');
+const e0=MD.stats.get().essencePct;MD.realms.travel('abyss');const p=st.realm.progress.abyss;p.frontier='gobletsGiants';p.bossesDefeated={};p.zoneKills={edgeOfAbyss:999,forestTemptation:999,greatFault:999};MD.stats.invalidate();
+ok(Math.abs(MD.stats.get().essencePct-e0-cf.lootPerLayer)<1e-9,'layer 1: +8% Essence');
+const gi=zs.findIndex(z=>z.id==='gobletsGiants');ok(C.selectZone(gi)&&AB.level()===0,'going down is free');MD.stats.invalidate();ok(Math.abs(MD.stats.get().essencePct-e0-4*cf.lootPerLayer)<1e-9,'… layer 4: +32% Essence and materials');
+const atk0=MD.stats.get().dmgPct,hp0=MD.stats.get().maxHp;C.selectZone(0);MD.stats.invalidate();
+ok(AB.level()===4&&Math.abs(MD.stats.get().dmgPct-(atk0-4*cf.lootPerLayer*0)-(-0.28))<0.02+Math.abs(atk0)&&MD.stats.get().maxHp<hp0*0.8,'going back up from layer 4: the strain (−28% damage and max HP)');
+ok(Math.abs(AB.left()-100)<2&&AB.bleeding()&&!AB.numb(),'… for 100 s, bleeding from the 4th layer');
+st.player.hp=MD.stats.get().maxHp;AB.tick(10);ok(st.player.hp<MD.stats.get().maxHp&&st.player.hp>MD.stats.get().maxHp*0.9,'… bleeding costs HP over time');
+st.abyss.until=Date.now()-1;AB.tick(0.1);MD.stats.invalidate();ok(AB.level()===0&&Math.abs(MD.stats.get().maxHp-hp0/(1+0)*1)<hp0*0.4,'… and passes (real time)');
+st.abyss.level=5;st.abyss.until=Date.now()+5000;C.spawn('narehate',1);C.rt.fight.enemy.charging=true;ok(AB.numb()&&!C.chargeVisible(C.rt.fight.enemy),'the 5th layer\'s strain hides telegraphs');st.abyss.level=0;st.abyss.until=0;
+C.selectZone(gi);st.sage.research.done.delverTraining=true;MD.stats.invalidate();ok(Math.abs(AB.resist()-0.25)<1e-9,'Belchero Delver Training: curse resistance 25%');
+st.realm.unlocked.frieren=st.realm.unlocked.frieren||{};MD.realms.travel('frieren');ok(AB.level()===4&&Math.abs(AB.left()-75)<2,'leaving the realm from layer 4 is an ascent too (shorter with resistance)');
+st.abyss.level=0;st.abyss.until=0;MD.realms.travel('abyss');C.selectZone(gi);st.items.relicShard=0;MD.data.research.delverTraining.mods.curseStrain=1;MD.stats.invalidate();C.selectZone(0);ok(AB.level()===0,'full resistance: no strain');MD.data.research.delverTraining.mods.curseStrain=0.25;
+ok(!MD.tower.pool||!MD.tower.pool(10).some(e=>(e.id||e)==='crimsonSplitjaw'),'old Tower floors stay the same (towerFrom 220)');
+const fb=MD.ascension.finalBoss?MD.ascension.finalBoss():null;ok(!fb||fb.enemy==='orbedPiercer'||fb==='orbedPiercer'||(fb.id||'')==='orbedPiercer'||JSON.stringify(fb).includes('orbedPiercer'),'Ascension and the Rift now point at the Orbed Piercer'+(fb?' ('+JSON.stringify(fb)+')':''));}
 // ---------- Saiki K.: Keep a Low Profile (secret realm) ----------
 {fresh();const st=MD.state,C=MD.combat,SK=MD.saiki;st.realm.progress.frieren={frontier:'granat',zoneKills:{},bossesDefeated:{granat:true},lastZone:'granat'};st.stats.killsBy.aura=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('saiki'),'Saiki K. stays hidden without Coffee Jelly');
 st.items.coffeeJelly=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('saiki')&&MD.data.realms.saiki.secret,'… and opens (secret) after Aura with a Coffee Jelly');

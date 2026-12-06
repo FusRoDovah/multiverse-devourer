@@ -20,7 +20,7 @@ To move a game, use **Settings → Export** in one and **Settings → Import** i
 - Settings: save, export/import, reset, number format.
 
 ## Status
-A complete idle RPG with 22 realms (four of them secret), raids, roguelike dungeons, the Infinite Tower and the weekly Multiverse Rift, two prestige layers (reincarnation and True Dragon Ascension), the town of Tempest, achievements, codes and three save slots. See `CHECKPOINT.md` for what is implemented and what is next, and `ARCHITECTURE.md` for how the code is organised. Privacy: [privacy.html](privacy.html).
+A complete idle RPG with 23 realms (four of them secret), raids, roguelike dungeons, the Infinite Tower and the weekly Multiverse Rift, two prestige layers (reincarnation and True Dragon Ascension), the town of Tempest, achievements, codes and three save slots. See `CHECKPOINT.md` for what is implemented and what is next, and `ARCHITECTURE.md` for how the code is organised. Privacy: [privacy.html](privacy.html).
 
 ## Tests (optional, need Node.js 18+)
 One-time setup in the project folder:
@@ -57,6 +57,7 @@ Every realm is a tribute to a series. All of them belong to their creators and r
 - **Delicious in Dungeon** — Ryoko Kui
 - **Jujutsu Kaisen** — Gege Akutami
 - **Frieren: Beyond Journey's End** — Kanehito Yamada (story), Tsukasa Abe (art)
+- **Made in Abyss** — Akihito Tsukushi
 
 <details><summary>Secret realms (spoilers)</summary>
 
