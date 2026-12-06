@@ -257,6 +257,10 @@
         for (let i = 0; i < n; i++) { const f = E.nodePower(k, i); if (f > 0) add(a.nodes[i].mods, f); }
         if (E.pathOf(k) === 'primary' && E.rank(k)) { const rm = {}; for (const m in a.rankMods) rm[m] = a.rankMods[m] * E.rank(k); add(rm, 1); }
       }
+      const cap = 0.25, realms = Object.keys(MD.state.realm.unlocked || {}).length; // scaling nodes (v1.77.0)
+      if (out.livingArmour) out.defPct = (out.defPct || 0) + Math.min(0.4, out.livingArmour * Object.keys(MD.state.abilities).length);
+      if (out.longAbsence) out.offlineEffAdd = (out.offlineEffAdd || 0) + Math.min(cap, out.longAbsence * realms);
+      if (out.infrastructure) { const v = Math.min(cap, out.infrastructure * realms); out.upgradeCostPct = (out.upgradeCostPct || 0) + v; out.researchSpeedPct = (out.researchSpeedPct || 0) + v; }
       if (out.banner) { const TP = MD.tempest, n = (TP.st().party || []).filter(id => MD.data.allies[id] && TP.active(id)).length; out.atkPct = (out.atkPct || 0) + out.banner * n; out.hpPct = (out.hpPct || 0) + out.banner * n; }
       return out;
     },

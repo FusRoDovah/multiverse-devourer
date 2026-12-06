@@ -94,6 +94,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.77.0** (2026-12-06) — archetype nodes 3–4 reworked so every tree has two plain nodes, two mechanic or scaling nodes and a keystone: Frozen Moment, Spell Momentum, Living Armour, Shrug Off, Long Absence and Infrastructure.
 - **v1.76.0** (2026-12-06) — reworked keystones for the first five archetypes: Gluttonous Form (Devourer), Stopped Clock (Chronarch), Glass Archmage (Arcane Sovereign), Perfect Mimic (Adaptive Chimera), Empire Builder (Realm Architect).
 - **v1.75.0** (2026-12-06) — Attuned Paths: only your primary (every node, its keystone and ranks) and secondary archetype (first three nodes at 50%) apply; changing a path re-attunes for 10 minutes; archetype ranks past the keystone; two new archetypes, Commander (allies, shadows, pups) and Brawler (basic attacks); 4 achievements.
 - **v1.74.1** (2026-12-06) — polish after the Akashic Records realm: research and synergies with a basic-attack bonus (Worldline XXI, Alzano Curriculum, Magic Theory, Magic Off, Muscles On) finally apply; ability slots show 🃏 sealed during the Fool's World; the strip counts down to the next seal; Fool's World mechanics tests.
@@ -193,6 +194,20 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Archetype nodes 3–4 (v1.77.0)
+- Owner asked whether only the keystones changed, then: rework the rest too. Pattern for all seven trees: nodes 1–2 plain bonuses,
+  nodes 3–4 a small mechanic or a bonus that scales, node 5 a keystone. Devourer already fit (Feast, Instinctive Decoding); Chronarch's
+  Slowed Perception and Arcane's Elemental Insight stay (conditional mechanics).
+- **Frozen Moment** (Chronarch 4): interrupts and dodges take 2 s off every cooldown (`tempoRefund`, `combat.tempoRefund` from
+  `onDodge` and both interrupt branches); stuns +20% (was +40%).
+- **Spell Momentum** (Arcane 4, was Efficient Casting): each damaging cast in a fight +5% to the next (`rt.fight.momentum`, bonus up to
+  6 stacks; odds model ≈ +3 stacks); mana cost −10% (was −15%).
+- **Living Armour** (Chimera 3, was Hardened Tissue): +0.5% DEF per owned ability (max +40%; `livingArmour` → `defPct` in
+  `nodeMods`; stats.js node loop now takes `defPct`), resistances kept.
+- **Shrug Off** (Chimera 4): the first harmful status each fight (onHit statuses, fear aura) does not take hold (`combat.shrug`).
+- **Long Absence** (Architect 3): +4 h offline cap; +1% offline efficiency per reached realm (max 25%, was a flat +10%).
+- **Infrastructure** (Architect 4): per reached realm −1% Essence upgrade cost and +1% research speed (max 25%, was a flat −10%).
 
 ## Reworked keystones (v1.76.0)
 - Owner: "Please rework the five others" — the old capstones were small stat trade-offs; each fifth node (same id slot, same 4 EP,
