@@ -28,6 +28,7 @@ data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies,
 data/trade.js              Cabbage Season config, Season's Cabbage, trade routes, goods values, escorts
 data/tourism.js            tourism config, Founder's Festival + tournament config, tournament opponents, Hot Spring Inn + Restaurant Street, Founder's Medal, Festival Fame
 data/labyrinth.js          Ramiris' Labyrinth under Tempest: config, Labyrinth Masters (Apito, Kumara, Adalmann, Zegion), the Labyrinth Gate building (req)
+data/federation.js         7 more named allies (Treyni, Kurobe, Vester, Mjöllmile, Testarossa, Ultima, Carrera), 2 escorts, the Embassy, treaties
 data/army.js               the Tempest Army: corps (commanders, pace, haul, risk), mission config, the Barracks building
 data/youjo.js              realm Youjo Senki (Elinium Type 95: cast costs HP)
 data/gachiakuta.js         realm Gachiakuta (Vital Instruments: mastery → power; trashBeast trait)
@@ -85,6 +86,7 @@ scripts/walpurgis.js       Walpurgis Banquet: debates, Demon Lord favour, patron
 scripts/trade.js           Cabbage Season (timed KonoSuba event) and Tempest Trade Caravans
 scripts/tourism.js         tourism (visitors/hour × spend, live + offline in 10-min steps), the Founder's Festival clock + mods, the Martial Arts Tournament
 scripts/labyrinth.js       the Labyrinth: floor guardians (fully analysed monsters), adventurers/hour × fee (live + offline), masters' mods
+scripts/diplomacy.js       treaties (sign once; mods × Embassy level × its post while the Embassy stands)
 scripts/army.js            the Tempest Army: timed missions to reached realms (haul from the zone's monsters, rout risk by reach), corps XP
 scripts/herox.js           To Be Hero X: Trust, Fear Erosion, the Hero slot
 scripts/den.js             Gamblers' Den: poker with D'Arby, Terence's game room, Soul Chip counter
@@ -181,6 +183,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   trust:{ value, best, gained } · hero: abilityId|null (an ability with `hero: true`)   // v21
   tourism:{ visitors, earned, tournaments, wins, champions, best, lastFest, log }   // v1.66.0 (default-filled, kept)
   labyrinth:{ floors:[enemyId|null], masters:{ id: true }, adventurers, earned }   // v1.67.0 (default-filled, kept)
+  diplomacy:{ treaties:{ nationId: signedAt } }   // v1.68.0 (default-filled, kept)
   army:{ units:{ id: { xp, missions, routs } }, missions:[{ id, unit, realm, zone, hours, start, end, risk }], log, done, routed, earned, nextId }   // v1.65.0 (default-filled, kept)
   cabbage:{ checked, caught, seasons, lastSeason, consolation } · caravans:{ list:[{ id, dest, cargo, qty, ret, escort, start, end }], log, trips, earned, ambushed, nextId }   // v22
   walpurgis:{ period, sessions, favour:{ lord: favour+100 }, current: null|{ period, topics, idx, picks }, log }   // v23

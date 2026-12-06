@@ -1672,4 +1672,19 @@ const m0=MD.stats.get().dungeonLootPct;ok(m0===0.1,'the Gate adds dungeon loot (
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.labyrinth.floors.join()==='goblin,direWolfLeader'&&sv.labyrinth.masters.apito,'Labyrinth survives save/load');
 const bad=JSON.parse(JSON.stringify(st));bad.labyrinth.floors=['goblin','goblin','nope'];bad.labyrinth.masters.nobody=true;const sb=MD.stateSchema.sanitize(bad);ok(sb.labyrinth.floors.join()==='goblin,,'&&!sb.labyrinth.masters.nobody,'… duplicates and unknowns are dropped');
 st.evolution.species=3;MD.prestige.reincarnate();ok(LB.master('apito')&&st.labyrinth.floors[0]==='goblin'&&!LB.unlocked()&&!Object.keys(LB.mods()).length,'reincarnation: masters and guardians stay, but rest until the Gate is rebuilt');}
+
+// ---- New allies, diplomacy, town view (v1.68.0)
+{fresh();const st=MD.state,TP=MD.tempest,DP=MD.diplomacy,AL=MD.data.allies;st.evolution.species=1;st.resources.essence=1e12;for(const k of ['magicOre','spiderSilk','hipokute','wolfFang','orcTusk'])st.items[k]=500;
+ok(['treyni','kurobe','vester','mjollmile','testarossa','ultima','carrera'].every(id=>AL[id]&&MD.data.buildings[AL[id].post]&&AL[id].assist&&AL[id].assist.cd>0),'seven new allies, each with a post and an assist');
+ok(!TP.canName('treyni')&&!TP.canName('testarossa'),'… locked behind their story moments');
+st.raids.cleared.orcDisaster=1;st.tempest.buildings.greenhouse=3;ok(TP.canName('treyni')&&TP.name('treyni')&&TP.inParty('treyni')&&TP.auraMods().regenPct>0,'Treyni: after the Orc Disaster and Greenhouse 3');
+st.tempest.allies.diablo={kills:0};st.raids.cleared.walpurgisTrial=1;ok(['testarossa','ultima','carrera'].every(id=>TP.canName(id)),'Diablo\'s three primordials: after Diablo and Clayman\'s trial');
+ok(MD.data.escorts.mjollmile.sale>0&&MD.data.escorts.testarossa.risk===0,'Mjöllmile and Testarossa escort caravans');
+ok(!DP.unlocked()&&!DP.canSign('blumund'),'diplomacy: needs the Embassy');
+TP.build('embassy');ok(DP.unlocked()&&DP.canSign('blumund')&&!DP.canSign('dwargon')&&DP.why('dwargon').length===2,'… Embassy 1 opens Blumund; Dwargon needs Embassy 2 and Kaijin');
+const v0=MD.stats.get().visitorPct;ok(DP.sign('blumund')&&DP.signed('blumund')&&!DP.canSign('blumund')&&MD.stats.get().visitorPct>v0,'sign a treaty: its bonus applies, once');
+const f0=DP.factor();TP.name('testarossa');TP.post('embassy','testarossa');ok(Math.abs(DP.factor()/f0-MD.data.tempestConfig.postSpecialty)<1e-9,'… Testarossa at the Embassy strengthens every treaty');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.diplomacy.treaties.blumund>0&&sv.tempest.allies.testarossa,'treaties and new allies survive save/load');
+st.evolution.species=3;MD.prestige.reincarnate();ok(DP.signed('blumund')&&!DP.unlocked()&&!Object.keys(DP.mods()).length,'reincarnation: treaties stay, dormant until the Embassy is rebuilt');
+ok(MD.evolution.check({type:'building',id:'embassy',value:1}).ok===false,'requirement type building');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

@@ -589,6 +589,7 @@
     towerStart: f => MD.tower.canStart(+f),
     tpBuild: id => MD.tempest.canBuild(id),
     lbRecruit: id => MD.labyrinth.canRecruit(id),
+    dpSign: id => MD.diplomacy.canSign(id),
     tpName: id => MD.tempest.canName(id),
     tpJoin: id => MD.tempest.inParty(id) || MD.state.tempest.party.length < MD.tempest.partySize(),
     tpEvolve: id => MD.tempest.canEvolve(id),
@@ -658,6 +659,7 @@
     ascend: id => MD.fate.ascendCheck(id).why,
     deploy: x => { const [r, z] = x.split('|'), X = MD.expeditions; if (X.slots().length >= X.slotCount()) return ['a free duplicate slot (' + X.slotCount() + ' in use)']; return lackCost(X.deployCost(r, +z)); },
     tpBuild: id => { const b = MD.data.buildings[id]; return MD.tempest.level(id) >= b.max ? ['max level'] : (b.req ? reqsWhy(b.req) : []).concat(lackCost(MD.tempest.cost(id))); },
+    dpSign: id => MD.diplomacy.why(id).concat(lackCost(MD.diplomacy.cost(id))),
     lbRecruit: id => MD.labyrinth.masterWhy(id).concat(lackCost({ essence: MD.data.labyrinthMasters[id].cost })),
     tpName: id => { const a = MD.data.allies[id]; return reqsWhy(a.req).concat(lackCost({ essence: a.cost })); },
     tpJoin: () => ['party full (' + MD.tempest.partySize() + ')'],
@@ -996,6 +998,8 @@
     },
     tpBuild: d => MD.tempest.build(d.id),
     lbRecruit: d => MD.labyrinth.recruit(d.id),
+    dpSign: d => MD.diplomacy.sign(d.id),
+    tpFocus: d => { const el = document.getElementById('tpb-' + d.id); if (el) { el.scrollIntoView({ behavior: MD.state.settings.reduceMotion ? 'auto' : 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200); } },
     tpName: d => MD.tempest.name(d.id),
     tpJoin: d => { if (!MD.tempest.join(d.id)) U.toast('The party is full (' + MD.tempest.partySize() + '). Remove someone first.', 'warn'); },
     tpLeave: d => MD.tempest.leave(d.id),
@@ -2852,6 +2856,31 @@
       if (id && MD.tempest.evolved(id)) return MD.tempest.assistName(id) + ' every ' + (+MD.tempest.cdOf(id).toFixed(1)) + 's: ' + bits.join(', ') + ' (evolved ×' + MD.data.tempestConfig.evo.assist + ')';
       return as.name + ' every ' + as.cd + 's: ' + bits.join(', ');
     },
+    /** Town view: every building at a glance (click a tile to jump to its card). */
+    townMap() {
+      const TP = MD.tempest, B = MD.data.buildings;
+      const tiles = Object.keys(B).map(id => { const b = B[id], l = TP.level(id), open = TP.buildingOpen(id), post = MD.state.tempest.posts[id];
+        const cls = !open ? ' locked' : !l ? ' empty' : l >= b.max ? ' max' : '';
+        return '<button class="town-tile' + cls + '" data-action="tpFocus" data-id="' + id + '" data-tip="' + esc(b.name) + (l ? ' — ' + esc(b.text(l)) : open ? ' — not built yet' : ' — locked') + (post && TP.named(post) ? ' · ' + esc(MD.data.allies[post].name) + ' is posted here' : '') + '">' +
+          '<span class="tt-icon">' + (open ? b.icon : '🔒') + '</span><span class="tt-name">' + esc(b.name) + '</span>' +
+          '<span class="tt-pips">' + Array.from({ length: b.max }, (_, i) => '<i class="' + (i < l ? 'on' : '') + '"></i>').join('') + '</span>' +
+          (post && TP.named(post) ? '<span class="tt-post">' + MD.data.allies[post].icon + '</span>' : '') + '</button>'; }).join('');
+      const built = Object.keys(B).filter(id => TP.level(id) > 0).length, lv = Object.keys(B).reduce((a, id) => a + TP.level(id), 0);
+      return '<div class="card"><div class="card-head"><h2>🗺 Tempest</h2><span class="kicker">' + built + '/' + Object.keys(B).length + ' buildings · ' + lv + ' levels · population ' + fmt(TP.population()) + '</span></div><div class="town-map">' + tiles + '</div></div>';
+    },
+    /** Diplomacy: the Embassy and treaties. */
+    diplomacy() {
+      const DP = MD.diplomacy, T = MD.data.treaties;
+      if (!DP.unlocked()) return '<div class="card dashed"><p class="dim" style="margin:0">Build the <b>🕊 Embassy</b> (Town) to receive envoys: sign treaties with Blumund, the Armed Nation of Dwargon and the Beast Kingdom of Eurazania for lasting bonuses. Testarossa, once named, is the Embassy\'s specialist.</p></div>';
+      const f = DP.factor();
+      return '<div class="card"><div class="card-head"><h2>🕊 Diplomacy</h2><span class="kicker">' + Object.keys(MD.state.diplomacy.treaties).length + '/' + Object.keys(T).length + ' treaties · bonuses ×' + f.toFixed(2) + '</span></div><p class="muted" style="font-size:13px;margin:0">A treaty is signed once and works while the Embassy stands. Its bonus grows 5% per Embassy level' + (MD.tempest.postMult('embassy') > 1 ? ' and with the envoy posted there' : ' — and with an envoy posted there (Testarossa ×' + MD.data.tempestConfig.postSpecialty + ')') + '.</p></div>' +
+        '<div class="grid grid-cards" style="align-items:start">' + Object.keys(T).map(id => { const t = T[id], ok = DP.signed(id), why = DP.why(id);
+          const fx = Object.keys(t.mods).map(k => { const L = MOD_LABELS[k]; return L ? L(t.mods[k] * f) : k; }).join(', ');
+          return '<div class="card tp-ally' + (ok ? ' named' : why.length ? ' locked' : '') + '"><div class="row between"><h3>' + t.icon + ' ' + esc(t.name) + '</h3><span class="chip">' + (ok ? 'Treaty ✓' : why.length ? 'Locked' : 'Ready') + '</span></div><div class="dim" style="font-size:12px">' + esc(t.ruler) + '</div>' +
+            '<p class="muted" style="font-size:12.5px;margin:4px 0">' + esc(t.desc) + '</p><ul class="fx"><li>' + esc(fx) + '</li></ul>' +
+            (ok ? '' : why.length ? '<ul class="reqs">' + t.req.map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>'
+              : '<button class="btn primary sm" data-action="dpSign" data-id="' + id + '" data-can="dpSign:' + id + '">Sign · ' + costText(DP.cost(id)) + '</button>') + '</div>'; }).join('') + '</div>';
+    },
     /** Tourism and the Founder's Festival (Town subtab). */
     tourism() {
       const TO = MD.tourism, C = MD.data.tourismConfig, st = MD.state.tourism;
@@ -2958,7 +2987,7 @@
       const allyOpts = cur => '<option value="">— nobody —</option>' + Object.keys(tp.allies).filter(id => !TP.sleeping(id)).map(id => { const where = TP.inParty(id) ? ' (in party)' : TP.postOf(id) && id !== cur ? ' (posted elsewhere)' : ''; return '<option value="' + id + '"' + (cur === id ? ' selected' : '') + '>' + esc(MD.data.allies[id].name) + where + '</option>'; }).join('');
       const buildings = Object.keys(MD.data.buildings).map(id => {
         const b = MD.data.buildings[id], l = TP.level(id), max = l >= b.max, post = tp.posts[id], spec = Object.keys(MD.data.allies).filter(a => MD.data.allies[a].post === id).map(a => MD.data.allies[a].name);
-        return '<div class="card tp-building"><div class="row between"><h3>' + b.icon + ' ' + esc(b.name) + '</h3><span class="chip">Lv ' + l + '/' + b.max + '</span></div>' +
+        return '<div class="card tp-building" id="tpb-' + id + '"><div class="row between"><h3>' + b.icon + ' ' + esc(b.name) + '</h3><span class="chip">Lv ' + l + '/' + b.max + '</span></div>' +
           '<p class="muted" style="font-size:12.5px;margin:4px 0">' + esc(b.desc) + '</p>' +
           '<div class="ds">' + (l ? 'Now: ' + esc(b.text(l)) + (TP.postMult(id) > 1 ? ' <span class="c-good">×' + TP.postMult(id) + ' (' + esc(MD.data.allies[post].name) + ')</span>' : '') : '<span class="dim">Not built</span>') + '</div>' +
           (max ? '' : '<div class="ds dim">Next: ' + esc(b.text(l + 1)) + '</div>') +
@@ -2992,6 +3021,7 @@
       const tabs = '<div class="subtabs">' + [['town', '🏘 Town', ''],
         ['allies', '👥 Allies', Object.keys(tp.allies).length + '/' + Object.keys(MD.data.allies).length],
         ['labyrinth', '🌀 Labyrinth' + (MD.labyrinth.unlocked() ? '' : ' 🔒'), MD.labyrinth.unlocked() ? MD.labyrinth.guardians().length + '/' + MD.labyrinth.level() : ''],
+        ['diplomacy', '🕊 Diplomacy' + (MD.diplomacy.unlocked() ? '' : ' 🔒'), MD.diplomacy.unlocked() ? Object.keys(MD.state.diplomacy.treaties).length + '/' + Object.keys(MD.data.treaties).length : ''],
         ['army', '⚔ Army' + (AR.unlocked() ? '' : ' 🔒'), AR.unlocked() ? AR.st().missions.length + '/' + AR.slots() : ''],
         ['life', '🍲 Daily Life', ''], ['trade', '🐎 Trade', MD.caravans.unlocked() ? MD.state.caravans.list.length + '/' + MD.caravans.slots() : '']]
         .map(t => '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="tpView" data-v="' + t[0] + '">' + t[1] + (t[2] ? ' <span class="dim">' + t[2] + '</span>' : '') + '</button>').join('') + '</div>';
@@ -3000,7 +3030,8 @@
         : V === 'labyrinth' ? PANELS.tempest.labyrinth()
         : V === 'life' ? PANELS.tempest.kitchen() + PANELS.tempest.senshi() + PANELS.tempest.pups() + PANELS.tempest.shadows()
         : V === 'trade' ? PANELS.tempest.caravans()
-        : PANELS.tempest.tourism() + '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>';
+        : V === 'diplomacy' ? PANELS.tempest.diplomacy()
+        : PANELS.tempest.townMap() + PANELS.tempest.tourism() + '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>';
       return '<div class="card"><div class="card-head"><h2>🏘 Jura Tempest Federation</h2><span class="kicker">population ' + fmt(TP.population()) + ' · ' + Object.keys(tp.allies).length + ' named</span></div>' +
         '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + '. Party members add their aura and use their assist skill on their own in every fight — raids, dungeons and the Tower included — and grow stronger with every kill. An ally can be in the party <i>or</i> posted to a building.</p></div>' +
         tabs + body;
