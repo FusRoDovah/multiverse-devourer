@@ -11,7 +11,7 @@
   'use strict';
   const NEVER = t => ({ mana: 0, conditions: [{ type: 'never', text: t }], grants: [], items: {} });
   MD.data.alchemyConfig = { manaPerUnit: 10, boost: 0.5, rebound: 2, stone: 'philosopherStone',
-    reserve: ['deerCracker', 'coffeeJelly', 'creamPuff', 'redButton', 'sukunaFinger', 'fullPotion', 'manatite'] };
+    reserve: ['deerCracker', 'coffeeJelly', 'creamPuff', 'redButton', 'strawberryMilk', 'sukunaFinger', 'fullPotion', 'manatite', 'tarotCard', 'arrowFragment', 'grailShard', 'soulChip'] };
 
   Object.assign(MD.data.items, {
     automailPart: { id: 'automailPart', name: 'Automail Parts', icon: '🦾', desc: 'Rockbell-standard steel. Winry hits people who break them with a wrench. Edward breaks them a lot.' },
@@ -46,7 +46,7 @@
     strongArm: base({ id: 'strongArm', name: 'Strong Arm Alchemy', rarity: 'unique', category: 'physical', element: 'physical',
       description: 'Raid-exclusive. The Armstrong family\'s art, passed down for generations: punch a stone and it becomes a spear flying at the enemy. Sparkles included.',
       source: { type: 'raid', raid: 'briggs' }, active: { kind: 'damage', cost: 30, cooldown: 11, mult: 2.2, hits: 3, element: 'physical', statuses: [{ id: 'stun', dur: 1 }], tags: ['interrupt'] },
-      passive: { basicPct: 0.1, atkPct: 0.06 }, slottable: true, upgrade: { base: 8e19, growth: 1.6, maxLevel: 10 }, counters: ['Charged attacks'], restrictions: ['Raid-exclusive'] }),
+      passive: { basicMult: 0.1, atkPct: 0.06 }, slottable: true, upgrade: { base: 8e19, growth: 1.6, maxLevel: 10 }, counters: ['Charged attacks'], restrictions: ['Raid-exclusive'] }),
     flameAlchemy: base({ id: 'flameAlchemy', name: 'Flame Alchemy', rarity: 'ultimate', category: 'magical', element: 'fire',
       description: 'Raid-exclusive. Roy Mustang\'s snap: a spark from the ignition cloth, oxygen arranged around the target. Useless in the rain. On the Promised Day, the sky was clear.',
       source: { type: 'raid', raid: 'promisedDay' }, active: { kind: 'damage', cost: 36, cooldown: 12, mult: 7.5, pierce: 0.6, element: 'fire', statuses: [{ id: 'burn', dur: 6, power: 0.5 }], tags: ['burst'] },

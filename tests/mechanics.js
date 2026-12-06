@@ -1238,6 +1238,8 @@ st.player.hp=1e12;const h1=st.player.hp;en.statuses=[];C.enemyAttack(1);const aw
 C.spawn('lesserDemon',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;const b=C.hitEnemy(1,'physical',{basic:true});ok(!C.rt.fight.manaReleased,'basic attacks do not release it');
 C.spawn('mimic',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e15;C.hitEnemy(1,'arcane',{source:'waterBlade',name:'x'});ok(!C.rt.fight.enemy.statuses.some(x=>x.id==='stun'),'mimics are not demons: no release');
 N.chance=ch;N.rand=rd;}
+// ---------- Polish (v1.60.1): mana-regen passives count ----------
+{fresh();const r0=MD.stats.get().manaRegen;MD.abilities.acquire('infiniteEnergy');MD.stats.invalidate();ok(MD.stats.get().manaRegen>r0*1.05,'passives with mana regen (Infinite Energy Core) now raise mana regen ('+r0.toFixed(2)+' → '+MD.stats.get().manaRegen.toFixed(2)+')');}
 // ---------- Made in Abyss: the Curse of the Abyss ----------
 {fresh();const st=MD.state,C=MD.combat,AB=MD.abyss,cf=MD.data.abyssConfig;st.raids.cleared.serieReplica=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('abyss'),'Made in Abyss opens after the Replica of Serie');
 const zs=MD.data.realms.abyss.zones;ok(zs.every(z=>z.depth>=1&&z.depth<=6),'every Abyss zone is a layer');
@@ -1302,6 +1304,7 @@ const yj=Object.keys(MD.data.abilities).find(id=>MD.statistics.homeOf('ability',
 st.loadout=['waterBlade',null,null,null];MD.stats.invalidate();const d0=MD.stats.get().dmgPct;
 st.loadout=['steal','fireball',null,null];MD.stats.invalidate();ok(QT.worlds().length===2&&Math.abs(MD.stats.get().dmgPct-d0-0.4)<1e-9,'two worlds: +20% (none: −20%)');
 st.loadout=['steal','fireball','shamak',yj];MD.stats.invalidate();const s4=MD.stats.get();ok(QT.worlds().length===4&&Math.abs(s4.dmgPct-d0-0.8)<1e-9,'all four: +60% damage, +30% XP and Essence ('+yj+')');
+MD.abilities.unequip('shamak');ok(Math.abs(MD.stats.get().dmgPct-d0-0.6)<1e-9,'changing the loadout updates the bonus at once');MD.abilities.equip('shamak',2);
 MD.combat.reset(true);MD.combat.spawn('kazumaQ',1);MD.combat.rt.phase='fighting';MD.combat.rt.fight.enemy.hp=0;MD.combat.victory();ok(st.quartet.fullWins===1,'… and the win counts for Band Together!');
 MD.realms.travel('youjo');MD.stats.invalidate();ok(Math.abs(MD.stats.get().dmgPct-s4.dmgPct+0.6)<0.05||QT.mods().dmgPct===undefined,'outside the classroom it does nothing');
 ok(!MD.tower.pool||!MD.tower.pool(400).some(e=>(e.id||e)==='kazumaQ'),'secret realm stays out of the Tower');}

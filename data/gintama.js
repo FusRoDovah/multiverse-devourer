@@ -43,7 +43,7 @@
     nightKingFist: base({ id: 'nightKingFist', name: 'Night King\'s Fist', rarity: 'unique', category: 'physical', element: 'physical',
       description: 'Hosen\'s fist, the strongest of the Yato, who hid from the sun in Yoshiwara for decades. Copied in the shade.',
       source: { type: 'copy', enemy: 'housen' }, active: { kind: 'damage', cost: 30, cooldown: 11, mult: 6.4, pierce: 0.6, element: 'physical', statuses: [{ id: 'stun', dur: 1.4 }], tags: ['interrupt'] },
-      passive: { basicPct: 0.1 }, slottable: true, upgrade: { base: 3e20, growth: 1.6, maxLevel: 10 }, counters: ['Charged attacks'], restrictions: [] }),
+      passive: { basicMult: 0.1 }, slottable: true, upgrade: { base: 3e20, growth: 1.6, maxLevel: 10 }, counters: ['Charged attacks'], restrictions: [] }),
     shiroyashaSoul: base({ id: 'shiroyashaSoul', name: 'Soul of the Shiroyasha', rarity: 'ultimate', category: 'passive', element: null,
       description: 'The white demon of the Joui war, now asleep on a couch in Kabukicho. When something he cares about is in danger, he wakes up. Copied — the couch stays.',
       source: { type: 'copy', enemy: 'gintokiQ' }, active: null, passive: { atkPct: 0.15, crit: 0.05, critMult: 0.2, undying: 0.05 }, slottable: false,

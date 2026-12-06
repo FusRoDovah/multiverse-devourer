@@ -36,7 +36,7 @@
       passive: null, slottable: true, upgrade: { base: 3e18, growth: 1.6, maxLevel: 10 }, counters: ['Charged attacks'], restrictions: [] }),
     thousandMenPinion: base({ id: 'thousandMenPinion', name: 'Thousand-Men Pinion', rarity: 'unique', category: 'passive', element: null,
       description: 'Ozen the Immovable\'s relic: the strength of a thousand men in one body. She broke Reg\'s arm with it during a "test". Copied.',
-      source: { type: 'copy', enemy: 'ozen' }, active: null, passive: { atkPct: 0.18, basicPct: 0.2, defPct: 0.08 }, slottable: false,
+      source: { type: 'copy', enemy: 'ozen' }, active: null, passive: { atkPct: 0.18, basicMult: 0.2, defPct: 0.08 }, slottable: false,
       upgrade: { base: 4e18, growth: 1.6, maxLevel: 10 }, counters: [], restrictions: [] }),
     piercerBarb: base({ id: 'piercerBarb', name: 'Piercer\'s Barb', rarity: 'extra', category: 'physical', element: 'poison',
       description: 'The Orbed Piercer\'s tail barb. It hunts by seeing a moment into the future; its poison nearly killed Riko. Absorbed, painfully.',

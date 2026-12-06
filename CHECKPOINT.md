@@ -78,6 +78,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.60.1** (2026-12-06) — polish after the five realms: mana-regen passives finally count (Infinite Energy Core, Semiramis, Soul Eater Shield…), three new skills' basic-attack bonuses work, the Quartet bonus updates as soon as the loadout changes, Equivalent Exchange never spends currencies (Tarot Cards, Arrow Fragments, Grail Shards, Soul Chips), a Gintama arc strip and an episode toast, the Reincarnation tab names the key items of the secret realms you have found.
 - **v1.60.0** (2026-12-06) — realm The Rising of the Shield Hero: the Legendary Shield (your hits 10%, counters, Raphtalia and Filo), shield forms, Glass, the Zombie Dragon, the Spirit Tortoise, the Wave Rift.
 - **v1.59.0** (2026-12-06) — secret realm Gintama: Genre Shift (Comedy, Serious and Parody arcs every 12 wins), Hosen in Yoshiwara, the Benizakura Arc, the Silver Soul Arc, the Underground Arena.
 - **v1.58.0** (2026-12-06) — realm Fullmetal Alchemist: Equivalent Exchange (skills paid in materials, +50%; double mana without), Lust, Sloth in the Briggs tunnel, the Promised Day (King Bradley, Father, the Philosopher's Stone), the Ruins of Xerxes.
@@ -159,6 +160,18 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Polish after the five realms (v1.60.1)
+- **stats.js:** ability passives with `manaRegenPct` were silently ignored (the generic passive loop only adds keys that exist on `s`;
+  `manaRegenPct` is a local). Now added — Infinite Energy Core, Semiramis, Fear Reactor and the Soul Eater Shield work; technology
+  and other mod sources also pass it through. Abilities must use `basicMult` (gear and upgrades use `basicPct`): Thousand-Men Pinion,
+  Strong Arm Alchemy and Night King's Fist were fixed. Scratchpad check `statkeys.js` lists unknown stat keys.
+- **Isekai Quartet:** `loadout:changed` now clears the stat cache while in the realm (equip/unequip never did).
+- **Equivalent Exchange:** `alchemyConfig.reserve` also protects Strawberry Milk, Tarot Cards, Arrow Fragments, Grail Shards and Soul Chips.
+- **UI:** Gintama arc strip on the Combat tab and a toast on every new episode; the Reincarnation tab's secret-realm line lists
+  the key items of secret realms you have found (never unfound ones).
+- Checked: phone layout (no overflow), every tab (audit), every zone loads, no id collisions between data files (`dupids.js`;
+  the Shield Hero's Soul Eater became `waveSoulEater`).
 
 ## Realm: The Rising of the Shield Hero (v1.60.0)
 - `data/shield.js`, `scripts/shield.js` (`MD.shield`, `state.shield = { counters, best }`, default-filled, kept). Lore: Aneko Yusagi's

@@ -22,4 +22,6 @@
     },
     onVictory() { if (QT.active() && QT.worlds().length === C().worlds.length && MD.state.quartet) MD.state.quartet.fullWins++; }
   };
+  // The bonus depends on the loadout, which does not otherwise touch the stat cache.
+  MD.bus.on('loadout:changed', () => { if (QT.active()) MD.stats.invalidate(); });
 })(window.MD);
