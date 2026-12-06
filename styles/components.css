@@ -373,6 +373,7 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 .subtabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
 .subtab { background: var(--panel-2); border: 1px solid var(--line-2); color: var(--muted); border-radius: 999px; padding: 6px 14px; min-height: 34px; cursor: pointer; font-size: 13px; }
 .subtab.on { background: var(--accent); border-color: var(--accent); color: #062026; font-weight: 600; }
+.subtab .badge-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); margin-left: 6px; vertical-align: middle; }
 .equip-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .eq-slot { position: relative; background: var(--bg-2); border: 1px solid var(--line-2); border-top: 3px solid var(--line-2); border-radius: var(--radius-sm); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .eq-slot.empty { border-style: dashed; opacity: .7; }

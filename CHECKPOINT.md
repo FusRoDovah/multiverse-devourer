@@ -83,6 +83,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.65.0** (2026-12-06) — the Tempest Army: name a commander and their corps (Goblin Riders, Kurenai, Purple Corps, Yellow Numbers, Hiryu, Souei's Agents) takes 1/4/8-hour missions to the realms you have reached; the Barracks; the Tempest tab gets subtabs (Town, Allies, Army, Daily Life, Trade).
 - **v1.64.0** (2026-12-06) — Tempest: the Harvest Festival — as a True Demon Lord, evolve your named allies (an evolution sleep, then stronger auras and assists, new titles and a level cap of 40).
 - **v1.63.0** (2026-12-06) — experimental profile pictures: a pixel emblem per realm (earned from its boss) or your own uploaded picture, in the header and on the Combat tab.
 - **v1.62.0** (2026-12-06) — secret realm The Slime Diaries: Seasons of Tempest (spring, summer, autumn and winter follow the clock), Milim's visit, the Great Snow Clearing, Christmas with a Santa who is definitely not Veldora, Rimuru's Diary; synergies with ATK/HP/mana-regen percentages now apply.
@@ -169,6 +170,22 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Tempest: the Army (v1.65.0)
+- Second Tempest extension. `data/army.js` (`armyConfig`, `armyUnits`, building **Barracks**: 1 + ⌊level/3⌋ missions at once, +4%
+  haul and +1% ATK per level; no specialist), `scripts/army.js` (`MD.army`), `state.army` (default-filled, kept through
+  reincarnation; the Barracks is rebuilt like every building).
+- Six corps, each needs its commander named: Goblin Riders (Gobta: fast), Kurenai (Benimaru: reach +2), Purple Corps (Shion: Essence
+  ×1.4, risky), Yellow Numbers (Geld: safe, materials ×1.4), Hiryu (Gabiru: fast, flying), Souei's Agents (safe, reach +2, a chance of
+  the zone boss's materials). Lore: the Federation's army after the Orc Disaster.
+- A mission (1/4/8 real hours, offline too) fights in the furthest main zone opened in a reached realm (`zoneOf`): 180 kills/h × pace;
+  25% of their Essence (× your Essence bonus) and 12% of Predator's materials (× material bonus) × corps/Barracks/evolved factors.
+  Risk fixed at departure: (3% + 7% per realm step beyond the corps' reach) × corps risk × long-march factor (×1.1 for 4h, ×1.25 for
+  8h), ×0.5 with an evolved commander, max 75%. A rout brings back 30%. Corps XP 10/h (+5% per Training Grounds level), level =
+  ⌊√(xp/2)⌋ (max 30), reach = 2 + ⌊level/2⌋ + corps bonus (+2 evolved). Recall = nothing home. Settled by `MD.army.tick` (game loop).
+- **Tempest tab subtabs** (`U.tpView`): 🏘 Town (buildings) · 👥 Allies (Harvest Festival + named allies) · ⚔ Army · 🍲 Daily Life
+  (kitchen, Senshi, pups, Shadow Army) · 🐎 Trade (caravans). The tab was very long. Browser tests pick the subtab.
+- The achievement *Jura Tempest Federation* (every building level 5) now includes the Barracks (earned ones stay earned).
 
 ## Tempest: the Harvest Festival (v1.64.0)
 - First of five Tempest extensions (owner: "Do them all": evolutions, Army missions, tourism + Founder's Festival, Ramiris'
