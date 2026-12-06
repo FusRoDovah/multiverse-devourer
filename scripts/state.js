@@ -76,7 +76,7 @@
       dungeons: { best: {}, milestones: {}, runs: 0, run: null },  // v10
       tower: { best: 0, climbs: 0, climb: null, autoRetry: true },  // v11
       achievements: { done: {}, title: null, raidsEver: {} },  // v14
-      tempest: { buildings: {}, allies: {}, party: [], posts: {}, potionT: 0 },  // v13: the town of Tempest and named allies
+      tempest: { buildings: {}, allies: {}, party: [], posts: {}, potionT: 0, festivals: 0 },  // v13: the town of Tempest and named allies
       prestige: { count: 0, totalSouls: 0, tree: {}, lifeEssence0: 0, best: {} },  // v12: reincarnation (souls live in resources.prestige)
       log: []
     };
@@ -150,7 +150,7 @@
       } }
     { const tp = st.tempest;
       for (const k in tp.buildings) if (!MD.data.buildings[k]) delete tp.buildings[k]; else tp.buildings[k] = MD.num.clamp(Math.floor(tp.buildings[k]), 0, MD.data.buildings[k].max);
-      for (const k in tp.allies) if (!MD.data.allies[k]) delete tp.allies[k]; else fillDefaults(tp.allies[k], { kills: 0 });
+      for (const k in tp.allies) if (!MD.data.allies[k]) delete tp.allies[k]; else fillDefaults(tp.allies[k], { kills: 0, evo: 0, sleepUntil: 0 });
       if (!Array.isArray(tp.party)) tp.party = [];
       tp.party = tp.party.filter((id, i, a) => tp.allies[id] && a.indexOf(id) === i);
       for (const b in tp.posts) if (!MD.data.buildings[b] || !tp.allies[tp.posts[b]] || tp.party.indexOf(tp.posts[b]) >= 0) delete tp.posts[b]; }
