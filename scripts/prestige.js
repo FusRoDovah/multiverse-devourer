@@ -87,6 +87,7 @@
       st.walpurgis.current = null; // a banquet in progress is abandoned (favour stays)
       st.trust.value = 0; st.zenkai.stacks = 0; st.heroAssoc.points = 0; // Zenkai lives in the body: a new body starts over (best is remembered) // a reborn slime has no reputation (best Trust is remembered; hero powers stay)
       st.den.hand = null; st.den.match = null; // an unfinished hand is folded, an unfinished match forfeited
+      st.den.games.cat.bet = null; st.den.games.coin.game = null; st.den.games.baseball.game = null; // …and every other unfinished Den game
       // Kept on purpose: Holy Grail War titles and Grail Blessing, Shion's cooking (and the current meal), tarot destinies,
       // the Arrow's record, Stands/Servants (they are abilities). Materials (Grail Shards, Arrow Fragments, Tarot Cards) reset.
       pr.lifeEssence0 = st.stats.essenceEarned;

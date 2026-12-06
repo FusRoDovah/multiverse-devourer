@@ -83,6 +83,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.70.0** (2026-12-06) — Gamblers' Den: D'Arby's cat bet and coin glass, Kazuma's rock-paper-scissors table with Aqua (luck matters), Terence's second floor (F-MEGA and "Oh! That's a Baseball!"), Den subtabs.
 - **v1.69.0** (2026-12-06) — polish after the Tempest batch: Harvest Festival titles checked against the source (Mystic Oni for Benimaru, Shuna, Souei, Hakurou and now Kurobe; Wicked Oni; Tempest Star Wolf; Geld and Gabiru keep their race, awakened; Goblin King; Devil Lord), 7 Tempest achievements, notifications for corps, the festival and waking allies, live sleep countdowns, Statistics rows, a Harvest Festival objective, shorter Tempest intro, small fixes.
 - **v1.68.0** (2026-12-06) — Tempest: seven new named allies (Treyni, Kurobe, Vester, Mjöllmile and Diablo's primordials Testarossa, Ultima, Carrera), diplomacy (the Embassy; treaties with Blumund, Dwargon and Eurazania) and a town view of every building.
 - **v1.67.0** (2026-12-06) — Ramiris' Labyrinth under Tempest: the Labyrinth Gate (after floor 10 of a dungeon), fully analysed monsters as floor guardians, adventurers who pay to delve (offline too), Labyrinth Masters Apito, Kumara, Adalmann and Zegion, +dungeon loot.
@@ -174,6 +175,29 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Gamblers' Den: more games (v1.70.0)
+- Owner: "Give me all the Den Games" (ideas 1–3 here; the weekly High-Roller Night and a bigger prize counter follow in v1.71.0).
+- `scripts/dengames.js` (`MD.denGames`), data `MD.data.denGames` / `rpsMoves` / `pitches` in data/den.js, state `den.games`
+  (default-filled; unfinished games end on reincarnation, records stay). Lore checked (JoJo wiki): D'Arby beat Polnareff on which
+  salmon his cat would eat and Joseph on a coin glass filled with liquor ("D'Arby is a better cheater"); Terence beat Kakyoin at
+  F-MEGA and lost to Jotaro at "Oh! That's a Baseball!" (Joseph was choosing the pitches through Hermit Purple, so Atum read the
+  wrong mind). KonoSuba: Kazuma has never lost at rock-paper-scissors (luck).
+- **The cat bet** (D'Arby's patience): three plates; D'Arby has one; win ×3 if the cat eats from yours, push if it wanders off (25%).
+  35% rigged (his trained cat → his plate): accuse for ×3 + a Soul Chip (Great Sage's catch chance flags it; false accusation costs a
+  stake). Great Sage reads where the cat looks (tell chance).
+- **The coin glass** (patience): you and D'Arby alternate coins; spill chance 2% + 3.5% per coin. Your "little trick" ×0.35 spill but
+  seen 30% (lose). He cheats 25% of his coins (never spills then) unless Great Sage/Star Platinum catches it (you win + a chip).
+  Walk away keeps half; 30 coins = draw. Win ×2.
+- **Kazuma's Table** (needs KonoSuba): rock-paper-scissors with Aqua; her purse (12, refills 12/h). Great Sage predicts her throw
+  (35% + 10% per wisdom tier); luck turns 0.4% per point of your losses into draws (max 60%); draws are free; win ×2; every 5 wins in
+  a row a Soul Chip.
+- **Terence's second floor** (after Terence is beaten; entry ◆ 2e8): **F-MEGA** — five corners on a timing bar (perfect 2, good 1;
+  7+ beats his lap); **baseball** — you pitch (3 types), Atum reads 55% (−15% mind protection, −8% per wisdom tier) else he guesses;
+  3 hits lose, 6 strikes win; up to 3 **Stand pitches** (random, never read). First win of each: its gear (F-MEGA Cartridge, Terence's
+  Baseball) + 6 chips; later 4.
+- Den subtabs: 🃏 D'Arby's Table (poker, coin glass, cat bet) · 🎮 Terence's Game Room (dolls + second floor) · ✊ Kazuma's Table ·
+  🪙 Soul Chip Counter.
 
 ## Polish after the Tempest batch (v1.69.0)
 - **Harvest Festival titles checked** (owner asked; Japanese character guides, e.g. k2-hobbyworld and naroten blogs): at the festival

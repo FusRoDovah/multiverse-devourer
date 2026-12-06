@@ -22,6 +22,33 @@
     hintBase: 0.4, hintPerSageTier: 0.12, hintLuck: 0.003, hintMax: 0.85,      // Great Sage predicting Terence
     winChips: 3, firstWinChips: 5
   };
+  /* ---------- More Den games (v1.70.0) ----------
+     Lore: before poker, D'Arby bet Polnareff on which piece of salmon his cat would eat (the cat was his, and it knew), and
+     Joseph on coins dropped into a glass of liquor filled to the brim (Joseph cheated — D'Arby cheated better). Terence beat
+     Kakyoin at the racing game F-MEGA and lost to Jotaro at "Oh! That's a Baseball!" when the pitches stopped being Jotaro's own
+     choices (Joseph was playing through Hermit Purple). In KonoSuba, Kazuma has never lost at rock-paper-scissors: his luck is
+     absurd, and Aqua keeps betting against it anyway. */
+  MD.data.denGames = {
+    /* The cat bet: three plates of salmon. You pick a plate; D'Arby has his. If the cat eats yours: ×payout. Sometimes it is
+       his trained cat (rigged): it always eats from his plate — call it out to win (Great Sage may notice). */
+    cat: { stakes: [5e6, 5e7, 5e8], payout: 3, rigChance: 0.35, accuseWin: 3, nobodyChance: 0.25 },
+    /* The coin glass: drop coins in turn; whoever spills loses. Each coin raises the spill chance. You may "cheat" (a
+       steadier drop, but D'Arby may see it); he cheats too — Great Sage or Star Platinum may catch him. */
+    coin: { stakes: [1e7, 1e8, 1e9], payout: 2, spillBase: 0.02, spillPer: 0.035, cheatFactor: 0.35, cheatSeen: 0.3, hisCheat: 0.25, giveUpKeep: 0.5, maxCoins: 30 },
+    /* Kazuma's table: rock-paper-scissors with Aqua (needs KonoSuba). Her purse refills over time. Luck turns some losses
+       into draws; Great Sage reads her habits. */
+    rps: { unlock: [{ type: 'realm', realm: 'konosuba' }], stakes: [1e6, 1e7, 1e8], payout: 2, purse: 12, perHour: 12, luckSave: 0.004, luckSaveMax: 0.6,
+      hintBase: 0.35, hintPerSageTier: 0.1, hintMax: 0.8, streakChip: 5 },
+    /* Terence's second floor: needs Terence himself beaten. Entry like the game room. */
+    floor2: { entry: 2e8, firstWinChips: 6, winChips: 4 },
+    /* F-MEGA: five corners — boost on the line (timing bar). perfect 2, good 1, miss 0; beat Terence's lap score. */
+    fmega: { corners: 5, need: 7, speed: 1.35, perfect: 0.045, good: 0.11 },
+    /* Baseball: you pitch, Terence bats. Atum reads your pitch (then he hits it); otherwise he guesses. 3 hits and he wins;
+       6 strikes and you do. A few pitches can be thrown by your Stand — choices you never made, so Atum cannot read them. */
+    baseball: { hitsToLose: 3, strikesToWin: 6, standPitches: 3, read: 0.55, readMind: 0.15, readPerSageTier: 0.08 }
+  };
+  MD.data.rpsMoves = { rock: { name: 'Rock', icon: '✊', beats: 'scissors' }, paper: { name: 'Paper', icon: '✋', beats: 'rock' }, scissors: { name: 'Scissors', icon: '✌', beats: 'paper' } };
+  MD.data.pitches = { fastball: { name: 'Fastball', icon: '💨' }, curve: { name: 'Curveball', icon: '🌀' }, changeup: { name: 'Change-up', icon: '🐢' } };
   MD.data.denMoves = { strike: { name: 'Strike', icon: '👊', beats: 'feint' }, guard: { name: 'Guard', icon: '🛡', beats: 'strike' }, feint: { name: 'Feint', icon: '🌀', beats: 'guard' } };
   /** Terence's soul dolls, in order. Freeing one gives you the Stand of the soul inside. The last match is Terence himself. */
   MD.data.soulDolls = [
@@ -44,6 +71,10 @@
   MD.data.items.soulChip = { id: 'soulChip', name: 'Soul Chip', icon: '🪙', desc: 'D\'Arby\'s poker chips — each one, he says, is someone\'s soul. Spent at the Gamblers\' Den counter.' };
 
   Object.assign(MD.data.equipment, {
+    fmegaCartridge: { id: 'fmegaCartridge', name: 'F-MEGA Cartridge', slot: 'artifact', rarity: 'legend', realm: 'jojo', source: 'den',
+      desc: 'Terence\'s favourite racing game. Your reflexes have never been this sharp.', mods: { speedPct: 0.1, accuracy: 0.05, luck: 4 } },
+    terenceBaseball: { id: 'terenceBaseball', name: 'Terence\'s Baseball', slot: 'accessory', rarity: 'legend', realm: 'jojo', source: 'den',
+      desc: 'Signed "you could not read me". Every throw finds its mark.', mods: { crit: 0.05, critMult: 0.2, analysisPct: 0.1 } },
     loadedDice: { id: 'loadedDice', name: 'Loaded Dice', slot: 'accessory', rarity: 'legend', realm: 'jojo', source: 'den',
       desc: 'D\'Arby swears they are fair. Luck bends around them.', mods: { luck: 12, crit: 0.04, stealPct: 0.08 } },
     emptySoulDoll: { id: 'emptySoulDoll', name: 'Empty Soul Doll', slot: 'artifact', rarity: 'legend', realm: 'jojo', source: 'den',

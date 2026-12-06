@@ -90,6 +90,7 @@ scripts/diplomacy.js       treaties (sign once; mods × Embassy level × its pos
 scripts/army.js            the Tempest Army: timed missions to reached realms (haul from the zone's monsters, rout risk by reach), corps XP
 scripts/herox.js           To Be Hero X: Trust, Fear Erosion, the Hero slot
 scripts/den.js             Gamblers' Den: poker with D'Arby, Terence's game room, Soul Chip counter
+scripts/dengames.js        more Den games: the cat bet and the coin glass (D'Arby), Kazuma's rock-paper-scissors with Aqua, Terence's second floor (F-MEGA, baseball)
 scripts/stands.js          Stand Arrow (Awakening Trials) and Avdol's tarot readings (fated encounters)
 scripts/pups.js            Ranga's Pups: breeding, pack mods, bites, growth
 scripts/shadows.js         Solo Leveling's Shadow Army: extraction (Arise), soldier volleys, named shadows, mods
@@ -179,7 +180,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   grailWar:{ run: null|{ period, opponents:[3 master ids], round, wave }, titles, matches, best }   // tournament                   // v17
   grailWar.blessing, grailWar.reroll:{ period, n } · kitchen:{ meal: null|{ name, tastes, mult, disaster, devoured, until }, cooked, disasters, book } · settings.handForge · flags.flawlessForge   // v18
   arrow:{ attempts, awakened, rejections, streak, rejectedUntil } · tarot:{ readings, progress:{ cardId: n }, fated:{ enemyId: 'pending'|'met' }, last }   // v19
-  den:{ patience, patienceAt, hands, won, lost, streak, best, caught, hand: null|{ stake, mine, his, cheated, tell, suspicious, raised }, dolls:{ id: true }, matches, match: null|{ doll, me, him, rounds, planned, hint, log } }   // v20
+  den:{ patience, patienceAt, hands, won, lost, streak, best, caught, hand: null|{ stake, mine, his, cheated, tell, suspicious, raised }, dolls:{ id: true }, matches, match: null|{ doll, me, him, rounds, planned, hint, log }, games:{ cat, coin, rps, fmega, baseball } }   // v20 (games: v1.70.0, default-filled)
   trust:{ value, best, gained } · hero: abilityId|null (an ability with `hero: true`)   // v21
   tourism:{ visitors, earned, tournaments, wins, champions, best, lastFest, log }   // v1.66.0 (default-filled, kept)
   labyrinth:{ floors:[enemyId|null], masters:{ id: true }, adventurers, earned }   // v1.67.0 (default-filled, kept)
