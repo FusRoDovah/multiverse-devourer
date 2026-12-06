@@ -105,7 +105,7 @@
       else if (k in s) s[k] += v;
     }
     // Shion's Kitchen (meal) and the Grail Blessing
-    for (const src of [MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods()]) for (const k in src) {
+    for (const src of [MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.diaries.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods()]) for (const k in src) {
       const v = src[k];
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
       else if (k === 'manaRegenPct') manaRegenPct += v; // technology (Magic Stone Engine) and others
@@ -250,7 +250,12 @@
         if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
         else if (k === 'manaRegenPct') manaRegenPct += v; else if (k in s) s[k] += v; } }
     // Synergies with plain stat effects
-    for (const id in MD.data.synergies) { const sy = MD.data.synergies[id]; if (sy.mods && E.synergy(id)) for (const k in sy.mods) if (k in s) s[k] += sy.mods[k]; }
+    for (const id in MD.data.synergies) { const sy = MD.data.synergies[id]; if (!sy.mods || !E.synergy(id)) continue;
+      for (const k in sy.mods) { const v = sy.mods[k]; // the percentage stats are locals here (they were silently ignored before v1.62.0)
+        if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
+        else if (k === 'manaRegenPct') manaRegenPct += v;
+        else if (k === 'resist' && v && typeof v === 'object') { for (const el in v) s.resist[el] = (s.resist[el] || 0) + v[el]; }
+        else if (k in s && typeof s[k] === 'number') s[k] += v; } }
 
     // Domain (Realm Architect capstone): per cleared zone in the current realm
     if (s.domain) {

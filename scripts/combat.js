@@ -71,7 +71,7 @@
         enraged: false, reforms: 0, killingElement: null, barrierUp: !!d.traits.barrier, stolen: 0, stealDone: false, atkStacks: 0, rewardMult: 1
       };
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0 };
-      if (!rt.raid && !MD.tower.active()) { MD.realms.onSpawn(en); MD.gintama.onSpawn(en); } // Gintama: the current arc
+      if (!rt.raid && !MD.tower.active()) { MD.realms.onSpawn(en); MD.gintama.onSpawn(en); MD.diaries.onSpawn(en); } // Gintama: the current arc
       MD.codes.onSpawn(en); // BEING-X-TRIAL
       MD.cabbage.onSpawn(en);
       MD.evolution.autoModes(d);
@@ -763,7 +763,7 @@
       MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult * (MD.shadows.active() ? 1 + MD.data.shadowConfig.xpBonus : 1)); // Solo Leveling: the System
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d);
-      MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en); MD.saiki.onVictory(en, rt.fight.elapsed); MD.quartet.onVictory(); MD.gintama.onVictory(); MD.codes.onVictory(en);
+      MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en); MD.saiki.onVictory(en, rt.fight.elapsed); MD.quartet.onVictory(); MD.gintama.onVictory(); MD.diaries.onVictory(); MD.codes.onVictory(en);
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1; MD.statistics.onKill(en);
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
@@ -949,7 +949,7 @@
     estimate(d, mult, power, opts) {
       const s = MD.stats.get(); power = power || 1; opts = opts || {};
       const ga = !MD.combat.rt.raid && !d.raid ? MD.gintama.def() : null; // Gintama: the current arc changes zone enemies
-      const hc = MD.codes.enemyMult(), hp = d.hp * mult * hc * (ga && ga.enemyHp || 1), atk = d.atk * mult * hc * (1 - s.enemyAtkReduce) * (ga && ga.enemyAtk || 1), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
+      const hc = MD.codes.enemyMult(), hp = d.hp * mult * hc * (ga && ga.enemyHp || 1), atk = d.atk * mult * hc * (1 - s.enemyAtkReduce) * (ga && ga.enemyAtk || 1) * (!MD.combat.rt.raid && !d.raid ? MD.diaries.enemyAtk() : 1), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
       if (MD.codes.sealed()) { opts = Object.assign({}, opts, { abilities: false }); } // ONE-PUNCH: no skills
       const pRaw = s.atk * power;
       const affPhys = d.affinity.physical == null ? 1 : d.affinity.physical;
