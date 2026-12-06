@@ -488,6 +488,13 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     ok(await page.evaluate(() => MD.state.army.missions.length === 1 && MD.state.army.missions[0].unit === 'goblinRiders' && MD.state.army.missions[0].hours === 1 && /On the march/.test(document.querySelector('.panel.active').textContent)), 'Tempest Army: send a corps on a mission via UI');
     await page.screenshot({ path: path.join(out, '34b-army.png'), fullPage: true });
     await page.evaluate(() => { const st = MD.state; st.army.missions = []; delete st.tempest.allies.gobta; st.tempest.buildings.barracks = 0; MD.ui.tpView = 'allies'; MD.bus.emit('tempest:changed'); }); await page.waitForTimeout(200); }
+  { await page.evaluate(() => { MD.state.tempest.buildings.hotSpring = 1; MD.ui.__fo = MD.tourism.festivalOn; MD.tourism.festivalOn = () => true; MD.stats.invalidate(); MD.bus.emit('tempest:changed'); });
+    await page.click('[data-action="tpView"][data-v="town"]'); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => /Tourism/.test(document.querySelector('.panel.active').textContent) && /visitors an hour/.test(document.querySelector('.panel.active').textContent)), 'Tourism: the Town shows visitors and their Essence');
+    await page.click('[data-action="tourHold"]'); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => MD.state.tourism.tournaments === 1 && MD.tourism.held() && /tournament is over/.test(document.querySelector('.panel.active').textContent)), "Founder's Festival: enter the Martial Arts Tournament via UI");
+    await page.screenshot({ path: path.join(out, '34c-festival.png'), fullPage: true });
+    await page.evaluate(() => { MD.tourism.festivalOn = MD.ui.__fo; delete MD.ui.__fo; MD.state.tempest.buildings.hotSpring = 0; MD.stats.invalidate(); MD.ui.tpView = 'allies'; MD.bus.emit('tempest:changed'); }); await page.waitForTimeout(200); }
   await page.click('.tabs [data-tab="combat"]'); await page.waitForTimeout(500);
   ok(await page.$('.party-row') !== null, 'combat shows the party');
   ok(await page.evaluate(() => {

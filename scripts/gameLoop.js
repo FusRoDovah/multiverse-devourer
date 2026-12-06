@@ -19,6 +19,7 @@
       MD.expeditions.tick(dt);
       MD.tower.tick();
       MD.tempest.tick(dt);
+      MD.tourism.tick(dt);
       MD.fate.tick(dt);
       MD.kitchen.tick(); MD.senshi.tick(); MD.jujutsu.tick(); MD.saiki.tick(dt); MD.abyss.tick(dt); MD.diaries.tick();
       MD.cabbage.tick();

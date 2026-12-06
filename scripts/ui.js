@@ -49,7 +49,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', tpView: 'town', army: { unit: '', realm: '', hours: 4 }, den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', preView: 'life', towerView: 'tower', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', tpView: 'town', champion: '', army: { unit: '', realm: '', hours: 4 }, den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', preView: 'life', towerView: 'tower', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -139,6 +139,7 @@
       B.on('walpurgis:changed', () => U.markDirty('raids'));
       B.on('caravans:changed', () => U.markDirty('tempest', 'overview'));
       B.on('army:changed', () => U.markDirty('tempest', 'overview'));
+      B.on('tourism:festival', () => { U.markDirty('tempest', 'overview'); U.toast('🎆 The Founder\'s Festival begins in Tempest! The Martial Arts Tournament is open.', 'level'); });
       B.on('pups:changed', () => U.markDirty('tempest', 'overview', 'combat'));
       B.on('pups:born', p => U.toast('🐺 A litter is born: ' + p.born.map(x => esc(x.name)).join(', '), 'level'));
       B.on('loops:changed', () => U.markDirty('raids', 'overview'));
@@ -288,7 +289,7 @@
       setText(k.ess, fmt(st.resources.essence));
       const inc = MD.resources.income(), ie = inc.essence, ir = inc.research;
       setText(k.essr, '+' + fmt(ie.total, 1) + '/s');
-      const tipE = 'Essence: ~' + fmt(ie.total, 1) + '/s in total. Passive ' + fmt(ie.passive, 1) + '/s (exact) · kills ' + fmt(ie.combat, 1) + '/s · duplicates ' + fmt(ie.duplicates, 1) + '/s (both measured over the last minute). One-off rewards are not counted.';
+      const tipE = 'Essence: ~' + fmt(ie.total, 1) + '/s in total. Passive ' + fmt(ie.passive, 1) + '/s (exact) · kills ' + fmt(ie.combat, 1) + '/s · duplicates ' + fmt(ie.duplicates, 1) + '/s (both measured over the last minute)' + (ie.tourism ? ' · tourism ' + fmt(ie.tourism, 1) + '/s (exact)' : '') + '. One-off rewards are not counted.';
       if (k.essr.parentNode.dataset.tip !== tipE) k.essr.parentNode.dataset.tip = tipE;
       setText(k.rd, fmt(st.resources.research, 1));
       setText(k.rdr, '+' + fmt(ir.total, 2) + '/s');
@@ -590,6 +591,7 @@
     tpJoin: id => MD.tempest.inParty(id) || MD.state.tempest.party.length < MD.tempest.partySize(),
     tpEvolve: id => MD.tempest.canEvolve(id),
     armySend: () => MD.army.canSend(U.army.unit, U.army.realm, +U.army.hours),
+    tourHold: () => MD.tourism.canHold(U.champion),
     tpFestival: () => MD.tempest.evoReady().length > 0 && MD.tempest.afford(MD.tempest.festivalCost()),
     soulBuy: id => MD.prestige.canBuy(id),
     skillEvo: id => MD.abilities.canEvolveSkill(id).ok,
@@ -998,6 +1000,7 @@
     towerStart: d => { if (MD.tower.start(+d.f)) U.setTab('combat'); else U.toast('You cannot start a climb right now.', 'warn'); },
     towerLeave: () => U.modal({ title: 'Stop climbing?', html: '<p>The climb ends. Your record and everything you earned stay.</p>', buttons: [{ label: 'Keep climbing' }, { label: 'Stop', cls: 'danger', onClick: () => { MD.tower.leave(); } }] }),
     tpView: d => { U.tpView = d.v; U.markDirty('tempest'); },
+    tourHold: () => { const r = MD.tourism.hold(U.champion); if (r) U.toast('🏆 ' + esc(MD.data.allies[U.champion].name) + (r.champion ? ' is the champion of the Founder\'s Festival!' : ' won ' + r.won + ' round' + (r.won === 1 ? '' : 's') + '.') + (r.medals ? ' +' + r.medals + ' 🎖' : ''), r.champion ? 'level' : r.won ? 'good' : 'warn'); },
     armySend: () => { const o = U.army, m = MD.army.send(o.unit, o.realm, +o.hours); if (m) { U.toast(MD.data.armyUnits[m.unit].icon + ' ' + esc(MD.data.armyUnits[m.unit].name) + ' march on ' + esc(MD.data.realms[m.realm].name) + '.', 'good'); U.army.unit = ''; } },
     armyRecall: d => MD.army.recall(+d.id),
     armyHours: d => { U.army.hours = +d.v; U.markDirty('tempest'); },
@@ -1201,6 +1204,7 @@
     gwReserve: v => { MD.grailWar.auto().reserve = Math.max(0, Math.floor(+v || 0)); U.markDirty('raids'); },
     cvDest: v => { U.caravan.dest = v; U.markDirty('tempest'); },
     armyUnit: v => { U.army.unit = v; U.markDirty('tempest'); },
+    tourChamp: v => { U.champion = v; U.markDirty('tempest'); },
     armyRealm: v => { U.army.realm = v; U.markDirty('tempest'); },
     cvCargo: v => { U.caravan.cargo = v; U.caravan.qty = 0; U.markDirty('tempest'); },
     cvQty: v => { U.caravan.qty = Math.max(0, Math.floor(+v || 0)); U.markDirty('tempest'); },
@@ -1613,6 +1617,7 @@
       if (asc.length) out.push('Servant ascension ready: ' + asc.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities → Servants).');
       if (MD.cabbage.unlocked() && MD.cabbage.active() && st.realm.current !== 'konosuba') out.push('Cabbage Season is on in KonoSuba for ' + MD.fmtTime((MD.cabbage.endsAt() - Date.now()) / 1000) + '!');
       if (MD.caravans.unlocked() && st.caravans.list.length < MD.caravans.slots()) out.push('A caravan is free in Tempest — send goods to another realm\'s market.');
+      if (MD.tourism.festivalOn() && !MD.tourism.held()) out.push('The Founder\'s Festival is on — send a champion to the Martial Arts Tournament (Tempest → Town).');
       if (MD.army.unlocked() && st.army.missions.length < MD.army.slots() && Object.keys(MD.data.armyUnits).some(id => MD.army.ready(id) && !MD.army.busy(id))) out.push('A corps of the Tempest Army is free — send it on a mission (Tempest → Army).');
       if (MD.kitchen.unlocked() && !MD.kitchen.active()) out.push('Shion\'s Kitchen: no meal active (Tempest).');
       if (MD.guild.unlocked() && st.guild.quests.some(q => q.progress >= q.need)) out.push('A guild bounty is ready to claim (Raids & Quests).');
@@ -1631,6 +1636,7 @@
       if (MD.grailWar.unlocked()) out.push({ icon: '🏆', name: 'Grail War', text: (MD.grailWar.active() ? '<b class="c-good">in progress</b> · ' : '') + 'prize ' + esc(MD.data.abilities[MD.grailWar.prize()].name) + (MD.abilities.owned(MD.grailWar.prize()) ? ' (owned)' : '') + ' · rotates in', until: MD.grailWar.nextRotation() });
       if (MD.fate.servant()) out.push({ icon: '⚜', name: 'Command Seals', text: MD.fate.seals() + '/' + MD.data.fateConfig.seals });
       if (MD.kitchen.unlocked()) { const m = MD.kitchen.active(); out.push(m ? { icon: '🍲', name: 'Meal', text: esc(m.name) + (m.disaster ? ' <span class="c-bad">(disaster)</span>' : '') + ' · ', until: m.until } : { icon: '🍲', name: 'Meal', text: 'none' }); }
+      if (MD.tourism.unlocked()) { const on = MD.tourism.festivalOn(); out.push({ icon: '🎆', name: 'Founder\'s Festival', text: on ? (MD.tourism.held() ? 'on (tournament held) · ends in' : 'on — the tournament is open · ends in') : 'next in', until: on ? MD.tourism.endsAt() : MD.tourism.nextStart() }); }
       if (MD.army.unlocked()) { const L = st.army.missions; out.push({ icon: '⚔', name: 'Tempest Army', text: L.length + '/' + MD.army.slots() + ' on a mission' + (L.length ? ' · next back in' : ''), until: L.length ? Math.min.apply(null, L.map(m => m.end)) : null }); }
       if (MD.caravans.unlocked()) { const L = st.caravans.list; out.push({ icon: '🐎', name: 'Caravans', text: L.length + '/' + MD.caravans.slots() + ' on the road' + (L.length ? ' · next back in' : ''), until: L.length ? Math.min.apply(null, L.map(c => c.end)) : null }); }
       if (MD.tech.unlocked()) { const A = st.tech.active; out.push({ icon: '⚙', name: 'Technology', text: A.length ? esc(MD.data.techNodes[A[0].id].name) + (A.length > 1 ? ' +' + (A.length - 1) : '') + ' · done in' : Object.keys(MD.data.techNodes).some(MD.tech.canStart) ? '<span class="c-warn">a workshop is idle</span>' : 'idle', until: A.length ? Math.min.apply(null, A.map(a => a.end)) : null }); }
@@ -2353,6 +2359,7 @@
     offlineCapH: v => 'Offline cap +' + v.toFixed(1) + 'h', offlineEffAdd: v => '+' + MD.fmtPct(v) + ' offline efficiency',
     standPowerPct: v => '+' + MD.fmtPct(v) + ' Stand power', timeStopDmg: v => 'Time-stopped enemies take +' + MD.fmtPct(v) + ' more damage',
     npGainPct: v => '+' + MD.fmtPct(v) + ' NP gain', fearResist: v => '+' + MD.fmtPct(v) + ' Fear resistance', tieredDmgPct: v => '+' + MD.fmtPct(v) + ' tiered-magic damage', enemyAtkReduce: v => 'Enemies deal ' + MD.fmtPct(v) + ' less damage',
+    visitorPct: v => '+' + MD.fmtPct(v) + ' visitors to Tempest',
     weaknessBonus: v => 'Hits on a weakness deal +' + MD.fmtPct(v) + ' more', analysedBonus: v => '+' + MD.fmtPct(v) + ' damage vs fully analysed enemies', raidDmgPct: v => '+' + MD.fmtPct(v) + ' damage in raids',
     duplicatePower: v => 'Duplicates +' + MD.fmtPct(v) + ' power', def: v => '+' + fmt(v, 1) + ' DEF',
     manaCostPct: v => v < 0 ? 'Abilities cost ' + MD.fmtPct(-v) + ' more mana' : 'Abilities cost ' + MD.fmtPct(v) + ' less mana'
@@ -2839,6 +2846,34 @@
       if (id && MD.tempest.evolved(id)) return MD.tempest.assistName(id) + ' every ' + (+MD.tempest.cdOf(id).toFixed(1)) + 's: ' + bits.join(', ') + ' (evolved ×' + MD.data.tempestConfig.evo.assist + ')';
       return as.name + ' every ' + as.cd + 's: ' + bits.join(', ');
     },
+    /** Tourism and the Founder's Festival (Town subtab). */
+    tourism() {
+      const TO = MD.tourism, C = MD.data.tourismConfig, st = MD.state.tourism;
+      if (!TO.unlocked()) return '<div class="card dashed"><p class="dim" style="margin:0">Build the <b>♨ Hot Spring Inn</b> and Tempest opens to the world: visitors arrive every hour and spend Essence (offline too), and every ' + C.festival.periodH + ' hours the <b>Founder\'s Festival</b> brings crowds and a Martial Arts Tournament.</p></div>';
+      const on = TO.festivalOn(), vph = TO.visitorsPerHour(), eph = TO.essencePerHour();
+      const fr = TO.frontier();
+      const tour = '<div class="card"><div class="card-head"><h2>♨ Tourism</h2><span class="kicker">' + fmt(st.visitors) + ' visitors · ◆ ' + fmt(st.earned) + ' earned</span></div>' +
+        '<div class="ds">' + fmt(vph) + ' visitors an hour' + (on ? ' <span class="c-good">(festival ×' + C.festival.visitors + ')</span>' : '') + ' · ◆ ' + fmt(eph) + ' an hour</div>' +
+        '<div class="dim" style="font-size:12px">A visitor spends ' + MD.fmtPct(C.spendShare) + ' of what a monster of ' + esc(fr.zone.name) + ' (' + esc(MD.data.realms[fr.realm].name) + ') is worth. More visitors: Hot Spring Inn, Restaurant Street, the Colosseum, Festival Fame.</div></div>';
+      let fest;
+      if (!on) fest = '<div class="card"><div class="card-head"><h2>🎆 The Founder\'s Festival</h2><span class="kicker">next in <span data-until="' + TO.nextStart() + '">' + MD.fmtTime((TO.nextStart() - Date.now()) / 1000) + '</span></span></div>' +
+        '<p class="muted" style="font-size:13px;margin:0">Every ' + C.festival.periodH + ' hours, for ' + C.festival.durationMin + ' minutes (the same for everyone): ×' + C.festival.visitors + ' visitors, +' + MD.fmtPct(C.festival.mods.essencePct) + ' Essence and +' + MD.fmtPct(C.festival.mods.xpPct) + ' XP everywhere, and the Martial Arts Tournament — one entry per festival.</p>' +
+        (st.tournaments ? '<div class="ds dim">Tournaments: ' + st.tournaments + ' · rounds won ' + st.wins + ' · champions ' + st.champions + '</div>' : '') + '</div>';
+      else {
+        const cand = Object.keys(MD.state.tempest.allies).filter(id => MD.tempest.active(id));
+        if (cand.indexOf(U.champion) < 0) U.champion = cand.slice().sort((a, b) => TO.chance(b, 0) - TO.chance(a, 0))[0] || '';
+        const ch = U.champion, held = TO.held();
+        fest = '<div class="card" style="border-color:var(--good)"><div class="card-head"><h2>🎆 The Founder\'s Festival!</h2><span class="kicker">ends in <span data-until="' + TO.endsAt() + '">' + MD.fmtTime((TO.endsAt() - Date.now()) / 1000) + '</span></span></div>' +
+          '<p class="muted" style="font-size:13px;margin:0 0 6px">Crowds from every nation: ×' + C.festival.visitors + ' visitors, +' + MD.fmtPct(C.festival.mods.essencePct) + ' Essence and +' + MD.fmtPct(C.festival.mods.xpPct) + ' XP everywhere.</p>' +
+          (held ? '<div class="ds">🏆 This festival\'s tournament is over' + (st.log[0] ? ': ' + esc(MD.data.allies[st.log[0].ally].name) + ' won ' + st.log[0].won + '/' + C.tournament.rounds + ' rounds' : '') + '. Come back for the next festival.</div>'
+            : !cand.length ? '<div class="ds dim">Name an ally to send a champion to the Martial Arts Tournament.</div>'
+            : '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="dim">Champion:</span><select class="btn sm" data-change="tourChamp">' + cand.map(id => '<option value="' + id + '"' + (id === ch ? ' selected' : '') + '>' + MD.data.allies[id].icon + ' ' + esc(MD.data.allies[id].name) + ' (Lv ' + MD.tempest.allyLevel(id) + ')</option>').join('') + '</select>' +
+              '<button class="btn primary sm" data-action="tourHold" data-can="tourHold">🏆 Enter the tournament</button></div>' +
+              '<div class="ds">Opponents: ' + TO.foes(ch).map((f, i) => '<span data-tip="' + esc(f.desc) + '">' + esc(f.name) + '</span> <span class="dim">(' + MD.fmtPct(TO.chance(ch, i)) + ')</span>').join(' → ') + '</div>' +
+              '<div class="dim" style="font-size:12px">Medals per round won: ' + C.tournament.medals.join(' / ') + ', +' + C.tournament.champion + ' for the title. Odds grow with the ally\'s level, rank and evolution.</div>') + '</div>';
+      }
+      return tour + fest;
+    },
     /** Tempest Army: missions to other realms. */
     army() {
       const AR = MD.army, C = MD.data.armyConfig, UN = MD.data.armyUnits, st = MD.state.army, o = U.army;
@@ -2934,7 +2969,7 @@
         : V === 'army' ? PANELS.tempest.army()
         : V === 'life' ? PANELS.tempest.kitchen() + PANELS.tempest.senshi() + PANELS.tempest.pups() + PANELS.tempest.shadows()
         : V === 'trade' ? PANELS.tempest.caravans()
-        : '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>';
+        : PANELS.tempest.tourism() + '<div class="section-title"><h2>Buildings</h2></div><div class="grid grid-cards">' + buildings + '</div>';
       return '<div class="card"><div class="card-head"><h2>🏘 Jura Tempest Federation</h2><span class="kicker">population ' + fmt(TP.population()) + ' · ' + Object.keys(tp.allies).length + ' named</span></div>' +
         '<p class="muted" style="font-size:13px;margin:0">Party (' + tp.party.length + '/' + TP.partySize() + '): ' + party + '. Party members add their aura and use their assist skill on their own in every fight — raids, dungeons and the Tower included — and grow stronger with every kill. An ally can be in the party <i>or</i> posted to a building.</p></div>' +
         tabs + body;

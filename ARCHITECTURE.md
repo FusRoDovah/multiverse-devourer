@@ -26,6 +26,7 @@ data/rift.js               Multiverse Rift config, weekly boons, Rift gear, Rift
 data/tempest.js            Tempest buildings, named allies and their Harvest Festival evolutions (allyEvolutions)
 data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies, Demon Lord's Haki)
 data/trade.js              Cabbage Season config, Season's Cabbage, trade routes, goods values, escorts
+data/tourism.js            tourism config, Founder's Festival + tournament config, tournament opponents, Hot Spring Inn + Restaurant Street, Founder's Medal, Festival Fame
 data/army.js               the Tempest Army: corps (commanders, pace, haul, risk), mission config, the Barracks building
 data/youjo.js              realm Youjo Senki (Elinium Type 95: cast costs HP)
 data/gachiakuta.js         realm Gachiakuta (Vital Instruments: mastery → power; trashBeast trait)
@@ -81,6 +82,7 @@ scripts/ascension.js       True Dragon Ascension (second prestige layer): Dragon
 scripts/grailwar.js        Holy Grail War Tournament: rotating bracket, matches, prizes (Fate)
 scripts/walpurgis.js       Walpurgis Banquet: debates, Demon Lord favour, patronage
 scripts/trade.js           Cabbage Season (timed KonoSuba event) and Tempest Trade Caravans
+scripts/tourism.js         tourism (visitors/hour × spend, live + offline in 10-min steps), the Founder's Festival clock + mods, the Martial Arts Tournament
 scripts/army.js            the Tempest Army: timed missions to reached realms (haul from the zone's monsters, rout risk by reach), corps XP
 scripts/herox.js           To Be Hero X: Trust, Fear Erosion, the Hero slot
 scripts/den.js             Gamblers' Den: poker with D'Arby, Terence's game room, Soul Chip counter
@@ -175,6 +177,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   arrow:{ attempts, awakened, rejections, streak, rejectedUntil } · tarot:{ readings, progress:{ cardId: n }, fated:{ enemyId: 'pending'|'met' }, last }   // v19
   den:{ patience, patienceAt, hands, won, lost, streak, best, caught, hand: null|{ stake, mine, his, cheated, tell, suspicious, raised }, dolls:{ id: true }, matches, match: null|{ doll, me, him, rounds, planned, hint, log } }   // v20
   trust:{ value, best, gained } · hero: abilityId|null (an ability with `hero: true`)   // v21
+  tourism:{ visitors, earned, tournaments, wins, champions, best, lastFest, log }   // v1.66.0 (default-filled, kept)
   army:{ units:{ id: { xp, missions, routs } }, missions:[{ id, unit, realm, zone, hours, start, end, risk }], log, done, routed, earned, nextId }   // v1.65.0 (default-filled, kept)
   cabbage:{ checked, caught, seasons, lastSeason, consolation } · caravans:{ list:[{ id, dest, cargo, qty, ret, escort, start, end }], log, trips, earned, ambushed, nextId }   // v22
   walpurgis:{ period, sessions, favour:{ lord: favour+100 }, current: null|{ period, topics, idx, picks }, log }   // v23
