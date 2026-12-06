@@ -1780,4 +1780,20 @@ const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.tower.cli
 {const f0=pick('shrine');st.tower.climb={floor:f0,start:1,snapshot:{analysis:{},absorbed:{}}};T.onVictory();ok(st.tower.climb.floor===f0+1&&st.tower.climb.event&&st.tower.climb.event.id==='shrine','clearing the floor puts the event on the stairs');
 MD.combat.rt.fight=null;T.spawnPending();ok(!MD.combat.rt.fight,'… and the next fight waits for your choice');T.choose('rest');T.spawnPending();ok(!!MD.combat.rt.fight,'… then it goes on');
 st.tower.climb={floor:f0,start:1,rift:true,week:MD.rift.week(),snapshot:{analysis:{},absorbed:{}}};T.onVictory();ok(!st.tower.climb.event,'no events in the Rift');st.tower.climb=null;MD.combat.reset(true);}}
+// ---- Akashic Records: The Fool's World (v1.74.0)
+{fresh();const st=MD.state,F=MD.fool,FC=MD.data.foolConfig;st.raids.cleared.spiritTortoise=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('akashic')&&MD.realms.travel('akashic')!==false&&MD.realms.has('foolsWorld'),'Akashic Records: opens after the Spirit Tortoise; its rule is The Fool\'s World');
+MD.combat.spawn('jinGanis',1);const en=MD.combat.rt.fight.enemy;ok(en.def.traits.caster,'Jin Ganis is a caster');
+F.t=FC.first-0.5;ok(!F.sealed(),'… no seal in the first '+FC.first+' s');
+st.abilities.fireball=st.abilities.fireball||{level:1,mastery:0,uses:0,acquired:1};st.player.mana=1e9;
+F.t=FC.first+1;ok(F.sealed()&&F.blocks('fireball')&&!MD.combat.canCast('fireball'),'… then sealed: magic cannot be cast');
+ok(Math.abs(F.dealMult({basic:true})-(1+FC.fist))<1e-9&&F.dealMult({source:'fireball'})===1&&F.dealMult({source:'ally',basic:true})===1,'… basic attacks +'+Math.round(FC.fist*100)+'%, magic and allies unchanged');
+ok(!F.canCharge(en),'… casters cannot start a spell');
+F.t=FC.first+FC.sealed+0.5;ok(!F.sealed()&&!F.blocks('fireball')&&F.canCharge(en),'… the seal lifts after '+FC.sealed+' s');
+en.charging={name:'Test Spell'};en.timer=1;const z0=st.akashic.fizzles;F.t=FC.first+FC.period-0.05;F.combatTick(0.1);ok(F.sealed()&&!en.charging&&st.akashic.fizzles===z0+1,'… the next seal makes a winding-up spell fizzle');
+F.reset();ok(F.trigger()&&F.sealed()&&F.forced===FC.sealed,'The Fool\'s World (ability) seals the field at once');
+const eOn=MD.combat.estimate(MD.data.enemies.jinGanis,7780,1,{});MD.realms.travel('jura');const eOff=MD.combat.estimate(MD.data.enemies.jinGanis,7780,1,{});MD.realms.travel('akashic');ok(isFinite(eOn.ttk)&&eOn.tte>eOff.tte,'odds model: the seal makes casters hit less often (longer time to die)');
+st.tower.climb={floor:1,start:1,snapshot:{analysis:{},absorbed:{}}};ok(!F.active(),'not in the Tower');st.tower.climb=null;
+MD.stats.invalidate();const b0=MD.stats.get().basicMult;st.sage.research.done.worldLine21=true;MD.stats.invalidate();ok(Math.abs(MD.stats.get().basicMult-b0-0.06)<1e-9,'research with basicPct raises basic attacks (Worldline XXI)');
+MD.combat.reset(true);}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

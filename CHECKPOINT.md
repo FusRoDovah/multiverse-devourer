@@ -4,7 +4,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 standing rules → version history → tests → feature log (newest first) → early phases.
 
 ## Status and what is next
-- **All phases done** (0 architecture … 5 polish) plus every content batch since: 22 realms (4 secret), minigames, Technology
+- **All phases done** (0 architecture … 5 polish) plus every content batch since: 29 realms (7 secret), minigames, Technology
   tree, Pups, Loops, Walpurgis, Gamblers' Den, Holy Grail War, Tower, dungeons with F40/F100 secrets.
 - **Realm queue** (owner, Dec 5, in order): ✅ **Solo Leveling** (Shadow Extraction: a shadow army) · ✅ **Delicious in Dungeon**
   (cooking monsters, tied to Shion's Kitchen) · ✅ **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · ✅ **Mashle: Magic and
@@ -34,10 +34,7 @@ standing rules → version history → tests → feature log (newest first) → 
 - **Idea (owner, Dec 6, "add it to the idea list"): Holy Grail War Draft Mode.** Bracket shown first; draft 3 Servants from a random
   pool of 6 (owned or not) at a fixed, equal power; pick the Servant per match by class affinity; prizes: Grail Shards, draft-only
   rewards (title, Blessing level), mastery for owned drafted Servants. A small Fate follow-up; lower priority than new systems.
-- **Realm idea (Dec 6, sketched for the owner): Akashic Records of Bastard Magic Instructor** — rule "The Fool's World" (the field
-  periodically seals all magic for both sides: physical hits harder, charging spells fizzle), Alzano Academy → Fejite → Melgalius →
-  the Researchers of Heaven's Wisdom (Jatice); Glenn's Eclipse Blast as a deep dungeon secret; synergy with Iggy's The Fool. Research
-  the lore before building. (If the owner meant Tensura's Akashic Records instead, it is a different, meta design.)
+- ✅ **Akashic Records of Bastard Magic Instructor** (owner, Dec 6) — done in v1.74.0 (The Fool's World).
 - **Ideas for later (owner, Dec 5, "keep it as an idea"):**
   - **Hide the admin code** like the lore codes (store only its hash, drop it from CODES.md). True owner-only access is impossible
     without a server: the game runs entirely in the player's browser, and anyone can edit a save with the developer tools.
@@ -90,6 +87,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.74.1** (2026-12-06) — polish after the Akashic Records realm: research and synergies with a basic-attack bonus (Worldline XXI, Alzano Curriculum, Magic Theory, Magic Off, Muscles On) finally apply; ability slots show 🃏 sealed during the Fool's World; the strip counts down to the next seal; Fool's World mechanics tests.
 - **v1.74.0** (2026-12-06) — New realm: Akashic Records of Bastard Magic Instructor (Alzano Academy, Fejite, Saineria, the researchers' hideout; Celica's mansion secret zone; Magic Competition and Project: Revive Life raids; the Academy Archives dungeon). The Fool's World seals magic for 6 s of every 18 s — fists and physical skills hit +60%, enemy casters' spells fizzle.
 - **v1.73.0** (2026-12-06) — Infinite Tower floor events: about one floor in seven, something waits on the stairs — a wandering merchant, a cursed treasure, a hidden shortcut, a quiet room or a fallen climber's notes; Raphael can choose for you.
 - **v1.72.0** (2026-12-06) — Walpurgis duels: challenge each Demon Lord at favour 50+ (a Walpurgis Summons each); first win copies a signature technique (Drago Nova, Napalm Burst, Light of Metatron, Embracing Drain, Illusion Maze, Ashura Form, Slothful Rest); every win ranks the duel up; Octagram Sigils for two new pieces of gear.
@@ -186,6 +184,15 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Polish after the Akashic Records realm (v1.74.1)
+- **stats.js:** research `mods`, repeatable `modsPer` and synergy `mods` ignored `basicPct` (only gear, archetype nodes and upgrades
+  mapped it to `basicMult`). Worldline XXI, Alzano Curriculum, Magic Theory and the Magic Off, Muscles On synergy now apply (tested).
+- UI: loadout, Stand and Hero slots show "🃏 sealed" (dimmed, not ready) while the Fool's World blocks them; the strip shows
+  "SEALED n s" / "seal in n s" live (`data-k="foolState"`).
+- Tests: The Fool's World in tests/mechanics.js (timing, magic blocked, ×1.6 fists, casters cannot charge, fizzle at the seal, the
+  ability, the odds model, not in the Tower). Checked: full UI audit, phone width (every Tempest subtab and the realm), stat keys,
+  id collisions (1158), load sweep (184 loads).
 
 ## Realm: Akashic Records of Bastard Magic Instructor (v1.74.0)
 - data/akashic.js (realm `akashic`, order 27, towerFrom 250, unlocked by the Spirit Tortoise raid), scripts/akashic.js (`MD.fool`).

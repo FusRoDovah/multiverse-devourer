@@ -1415,7 +1415,7 @@
         (MD.quartet.active() ? (() => { const w = MD.quartet.worlds(), all = MD.data.quartetConfig.worlds, miss = all.filter(r => !w.includes(r)), pct = Math.round(100 * MD.data.quartetConfig.perWorld * (w.length - 1));
           return '<div class="event-strip" role="note">🔴 <b>Band Together!</b> ' + w.length + '/4 worlds in your loadout (' + (pct > 0 ? '+' : '') + pct + '% damage' + (w.length === all.length ? ', +30% XP and Essence' : '') + ')' + (miss.length ? ' · missing: ' + miss.map(r => esc(MD.data.realms[r].name)).join(', ') : '') + '</div>'; })() : '') +
         (MD.diaries.active() ? '<div class="event-strip" role="note">' + MD.diaries.season().icon + ' <b>' + esc(MD.diaries.season().name) + ' in Tempest</b> — ' + esc(MD.diaries.season().desc) + ' · next season in <span class="mono" data-until="' + (Date.now() + MD.diaries.left()) + '">' + MD.fmtTime(MD.diaries.left() / 1000) + '</span></div>' : '') +
-        (MD.fool.active() ? '<div class="event-strip" role="note">🃏 <b>The Fool\'s World</b> — every ' + MD.data.foolConfig.period + ' s the field is sealed for ' + MD.data.foolConfig.sealed + ' s: magic skills cannot be cast, basic attacks and physical skills +' + Math.round(100 * MD.data.foolConfig.fist) + '%, enemy casters\' spells fizzle. Bring a physical skill.</div>' : '') +
+        (MD.fool.active() ? '<div class="event-strip" role="note">🃏 <b>The Fool\'s World</b> <span class="mono" data-k="foolState"></span> — every ' + MD.data.foolConfig.period + ' s the field is sealed for ' + MD.data.foolConfig.sealed + ' s: magic skills cannot be cast, basic attacks and physical skills +' + Math.round(100 * MD.data.foolConfig.fist) + '%, enemy casters\' spells fizzle. Bring a physical skill.</div>' : '') +
         (MD.gintama.active() && !MD.combat.rt.raid ? '<div class="event-strip" role="note">' + MD.gintama.def().icon + ' <b>' + esc(MD.gintama.def().name) + '</b> — ' + esc(MD.gintama.def().desc) + '</div>' : '') +
         (MD.abyss.level() ? '<div class="event-strip abyss-strip" role="note">🩸 <b>Strain of ascending</b> (layer ' + MD.abyss.level() + ': ' + esc(MD.data.abyssConfig.layers[MD.abyss.level()]) + ') — −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP' + (MD.abyss.numb() ? ', no telegraphs' : '') + ' · <span class="mono" data-until="' + MD.state.abyss.until + '">' + MD.fmtTime(MD.abyss.left()) + '</span> left</div>' : '') +
         '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
@@ -1526,10 +1526,11 @@
       st.loadout.forEach((id, i) => {
         if (!id || !k['slot' + i]) return;
         const d = MD.data.abilities[id], cd = rt.cooldowns[id] || 0, info = MD.abilities.activeInfo(id);
-        setText(k['slotm' + i], fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
+        const sealed = MD.fool.blocks(id); // Akashic Records: The Fool's World
+        setText(k['slotm' + i], sealed ? '🃏 sealed' : fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
         k['slotcd' + i].style.height = (100 * cd / info.cooldown).toFixed(0) + '%';
-        setCls(k['slot' + i], 'ready', cd <= 0 && p.mana >= info.cost && rt.phase === 'fighting');
-        setCls(k['slot' + i], 'nomana', p.mana < info.cost);
+        setCls(k['slot' + i], 'ready', !sealed && cd <= 0 && p.mana >= info.cost && rt.phase === 'fighting');
+        setCls(k['slot' + i], 'nomana', sealed || p.mana < info.cost);
       });
       if (k.npslot && MD.fate.servant()) {
         const np = MD.fate.np;
@@ -1540,18 +1541,19 @@
       if (k.sealbtn) setText(k.sealbtn, '✋ Seal ×' + MD.fate.seals());
       if (st.hero && k.heroslot) {
         const hd = st.hero, cd = rt.cooldowns[hd] || 0, info = MD.abilities.activeInfo(hd);
-        setText(k.herom, fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
+        setText(k.herom, MD.fool.blocks(hd) ? '🃏 sealed' : fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
         k.herocd.style.height = (100 * cd / info.cooldown).toFixed(0) + '%';
         setCls(k.heroslot, 'ready', cd <= 0 && p.mana >= info.cost && rt.phase === 'fighting');
         setCls(k.heroslot, 'nomana', p.mana < info.cost);
       }
       if (k.trustc) setText(k.trustc, String(Math.floor(MD.state.trust.value)));
+      if (k.foolState) setText(k.foolState, !MD.combat.rt.fight ? '' : MD.fool.sealed() ? '· SEALED ' + MD.fool.left().toFixed(0) + 's' : '· seal in ' + MD.fool.left().toFixed(0) + 's');
       if (k.cabbageLeft) { const left = MD.cabbage.endsAt() - Date.now(); if (left <= 0 || !MD.cabbage.active()) U.markDirty('combat'); else setText(k.cabbageLeft, MD.fmtTime(left / 1000)); }
       else if (MD.cabbage.active() && MD.cabbage.unlocked() && !MD.combat.rt.raid && U._cabbageOn !== true) { U._cabbageOn = true; U.markDirty('combat'); }
       if (!MD.cabbage.active()) U._cabbageOn = false;
       if (st.stand && k.standslot) {
         const sd = st.stand, cd = rt.cooldowns[sd] || 0, info = MD.abilities.activeInfo(sd);
-        setText(k.standm, fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
+        setText(k.standm, MD.fool.blocks(sd) ? '🃏 sealed' : fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
         k.standcd.style.height = (100 * cd / info.cooldown).toFixed(0) + '%';
         setCls(k.standslot, 'ready', cd <= 0 && p.mana >= info.cost && rt.phase === 'fighting');
         setCls(k.standslot, 'nomana', p.mana < info.cost);
