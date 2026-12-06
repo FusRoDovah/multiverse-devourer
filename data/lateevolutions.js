@@ -75,6 +75,11 @@
       description: 'Ordinary Offensive Magic, the way Fern casts it: fast, many, and every one aimed. Eighty years of study in each bolt.',
       active: { kind: 'damage', cost: 18, cooldown: 3, mult: 1.1, hits: 4, pierce: 0.6, element: 'arcane', statuses: [], tags: [] },
       passive: { abilityDmgPct: 0.08, manaCostPct: 0.03 }, scaling: S(0.12, 0.05), upgrade: { base: 1e19, growth: 1.6, maxLevel: 10 } },
+    // Made in Abyss
+    incinerator: { name: 'Incinerator: Full Output', rarity: 'ultimate', ep: 6,
+      description: 'Reg stops holding back and fires with everything in his arm. The beam reaches the far wall of the layer. He still passes out — a little sooner than before.',
+      active: { kind: 'damage', cost: 80, cooldown: 100, mult: 36, pierce: 1, element: 'fire', statuses: [{ id: 'stun', dur: 2 }], selfStatuses: [{ id: 'exhausted', dur: 6 }], tags: ['burst', 'interrupt'] },
+      passive: { bossDmgPct: 0.08 }, scaling: S(0.12, 0.05), upgrade: { base: 2e19, growth: 1.7, maxLevel: 10 } },
     // The Disastrous Life of Saiki K.
     teleportation: { name: 'Apportation', rarity: 'unique', ep: 6,
       description: 'Swap two things of the same size, anywhere you can see. Saiki uses it to fix problems quietly. The enemy\'s weapon becomes a stick of celery.',

@@ -11,9 +11,17 @@ standing rules → version history → tests → feature log (newest first) → 
   Muscles** as a *secret* silly realm (muscles beat magic).
 - **Realm queue (Dec 5, later):** ✅ **Frieren: Beyond Journey's End** · ✅ **The Disastrous Life of Saiki K.** (secret: Keep a Low
   Profile — an attention gauge; Coffee Jelly unlock).
-- **Realm ideas for later** (owner noted them, not scheduled): **Mob Psycho 100** (the ???% emotion gauge) · **Hunter × Hunter** (Nen vows:
-  self-imposed restrictions for power) · **Made in Abyss** (Curse of the Abyss: descending is easy, ascending hurts) ·
-  **Demon Slayer** (Breathing styles, dawn deadline).
+- **Realm queue (owner, Dec 6, the chosen five; ✅ = done):**
+  - Main: ✅ **Made in Abyss** (v1.56.0; Curse of the Abyss: descending is easy, ascending hurts) · **Fullmetal Alchemist** (Equivalent
+    Exchange: alchemy costs materials instead of mana, ties into Predator; a Philosopher's Stone late) · **The Rising of the
+    Shield Hero** (you deal no damage yourself: blocks, counters and the party; shield forms unlocked by absorbing monsters).
+  - Secret: **Gintama** (Genre Shift: comedy / serious / parody arcs with their own modifiers; parodies must be original
+    jokes, never copied material; "censored" lines) · **Isekai Quartet** (the casts of KonoSuba, Overlord, Re:Zero and Youjo
+    Senki in one school class; opens with all four realms; school festival, class election, dodgeball).
+- **Realm ideas not scheduled:** Mob Psycho 100 (???% emotion gauge) · Hunter × Hunter (Nen vows) · Demon Slayer (Breathing
+  styles, dawn deadline) · Attack on Titan (nape weak point, ODM gas) · One Piece (one Devil Fruit per life, Haki) · Dr. Stone
+  (science tree into Technology) · Hell's Paradise (five-elements Tao cycle); silly: The Way of the Househusband, Sakamoto Days,
+  Spy × Family, Reborn as a Vending Machine, Ranma ½, Bocchi the Rock!, The Slime Diaries.
 - ✅ **Multiple save slots** (owner idea, Dec 5) — done in v1.49.0.
 - ✅ **Four systems** (owner, Dec 5): Statistics + loadout presets + notifications + ability search (v1.51.0) · **True Dragon
   Ascension** (v1.52.0) · **Multiverse Rift** (v1.53.0). Codes: 15 fun, 8 challenges, 20 lore (v1.50.0).
@@ -70,6 +78,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.56.0** (2026-12-06) — realm Made in Abyss: the Curse of the Abyss (zones are layers; going deeper pays, climbing back up strains), the Orbed Piercer, Bondrewd at the Ido Front, Faputa in the Capital of the Unreturned, the Final Maelstrom.
 - **v1.55.0** (2026-12-06) — Just-in-Time Synthesis (automation research): Technology projects, crafts and raids that lack craftable materials offer to craft them first, with a have / crafted / used / left-after table.
 - **v1.54.6** (2026-12-06) — contact email (`MD.CONTACT`; Settings → About and the privacy page, assembled from parts so address scrapers miss it); three timing-flaky browser checks now wait for the render.
 - **v1.54.5** (2026-12-06) — Google Drive cloud save is a normal feature (the Google app is published); the Experimental switch keeps only the research views.
@@ -146,6 +155,34 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Realm: Made in Abyss (v1.56.0)
+- `data/abyss.js`, `scripts/abyss.js` (`MD.abyss`, `state.abyss = { level, until, ascents, worst, deepest }`, default-filled, kept
+  through reincarnation). Lore: Akihito Tsukushi's manga (Orth and the Abyss, whistle ranks Red → White, the layers and their
+  depths, the Curse / strain of ascending per layer, Crimson Splitjaw, Hammerbeak, Corpse-Weeper, Inbyo, Madokajack, Narehate,
+  the Orbed Piercer, Ozen the Immovable and the Seeker Camp, Bondrewd the Novel / Sovereign of Dawn with Zoaholic, Gangway,
+  Sparagmos and the Umbra Hands at the Ido Front, Prushka, Ilblu and its Value, Faputa, Reg's Incinerator, Lyza's Blaze Reap,
+  the Star Compass, Eternal Fortunes). Order 22, opens after the Replica of Serie; `towerFrom: 220`. It is now the last main
+  realm: Ascension's final boss and the Rift reference move to the Orbed Piercer automatically.
+- **Realm rule Curse of the Abyss (`abyssCurse`):** zones carry `depth` (layer 1–4; the Seeker Camp is layer 2). In the realm,
+  +8% Essence and materials per layer (`MD.abyss.mods`). `MD.abyss.moved(from)` runs after `combat.selectZone` and
+  `realms.travel`: moving to a shallower layer, or leaving the realm, gives the strain of the layer left — −7% damage and max HP
+  per layer (stats.js, after `curseStrain` is summed) for 25 s per layer (real time), current HP clamped; from layer 4 bleeding
+  (0.4% max HP/s, live), from layer 5 numbness (`combat.chargeVisible` false). A new strain never weakens one you carry.
+  New stat **`curseStrain`** (0…1) shortens and softens it, 1 = immune (Splitjaw Hide, Blessing of the Abyss, harness, Moon
+  Whistle, Prushka, the Unheard Bell, Garden of Eternal Fortunes, Belchero Delver Training, Ascent Stabilizer, Worldline XVIII).
+  UI: combat strip with countdown, enemy-card bits, Overview row, Great Sage advice (what climbing up would cost here).
+- Zones: The Edge of the Abyss (4800), The Forest of Temptation (4880), The Great Fault (4960), The Goblets of Giants (5100, boss
+  **Orbed Piercer**, 44 EP; absorbable at 100% → Piercer's Barb); secret **The Seeker Camp** (5020; fully analyse a
+  Corpse-Weeper): Ozen (→ Thousand-Men Pinion). Raids **The Ido Front** (5300: Umbra Hands ×4 → Bondrewd, possession ×2;
+  Gangway + Prushka) and **The Capital of the Unreturned** (5550: villagers of Ilblu ×3 → Faputa; Blessing of the Abyss + the
+  Unheard Bell). Dungeon **The Final Maelstrom** (×4850; relic Star Compass; F40 Incinerator (×24, passes you out 8 s); F100
+  Blaze Reap).
+- Skills Splitjaw Hide, Corpse-Weeper's Call (absorbs), Thousand-Men Pinion (copy); evolution Incinerator: Full Output; synergy
+  Ancient Machines (Incinerator + Infinite Energy Core); Worldline XVIII; materials Fourth-Grade Relic, Eternal Fortunes, Narehate
+  Ichor; craft Cave Raider's Harness, Moon Whistle; upgrades Relic Appraisal, Garden of Eternal Fortunes; research Belchero Delver
+  Training + Lyza's Notes; technology Ascent Stabilizer; caravan route Orth; 6 achievements (title White Whistle). Tuned on the
+  curve: regulars ~156, Orbed Piercer 383, raids 930/1214 (no strain).
 
 ## Just-in-Time Synthesis (v1.55.0)
 - Owner idea (Dec 6): when a Technology project or similar needs materials you could craft, craft them on the fly after a prompt

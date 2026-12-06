@@ -35,6 +35,7 @@ data/jujutsu.js            realm Jujutsu Kaisen (Cursed Energy: Black Flash; dom
 data/mashle.js             secret realm Mashle (Muscles: basic ×3, skills ×0.5; wand trait)
 data/frieren.js            realm Frieren (Mana Suppression; manaReader trait)
 data/saiki.js              secret realm Saiki K. (Keep a Low Profile: attention gauge, scripts/saiki.js)
+data/abyss.js              realm Made in Abyss (Curse of the Abyss: zones are layers, ascending strains; scripts/abyss.js)
 data/lateevolutions.js     evolved forms for later-realm signature skills (loaded after the realm files)
 data/dandadan.js           realm Dan Da Dan (Turbo Granny's Curse)
 data/chainsaw.js           realm Chainsaw Man (Blood rule; contract skills with a price)
@@ -81,6 +82,7 @@ scripts/shadows.js         Solo Leveling's Shadow Army: extraction (Arise), sold
 scripts/senshi.js          Delicious in Dungeon: Senshi's pot (monsters eaten → meals), hunger
 scripts/jujutsu.js         Jujutsu Kaisen: enemy/player domains, Simple Domain, Black Flash, Sukuna's fingers
 scripts/saiki.js           Saiki K.: attention gauge (wins/flashy casts add, time calms), realm damage/Essence by attention
+scripts/abyss.js           Made in Abyss: layer riches, the strain of ascending (zone/realm moves), bleeding, numbness, curseStrain
 scripts/loops.js           Return by Death Loops: runs, deaths, stars, rewards
 scripts/tech.js            Technology tree: workshops, real-time projects, outputs, permanent mods
 scripts/supply.js          Just-in-Time Synthesis: plan/run crafting of missing materials (recursive) before a Technology project, craft or raid
@@ -171,6 +173,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   senshi:{ eaten:{ enemyId: n }, wins, meal: null|{ name, tastes, mult, until }, meals }   // Delicious in Dungeon (default-filled)
   jujutsu:{ fingers }   // Jujutsu Kaisen: Sukuna's fingers eaten (default-filled, kept on reincarnation)
   saiki:{ attention, noticed, quietWins }   // Saiki K. (default-filled)
+  abyss:{ level, until, ascents, worst, deepest }   // Made in Abyss: the strain of ascending (default-filled, kept on reincarnation)
   combat.calib:{ 'realm:zone': ratio }   // offline calibration from live play
   rift:{ week, best, bestEver, runs, shards, totalShards, bought, history }; tower.climb.rift/week for a Rift run   // v1.53.0
   dragon:{ count, factors, totalFactors, tree, souls0, lives0, auto:{ on, target }, best }   // v1.52.0 True Dragon Ascension (not `ascension`: that is Servant ascension)
