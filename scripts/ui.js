@@ -584,6 +584,7 @@
     species: () => MD.evolution.canEvolveSpecies(),
     unique: sk => MD.evolution.canEvolveUnique(sk),
     node: tr => MD.evolution.nodeStatus(tr, MD.evolution.nodes(tr)).state === 'ready',
+    rank: tr => MD.evolution.rankStatus(tr).state === 'ready',
     respec: tr => MD.evolution.canRespec(tr),
     gearUp: id => MD.equipment.canUpgrade(id),
     gearAnalyse: id => MD.equipment.canAnalyse(id),
@@ -703,6 +704,7 @@
     skillEvo: id => MD.abilities.canEvolveSkill(id).why,
     fuse: id => MD.abilities.canFuse(id).why,
     node: tr => { const s = MD.evolution.nodeStatus(tr, MD.evolution.nodes(tr)); return s.why ? [s.why] : []; },
+    rank: tr => { const s = MD.evolution.rankStatus(tr); return s.why ? [s.why] : []; },
     branch: x => { const [a, b] = x.split('|'); const br = MD.data.branches[a].find(y => y.id === b); return MD.evolution.branchStatus(a, br).why || []; },
     species: () => { const n = MD.evolution.nextSpecies(); return n ? reqsWhy(n.req).concat(lackCost({ ep: n.cost })) : []; },
     unique: sk => { const n = MD.evolution.nextUnique(sk); return n ? reqsWhy(n.req).concat(lackCost({ ep: n.cost })) : []; },
@@ -788,6 +790,8 @@
       });
     },
     buyNode: d => MD.evolution.buyNode(d.track),
+    buyRank: d => MD.evolution.buyRank(d.track),
+    setPath: d => MD.evolution.setPath(d.slot, d.track || null),
     evolveSkill: d => {
       const ev = MD.data.skillEvolutions[d.id];
       U.modal({ title: 'Evolve ' + MD.data.abilities[d.id].name + ' into ' + ev.name + '?', html: '<p>' + esc(ev.description) + '</p><p>Costs <b>' + ev.ep + ' EP</b>. The skill is replaced; its level and mastery start over and it can be upgraded again. Permanent.</p>',
@@ -1034,7 +1038,7 @@
     },
     reincarnate: () => {
       const pv = MD.prestige.preview();
-      U.modal({ title: 'Reincarnate?', html: '<p>You gain <b>' + pv.total + ' Souls</b> and wake up in the sealed cave as a Slime. Abilities, unique skills, gear, analysis and records stay; levels, Essence, upgrades, materials, research and realm progress reset; species and archetype EP is refunded.</p>' + (() => { const held = [['grailShard', 'Grail Shards'], ['arrowFragment', 'Arrow Fragments'], ['tarotCard', 'Tarot Cards'], ['soulChip', 'Soul Chips'], ['deerCracker', 'Deer Crackers'], ['cabbageHeart', 'Cabbage Hearts']].filter(x => MD.resources.itemCount(x[0]) > 0).map(x => fmt(MD.resources.itemCount(x[0])) + ' ' + x[1]); return held.length ? '<p class="c-warn">You still hold ' + held.join(', ') + ' — like every material, they are lost. Spend them first (Grail Shard shop, the Stand Arrow, tarot readings).</p>' : ''; })() + (() => { const st = MD.state, r = []; if (st.trust && st.trust.value) r.push(fmt(st.trust.value) + ' Trust'); if (st.zenkai && st.zenkai.stacks) r.push(st.zenkai.stacks + ' Zenkai stacks'); if (st.heroAssoc && st.heroAssoc.points) r.push('Hero Association Class ' + MD.heroAssoc.className() + ' (' + fmt(st.heroAssoc.points) + ' points)'); return r.length ? '<p class="c-warn">Your standing resets too: ' + r.join(', ') + '. Your best records are kept.</p>' : ''; })() + '<p>Type <b>REBORN</b> to confirm.</p><input type="text" id="reborn-word" autocomplete="off"><div class="err" id="reborn-err"></div>',
+      U.modal({ title: 'Reincarnate?', html: '<p>You gain <b>' + pv.total + ' Souls</b> and wake up in the sealed cave as a Slime. Abilities, unique skills, gear, analysis and records stay; levels, Essence, upgrades, materials, research and realm progress reset; species and archetype EP (nodes and ranks) is refunded; your Attuned Paths stay chosen.</p>' + (() => { const held = [['grailShard', 'Grail Shards'], ['arrowFragment', 'Arrow Fragments'], ['tarotCard', 'Tarot Cards'], ['soulChip', 'Soul Chips'], ['deerCracker', 'Deer Crackers'], ['cabbageHeart', 'Cabbage Hearts']].filter(x => MD.resources.itemCount(x[0]) > 0).map(x => fmt(MD.resources.itemCount(x[0])) + ' ' + x[1]); return held.length ? '<p class="c-warn">You still hold ' + held.join(', ') + ' — like every material, they are lost. Spend them first (Grail Shard shop, the Stand Arrow, tarot readings).</p>' : ''; })() + (() => { const st = MD.state, r = []; if (st.trust && st.trust.value) r.push(fmt(st.trust.value) + ' Trust'); if (st.zenkai && st.zenkai.stacks) r.push(st.zenkai.stacks + ' Zenkai stacks'); if (st.heroAssoc && st.heroAssoc.points) r.push('Hero Association Class ' + MD.heroAssoc.className() + ' (' + fmt(st.heroAssoc.points) + ' points)'); return r.length ? '<p class="c-warn">Your standing resets too: ' + r.join(', ') + '. Your best records are kept.</p>' : ''; })() + '<p>Type <b>REBORN</b> to confirm.</p><input type="text" id="reborn-word" autocomplete="off"><div class="err" id="reborn-err"></div>',
         buttons: [{ label: 'Not yet' }, { label: 'Reincarnate', cls: 'danger', onClick: m => {
           if (m.querySelector('#reborn-word').value.trim().toUpperCase() !== 'REBORN') { m.querySelector('#reborn-err').textContent = 'Type REBORN to confirm.'; return false; }
           MD.prestige.reincarnate(); U.setTab('combat');
@@ -1648,6 +1652,8 @@
       for (const sk of ['greatSage', 'predator']) if (Ev.canEvolveUnique(sk)) out.push(Ev.uniqueName(sk) + ' can evolve into ' + Ev.nextUnique(sk).name + '.');
       const readyNodes = Object.keys(MD.data.archetypes).filter(k => Ev.nodeStatus(k, Ev.nodes(k)).state === 'ready');
       if (readyNodes.length) out.push('Archetype nodes ready: ' + readyNodes.map(k => MD.data.archetypes[k].name).join(', ') + '.');
+      if (MD.evolution.paths().primary && MD.evolution.rankStatus(MD.evolution.paths().primary).state === 'ready') out.push('A new ' + MD.data.archetypes[MD.evolution.paths().primary].name + ' rank is ready (primary path).');
+      if (!MD.evolution.paths().secondary && Object.keys(MD.data.archetypes).some(k => MD.evolution.nodes(k) > 0 && !MD.evolution.pathOf(k))) out.push('Your secondary path is empty — put an archetype on it in Evolution.');
       const readyBranches = Object.keys(MD.data.branches).filter(id => MD.data.branches[id].some(b => Ev.branchStatus(id, b).ok));
       const evoReady = Object.keys(MD.data.skillEvolutions).filter(id => MD.abilities.canEvolveSkill(id).ok);
       if (evoReady.length) out.push('Skill evolution ready: ' + evoReady.map(id => MD.data.abilities[id].name + ' → ' + MD.data.skillEvolutions[id].name).join(', ') + ' (Abilities tab).');
@@ -3380,6 +3386,16 @@
     return '<div class="chain">' + list.map((t, i) => '<span class="chain-step' + (i === cur ? ' cur' : i < cur ? ' past' : '') + '">' + esc(t.name) + '</span>').join('<span class="chain-arrow">→</span>') + '</div>';
   }
   PANELS.evolution = {
+    /** Attuned Paths: which archetypes are active (v1.75.0). */
+    pathCard() {
+      const E = MD.evolution, P = E.paths(), A = MD.data.archetypes, C = MD.data.archetypeConfig;
+      const nm = k => k ? '<b style="color:' + A[k].color + '">' + esc(A[k].name) + '</b>' : '<span class="dim">— none —</span>';
+      return '<div class="card path-card"><div class="card-head"><h2>Attuned Paths</h2><span class="kicker">' + esc(E.title()) + '</span></div>' +
+        '<div class="path-slots"><div><span class="kicker">★ Primary</span><div>' + nm(P.primary) + '</div><div class="dim" style="font-size:12px">every node you own, its keystone and its ranks</div></div>' +
+        '<div><span class="kicker">☆ Secondary</span><div>' + nm(P.secondary) + '</div><div class="dim" style="font-size:12px">its first ' + C.secondaryNodes + ' nodes at ' + Math.round(C.secondaryPower * 100) + '%</div></div></div>' +
+        (E.reattuning() ? '<div class="event-strip" role="note">🔄 <b>Re-attuning</b> — archetype effects at ' + Math.round(C.reattunePower * 100) + '% for <span class="mono" data-until="' + P.until + '"></span></div>' : '') +
+        '<p class="muted" style="font-size:13px;margin-bottom:0">Nodes you own stay owned, but only your two paths apply; the others rest. Filling an empty path is free; changing one re-attunes you for ' + C.reattuneMin + ' minutes. Mastered archetypes earn ranks on the primary path.</p></div>';
+    },
     build() {
       const E = MD.evolution, st = MD.state, src = MD.data.epSources;
       const sp = E.nextSpecies();
@@ -3401,16 +3417,23 @@
         const a = MD.data.archetypes[k], have = E.nodes(k), att = E.attunement(k), next = a.thresholds[Math.min(have, 4)];
         const nodes = a.nodes.map((nd, i) => {
           const ns = E.nodeStatus(k, i);
-          return '<li class="node ' + ns.state + '"><span class="dot"></span><div><b>' + esc(nd.name) + '</b> <span class="dim">· ' + nd.cost + ' EP</span><div class="ds">' + esc(nd.text) + '</div>' +
+          const pw = ns.state === 'owned' ? E.nodePower(k, i) : 1, tag = ns.state !== 'owned' ? '' : pw === 0 ? ' <span class="chip">dormant</span>' : pw < 1 ? ' <span class="chip">×' + pw + '</span>' : '';
+          return '<li class="node ' + ns.state + (ns.state === 'owned' && pw === 0 ? ' dormant' : '') + '"><span class="dot"></span><div><b>' + esc(nd.name) + '</b>' + (i === 4 ? ' <span class="dim">keystone</span>' : '') + tag + ' <span class="dim">· ' + nd.cost + ' EP</span><div class="ds">' + esc(nd.text) + '</div>' +
             (ns.state !== 'owned' && ns.state !== 'ready' && ns.state !== 'later' ? '<div class="dim" style="font-size:12px">' + esc(ns.why) + '</div>' : '') + '</div></li>';
         }).join('');
-        const st0 = E.nodeStatus(k, have);
-        return '<div class="card arch" style="--arch:' + a.color + '"><div class="card-head"><h2>' + esc(a.name) + '</h2><span class="kicker">' + have + '/5</span></div>' +
+        const st0 = E.nodeStatus(k, have), path = E.pathOf(k), rk = E.rank(k), rs = E.rankStatus(k);
+        const pathBtns = '<div class="row" style="margin:6px 0">' + (path === 'primary' ? '<span class="chip weak">★ Primary path</span>' : '<button class="btn sm" data-action="setPath" data-slot="primary" data-track="' + k + '">Make primary</button>') +
+          (path === 'secondary' ? '<span class="chip">☆ Secondary path</span>' : '<button class="btn sm" data-action="setPath" data-slot="secondary" data-track="' + k + '">Make secondary</button>') + '</div>';
+        const ranks = have >= 5 ? '<div class="bar-label" style="margin-top:6px"><span>Rank ' + rk + ' / ' + MD.data.archetypeConfig.rankMax + (rk ? ' · ' + esc(a.rankText) + ' each' + (path === 'primary' ? '' : ' (primary only)') : '') + '</span>' +
+          (rs.state === 'maxed' ? '<b>max</b>' : '<b class="nowrap">' + fmt(att) + ' / ' + fmt(E.rankNeed(k, rk + 1)) + '</b>') + '</div>' +
+          (rs.state === 'maxed' ? '' : '<button class="btn sm" data-action="buyRank" data-track="' + k + '" data-can="rank:' + k + '">Rank ' + (rk + 1) + ' · ' + E.rankCost(rk + 1) + ' EP</button>') : '';
+        return '<div class="card arch' + (path ? ' on-path' : ' dormant-arch') + '" style="--arch:' + a.color + '"><div class="card-head"><h2>' + esc(a.name) + '</h2><span class="kicker">' + have + '/5' + (rk ? ' · R' + rk : '') + '</span></div>' +
+          pathBtns +
           '<p class="muted" style="font-size:13px">' + esc(a.desc) + '</p>' +
           '<div class="bar-label"><span>Attunement: ' + esc(a.attune.label) + '</span><b class="nowrap">' + fmt(att) + (have < 5 ? (att >= next ? ' ✓' : ' / ' + fmt(next)) : '') + '</b></div><div class="bar"><i style="width:' + (have >= 5 ? 100 : Math.min(100, 100 * att / next)).toFixed(0) + '%;background:' + a.color + '"></i></div>' +
           '<ul class="nodes">' + nodes + '</ul>' +
           '<div class="row">' + (have < 5 ? '<button class="btn" data-action="buyNode" data-track="' + k + '" data-can="node:' + k + '">Gain ' + esc(a.nodes[have].name) + ' · ' + a.nodes[have].cost + ' EP</button>' : '<span class="chip weak">Mastered</span>') +
-          (have ? '<button class="btn sm danger" data-action="respecTrack" data-track="' + k + '" data-can="respec:' + k + '">Respec · ◆ ' + fmt(E.respecCost()) + '</button>' : '') + '</div></div>';
+          (have ? '<button class="btn sm danger" data-action="respecTrack" data-track="' + k + '" data-can="respec:' + k + '">Respec · ◆ ' + fmt(E.respecCost()) + '</button>' : '') + '</div>' + ranks + '</div>';
       }).join('');
       return '<div class="grid grid-2">' +
         '<div class="card ep-card"><div class="card-head"><h2>Evolution Points</h2><span class="kicker">Archetype: ' + esc(E.title()) + '</span></div>' +
@@ -3421,7 +3444,7 @@
         '<li>An ability reaching mastery ' + src.masteryAt.join(' / ') + ': 1 EP</li><li>Discovering a synergy: ' + src.synergy + ' EP</li></ul></details></div>' +
         speciesCard + '</div>' +
         '<div class="section-title"><h2>Unique Skills</h2><span class="dim">Great Sage → Raphael → Ciel · Predator → Gluttony → Beelzebuth → Azathoth</span></div><div class="grid grid-2">' + uniq + '</div>' +
-        '<div class="section-title"><h2>Archetypes</h2><span class="dim">mix freely · nodes 4–5 need Demon Slime · attunement grows from how you play</span></div><div class="grid grid-cards">' + tracks + '</div>' +
+        '<div class="section-title"><h2>Archetypes</h2><span class="dim">nodes 4–5 need Demon Slime · attunement grows from how you play</span></div>' + PANELS.evolution.pathCard() + '<div class="grid grid-cards">' + tracks + '</div>' +
         '<p class="dim" style="margin-top:14px;font-size:12.5px">Ability evolution branches are chosen on each ability card in the Abilities tab.' +
         (E.raphael() ? '</p><div style="margin-top:8px">' + toggle(MD.state.automation.autoModes, 'toggleAutoModes', 'Raphael switches ability modes per enemy') + '</div>' : '</p>');
     }
@@ -3535,7 +3558,7 @@
       const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Servant ascension (Masterwork), hero powers and your best Trust, Zenkai and Hero Association records',
         'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'The Tempest Army: corps levels and missions on the march', 'Harvest Festival evolutions of your allies', 'Labyrinth guardians and Masters, treaties, tournament records (dormant until the Labyrinth Gate and the Embassy are rebuilt)', 'Your Shadow Army (soldiers and named shadows)', 'Senshi\'s current meal and what is in his pot', 'Sukuna\'s fingers you have eaten', 'Your attention in Saiki\'s world (it calms down anyway)', 'The strain of ascending, if you carry it (it wears off by itself)', 'Isekai Quartet\'s Band Together! record', 'Your Equivalent Exchange record', 'Gintama\'s current arc and episode count', 'Your shield counter record', 'The Slime Diaries\' season record', 'Return by Death Loop stars and Witch\'s Scent',
         'Finished Technology projects (the workshop reopens with the Research Institute)', 'Rift Shards, Rift gear and Rift records', 'Your Dragon Tree and Dragon Factors', 'Loadout presets (abilities and gear you still own)', 'Codes, challenge counters and lore secrets', 'Total EP: species and archetype nodes are refunded in full'];
-      const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels' + (P.level('sageEcho') ? ' — Great Sage keeps up to level ' + (1 + 3 * P.level('sageEcho')) + ' (Great Sage\'s Echo)' : ''), 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)',
+      const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels' + (P.level('sageEcho') ? ' — Great Sage keeps up to level ' + (1 + 3 * P.level('sageEcho')) + ' (Great Sage\'s Echo)' : ''), 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species, archetype nodes and ranks (EP refunded; your Attuned Paths stay chosen)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)',
         'Realm standing: Trust (To Be Hero X), Zenkai stacks (Dragon Ball) and Hero Association points (One Punch Man) start from zero',
         'Secret realms open again by their own requirements' + (() => { const D = MD.data, keys = D.realmOrder.filter(r => D.realms[r].secret && MD.realms.unlocked(r)).map(r => { const it = (D.realms[r].unlock || []).find(q => q.type === 'item'); return it && D.items[it.item] ? D.realms[r].name + ' needs ' + D.items[it.item].name + ' in your pocket' : null; }).filter(Boolean); return keys.length ? ' — ' + keys.join(', ') : ''; })()];
       return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>☯ Reincarnation</h2><span class="kicker">' + pr.count + ' reincarnation' + (pr.count === 1 ? '' : 's') + ' · ' + fmt(pr.totalSouls) + ' Souls earned</span></div>' +

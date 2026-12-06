@@ -67,12 +67,12 @@
         progress: { jura: { frontier: 'sealedCave', zoneKills: {}, bossesDefeated: {}, lastZone: 'sealedCave' } }
       },
       combat: { autoAdvance: true, autoBoss: true, calib: {}, hunt: {} },   // hunt: { 'realm:zoneId': enemyId } (Scent Tracking)
-      stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0,
+      stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0, basicHits: 0,
         deathsBy: {}, bossKills: 0, crits: 0, raidClears: 0, bestHit: { dmg: 0, source: '', enemy: '', t: 0 }, realmTime: {} }, // v1.51.0 Statistics page (default-filled)
       presets: [],   // loadout presets (presets.js)
       rift: { week: -1, best: 0, bestEver: 0, runs: 0, shards: 0, totalShards: 0, bought: {}, history: [] }, // v1.53.0 Multiverse Rift
       dragon: { count: 0, factors: 0, totalFactors: 0, tree: {}, souls0: 0, lives0: 0, auto: { on: false, target: 100 }, best: {} }, // v1.52.0 True Dragon Ascension (state.ascension = Servant ascension)
-      evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, branches: {}, branchOwned: {}, branchSpent: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
+      evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, ranks: {}, paths: { primary: null, secondary: null, until: 0, changes: 0, v: 0 }, branches: {}, branchOwned: {}, branchSpent: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
       automation: { autoBuy: {}, autoSynth: true, autoModes: true, autoKeys: true },
       equipment: { owned: {}, equipped: {}, traits: {}, recipes: {} },
       raids: { cleared: {}, best: {}, inProgress: null },
@@ -131,6 +131,17 @@
     ev.species = MD.num.clamp(Math.floor(ev.species), 0, MD.data.species.length - 1);
     for (const k in ev.uniques) ev.uniques[k] = MD.num.clamp(Math.floor(ev.uniques[k]), 0, MD.data.uniques[k].length - 1);
     for (const k in ev.nodes) if (!MD.data.archetypes[k]) delete ev.nodes[k]; else ev.nodes[k] = MD.num.clamp(Math.floor(ev.nodes[k]), 0, 5);
+    // Attuned Paths (v1.75.0): ranks per track; an older save puts its two strongest tracks on the paths once
+    if (!ev.ranks || typeof ev.ranks !== 'object') ev.ranks = {};
+    for (const k in ev.ranks) if (!MD.data.archetypes[k]) delete ev.ranks[k]; else ev.ranks[k] = MD.num.clamp(Math.floor(ev.ranks[k]) || 0, 0, MD.data.archetypeConfig.rankMax);
+    { const P = ev.paths && typeof ev.paths === 'object' ? ev.paths : (ev.paths = {});
+      for (const w of ['primary', 'secondary']) if (P[w] != null && !MD.data.archetypes[P[w]]) P[w] = null;
+      if (P.primary && P.primary === P.secondary) P.secondary = null;
+      P.until = Number(P.until) || 0; P.changes = Math.max(0, Math.floor(Number(P.changes) || 0));
+      if (!(P.v >= 1)) { const tr = Object.keys(ev.nodes).filter(k => ev.nodes[k] > 0).sort((a, b) => ev.nodes[b] - ev.nodes[a]);
+        if (!P.primary) P.primary = tr[0] || null; if (!P.secondary) P.secondary = tr.find(k => k !== P.primary) || null;
+        if (!st.stats.basicHits) st.stats.basicHits = Math.floor(2 * (st.stats.kills || 0)); // Brawler attunement, estimated for older saves
+        P.v = 1; } }
     for (const k in ev.branchOwned) {
       const b = MD.data.branches[k];
       ev.branchOwned[k] = Array.isArray(ev.branchOwned[k]) && b ? ev.branchOwned[k].filter((id, i, arr) => b.some(x => x.id === id) && arr.indexOf(id) === i).slice(0, 2) : [];

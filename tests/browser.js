@@ -93,6 +93,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     await page.click('.modal footer .btn.danger');
     ok(await page.evaluate(() => MD.evolution.nodes('devourer')) === 0 && await page.evaluate(() => MD.state.resources.evoPoints) === ess0 + 1, 'respec refunds EP');
   } else console.log('  skip  node purchase (' + devReady + ')');
+  ok(await page.evaluate(() => /Attuned Paths/.test(document.querySelector('.panel.active').textContent) && document.querySelectorAll('.panel.active .arch').length === 7), 'Evolution: the Attuned Paths card and seven archetypes');
+  await page.click('[data-action="setPath"][data-slot="primary"][data-track="brawler"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => MD.evolution.paths().primary === 'brawler' && /Primary path/.test(document.querySelector('.arch.on-path').textContent)), '… an archetype goes on the primary path via UI');
+  await page.evaluate(() => { const P = MD.evolution.paths(); P.primary = null; P.secondary = null; P.until = 0; MD.stats.invalidate(); });
   // species: satisfy requirements, evolve through the modal
   await page.evaluate(() => { MD.state.player.level = Math.max(15, MD.state.player.level); MD.state.realm.progress.jura.bossesDefeated.wolfTerritory = true; if (MD.combat.maxZone('jura') < 4) MD.state.realm.progress.jura.frontier = 'wolfTerritory'; MD.ui.markDirty('evolution'); });
   await page.waitForTimeout(300);

@@ -182,6 +182,11 @@
           addStatus(en.statuses, 'disarmed', MD.data.musclesConfig.disarm, 0, 0); clog('💪 You snap ' + en.name + '\'s wand in half.', 'good');
           if (N.chance(0.5)) MD.resources.addItem('brokenWand', 1); }
         const sp = MD.codes.seriousBasic(); if (sp > 1) { mult *= sp; opts.pierce = 1; opts.name = '👊 Serious punch! You hit'; } // ONE-PUNCH
+        MD.state.stats.basicHits = (MD.state.stats.basicHits || 0) + 1; // Brawler attunement
+        if (s.boneBreaker) opts.pierce = Math.max(opts.pierce || 0, s.boneBreaker); // Brawler: Bone Breaker
+        if (s.combo) { const f = rt.fight; mult *= 1 + s.combo * Math.min(10, f.combo || 0); f.combo = (f.combo || 0) + 1; } // Brawler: Combo
+        if (s.heavyBlow) { const f = rt.fight; f.blows = (f.blows || 0) + 1; if (f.blows % s.heavyBlow === 0) { mult *= 3; opts.name = '👊 One-Inch Punch! You hit';
+          if (en.charging && !en.def.traits.unstoppable) { clog('Your heavy blow breaks ' + en.name + '\'s ' + en.charging.name + '!', 'good'); en.charging = null; en.timer = 0; } } }
         const amb = rt.playerStatuses.find(x => x.id === 'ambush');
         if (amb) { mult *= 2.5; rt.playerStatuses.splice(rt.playerStatuses.indexOf(amb), 1); opts.name = 'Ambush! You strike'; }
       }
@@ -222,7 +227,8 @@
       if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { dmg *= 3; clog('Deer logic.', 'crit'); }
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
       dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
-      dmg *= MD.fool.dealMult(opts);                                         // Akashic Records: fists in the Fool's World
+      dmg *= MD.fool.dealMult(opts);
+      if (opts.source === 'ally') dmg *= 1 + s.allyDmgPct;                // Commander: allies, shadows and pups                                         // Akashic Records: fists in the Fool's World
       C.dealEnemy(dmg, element, opts.source || 'basic', opts.meter);
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       const label = opts.name ? opts.name : 'You hit';
@@ -959,7 +965,8 @@
       const affPhys = d.affinity.physical == null ? 1 : d.affinity.physical;
       const hitChance = 1 - Math.max(0, (tr.evasion || 0) - s.accuracy);
       const dmgMult = (1 + s.dmgPct + ((d.boss || opts.boss) ? s.bossDmgPct : 0)) * (MD.sage.analysis(d.id) >= 100 ? 1 + s.analysedBonus : 1);
-      let pDps = pRaw * pRaw / (pRaw + armor) * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval * (tr.counter ? 1 - tr.counter.chance : 1) * (tr.trashBeast ? 0.5 : 1);
+      const bArmor = armor * (1 - (s.boneBreaker || 0)), brawl = (1 + 6 * (s.combo || 0)) * (s.heavyBlow ? 1 + 2 / s.heavyBlow : 1); // Brawler
+      let pDps = pRaw * pRaw / (pRaw + bArmor) * brawl * affPhys * (1 + s.crit * (s.critMult - 1)) * hitChance * s.basicMult * dmgMult / s.interval * (tr.counter ? 1 - tr.counter.chance : 1) * (tr.trashBeast ? 0.5 : 1);
       const fs = MD.fool.share(), fist = MD.data.foolConfig.fist; if (fs) pDps *= 1 + fist * fs; // the Fool's World: fists hit harder while sealed
       if (MD.codes.sealed()) pDps *= 1 + (MD.data.challengeConfig.onePunch.mult * (pRaw + armor) / pRaw - 1) / MD.data.challengeConfig.onePunch.every; // every Nth basic: serious, ignores armour
       let counters = false;
@@ -978,7 +985,7 @@
       const ins = C.insight(d.id);
       pDps *= 1 + 0.06 * ins;
       if (MD.shield.active()) pDps *= MD.data.shieldConfig.ownDmg; // Shield Hero: your own hits deal 10%
-      { const ad = MD.tempest.assistDps(d.affinity) + MD.pups.assistDps(d.affinity) + MD.shadows.assistDps(d.affinity) + MD.shield.assistDps(); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult; } // party assists (ad = Σ mult/cooldown)
+      { const ad = MD.tempest.assistDps(d.affinity) + MD.pups.assistDps(d.affinity) + MD.shadows.assistDps(d.affinity) + MD.shield.assistDps(); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult * (1 + s.allyDmgPct); } // party assists (ad = Σ mult/cooldown)
       if (opts.abilities !== false && MD.fate.servant()) { const ad = MD.data.abilities[MD.fate.servant()], raw = pRaw * MD.abilities.activeInfo(ad.id).mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element]; pDps += MD.fate.npRate(s.interval) / Math.max(1e-9, MD.abilities.activeInfo(ad.id).mult) * raw * raw / (raw + armor * (1 - (ad.active.pierce || 0))) * aff * dmgMult; }
       if (tr.standUser && !MD.state.stand) pDps *= 0.5;
       const fa = tr.servantClass ? MD.fate.affinity(d) : null; if (fa) pDps *= fa.deal;

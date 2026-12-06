@@ -35,6 +35,13 @@ standing rules → version history → tests → feature log (newest first) → 
   pool of 6 (owned or not) at a fixed, equal power; pick the Servant per match by class affinity; prizes: Grail Shards, draft-only
   rewards (title, Blessing level), mastery for owned drafted Servants. A small Fate follow-up; lower priority than new systems.
 - ✅ **Akashic Records of Bastard Magic Instructor** (owner, Dec 6) — done in v1.74.0 (The Fool's World).
+- **Idea (owner, Dec 6, "put it as an idea for the future"): a slower Technology tree — components and refinements.** Grow the
+  35 projects to ~110 with small nodes that each pay a little (+1% or a cosmetic): refinement chains (Magic Ore → Purified Ore →
+  Magisteel Ingot, 5–20 min each, using the workshop), shared tooling hubs (Precision Lathe, Mana Furnace, Alchemical Bench; −3%
+  time for their category), prototype → field test (an equippable weak prototype, then e.g. 200 kills or a raid with it), theory
+  nodes (Research Data + Great Sage analysis, e.g. 100% of the Destroyer's core), blueprint fragments from raids/dungeons. A big
+  project's path goes from 1 step to 3–4 (≈ ×2.5 build time). Anti-tedium: a workshop queue, Just-in-Time Synthesis for components,
+  components folded under their parent; finished projects grant their new prerequisites.
 - **Ideas for later (owner, Dec 5, "keep it as an idea"):**
   - **Hide the admin code** like the lore codes (store only its hash, drop it from CODES.md). True owner-only access is impossible
     without a server: the game runs entirely in the player's browser, and anyone can edit a save with the developer tools.
@@ -87,6 +94,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.75.0** (2026-12-06) — Attuned Paths: only your primary (every node, its keystone and ranks) and secondary archetype (first three nodes at 50%) apply; changing a path re-attunes for 10 minutes; archetype ranks past the keystone; two new archetypes, Commander (allies, shadows, pups) and Brawler (basic attacks); 4 achievements.
 - **v1.74.1** (2026-12-06) — polish after the Akashic Records realm: research and synergies with a basic-attack bonus (Worldline XXI, Alzano Curriculum, Magic Theory, Magic Off, Muscles On) finally apply; ability slots show 🃏 sealed during the Fool's World; the strip counts down to the next seal; Fool's World mechanics tests.
 - **v1.74.0** (2026-12-06) — New realm: Akashic Records of Bastard Magic Instructor (Alzano Academy, Fejite, Saineria, the researchers' hideout; Celica's mansion secret zone; Magic Competition and Project: Revive Life raids; the Academy Archives dungeon). The Fool's World seals magic for 6 s of every 18 s — fists and physical skills hit +60%, enemy casters' spells fizzle.
 - **v1.73.0** (2026-12-06) — Infinite Tower floor events: about one floor in seven, something waits on the stairs — a wandering merchant, a cursed treasure, a hidden shortcut, a quiet room or a fallen climber's notes; Raphael can choose for you.
@@ -184,6 +192,30 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Attuned Paths: archetype restructure (v1.75.0)
+- Owner: "one could level everything and it may be pretty underwhelming" (late saves have 1,000+ EP; all 60 node EP was spent and
+  every node applied). Concept accepted Dec 6; the Technology tree idea went to the ideas list.
+- `MD.data.archetypeConfig` (data/evolution.js), logic in scripts/evolution.js. `state.evolution.paths = { primary, secondary, until,
+  changes, v }`, `state.evolution.ranks = { track: n }` (default-filled; no save-version bump).
+- **Paths:** owned nodes stay owned; `nodeMods()` applies the **primary** (every node; node 5 is its *keystone*) and the **secondary**
+  (first 3 nodes × 0.5; switch mods in `flags` — Feast, Foresight, decode, Adaptation, Domain, Vanguard, heavy blow — stay whole); the
+  rest are dormant. `setPath(slot, track)`: filling an empty slot is free, replacing one re-attunes for 10 min of real time (all
+  archetype effects × 0.5; `pathTick` in the game loop refreshes stats when it ends); taking the other slot's archetype swaps them.
+  Buying a node fills an empty path automatically. Migration (sanitize, once, `paths.v`): an older save's two strongest tracks.
+- **Ranks** (primary only): after the keystone, rank r needs attunement ≥ thresholds[4] × rankGrowth^r (1.6; Chimera and Architect
+  1.25) and costs ⌈4 × 1.2^(r−1)⌉ EP (max 20, ≈ 750 EP for all). `rankMods` per archetype (e.g. Devourer +5% materials +2% ATK).
+- **Commander** (attunement: kills by party allies): Rally (allies, shadows and pups +20% damage — new stat `allyDmgPct`, `hitEnemy`
+  source 'ally' and the odds model), Chain of Command (+15% shadow power, +5% duplicate power), Vanguard (party assists fire at
+  every `combat:spawn`), Banner of Tempest (+4% ATK and HP per active party ally), keystone Sovereign of the Federation (allies +50%,
+  assist cooldowns −20% via `tempest.cdOf`, −25% basic damage).
+- **Brawler** (attunement: `stats.basicHits`, older saves estimated as 2 × kills): Iron Fists (+20% basic), Footwork (+6% speed, +3%
+  evasion), Bone Breaker (basic hits pierce 25%), Combo (+4% per basic hit in the fight, max 10; `rt.fight.combo`), keystone One-Inch
+  Punch (every 5th basic ×3 and breaks a wind-up; −25% ability damage). Odds model: pierce, combo ≈ +6×, heavy blow +2/5.
+- Reincarnation refunds nodes and ranks; paths stay chosen. Respec refunds ranks too. UI: Attuned Paths card (re-attunement
+  countdown), path buttons, ×0.5 / dormant chips, keystone label, rank row on mastered cards. Objectives: a rank ready, an empty
+  secondary path. Great Sage: dormant Brawler in the Fool's World / Mashle. Achievements Keystone, Paragon (rank 10, title),
+  Sovereign of the Federation (title Commander), One-Inch Punch (title Brawler).
 
 ## Polish after the Akashic Records realm (v1.74.1)
 - **stats.js:** research `mods`, repeatable `modsPer` and synergy `mods` ignored `basicPct` (only gear, archetype nodes and upgrades

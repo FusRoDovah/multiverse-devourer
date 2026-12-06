@@ -121,8 +121,51 @@
         { name: 'Infrastructure', cost: 3, mods: { upgradeCostPct: 0.1 }, text: 'Essence upgrades cost 10% less' },
         { name: 'Domain', cost: 4, mods: { domain: 1, atkPct: -0.05 }, text: '+5% ATK and Essence per cleared zone in the current realm · trade-off: −5% base ATK' }
       ]
+    },
+    commander: {
+      name: 'Commander', color: '#ff7a6b', attune: { label: 'kills by your party allies' }, thresholds: [10, 100, 500, 2000, 6000],
+      desc: 'Leads from the front of an army: named allies, shadows and the pack fight harder under you.',
+      nodes: [
+        { name: 'Rally', cost: 1, mods: { allyDmgPct: 0.2 }, text: 'Allies, shadows and pups deal +20% damage' },
+        { name: 'Chain of Command', cost: 2, mods: { shadowPowerPct: 0.15, duplicatePower: 0.05 }, text: '+15% Shadow Army power, duplicates fight with +5% power' },
+        { name: 'Vanguard', cost: 2, mods: { vanguard: 1 }, text: 'Every party ally uses their assist the moment a fight begins' },
+        { name: 'Banner of Tempest', cost: 3, mods: { banner: 0.04 }, text: '+4% ATK and max HP for every active ally in your party' },
+        { name: 'Sovereign of the Federation', cost: 4, mods: { allyDmgPct: 0.5, allyCdPct: 0.2, basicPct: -0.25 }, text: 'Allies +50% damage and assist cooldowns −20% · trade-off: −25% basic attack damage' }
+      ]
+    },
+    brawler: {
+      name: 'Brawler', color: '#e8e4d8', attune: { label: 'basic attacks landed' }, thresholds: [200, 2000, 10000, 40000, 120000],
+      desc: 'No chant, no circle, no mana. Just fists — and a lot of them.',
+      nodes: [
+        { name: 'Iron Fists', cost: 1, mods: { basicPct: 0.2 }, text: '+20% basic attack damage' },
+        { name: 'Footwork', cost: 2, mods: { speedPct: 0.06, playerEvasion: 0.03 }, text: '+6% attack speed and +3% evasion' },
+        { name: 'Bone Breaker', cost: 2, mods: { boneBreaker: 0.25 }, text: 'Basic attacks ignore 25% of armour' },
+        { name: 'Combo', cost: 3, mods: { combo: 0.04 }, text: 'Each basic hit in a fight adds +4% basic damage (max 10 stacks)' },
+        { name: 'One-Inch Punch', cost: 4, mods: { heavyBlow: 5, abilityDmgPct: -0.25 }, text: 'Every 5th basic hit is a heavy blow: ×3 damage and it interrupts a wind-up · trade-off: −25% ability damage' }
+      ]
     }
   };
+
+  /* Attuned Paths (v1.75.0): owned nodes only apply on your active paths.
+     Primary: every owned node (the 5th is its keystone) plus its ranks. Secondary: the first `secondaryNodes` nodes at
+     `secondaryPower` (switches such as Feast or Vanguard stay whole). Changing a path re-attunes for `reattuneMin` minutes (real
+     time) with every archetype effect at `reattunePower`. Ranks: bought with EP once attunement reaches
+     thresholds[4] × rankGrowth^rank; each rank adds `rankMods`; only the primary's ranks apply. */
+  MD.data.archetypeConfig = {
+    secondaryNodes: 3, secondaryPower: 0.5, reattuneMin: 10, reattunePower: 0.5,
+    rankMax: 20, rankCost: 4, rankCostGrowth: 1.2,
+    flags: ['feast', 'foresight', 'decodeReduce', 'adaptation', 'domain', 'vanguard', 'heavyBlow']
+  };
+  const RANKS = {
+    devourer: { growth: 1.6, mods: { materialPct: 0.05, atkPct: 0.02 }, text: '+5% materials, +2% ATK' },
+    chronarch: { growth: 1.6, mods: { speedPct: 0.02, hpPct: 0.02 }, text: '+2% attack speed, +2% max HP' },
+    arcane: { growth: 1.6, mods: { abilityDmgPct: 0.04 }, text: '+4% ability damage' },
+    chimera: { growth: 1.25, mods: { hpPct: 0.03, passivePowerPct: 0.02 }, text: '+3% max HP, passives +2%' },
+    architect: { growth: 1.25, mods: { essencePct: 0.08, researchPct: 0.05 }, text: '+8% Essence, +5% Research Data' },
+    commander: { growth: 1.6, mods: { allyDmgPct: 0.06 }, text: 'allies +6% damage' },
+    brawler: { growth: 1.6, mods: { basicPct: 0.05 }, text: '+5% basic attack damage' }
+  };
+  for (const k in RANKS) Object.assign(MD.data.archetypes[k], { rankGrowth: RANKS[k].growth, rankMods: RANKS[k].mods, rankText: RANKS[k].text });
 
   /* Ability evolution branches. One choice per ability, refundable (respec costs Essence).
      req: mastery (level), kills (finishing blows with it), procs (successful interrupts/dodges), manual (manual casts)
