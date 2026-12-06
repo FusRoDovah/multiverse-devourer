@@ -62,6 +62,71 @@
       return { floor: f, enemy, mult, rules, boss };
     },
 
+    /* ---------- Floor events (v1.73.0) ---------- */
+    /** The event after clearing floor f (or null): deterministic, never next to a guardian floor. */
+    eventAfter(f) {
+      const c = MD.data.towerEventConfig; if (f < c.from || T.isBoss(f) || T.isBoss(f + 1)) return null;
+      const r = rng(f * 7919 + 3); if (r() >= c.chance) return null;
+      const ids = Object.keys(MD.data.towerEvents); return ids[Math.floor(r() * ids.length)];
+    },
+    /** What one monster of floor f is worth (prices and rewards of events). */
+    value(f) { const fl = T.floor(f), d = MD.data.enemies[fl.enemy]; return d.essence * fl.mult; },
+    event() { const c = T.st().climb; return c && c.event ? c.event : null; },
+    optionCost(opt) { const c = T.st().climb; return opt.cost ? Math.round(T.value(c.floor) * opt.cost) : 0; },
+    canChoose(optId) {
+      const c = T.st().climb, ev = c && c.event && MD.data.towerEvents[c.event.id]; if (!ev) return false;
+      const o = ev.options.find(x => x.id === optId); if (!o) return false;
+      return !o.cost || MD.resources.canAfford('essence', T.optionCost(o));
+    },
+    /** Resolve the pending event. Returns { id, opt, text } or null. */
+    choose(optId) {
+      if (!T.canChoose(optId)) return null;
+      const c = T.st().climb, id = c.event.id, ev = MD.data.towerEvents[id], o = ev.options.find(x => x.id === optId);
+      const s = MD.stats.get(), C = MD.combat, f = c.floor, val = T.value(f); let text = '';
+      if (o.cost) MD.resources.spend('essence', T.optionCost(o));
+      c.buffs = c.buffs || [];
+      if (optId === 'draught') { C.healPlayer(s.maxHp); MD.resources.addMana(s.maxMana); text = 'You feel brand new.'; }
+      else if (optId === 'whetstone') { c.buffs.push({ dmgPct: 0.25, until: f + 4 }); text = '+25% damage until floor ' + (f + 4) + '.'; }
+      else if (id === 'treasure' && optId === 'take') {
+        MD.resources.add('essence', val * 6); const seal = f >= 20; if (seal) MD.resources.addItem('towerSeal', 1);
+        c.curse = { atk: 0.3, until: f + 2 }; text = '+◆ ' + MD.fmt(val * 6) + (seal ? ' and a Tower Seal' : '') + ' — and the curse: floors ' + f + '–' + (f + 2) + ' hit 30% harder.';
+      } else if (id === 'shortcut' && optId === 'take') {
+        let n = 0; while (n < 2 && !T.isBoss(c.floor)) { c.floor++; n++; }
+        MD.state.player.hp = Math.max(1, MD.state.player.hp - s.maxHp * 0.15);
+        text = n ? 'You climb past ' + n + ' floor' + (n > 1 ? 's' : '') + ' — floor ' + c.floor + ' next.' : 'The shortcut ends at a guardian\'s door.';
+      } else if (optId === 'rest') { C.healPlayer(s.maxHp * 0.5); MD.resources.addMana(s.maxMana); text = 'You rest a while.'; }
+      else if (optId === 'meditate') {
+        for (const a of MD.state.loadout) if (a && MD.state.abilities[a]) MD.abilities.gainMastery(a, 150);
+        C.healPlayer(s.maxHp * 0.15); text = 'Your skills settle into place (+150 mastery each).';
+      } else if (optId === 'notes') {
+        c.buffs.push({ dmgPct: 0.1, until: Infinity });
+        for (let k = 0; k < 3; k++) { const e = T.cur(f + k).enemy; MD.state.sage.analysis[e] = Math.min(100, (MD.state.sage.analysis[e] || 0) + 25); }
+        text = '+10% damage for the rest of the climb, and Great Sage studies what waits above.';
+      } else if (optId === 'pack') { C.healPlayer(s.maxHp * 0.3); MD.resources.add('essence', val * 3); text = '+◆ ' + MD.fmt(val * 3) + '.'; }
+      else text = 'You move on.';
+      c.event = null; T.st().events = (T.st().events || 0) + 1;
+      MD.log('🗼 ' + ev.name + ': ' + o.label + '. ' + text, 'info');
+      MD.stats.invalidate(); MD.bus.emit('tower:changed');
+      return { id, opt: optId, text };
+    },
+    /** Pending events resolve themselves: Raphael picks for you (with his guidance on), otherwise you walk on after a minute. */
+    eventTick(now) {
+      const c = T.st().climb; if (!c || !c.event) return;
+      const t = now == null ? Date.now() : now, cfg = MD.data.towerEventConfig;
+      const raphael = MD.evolution.tier('greatSage') >= 1 && MD.state.ciel && MD.state.ciel.rooms !== false;
+      if (raphael && t - c.event.at >= cfg.raphaelAfter * 1000) { const o = T.raphaelPick(); if (o && T.choose(o)) MD.log('Raphael chose for you.', 'sage'); return; }
+      if (t - c.event.at >= cfg.autoAfter * 1000) T.choose(MD.data.towerEvents[c.event.id].options.some(o => o.id === 'leave') ? 'leave' : MD.data.towerEvents[c.event.id].options[0].id);
+    },
+    /** Raphael's choice: safe and useful. */
+    raphaelPick() {
+      const c = T.st().climb, id = c.event.id, s = MD.stats.get(), hp = MD.state.player.hp / s.maxHp;
+      if (id === 'merchant') return hp < 0.6 && T.canChoose('draught') ? 'draught' : T.canChoose('whetstone') ? 'whetstone' : 'leave';
+      if (id === 'treasure') return hp > 0.7 ? 'take' : 'leave';
+      if (id === 'shortcut') return hp > 0.5 ? 'take' : 'leave';
+      if (id === 'shrine') return hp < 0.7 ? 'rest' : 'meditate';
+      if (id === 'echo') return hp < 0.5 ? 'pack' : 'notes';
+      return null;
+    },
     /** The floor being climbed: a Tower floor, or a Rift floor when the climb is a Rift run. */
     cur(f) { const c = T.st().climb; return c && c.rift ? MD.rift.floor(f, c.week) : T.floor(f); },
     rift() { const c = T.st().climb; return !!(c && c.rift); },
@@ -95,9 +160,11 @@
     /** Called by combat when it needs the next enemy during a climb. */
     spawnPending() {
       const c = T.st().climb; if (!c) return;
+      if (c.event) { MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.5; return; } // waiting for your choice on the stairs
       const fl = T.cur(c.floor), C = MD.combat;
       C.spawn(fl.enemy, fl.mult);
       T.applyRules(C.rt.fight.enemy, fl.rules);
+      if (c.curse && c.floor <= c.curse.until) C.rt.fight.enemy.atk *= 1 + c.curse.atk; // the cursed treasure
       C.clog((c.rift ? '🌀 RIFT floor ' : 'TOWER floor ') + fl.floor + (fl.rules.length ? ' — ' + fl.rules.map(x => MD.data.towerRules[x].name).join(', ') : ''), 'boss');
       MD.stats.invalidate(); // player-side rules (Magic Seal, Glass Cannon)
     },
@@ -120,6 +187,7 @@
       const fl = T.cur(T.st().climb.floor), k = T.k();
       if (fl.rules.indexOf('sealed') >= 0) out.abilityDmgPct = -0.5 * k;
       if (fl.rules.indexOf('glass') >= 0) out.dmgPct = 0.5;
+      const c = T.st().climb; for (const b of c.buffs || []) if (c.floor <= b.until) out.dmgPct = (out.dmgPct || 0) + b.dmgPct; // floor-event boons
       return out;
     },
     onVictory() {
@@ -134,6 +202,7 @@
         MD.bus.emit('tower:record', { floor: f });
       }
       c.floor++;
+      if (!c.rift) { const ev = T.eventAfter(f); if (ev) { c.event = { id: ev, at: Date.now() }; MD.log('🗼 ' + MD.data.towerEvents[ev].name + ' on the stairs above floor ' + f + '.', 'info'); MD.bus.emit('tower:event', { id: ev }); } }
       const s = MD.stats.get(), heal = c.rift ? MD.rift.heal() : T.R().ascentMomentum ? 0.5 : CFG().HEAL_BETWEEN;
       MD.combat.healPlayer(s.maxHp * heal);
       MD.resources.addMana(s.maxMana * CFG().MANA_BETWEEN);
@@ -150,6 +219,7 @@
     },
     /** Called each combat step while not climbing: auto-retry once recovered. */
     tick() {
+      if (T.active()) T.eventTick();
       if (!T.retryAt || T.active()) return;
       const rt = MD.combat.rt;
       if (rt.phase === 'recovering') return;

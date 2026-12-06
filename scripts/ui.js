@@ -139,6 +139,7 @@
       B.on('walpurgis:changed', () => U.markDirty('raids'));
       B.on('caravans:changed', () => U.markDirty('tempest', 'overview'));
       B.on('army:changed', () => U.markDirty('tempest', 'overview'));
+      B.on('tower:event', p => U.toast('🗼 ' + esc(MD.data.towerEvents[p.id].name) + ' on the stairs — choose before the next floor.', 'info'));
       B.on('labyrinth:changed', () => U.markDirty('tempest'));
       B.on('tourism:festival', () => { U.markDirty('tempest', 'overview'); U.toast('🎆 The Founder\'s Festival begins in Tempest! The Martial Arts Tournament is open.', 'level'); });
       B.on('pups:changed', () => U.markDirty('tempest', 'overview', 'combat'));
@@ -616,6 +617,7 @@
     tpName: id => MD.tempest.canName(id),
     tpJoin: id => MD.tempest.inParty(id) || MD.state.tempest.party.length < MD.tempest.partySize(),
     tpEvolve: id => MD.tempest.canEvolve(id),
+    towerEvent: id => MD.tower.canChoose(id),
     armySend: () => MD.army.canSend(U.army.unit, U.army.realm, +U.army.hours),
     tourHold: () => MD.tourism.canHold(U.champion),
     tpFestival: () => MD.tempest.evoReady().length > 0 && MD.tempest.afford(MD.tempest.festivalCost()),
@@ -693,6 +695,7 @@
     lbRecruit: id => MD.labyrinth.masterWhy(id).concat(lackCost({ essence: MD.data.labyrinthMasters[id].cost })),
     tpName: id => { const a = MD.data.allies[id]; return reqsWhy(a.req).concat(lackCost({ essence: a.cost })); },
     tpJoin: () => ['party full (' + MD.tempest.partySize() + ')'],
+    towerEvent: id => { const c = MD.state.tower.climb, o = c && c.event && MD.data.towerEvents[c.event.id].options.find(x => x.id === id); return o && o.cost ? lackCost({ essence: MD.tower.optionCost(o) }) : []; },
     tpEvolve: id => MD.tempest.evoWhy(id).concat(lackCost(MD.tempest.evoCost(id))),
     armySend: () => { const o = U.army; return (o.unit ? MD.army.why(o.unit, o.realm, +o.hours) : ['choose a corps']).concat(o.realm ? [] : ['choose a realm']); },
     tpFestival: () => lackCost(MD.tempest.festivalCost()),
@@ -1049,6 +1052,7 @@
     towerStart: d => { if (MD.tower.start(+d.f)) U.setTab('combat'); else U.toast('You cannot start a climb right now.', 'warn'); },
     towerLeave: () => U.modal({ title: 'Stop climbing?', html: '<p>The climb ends. Your record and everything you earned stay.</p>', buttons: [{ label: 'Keep climbing' }, { label: 'Stop', cls: 'danger', onClick: () => { MD.tower.leave(); } }] }),
     tpView: d => { U.tpView = d.v; U.markDirty('tempest'); },
+    towerEvent: d => { const r = MD.tower.choose(d.v); if (r) { U.toast(esc(MD.data.towerEvents[r.id].name) + ': ' + esc(r.text), 'info'); U.markDirty('tower', 'combat'); } },
     duelView: d => { U.duelPick = U.duelPick === d.id ? null : d.id; U.markDirty('raids'); },
     tourHold: () => { const r = MD.tourism.hold(U.champion); if (r) U.toast('🏆 ' + esc(MD.data.allies[U.champion].name) + (r.champion ? ' is the champion of the Founder\'s Festival!' : ' won ' + r.won + ' round' + (r.won === 1 ? '' : 's') + '.') + (r.medals ? ' +' + r.medals + ' 🎖' : ''), r.champion ? 'level' : r.won ? 'good' : 'warn'); },
     armySend: () => { const o = U.army, m = MD.army.send(o.unit, o.realm, +o.hours); if (m) { U.toast(MD.data.armyUnits[m.unit].icon + ' ' + esc(MD.data.armyUnits[m.unit].name) + ' march on ' + esc(MD.data.realms[m.realm].name) + '.', 'good'); U.army.unit = ''; } },
@@ -1567,7 +1571,7 @@
         setHTML(k.raidbar, '<div class="raid-banner tower-banner rift-banner"><div><div class="kicker">Multiverse Rift · this week\'s best ' + MD.rift.st().best + ' · 💠 ' + fmt(MD.rift.st().shards) + '</div><b>🌀 Floor ' + fl.floor + '</b>' + (fl.boss ? ' — guardian' : '') + ' — ' + fl.rules.map(r => MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name)).join(' · ') + ' · ' + bn.icon + ' ' + esc(bn.name) + '</div><button class="btn sm danger" data-action="towerLeave">Leave the Rift</button></div>');
       } else if (MD.tower.active()) {
         const fl = MD.tower.floor(MD.state.tower.climb.floor);
-        setHTML(k.raidbar, '<div class="raid-banner tower-banner"><div><div class="kicker">Infinite Tower · record ' + MD.state.tower.best + '</div><b>♜ Floor ' + fl.floor + '</b>' + (fl.rules.length ? ' — ' + fl.rules.map(r => MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name)).join(', ') : '') + '</div><button class="btn sm danger" data-action="towerLeave">Stop climbing</button></div>');
+        setHTML(k.raidbar, '<div class="raid-banner tower-banner"><div><div class="kicker">Infinite Tower · record ' + MD.state.tower.best + '</div><b>♜ Floor ' + fl.floor + '</b>' + (fl.rules.length ? ' — ' + fl.rules.map(r => MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name)).join(', ') : '') + '</div><button class="btn sm danger" data-action="towerLeave">Stop climbing</button></div>' + PANELS.tower.eventCard());
       } else if (MD.dungeons.active()) {
         const run = MD.dungeons.run(), dd = MD.dungeons.def(run.id);
         setHTML(k.raidbar, '<div class="raid-banner dungeon-banner"><div><div class="kicker">Dungeon · ' + esc(MD.data.realms[dd.realm].name) + '</div><b>' + dd.icon + ' ' + esc(dd.name) + '</b> — floor ' + run.floor + (run.boons.length ? ' · ' + run.boons.length + ' boon' + (run.boons.length > 1 ? 's' : '') : '') + ' · satchel ◆ ' + fmt(run.satchel.essence) + '</div>' +
@@ -3417,6 +3421,15 @@
     }
   };
   PANELS.tower = {
+    /** A floor event waiting on the stairs (Combat banner and Tower tab). */
+    eventCard() {
+      const T = MD.tower, c = MD.state.tower.climb; if (!c || !c.event) return '';
+      const ev = MD.data.towerEvents[c.event.id], left = Math.max(0, MD.data.towerEventConfig.autoAfter - (Date.now() - c.event.at) / 1000);
+      return '<div class="card tower-event"><div class="card-head"><h3>' + ev.icon + ' ' + esc(ev.name) + '</h3><span class="kicker">before floor ' + c.floor + '</span></div><p class="muted" style="margin:0 0 8px;font-size:13px">' + esc(ev.text) + '</p>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap">' + ev.options.map((o, i) => '<button class="btn' + (i === 0 ? ' primary' : o.id === 'leave' ? ' ghost' : '') + '" data-action="towerEvent" data-v="' + o.id + '" data-can="towerEvent:' + o.id + '" data-tip="' + esc(o.desc) + '">' + esc(o.label) + (o.cost ? ' · ◆ ' + fmt(T.optionCost(o)) : '') + '</button>').join('') + '</div>' +
+        '<div class="dim" style="font-size:12px;margin-top:6px">' + ev.options.map(o => '<b>' + esc(o.label) + ':</b> ' + esc(o.desc)).join(' · ') + '</div>' +
+        '<div class="dim" style="font-size:12px;margin-top:4px">The climb waits for you' + (MD.evolution.tier('greatSage') >= 1 && MD.state.ciel.rooms !== false ? ' — Raphael will choose in a moment.' : ' (you walk on by yourself after ' + Math.ceil(left) + 's).') + '</div></div>';
+    },
     floorRow(f, cur, given) {
       const fl = given || MD.tower.floor(f), e = MD.data.enemies[fl.enemy], k = MD.tower.k(), known = MD.sage.analysis(e.id) > 0 || MD.state.stats.killsBy[e.id];
       const o = MD.combat.estimate(e, fl.mult);
@@ -3465,10 +3478,10 @@
       const auto = T.R().towerAutomation ? '<div style="margin-top:8px">' + toggle(tw.autoRetry, 'towerAutoRetry', 'Climbing Routine: start again from the best checkpoint after a defeat') + '</div>' : '';
       const head = '<div class="card"><div class="card-head"><h2>♜ Infinite Tower</h2><span class="kicker">record: floor ' + tw.best + ' · climbs: ' + tw.climbs + '</span></div>' +
         '<p class="muted" style="font-size:13px">One opponent per floor, from every realm; every ' + c.BOSS_EVERY + 'th floor is a guardian. From floor ' + c.RULES_FROM + ' each floor has rules (a second from ' + c.TWO_RULES_FROM + ', a third from ' + c.THREE_RULES_FROM + '). Floors are always the same. Between floors you recover ' + Math.round((T.R().ascentMomentum ? 0.5 : c.HEAL_BETWEEN) * 100) + '% HP and ' + Math.round(c.MANA_BETWEEN * 100) + '% mana — nothing else heals. A defeat ends the climb; your record stays.</p>' +
-        '<p class="dim" style="font-size:12.5px;margin:0">First clears: Essence and a Realm Fragment per floor; guardian floors give 3 Fragments, a Tower Seal and 2 EP. Checkpoints every ' + T.checkpointEvery() + ' floors.</p>' + auto + '</div>';
+        '<p class="dim" style="font-size:12.5px;margin:0">First clears: Essence and a Realm Fragment per floor; guardian floors give 3 Fragments, a Tower Seal and 2 EP. Checkpoints every ' + T.checkpointEvery() + ' floors. About one floor in seven has an event on the stairs — a merchant, a cursed treasure, a shortcut, a quiet room or a fallen climber\'s notes (' + (tw.events || 0) + ' met).</p>' + auto + '</div>';
       if (T.active()) {
         const cf = tw.climb.floor, rows = []; for (let f = cf; f < cf + preview; f++) rows.push(PANELS.tower.floorRow(f, f === cf));
-        return head + '<div class="section-title"><h2>Climbing — floor ' + cf + '</h2><span class="dim">started at floor ' + tw.climb.start + '</span></div><div class="list">' + rows.join('') + '</div>' +
+        return head + PANELS.tower.eventCard() + '<div class="section-title"><h2>Climbing — floor ' + cf + '</h2><span class="dim">started at floor ' + tw.climb.start + '</span></div><div class="list">' + rows.join('') + '</div>' +
           '<div class="row" style="margin-top:10px"><button class="btn" data-action="tab" data-tab="combat">Go to combat</button><button class="btn danger" data-action="towerLeave">Stop climbing</button></div>';
       }
       const starts = T.starts();

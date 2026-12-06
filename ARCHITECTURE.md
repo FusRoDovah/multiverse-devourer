@@ -21,7 +21,7 @@ data/evolution.js          species, unique-skill chains, archetypes, ability bra
 data/equipment.js          equipment & artifacts, realm set bonuses, crafting recipes
 data/raids.js              raids: phases, keys, raid-exclusive rewards
 data/dungeons.js           dungeons, boons, dungeon events, dungeon rules
-data/tower.js              Infinite Tower configuration and floor rules
+data/tower.js              Infinite Tower configuration, floor rules and floor events
 data/rift.js               Multiverse Rift config, weekly boons, Rift gear, Rift shop
 data/tempest.js            Tempest buildings, named allies and their Harvest Festival evolutions (allyEvolutions)
 data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies, Demon Lord's Haki), Demon Lord duels (raids with `duel`, signature skills, Octagram Sigil gear)
@@ -175,7 +175,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   settings.animatedBg
   prestige:{ count, totalSouls, tree:{ [node]: lvl }, lifeEssence0, best }  // Souls = resources.prestige                                      // v12
   abilities[id].temp: 'tower' (borrowed during a climb) · tower.climb.snapshot:{ analysis, absorbed }
-  tower:{ best, climbs, climb: null|{ floor, start }, autoRetry }                                                                                      // v11
+  tower:{ best, climbs, events, climb: null|{ floor, start, event: null|{ id, at }, buffs:[{ dmgPct, until }], curse: null|{ atk, until } }, autoRetry }                                                                                      // v11
   dungeons:{ best:{ [id]: floor }, milestones:{ [id:floor]: true }, runs, run: null|{ id, floor, boons, satchel, choices, room, boonChoice, event } }  // v10
   grailWar:{ run: null|{ period, opponents:[3 master ids], round, wave }, titles, matches, best }   // tournament                   // v17
   grailWar.blessing, grailWar.reroll:{ period, n } · kitchen:{ meal: null|{ name, tastes, mult, disaster, devoured, until }, cooked, disasters, book } · settings.handForge · flags.flawlessForge   // v18

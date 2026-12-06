@@ -90,6 +90,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.73.0** (2026-12-06) — Infinite Tower floor events: about one floor in seven, something waits on the stairs — a wandering merchant, a cursed treasure, a hidden shortcut, a quiet room or a fallen climber's notes; Raphael can choose for you.
 - **v1.72.0** (2026-12-06) — Walpurgis duels: challenge each Demon Lord at favour 50+ (a Walpurgis Summons each); first win copies a signature technique (Drago Nova, Napalm Burst, Light of Metatron, Embracing Drain, Illusion Maze, Ashura Form, Slothful Rest); every win ranks the duel up; Octagram Sigils for two new pieces of gear.
 - **v1.71.0** (2026-12-06) — Gamblers' Den: High-Roller Night (weekly points from every Den win, Soul Chip milestones) and a bigger Soul Chip counter (Realm Fragments, refills for D'Arby's patience and Aqua's purse, D'Arby's Marked Deck, two titles, a profile emblem); 8 Den achievements.
 - **v1.70.0** (2026-12-06) — Gamblers' Den: D'Arby's cat bet and coin glass, Kazuma's rock-paper-scissors table with Aqua (luck matters), Terence's second floor (F-MEGA and "Oh! That's a Baseball!"), Den subtabs.
@@ -184,6 +185,19 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Infinite Tower: floor events (v1.73.0)
+- `MD.data.towerEvents` / `towerEventConfig` (data/tower.js), logic in scripts/tower.js (`eventAfter`, `choose`, `eventTick`,
+  `raphaelPick`). After clearing floor f, `eventAfter(f)` (seeded by f; from floor 5; 14%; never next to a guardian floor; never in the
+  Rift) may put an event on the stairs (`climb.event = { id, at }`); `spawnPending` waits until it is resolved. The fights are
+  unchanged, so records keep their meaning. Prices/rewards scale with `value(f)` = what one monster of that floor is worth.
+- Events: **Wandering Merchant** (healing draught ×2 value: full HP/mana; magisteel whetstone ×3: +25% damage for 5 floors) ·
+  **Cursed Treasure** (×6 value Essence, a Tower Seal from floor 20; next 3 floors' enemies +30% ATK via `climb.curse`) · **Hidden
+  Shortcut** (skip up to 2 floors, never past a guardian, −15% HP; skipped floors give no first-clear rewards) · **Quiet Room** (rest:
+  50% HP + mana; meditate: +150 mastery to loadout abilities, 15% HP) · **Fallen Climber** (notes: +10% damage for the climb and +25%
+  analysis of the next 3 floors' enemies; pack: 30% HP + ×3 value Essence). Boons in `climb.buffs` (`T.mods()`).
+- Resolution: with Raphael's guidance on (`ciel.rooms`, wisdom tier ≥ 1) Raphael picks after 3 s (safe choices by HP); otherwise the
+  climb waits and you walk on after 60 s. UI: an event card under the Tower banner in Combat and on the Tower tab; a toast.
 
 ## Walpurgis: Demon Lord duels (v1.72.0)
 - Owner picked the duels (and Tower floor events next). Lore checked (TV Tropes, Demon Lords page): Milim — Drago Nova / Drago

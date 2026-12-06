@@ -318,6 +318,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { if (MD.combat.rt.fight) MD.combat.rt.fight.enemy.hp = 0; });
   await page.waitForFunction(() => MD.state.tower.best >= 1, null, { timeout: 5000 });
   await page.screenshot({ path: path.join(out, '30-tower-combat.png') });
+  await page.evaluate(() => { MD.state.ciel.rooms = false; MD.state.tower.climb.event = { id: 'shrine', at: Date.now() }; MD.combat.rt.fight = null; MD.combat.rt.phase = 'resting'; MD.bus.emit('tower:changed'); }); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !!document.querySelector('.tower-event [data-action="towerEvent"][data-v="rest"]')), 'Tower floor event: the choice shows in combat');
+  await page.screenshot({ path: path.join(out, '30b-tower-event.png') });
+  await page.click('.tower-event [data-action="towerEvent"][data-v="rest"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !MD.state.tower.climb.event && MD.state.tower.events >= 1), 'Tower floor event: choose via UI, the climb goes on');
   await page.click('.tower-banner [data-action="towerLeave"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !MD.tower.active() && MD.state.tower.best >= 1), 'stop climbing via UI; record kept');
   await page.evaluate(() => { MD.state.settings.admin = false; MD.state.settings.adminGod = false; MD.state.sage.level = 12; MD.state.tower.best = 30; MD.state.dungeons.best.labyrinth = 15; MD.state.raids.cleared.orcDisaster = 1; MD.state.raids.cleared.greatTomb = 1; MD.state.raids.cleared.whiteWhale = 1; MD.ui.applySettings(); MD.ui.markDirty('*'); });

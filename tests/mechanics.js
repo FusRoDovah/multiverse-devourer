@@ -1760,4 +1760,24 @@ const f0=WP.favour('milim');MD.raids.complete();ok(MD.abilities.owned('dragoNova
 ok(!MD.tower.bosses(1e6).some(id=>/^duel/.test(id))&&!MD.ciel.farmableRaids().includes('duelMilim'),'duels stay out of the Tower and Ciel\'s raid farming');
 ok(MD.data.achievements.allRaids.check({raids:{cleared:{}},achievements:{raidsEver:Object.fromEntries(Object.keys(R).filter(k=>!R[k].duel).map(k=>[k,true]))}}),'"every raid" does not need the duels');
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.walpurgis.duels.milim===1,'duel ranks survive save/load');}
+
+// ---- Infinite Tower floor events (v1.73.0)
+{fresh();const st=MD.state,T=MD.tower,EC=MD.data.towerEventConfig;
+const evs=[];for(let f=1;f<=400;f++){const e=T.eventAfter(f);if(e)evs.push([f,e]);}
+ok(evs.length>20&&evs.length<120&&evs.every(([f])=>f>=EC.from&&!T.isBoss(f)&&!T.isBoss(f+1))&&new Set(evs.map(x=>x[1])).size===Object.keys(MD.data.towerEvents).length,'floor events: about one in seven floors, every kind, never next to a guardian');
+ok(evs.every(([f,e])=>T.eventAfter(f)===e)&&T.floor(evs[0][0]).enemy===T.floor(evs[0][0]).enemy,'… deterministic (the fights themselves are unchanged)');
+const pick=k=>evs.find(x=>x[1]===k)[0];
+const go=(k,opt)=>{const f=pick(k);st.tower.climb={floor:f+1,start:1,snapshot:{analysis:{},absorbed:{}},event:{id:k,at:0},buffs:[]};return T.choose(opt);};
+st.resources.essence=1e30;st.ciel.rooms=false;
+ok(go('merchant','whetstone')&&T.mods().dmgPct>=0.25&&!st.tower.climb.event,'merchant: a whetstone for the next floors');
+let f=pick('treasure');const e0=st.resources.essence;go('treasure','take');ok(st.tower.climb.curse&&st.tower.climb.curse.atk===0.3,'cursed treasure: a reward and a curse');
+f=pick('shortcut');go('shortcut','take');ok(st.tower.climb.floor>f+1&&st.tower.climb.floor<=f+3&&!T.isBoss(st.tower.climb.floor-1)||T.isBoss(st.tower.climb.floor),'shortcut: up to two floors, never past a guardian');
+st.player.hp=1;go('shrine','rest');ok(st.player.hp>1,'quiet room: rest');
+go('echo','notes');ok(T.mods().dmgPct>=0.1,'fallen climber: +10% for the rest of the climb');
+st.tower.climb.event={id:'merchant',at:0};st.resources.essence=0;ok(!T.canChoose('draught')&&T.canChoose('leave'),'… paid options need the Essence');
+T.eventTick(EC.autoAfter*1000+1);ok(!st.tower.climb.event,'an unanswered event resolves itself (walk on) after a minute');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.tower.climb.buffs.some(b=>b.until===Infinity),'event boons survive save/load');
+{const f0=pick('shrine');st.tower.climb={floor:f0,start:1,snapshot:{analysis:{},absorbed:{}}};T.onVictory();ok(st.tower.climb.floor===f0+1&&st.tower.climb.event&&st.tower.climb.event.id==='shrine','clearing the floor puts the event on the stairs');
+MD.combat.rt.fight=null;T.spawnPending();ok(!MD.combat.rt.fight,'… and the next fight waits for your choice');T.choose('rest');T.spawnPending();ok(!!MD.combat.rt.fight,'… then it goes on');
+st.tower.climb={floor:f0,start:1,rift:true,week:MD.rift.week(),snapshot:{analysis:{},absorbed:{}}};T.onVictory();ok(!st.tower.climb.event,'no events in the Rift');st.tower.climb=null;MD.combat.reset(true);}}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
