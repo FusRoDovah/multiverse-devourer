@@ -38,7 +38,7 @@
       // Phase 3
       luck: 0, xpPct: 0, chargeReduce: 0, curseTime: 0, stealPct: 0, explosionMult: 0, devourBonus: 0, overheat: 0,
       // Phase 3b
-      tierBonus: 0, tieredDmgPct: 0, mindProtection: 0, deathResist: 0, undying: 0, enemyAtkReduce: 0, dmgPct: 0, raidDmgPct: 0, visitorPct: 0, defeatAnalysis: 1, duplicatePower: 0,
+      tierBonus: 0, tieredDmgPct: 0, mindProtection: 0, deathResist: 0, undying: 0, enemyAtkReduce: 0, dmgPct: 0, raidDmgPct: 0, visitorPct: 0, dungeonLootPct: 0, defeatAnalysis: 1, duplicatePower: 0,
       // Phase 3c
       playerEvasion: 0, spiritSight: 0, insightCap: 5, insightBonus: 0, curseCleansing: 0,
       // Phase 3d
@@ -105,7 +105,7 @@
       else if (k in s) s[k] += v;
     }
     // Shion's Kitchen (meal) and the Grail Blessing
-    for (const src of [MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.diaries.mods(), MD.tourism.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods()]) for (const k in src) {
+    for (const src of [MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.diaries.mods(), MD.tourism.mods(), MD.labyrinth.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods()]) for (const k in src) {
       const v = src[k];
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
       else if (k === 'manaRegenPct') manaRegenPct += v; // technology (Magic Stone Engine) and others

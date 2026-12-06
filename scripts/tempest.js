@@ -20,7 +20,7 @@
       return c;
     },
     canBuild(id) {
-      const b = MD.data.buildings[id]; if (!b || !TP.unlocked() || TP.level(id) >= b.max) return false;
+      const b = MD.data.buildings[id]; if (!b || !TP.unlocked() || TP.level(id) >= b.max || !TP.buildingOpen(id)) return false;
       const c = TP.cost(id);
       for (const k in c) { if (k === 'essence') { if (!MD.resources.canAfford(k, c[k])) return false; } else if (MD.resources.itemCount(k) < c[k]) return false; }
       return true;
@@ -34,6 +34,8 @@
       MD.stats.invalidate(); MD.bus.emit('tempest:changed');
       return true;
     },
+    /** A building with `req` (e.g. the Labyrinth Gate) can only be built once they are met. */
+    buildingOpen(id) { const b = MD.data.buildings[id]; return !b.req || MD.evolution.checkAll(b.req).ok; },
     /** Multiplier from the ally posted at a building. */
     postMult(id) { const a = TP.st().posts[id]; if (!a || !TP.active(a)) return 1; return MD.data.allies[a].post === id ? CFG().postSpecialty : CFG().postOther; },
     buildingMods() {

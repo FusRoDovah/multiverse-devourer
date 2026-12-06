@@ -202,7 +202,7 @@
       return { essence: 60 * t * (1 + run.floor * 0.1), fragments: N.chance(0.35) ? 1 : 0, items };
     },
     addLoot(l) {
-      const sa = DG.run().satchel, f = 1 + DG.mods().lootPct;
+      const sa = DG.run().satchel, f = 1 + DG.mods().lootPct + (MD.stats.get().dungeonLootPct || 0); // boons + Labyrinth Gate
       sa.essence += (l.essence || 0) * f;
       sa.fragments += Math.round((l.fragments || 0) * f);
       for (const k in l.items || {}) sa.items[k] = (sa.items[k] || 0) + Math.round(l.items[k] * f);

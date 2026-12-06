@@ -495,6 +495,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     ok(await page.evaluate(() => MD.state.tourism.tournaments === 1 && MD.tourism.held() && /tournament is over/.test(document.querySelector('.panel.active').textContent)), "Founder's Festival: enter the Martial Arts Tournament via UI");
     await page.screenshot({ path: path.join(out, '34c-festival.png'), fullPage: true });
     await page.evaluate(() => { MD.tourism.festivalOn = MD.ui.__fo; delete MD.ui.__fo; MD.state.tempest.buildings.hotSpring = 0; MD.stats.invalidate(); MD.ui.tpView = 'allies'; MD.bus.emit('tempest:changed'); }); await page.waitForTimeout(200); }
+  { await page.evaluate(() => { const st = MD.state; st.tempest.buildings.labyrinthGate = 1; st.sage.analysis.goblin = 100; MD.bus.emit('tempest:changed'); });
+    await page.click('[data-action="tpView"][data-v="labyrinth"]'); await page.waitForTimeout(300);
+    await page.selectOption('select[data-change="lbFloor"][data-f="0"]', 'goblin'); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => MD.state.labyrinth.floors[0] === 'goblin' && /adventurers an hour/.test(document.querySelector('.panel.active').textContent) && /Labyrinth Masters/.test(document.querySelector('.panel.active').textContent)), "Ramiris' Labyrinth: place a floor guardian via UI");
+    await page.screenshot({ path: path.join(out, '34d-labyrinth.png'), fullPage: true });
+    await page.evaluate(() => { MD.state.labyrinth.floors = []; MD.state.tempest.buildings.labyrinthGate = 0; MD.ui.tpView = 'allies'; MD.bus.emit('tempest:changed'); }); await page.waitForTimeout(200); }
   await page.click('.tabs [data-tab="combat"]'); await page.waitForTimeout(500);
   ok(await page.$('.party-row') !== null, 'combat shows the party');
   ok(await page.evaluate(() => {
