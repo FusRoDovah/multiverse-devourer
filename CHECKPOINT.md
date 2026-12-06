@@ -70,6 +70,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.54.6** (2026-12-06) — contact email (`MD.CONTACT`; Settings → About and the privacy page, assembled from parts so address scrapers miss it); three timing-flaky browser checks now wait for the render.
 - **v1.54.5** (2026-12-06) — Google Drive cloud save is a normal feature (the Google app is published); the Experimental switch keeps only the research views.
 - **v1.54.4** (2026-12-06) — fan-game disclaimer (Settings → About, the welcome dialog, README, privacy page) and Credits for every series and its creators (in-game dialog, README).
 - **v1.54.3** (2026-12-06) — privacy page (privacy.html, linked in Settings and the Google Drive card); fonts ship with the game (fonts/, subset WOFF, OFL) instead of Google Fonts, so playing sends nothing to third parties.

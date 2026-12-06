@@ -1298,7 +1298,8 @@ ok(/unofficial, non-commercial fan game/.test(D.disclaimer)&&readme.includes(D.d
 {const html=fs.readFileSync(root+'/index.html','utf8'),css=fs.readFileSync(root+'/styles/main.css','utf8'),pv=fs.readFileSync(root+'/privacy.html','utf8');
 ok(!/googleapis|gstatic/.test(html+css)&&['cinzel','inter','jetbrains-mono'].every(f=>fs.existsSync(root+'/fonts/'+f+'.woff')&&css.includes('fonts/'+f+'.woff')),'Fonts ship with the game: no Google Fonts request');
 ok(!/<(script|link)[^>]+(src|href)="https?:/.test(html)&&!/<(script|link)[^>]+(src|href)="https?:/.test(pv),'… index.html and privacy.html load nothing from other sites');
-ok(/drive\.appdata/.test(pv)&&/md_save/.test(pv)&&/issues/.test(pv),'Privacy page: Drive permission, local storage and a contact');}
+ok(/drive\.appdata/.test(pv)&&/md_save/.test(pv)&&/issues/.test(pv),'Privacy page: Drive permission, local storage and a contact');
+ok(/^[\w.]+@[\w.]+\.\w+$/.test(MD.CONTACT)&&/id="contact"/.test(pv)&&!/[\w.]+@gmail\.com/.test(pv+fs.readFileSync(root+'/scripts/core.js','utf8')),'Contact email: in the game and on the privacy page, never written out whole in the source (scrapers)');}
 // ---------- Hunt: Scent Tracking (v1.54.0) ----------
 {fresh();const st=MD.state,C=MD.combat,R=MD.data.realms;C.selectZone(1);const z=C.zone(),ids=[...new Set(z.pool.map(p=>p.enemy))],t=ids[0],o=ids[1];
 ok(!!MD.data.research.scentTracking&&!C.setHunt(t),'Hunt: needs the research Scent Tracking');

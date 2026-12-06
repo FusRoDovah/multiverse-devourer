@@ -3224,6 +3224,7 @@
         '<p class="dim" style="font-size:12.5px;margin:0 0 8px">' + esc(MD.data.disclaimer) + '</p>' +
         '<div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="' + MD.REPO_URL + '" target="_blank" rel="noopener noreferrer" data-tip="Source code, changes and the project\'s history on GitHub (opens in a new tab)">View the game on GitHub ↗</a>' +
         '<a class="btn ghost" href="' + MD.REPO_URL + '/issues" target="_blank" rel="noopener noreferrer" data-tip="Found a bug or have an idea? Open an issue on GitHub.">Report a bug or idea ↗</a>' +
+        '<a class="btn ghost" href="mailto:' + MD.CONTACT + '" data-tip="Questions, privacy requests or anything you would rather not post publicly: ' + MD.CONTACT + '">Email ✉</a>' +
         '<button class="btn ghost" data-action="showCredits">Credits</button><a class="btn ghost" href="privacy.html" target="_blank" rel="noopener" data-tip="What the game stores, where, and how to delete it.">Privacy</a></div>' +
         '</div></div>' +
         PANELS.settings.cloud() +
