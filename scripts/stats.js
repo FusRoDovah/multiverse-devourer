@@ -243,17 +243,17 @@
     for (const id in R) { const rs = MD.data.research[id]; if (!rs || !rs.mods) continue;
       for (const k in rs.mods) { const v = rs.mods[k];
         if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
-        else if (k === 'manaRegenPct') manaRegenPct += v; else if (k in s) s[k] += v; } }
+        else if (k === 'manaRegenPct') manaRegenPct += v; else if (k === 'basicPct') s.basicMult += v; else if (k in s) s[k] += v; } }
     // Repeatable research with per-level stat effects (`modsPer`, e.g. the realm repeatables)
     for (const id in MD.data.research) { const rs = MD.data.research[id]; if (!rs.modsPer) continue; const lv = RL(id); if (!lv) continue;
       for (const k in rs.modsPer) { const v = rs.modsPer[k] * lv;
         if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
-        else if (k === 'manaRegenPct') manaRegenPct += v; else if (k in s) s[k] += v; } }
+        else if (k === 'manaRegenPct') manaRegenPct += v; else if (k === 'basicPct') s.basicMult += v; else if (k in s) s[k] += v; } }
     // Synergies with plain stat effects
     for (const id in MD.data.synergies) { const sy = MD.data.synergies[id]; if (!sy.mods || !E.synergy(id)) continue;
       for (const k in sy.mods) { const v = sy.mods[k]; // the percentage stats are locals here (they were silently ignored before v1.62.0)
         if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v; else if (k === 'manaPct') manaPct += v;
-        else if (k === 'manaRegenPct') manaRegenPct += v;
+        else if (k === 'manaRegenPct') manaRegenPct += v; else if (k === 'basicPct') s.basicMult += v;
         else if (k === 'resist' && v && typeof v === 'object') { for (const el in v) s.resist[el] = (s.resist[el] || 0) + v[el]; }
         else if (k in s && typeof s[k] === 'number') s[k] += v; } }
 
