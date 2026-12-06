@@ -46,7 +46,7 @@
       challenge: { bosses: {}, raids: {} },                                   // challenge codes: bosses/raid bosses defeated while each was on
       zenkai: { stacks: 0, best: 0 },                                         // v27: Dragon Ball's Zenkai
       heroAssoc: { points: 0, best: 0 },                                      // v28: One Punch Man's Hero Association
-      walpurgis: { period: -1, sessions: 0, favour: {}, current: null, log: [] },  // v23: Walpurgis Banquet
+      walpurgis: { period: -1, sessions: 0, favour: {}, current: null, log: [], duels: {} },  // v23: Walpurgis Banquet
       cabbage: { checked: -1, caught: 0, seasons: 0, lastSeason: -1, consolation: 0 },  // v22: Cabbage Season
       caravans: { list: [], log: [], trips: 0, earned: 0, ambushed: 0, nextId: 1 },  // v22: Trade Caravans
       army: { units: {}, missions: [], log: [], done: 0, routed: 0, earned: 0, nextId: 1 },  // v1.65.0: the Tempest Army (default-filled, kept)
@@ -189,7 +189,8 @@
       for (const k in w.favour) if (!L[k]) delete w.favour[k]; else w.favour[k] = MD.num.clamp(Math.round(+w.favour[k] || 0), cfg.min + 100, cfg.max + 100);
       w.sessions = Math.max(0, Math.floor(+w.sessions || 0)); w.period = isFinite(+w.period) ? Math.floor(+w.period) : -1;
       const c = w.current; if (c && !(Array.isArray(c.topics) && c.topics.length && c.topics.every(t => T[t]) && c.idx >= 0 && c.idx < c.topics.length && Array.isArray(c.picks))) w.current = null;
-      if (!Array.isArray(w.log)) w.log = []; }
+      if (!Array.isArray(w.log)) w.log = [];
+      for (const k in w.duels) if (!MD.data.duels[k]) delete w.duels[k]; else w.duels[k] = MD.num.clamp(Math.floor(+w.duels[k] || 0), 0, 1e4); }
     { const cb = st.cabbage; for (const k of ['caught', 'seasons', 'consolation']) cb[k] = Math.max(0, Math.floor(+cb[k] || 0));
       cb.checked = isFinite(+cb.checked) ? Math.floor(+cb.checked) : -1; cb.lastSeason = isFinite(+cb.lastSeason) ? Math.floor(+cb.lastSeason) : -1;
       const cv = st.caravans, R = MD.data.caravanRoutes, G = MD.data.tradeGoods;

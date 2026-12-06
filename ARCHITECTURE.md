@@ -24,7 +24,7 @@ data/dungeons.js           dungeons, boons, dungeon events, dungeon rules
 data/tower.js              Infinite Tower configuration and floor rules
 data/rift.js               Multiverse Rift config, weekly boons, Rift gear, Rift shop
 data/tempest.js            Tempest buildings, named allies and their Harvest Festival evolutions (allyEvolutions)
-data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies, Demon Lord's Haki)
+data/walpurgis.js          Demon Lords, debates, Clayman's trial (raid, enemies, Demon Lord's Haki), Demon Lord duels (raids with `duel`, signature skills, Octagram Sigil gear)
 data/trade.js              Cabbage Season config, Season's Cabbage, trade routes, goods values, escorts
 data/tourism.js            tourism config, Founder's Festival + tournament config, tournament opponents, Hot Spring Inn + Restaurant Street, Founder's Medal, Festival Fame
 data/labyrinth.js          Ramiris' Labyrinth under Tempest: config, Labyrinth Masters (Apito, Kumara, Adalmann, Zegion), the Labyrinth Gate building (req)
@@ -187,7 +187,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   diplomacy:{ treaties:{ nationId: signedAt } }   // v1.68.0 (default-filled, kept)
   army:{ units:{ id: { xp, missions, routs } }, missions:[{ id, unit, realm, zone, hours, start, end, risk }], log, done, routed, earned, nextId }   // v1.65.0 (default-filled, kept)
   cabbage:{ checked, caught, seasons, lastSeason, consolation } · caravans:{ list:[{ id, dest, cargo, qty, ret, escort, start, end }], log, trips, earned, ambushed, nextId }   // v22
-  walpurgis:{ period, sessions, favour:{ lord: favour+100 }, current: null|{ period, topics, idx, picks }, log }   // v23
+  walpurgis:{ period, sessions, favour:{ lord: favour+100 }, current: null|{ period, topics, idx, picks }, log, duels:{ lord: wins } }   // v23 (duels v1.72.0)
   ascension:{ servantId: stage 0..4 }   // v24 (Masterwork Servants)
   pups:{ list:[{ id, name, traits, gen, level, xp, born }], pack:[id], litter: null|{ a, b, end }, bred, nextId, nameI }   // v25
   loops:{ best:{ scenario: stars }, run: null|{ id, step, deaths, known, last }, solved, deaths }   // v25
@@ -209,6 +209,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   dragon:{ count, factors, totalFactors, tree, souls0, lives0, auto:{ on, target }, best }   // v1.52.0 True Dragon Ascension (not `ascension`: that is Servant ascension)
   stats.{ deathsBy, bossKills, crits, raidClears, bestHit, realmTime } · presets:[{ name, loadout, stand, hero, servant, gear }] · settings.notify   // v1.51.0 (default-filled)
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
+Raids with `duel: lordId` are Demon Lord duels: shown in the Walpurgis card, kept out of the raid list, the Tower, Ciel's raid farming and "every raid"; their `mult` is a getter (base × rankGrowth^wins).
 Buildings may carry `req` (`MD.tempest.buildingOpen`; requirement type `building` { id, value } checks a Tempest building's level).
 Realms may be `secret` (hidden until unlocked, excluded from the Tower and the Rift; their dungeons show as ??? until then, `MD.dungeons.hidden`) or carry `towerFrom` (Tower floors from which their enemies appear); dungeons may carry their own `pool`.
 Dungeons carry `secret` (F40/50) and `deep` (F100) rewards (`ability` | `equip` | `evolve`); threat growth halves past `dungeonRules.DEEP_FROM`.

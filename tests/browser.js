@@ -740,7 +740,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="rpsThrow"][data-v="rock"]'); await page.waitForTimeout(250);
   ok(await page.evaluate(() => { const g = MD.state.den.games.rps; return g.won + g.lost + g.draws === 1 && !!document.querySelector('.pk-last'); }), "Kazuma's table: a throw against Aqua via UI");
   await page.screenshot({ path: path.join(out, '50c-kazuma.png'), fullPage: true });
-  await page.evaluate(() => { MD.state.items.soulChip = (MD.state.items.soulChip || 0) + 5; MD.bus.emit('den:changed'); });
+  await page.evaluate(() => { MD.state.items.soulChip = (MD.state.items.soulChip || 0) + 5; if (!MD.denGames.hr().points) MD.denGames.score('poker'); MD.bus.emit('den:changed'); });
   await page.click('[data-action="denView"][data-v="counter"]'); await page.waitForTimeout(250);
   const hrFr0 = await page.evaluate(() => MD.state.resources.fragments);
   await page.click('[data-action="denBuy"][data-id="fragments"]'); await page.waitForTimeout(250);
@@ -787,6 +787,13 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   for (let i = 0; i < 3; i++) { await page.click('[data-action="wpChoose"][data-i="2"]'); await page.waitForTimeout(250); }
   ok(await page.evaluate(() => !MD.state.walpurgis.current && MD.state.walpurgis.sessions >= 1 && !!document.querySelector('#modal-root .modal')), 'Walpurgis: three choices finish the banquet');
   await page.evaluate(() => { for (let i = 0; i < 5 && MD.ui.modalOpen; i++) MD.ui.closeModal(); }); // the clock jump shows a "while you were away" summary
+  { await page.evaluate(() => { MD.ui.__r = MD.state.realm.current; MD.walpurgis.setFavour('ramiris', 60); MD.state.items.walpurgisInvitation = (MD.state.items.walpurgisInvitation || 0) + 1; MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
+    await page.click('[data-action="duelView"][data-id="duelRamiris"]'); await page.waitForTimeout(300);
+    await page.click('[data-action="enterRaid"][data-id="duelRamiris"]'); await page.waitForTimeout(300);
+    await page.click('#modal-root .modal footer .btn.primary'); await page.waitForTimeout(400);
+    ok(await page.evaluate(() => !!MD.combat.rt.raid && MD.combat.rt.raid.id === 'duelRamiris' && MD.state.realm.current === 'jura'), 'Walpurgis duels: challenge Ramiris via UI (a raid in Jura)');
+    await page.screenshot({ path: path.join(out, '46b-duel.png'), fullPage: true });
+    await page.evaluate(() => { MD.raids.abandon(); MD.realms.travel(MD.ui.__r); MD.ui.duelPick = null; MD.walpurgis.setFavour('ramiris', 0); MD.ui.markDirty('*'); }); await page.waitForTimeout(200); }
   await page.screenshot({ path: path.join(out, '46-kitchen.png') });
   await page.evaluate(() => { const st = MD.state; MD.abilities.acquire('cuChulainn'); MD.fate.summon('cuChulainn'); st.abilities.cuChulainn.mastery = 99999; st.items.grailShard = 50; st.resources.essence = 1e12; for (const it in MD.data.ascensionConfig.stages[0].mats) st.items[it] = 50; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });
   await page.click('[data-action="abView"][data-v="servants"]');
