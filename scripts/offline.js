@@ -35,6 +35,7 @@
       // 1. Passive production (100%), Tempest's greenhouse
       MD.resources.produce(sec);
       MD.tempest.tick(sec);
+      const tourism = MD.tourism.offline(sec); // visitors while you were away (festivals included)
       MD.fate.tick(sec);
 
       // 2. Research
@@ -79,6 +80,7 @@
       };
       const dup = MD.expeditions.simulate(sec);
       summary.duplicates = dup;
+      if (tourism > 0) summary.tourism = tourism;
       summary.essence = st.resources.essence - before.essence;
       MD.evolution.claimAll();
       MD.automation.run();

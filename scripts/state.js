@@ -50,6 +50,7 @@
       cabbage: { checked: -1, caught: 0, seasons: 0, lastSeason: -1, consolation: 0 },  // v22: Cabbage Season
       caravans: { list: [], log: [], trips: 0, earned: 0, ambushed: 0, nextId: 1 },  // v22: Trade Caravans
       army: { units: {}, missions: [], log: [], done: 0, routed: 0, earned: 0, nextId: 1 },  // v1.65.0: the Tempest Army (default-filled, kept)
+      tourism: { visitors: 0, earned: 0, tournaments: 0, wins: 0, champions: 0, best: 0, lastFest: -1, log: [] },  // v1.66.0: tourism and the Founder's Festival (kept)
       hero: null,  // v21: the Hero slot
       den: { patience: 20, patienceAt: 0, hands: 0, won: 0, lost: 0, streak: 0, best: 0, caught: 0, hand: null, dolls: {}, matches: 0, match: null },  // v20: Gamblers' Den
       ciel: { rooms: true, risk: 'balanced', dungeon: { on: false, id: null, target: 0 }, raid: { on: false, id: null }, log: [], stats: { runs: 0, raids: 0 } }, // v16         // v15: Command Seals
@@ -199,6 +200,9 @@
       ar.log = (Array.isArray(ar.log) ? ar.log : []).filter(e => e && AU[e.unit] && RL[e.realm]).slice(0, MD.data.armyConfig.logSize);
       for (const k of ['done', 'routed', 'earned']) ar[k] = Math.max(0, +ar[k] || 0);
       ar.nextId = Math.max(1, Math.floor(+ar.nextId || 1), ...ar.missions.map(m => (m.id || 0) + 1)); }
+    { const to = st.tourism; for (const k of ['visitors', 'earned', 'tournaments', 'wins', 'champions', 'best']) to[k] = Math.max(0, +to[k] || 0);
+      to.lastFest = isFinite(+to.lastFest) ? Math.floor(+to.lastFest) : -1;
+      to.log = (Array.isArray(to.log) ? to.log : []).filter(e => e && MD.data.allies[e.ally]).slice(0, 8); }
     { const c = st.settings.cloud; if (!c || typeof c !== 'object') st.settings.cloud = { auto: false, last: 0, email: '' };
       else { c.auto = !!c.auto; c.last = Math.max(0, +c.last || 0); c.email = typeof c.email === 'string' ? c.email.slice(0, 200) : ''; } }
     { const t = st.trust, mx = MD.data.trustConfig.max; t.value = MD.num.clamp(+t.value || 0, 0, mx); t.best = MD.num.clamp(Math.max(+t.best || 0, t.value), 0, mx); t.gained = Math.max(0, +t.gained || 0);

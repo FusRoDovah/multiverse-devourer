@@ -1634,4 +1634,26 @@ const r0=AR.risk('kurenai','jura',1);st.tempest.allies.benimaru={kills:0,evo:1};
 AR.send('kurenai','jura',1);const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.army.missions.length===1&&sv.army.units.goblinRiders.xp===200&&sv.army.done===2,'army survives save/load');
 const bad=JSON.parse(JSON.stringify(st));bad.army.missions.push({unit:'nobody',realm:'jura',hours:1,start:0,end:1},{unit:'kurenai',realm:'jura',hours:1,start:0,end:1});ok(MD.stateSchema.sanitize(bad).army.missions.length===1,'… broken or duplicate missions are dropped');
 st.evolution.species=3;MD.prestige.reincarnate();ok(st.army.missions.length===1&&st.army.units.goblinRiders.xp===200&&!AR.unlocked(),'reincarnation: corps and missions stay; the Barracks is rebuilt');}
+
+// ---- Tourism and the Founder's Festival (v1.66.0)
+{fresh();const st=MD.state,TO=MD.tourism,TC=MD.data.tourismConfig;st.evolution.species=1;
+ok(!TO.unlocked()&&TO.visitorsPerHour()===0&&TO.essencePerHour()===0,'tourism: needs the Hot Spring Inn');
+st.tempest.buildings.hotSpring=2;MD.stats.invalidate();const off=TO.start(TO.index(Date.now())+1)+TC.festival.durationMin*60000+1;
+ok(TO.unlocked()&&Math.abs(TO.visitorsPerHour(off)-2*TC.visitorsPerLevel)<1e-9&&TO.spend()>0,'… 20 visitors an hour per Inn level, each spends Essence');
+st.tempest.buildings.restaurant=5;MD.stats.invalidate();ok(Math.abs(TO.visitorsPerHour(off)-2*TC.visitorsPerLevel*1.5)<1e-9,'… Restaurant Street brings more');
+const on=TO.start(TO.index(Date.now())+1)+1000;ok(TO.festivalOn(on)&&!TO.festivalOn(off)&&Math.abs(TO.visitorsPerHour(on)/TO.visitorsPerHour(off)-TC.festival.visitors)<1e-9,'Founder\'s Festival: on a fixed clock, ×'+TC.festival.visitors+' visitors');
+ok(TO.endsAt(on)-TO.start(TO.index(on))===TC.festival.durationMin*60000&&TO.nextStart(off)>off,'… lasts '+TC.festival.durationMin+' min, next one ahead');
+const e0=st.resources.essence;TO.tick(3600,off,true);ok(Math.abs(st.tourism.visitors-TO.visitorsPerHour(off))<1e-6&&st.resources.essence>e0,'visitors arrive and spend (live tick)');
+const v0=st.tourism.visitors,got=TO.offline(TC.festival.periodH*3600,TO.start(TO.index(Date.now())+2));const exp=TO.visitorsPerHour(off)*(TC.festival.periodH+(TC.festival.visitors-1)*TC.festival.durationMin/60);
+ok(got>0&&Math.abs((st.tourism.visitors-v0)/exp-1)<0.02,'… offline too, festivals counted hour by hour');
+st.tempest.allies.benimaru={kills:8*24*24};st.tempest.allies.gobta={kills:0};
+ok(!TO.canHold('benimaru',off)&&TO.canHold('benimaru',on)&&TO.foes('gobta',on).every(f=>f.ally!=='gobta')&&TO.foes('benimaru',on).length===3,'tournament: only during a festival; three opponents, never yourself');
+ok(TO.chance('benimaru',0)>TO.chance('gobta',0)&&TO.chance('benimaru',2)<TO.chance('benimaru',0),'… stronger allies win more; later rounds are harder');
+const m0=st.items.founderMedal||0,res=TO.hold('benimaru',()=>0,on);const tm=TC.tournament.medals.reduce((a,b)=>a+b,0)+TC.tournament.champion;
+ok(res&&res.champion&&st.items.founderMedal-m0===tm&&st.tourism.champions===1&&!TO.canHold('gobta',on),'… a champion takes '+tm+' Founder\'s Medals; one tournament per festival');
+const next=on+TC.festival.periodH*3600000;const r2=TO.hold('gobta',()=>0.999,next);ok(r2&&r2.won===0&&r2.medals===0&&st.tourism.tournaments===2,'… the next festival opens a new one; a first-round loss pays nothing');
+MD.stats.invalidate();ok(MD.data.upgrades.festivalFame.cost.item==='founderMedal','Festival Fame is bought with medals');
+st.upgrades.festivalFame=4;MD.stats.invalidate();ok(Math.abs(MD.stats.get().visitorPct-0.2)<1e-9&&TO.visitorsPerHour(off)>2*TC.visitorsPerLevel*1.5,'… +5% visitors per level');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.tourism.champions===1&&sv.tourism.log.length===2,'tourism survives save/load');
+st.evolution.species=3;MD.prestige.reincarnate();ok(st.tourism.champions===1&&!TO.unlocked(),'reincarnation: records stay; the inn is rebuilt');}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

@@ -83,6 +83,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.66.0** (2026-12-06) — Tempest tourism and the Founder's Festival: the Hot Spring Inn and Restaurant Street bring visitors who spend Essence (offline too); every 12 hours a one-hour festival (×3 visitors, +25% Essence and XP) with a Martial Arts Tournament for Founder's Medals (Festival Fame).
 - **v1.65.0** (2026-12-06) — the Tempest Army: name a commander and their corps (Goblin Riders, Kurenai, Purple Corps, Yellow Numbers, Hiryu, Souei's Agents) takes 1/4/8-hour missions to the realms you have reached; the Barracks; the Tempest tab gets subtabs (Town, Allies, Army, Daily Life, Trade).
 - **v1.64.0** (2026-12-06) — Tempest: the Harvest Festival — as a True Demon Lord, evolve your named allies (an evolution sleep, then stronger auras and assists, new titles and a level cap of 40).
 - **v1.63.0** (2026-12-06) — experimental profile pictures: a pixel emblem per realm (earned from its boss) or your own uploaded picture, in the header and on the Combat tab.
@@ -170,6 +171,23 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Tempest: tourism and the Founder's Festival (v1.66.0)
+- Third Tempest extension. `data/tourism.js`, `scripts/tourism.js` (`MD.tourism`), `state.tourism` (default-filled, kept).
+  Lore: the Founder's Festival arc (Tempest opens to the world: hot springs, Shuna's cuisine, visitors from every nation, the Martial
+  Arts Tournament with "Masayuki the Chosen Hero" and his companion Jinrai).
+- Buildings **Hot Spring Inn** (20 visitors/h per level, +1% max HP) and **Restaurant Street** (+10% visitors, +2% Essence per level);
+  the Colosseum adds +5% visitors per level; new stat `visitorPct` (Festival Fame). A visitor spends 5% of what a monster of your
+  frontier is worth (`frontier()`: furthest main zone opened in the furthest reached non-secret realm). `tick(dt)` (game loop) and
+  `offline(sec)` (10-minute steps, so festivals during an absence count). Exact rate in the header's Essence tooltip
+  (`resources.income().tourism`).
+- **Founder's Festival:** every 12 h for 60 min, offset 6 h (UTC clock, the same for everyone, never on top of Cabbage Season's start):
+  ×3 visitors, +25% Essence and XP everywhere (`MD.tourism.mods()` in stats.js; refreshed when it starts/ends), toast + Overview row
+  + objective. **Martial Arts Tournament:** once per festival (`lastFest`), a named awake ally as champion, three seeded opponents
+  (`tournamentFoes`, flavour; never the champion), round win chance 0.15 + 0.02 × level + 0.04 × log10(naming cost) + 0.15 if evolved
+  − 0.08 × round (5–95%). Medals 1/2/3 per round won, +3 for the title, plus Essence. **Founder's Medal** → material upgrade
+  **Festival Fame** (Jura: +3% Essence, +5% visitors per level, max 20).
+- Town subtab shows the Tourism and Festival cards above the buildings.
 
 ## Tempest: the Army (v1.65.0)
 - Second Tempest extension. `data/army.js` (`armyConfig`, `armyUnits`, building **Barracks**: 1 + ⌊level/3⌋ missions at once, +4%

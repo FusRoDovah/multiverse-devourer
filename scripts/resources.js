@@ -35,9 +35,9 @@
     /** Everything you are earning per second: passive exactly, the rest measured over the last minute. */
     income() {
       const r = R.rates();
-      const e = { passive: r.essence, combat: R.measured('essence', 'combat'), duplicates: R.measured('essence', 'duplicates') };
+      const e = { passive: r.essence, combat: R.measured('essence', 'combat'), duplicates: R.measured('essence', 'duplicates'), tourism: MD.tourism ? MD.tourism.essencePerHour() / 3600 : 0 };
       const d = { passive: r.research, analysis: R.measured('research', 'analysis') };
-      e.total = e.passive + e.combat + e.duplicates; d.total = d.passive + d.analysis;
+      e.total = e.passive + e.combat + e.duplicates + e.tourism; d.total = d.passive + d.analysis;
       return { essence: e, research: d };
     },
     canAfford(res, amount) { return N.safe(MD.state.resources[res]) >= amount - 1e-9; },
