@@ -357,7 +357,7 @@
       if ((rt.cooldowns[id] || 0) > 0) return false;
       if (disabled()) return false;
       if (id === 'explosion' && MD.resources.itemCount('manatite') > 0) return true;
-      return MD.state.player.mana + 1e-9 >= MD.abilities.activeInfo(id).cost;
+      return MD.state.player.mana + 1e-9 >= MD.alchemy.manaCost(id, MD.abilities.activeInfo(id).cost); // Fullmetal Alchemist: Equivalent Exchange
     },
     cast(id, manual) {
       if (!C.canCast(id) || (MD.state.loadout.indexOf(id) < 0 && MD.state.stand !== id && MD.state.hero !== id)) return false;
@@ -367,13 +367,14 @@
         // Explosion spends everything (min cost) — or a Manatite Crystal pays instead
         if (MD.resources.itemCount('manatite') > 0 && MD.state.player.mana < MD.stats.get().maxMana * 0.9) { if (!(MD.sage.has('manatiteRefine') && N.chance(0.25))) MD.resources.spendItem('manatite', 1); clog('A Manatite Crystal pays for Explosion.', 'skill'); }
         else MD.state.player.mana = 0;
-      } else MD.resources.spendMana(info.cost);
+      } else if (MD.alchemy.pay(id)) rt.exchange = true; // Fullmetal Alchemist: paid in materials, +50%
+      else MD.resources.spendMana(MD.alchemy.manaCost(id, info.cost));
       rt.cooldowns[id] = info.cooldown;
       MD.saiki.onCast(id); // Saiki K.: flashy skills draw attention
       own.uses++;
       if (manual) own.manual++;
       MD.abilities.gainMastery(id, manual ? 2 : 1); // active play: manual casts train mastery twice as fast
-      C.applyAbility(id, info, false);
+      C.applyAbility(id, info, false); rt.exchange = false;
       MD.fate.onCast();
       MD.bus.emit('combat:cast', { id });
       return true;
@@ -383,6 +384,7 @@
       const act = info.active, en = rt.fight.enemy, s = MD.stats.get(), st = MD.state, name = MD.abilities.displayName(id);
       let mult = info.mult;
       if (id === 'explosion') mult *= 1 + s.explosionMult;
+      if (rt.exchange && !echo) mult *= 1 + MD.alchemy.boost(); // Equivalent Exchange
       if (act.kind === 'damage' && act.mult > 0) {
         st.stats.spellCasts++;
         for (let h = 0; h < info.hits && en.hp > 0; h++) {
@@ -508,7 +510,7 @@
       const tags = act.tags || [], predict = MD.sage.has('prediction');
       // keep mana for absorbing this target
       if (st.predator.autoAbsorb && en.def.absorb && MD.predator.eligibility(en.id, null).reasons.filter(r => r.indexOf('finished') < 0).length === 0) {
-        if (st.player.mana - act.cost < MD.predator.manaCost(en.id)) return false;
+        if (st.player.mana - MD.alchemy.manaCost(id, act.cost) < MD.predator.manaCost(en.id)) return false;
       }
       if (tags.indexOf('interrupt') >= 0 || tags.indexOf('dodge') >= 0) {
         if (!predict) return true;
@@ -971,6 +973,7 @@
       const crackers = tr.cracker && tr.charge && MD.resources.itemCount('deerCracker') > ((d.boss || opts.boss || MD.combat.rt.raid) ? 0 : C.CRACKER_RESERVE);
       if (crackers) { counters = true; pDps *= 1 + 2 * tr.cracker.dur / (d.interval * tr.charge.every); }
       if (MD.state.realm && MD.data.realms[MD.state.realm.current].modifiers && MD.realms.has('deerLogic')) pDps *= 1 + 2 * C.DEER_LOGIC;
+      if (MD.realms.has('equivalentExchange') && !MD.tower.active()) pDps *= 1.15; // Equivalent Exchange: paid casts hit harder (rough)
       if (MD.realms.has('cursedEnergy') && !MD.tower.active()) pDps *= 1 + MD.data.jujutsuConfig.blackFlash.chance * (MD.data.jujutsuConfig.blackFlash.mult - 1); // Black Flash
       if (d.traits.manaReader && MD.realms.has('manaSuppression') && !MD.tower.active()) { pDps *= 1.08; } // Frieren: the first spell
       pDps -= hp * (tr.regen || 0);

@@ -230,6 +230,8 @@
       desc: '−3% mana costs, +4% tiered-magic damage.' },
     worldLine18: { id: 'worldLine18', name: 'Worldline Theory XVIII', group: 'realm', kind: 'minor', sage: 25, cost: 2e10, time: 4800, req: ['worldLine17'], needs: [{ type: 'realm', realm: 'abyss' }], mods: { curseStrain: 0.05, materialPct: 0.04 },
       desc: 'The strain of ascending −5%, +4% materials.' },
+    worldLine19: { id: 'worldLine19', name: 'Worldline Theory XIX', group: 'realm', kind: 'minor', sage: 26, cost: 5e10, time: 4800, req: ['worldLine18'], needs: [{ type: 'realm', realm: 'fma' }], mods: { abilityDmgPct: 0.04, cooldownPct: 0.02 },
+      desc: '+4% ability damage, −2% cooldowns.' },
     depthSense: { id: 'depthSense', name: 'Depth Sense', group: 'dungeon', kind: 'minor', sage: 8, cost: 3000, time: 600, req: ['worldLine1'], mods: { materialPct: 0.05 },
       desc: '+5% materials.' },
     battlePlanning: { id: 'battlePlanning', name: 'Battle Planning', group: 'raid', kind: 'minor', sage: 8, cost: 3000, time: 600, req: ['worldLine1'], mods: { raidDmgPct: 0.05 },

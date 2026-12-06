@@ -1254,7 +1254,19 @@ C.selectZone(gi);st.sage.research.done.delverTraining=true;MD.stats.invalidate()
 st.realm.unlocked.frieren=st.realm.unlocked.frieren||{};MD.realms.travel('frieren');ok(AB.level()===4&&Math.abs(AB.left()-75)<2,'leaving the realm from layer 4 is an ascent too (shorter with resistance)');
 st.abyss.level=0;st.abyss.until=0;MD.realms.travel('abyss');C.selectZone(gi);st.items.relicShard=0;MD.data.research.delverTraining.mods.curseStrain=1;MD.stats.invalidate();C.selectZone(0);ok(AB.level()===0,'full resistance: no strain');MD.data.research.delverTraining.mods.curseStrain=0.25;
 ok(!MD.tower.pool||!MD.tower.pool(10).some(e=>(e.id||e)==='crimsonSplitjaw'),'old Tower floors stay the same (towerFrom 220)');
-const fb=MD.ascension.finalBoss?MD.ascension.finalBoss():null;ok(!fb||fb.enemy==='orbedPiercer'||fb==='orbedPiercer'||(fb.id||'')==='orbedPiercer'||JSON.stringify(fb).includes('orbedPiercer'),'Ascension and the Rift now point at the Orbed Piercer'+(fb?' ('+JSON.stringify(fb)+')':''));}
+const fb=MD.ascension.finalBoss(),lastMain=MD.data.realmOrder.filter(r=>!MD.data.realms[r].secret).pop();ok(fb.realm===lastMain&&fb.boss===MD.data.realms[lastMain].zones.filter(z=>!z.secret).pop().boss,'Ascension and the Rift follow the newest main realm ('+JSON.stringify(fb)+')');}
+// ---------- Fullmetal Alchemist: Equivalent Exchange ----------
+{fresh();const st=MD.state,C=MD.combat,AL=MD.alchemy;st.raids.cleared.ilblu=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('fma'),'Fullmetal Alchemist opens after the Capital of the Unreturned');
+MD.abilities.acquire('waterBlade');st.loadout=['waterBlade',null,null];MD.realms.travel('fma');C.reset(true);C.spawn('chimera',1);C.rt.phase='fighting';const en=C.rt.fight.enemy;en.hp=en.maxHp=1e15;en.armor=0;
+for(const k in st.items)st.items[k]=0;st.items.magicOre=50;st.items.toadHide=20;st.items.deerCracker=999;st.player.mana=0;
+const u=AL.units('waterBlade');ok(C.canCast('waterBlade')&&AL.material(u)==='magicOre','no mana needed: Great Sage pays with your most plentiful material (never reserved items like Deer Crackers)');
+const rd=MD.num.rand,ch=MD.num.chance;MD.num.rand=()=>1;MD.num.chance=()=>false;C.rt.cooldowns={};const h0=en.hp;C.cast('waterBlade',true);const paid=h0-en.hp;
+ok(st.items.magicOre===50-u&&st.player.mana===0&&st.alchemy.exchanges===1&&st.alchemy.paid.magicOre===u,'… a cast costs '+u+' Magic Ore instead of mana');
+for(const k in st.items)if(k!=='deerCracker')st.items[k]=0;C.rt.cooldowns={};ok(!C.canCast('waterBlade'),'with nothing to pay and no mana, no cast');
+const cost=MD.abilities.activeInfo('waterBlade').cost;st.player.mana=cost*2;C.rt.cooldowns={};const h1=en.hp;ok(C.cast('waterBlade',true)&&Math.abs(st.player.mana)<1e-6,'… the rebound costs double mana');const plain=h1-en.hp;
+ok(Math.abs(paid/plain-1.5)<0.02,'paid casts hit +50% harder ('+(paid/plain).toFixed(2)+')');
+st.equipment.owned.philosopherStone={level:1,quality:1,analysed:true};st.equipment.equipped.artifact='philosopherStone';MD.stats.invalidate();st.player.mana=0;C.rt.cooldowns={};ok(C.canCast('waterBlade')&&C.cast('waterBlade',true)&&st.alchemy.stone===1,'the Philosopher\'s Stone pays for everything');
+MD.num.rand=rd;MD.num.chance=ch;st.realm.unlocked.abyss=true;MD.realms.travel('abyss');st.player.mana=0;C.reset(true);C.spawn('hammerbeak',1);C.rt.phase='fighting';ok(!C.canCast('waterBlade'),'outside Amestris, skills cost mana as usual');}
 // ---------- Isekai Quartet: Band Together! (secret realm) ----------
 {fresh();const st=MD.state,QT=MD.quartet,cf=MD.data.quartetConfig;['konosuba','overlord','rezero','youjo'].forEach(r=>st.realm.unlocked[r]=true);MD.realms.checkUnlocks();ok(!MD.realms.unlocked('quartet'),'Isekai Quartet stays hidden without a red button');
 st.realm.unlocked.youjo=false;st.items.redButton=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('quartet'),'… and without all four worlds');

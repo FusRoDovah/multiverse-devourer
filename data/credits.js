@@ -28,6 +28,7 @@
     frieren: { title: 'Frieren: Beyond Journey\'s End', by: 'Kanehito Yamada (story), Tsukasa Abe (art)' },
     saiki: { title: 'The Disastrous Life of Saiki K.', by: 'Shūichi Asō' },
     abyss: { title: 'Made in Abyss', by: 'Akihito Tsukushi' },
+    fma: { title: 'Fullmetal Alchemist', by: 'Hiromu Arakawa' },
     quartet: { title: 'Isekai Quartet', by: 'Studio Puyukai and Kadokawa, with the works of Natsume Akatsuki, Kugane Maruyama, Tappei Nagatsuki and Carlo Zen' }
   };
   MD.data.creditsOther = [

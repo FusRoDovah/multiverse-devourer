@@ -12,7 +12,7 @@ standing rules → version history → tests → feature log (newest first) → 
 - **Realm queue (Dec 5, later):** ✅ **Frieren: Beyond Journey's End** · ✅ **The Disastrous Life of Saiki K.** (secret: Keep a Low
   Profile — an attention gauge; Coffee Jelly unlock).
 - **Realm queue (owner, Dec 6, the chosen five; ✅ = done):**
-  - Main: ✅ **Made in Abyss** (v1.56.0; Curse of the Abyss: descending is easy, ascending hurts) · **Fullmetal Alchemist** (Equivalent
+  - Main: ✅ **Made in Abyss** (v1.56.0; Curse of the Abyss: descending is easy, ascending hurts) · ✅ **Fullmetal Alchemist** (v1.58.0; Equivalent
     Exchange: alchemy costs materials instead of mana, ties into Predator; a Philosopher's Stone late) · **The Rising of the
     Shield Hero** (you deal no damage yourself: blocks, counters and the party; shield forms unlocked by absorbing monsters).
   - Secret: **Gintama** (Genre Shift: comedy / serious / parody arcs with their own modifiers; parodies must be original
@@ -78,6 +78,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.58.0** (2026-12-06) — realm Fullmetal Alchemist: Equivalent Exchange (skills paid in materials, +50%; double mana without), Lust, Sloth in the Briggs tunnel, the Promised Day (King Bradley, Father, the Philosopher's Stone), the Ruins of Xerxes.
 - **v1.57.0** (2026-12-06) — secret realm Isekai Quartet: Band Together! (the four worlds' skills in your loadout), the Destroyer at the school festival, Field Day, Detention with Roswaal, the Principal's Office.
 - **v1.56.0** (2026-12-06) — realm Made in Abyss: the Curse of the Abyss (zones are layers; going deeper pays, climbing back up strains), the Orbed Piercer, Bondrewd at the Ido Front, Faputa in the Capital of the Unreturned, the Final Maelstrom.
 - **v1.55.0** (2026-12-06) — Just-in-Time Synthesis (automation research): Technology projects, crafts and raids that lack craftable materials offer to craft them first, with a have / crafted / used / left-after table.
@@ -156,6 +157,31 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Realm: Fullmetal Alchemist (v1.58.0)
+- `data/fma.js`, `scripts/alchemy.js` (`MD.alchemy`, `state.alchemy = { exchanges, stone, paid }`, default-filled, kept). Lore: Hiromu
+  Arakawa's manga (Amestris, State Alchemists and their silver watches, Equivalent Exchange, the Gate and Truth, clap alchemy,
+  Liore and Cornello's red stone, chimeras, Scar's destruction arm (and the reconstruction arm he learns), Laboratory 5 with Barry
+  the Chopper and the Slicer brothers, the Homunculi — Lust (Ultimate Spear, burned by Mustang), Gluttony, Envy, Sloth in the
+  Briggs tunnel, Wrath / King Bradley with the Ultimate Eye — Father and the Promised Day eclipse, Xerxes, alkahestry and the
+  Dragon's Pulse, Olivier Mira Armstrong, Strong Arm Alchemy, Roy's flame alchemy, Winry's automail, Hohenheim). Order 24, opens
+  after the Capital of the Unreturned; `towerFrom: 230`. Now the last main realm (Ascension / Rift reference: Lust).
+- **Realm rule Equivalent Exchange (`equivalentExchange`):** in the realm skills cost no mana (`combat.canCast` uses
+  `MD.alchemy.manaCost`); `combat.cast` → `MD.alchemy.pay(id)` spends 1 unit per 10 mana of the most plentiful trade good
+  (`alchemyConfig.reserve` excluded: Deer Crackers, Coffee Jelly, Cream Puffs, the red button, fingers, potions, Manatite) and sets
+  `rt.exchange`, so `applyAbility` hits ×1.5. Nothing to pay with: double mana. An equipped **Philosopher's Stone** pays everything.
+  Explosion keeps its own Manatite rule. Auto-cast's absorb reserve uses the exchanged cost. Odds model: ×1.15 player DPS (rough).
+  UI: combat bit (what pays next), Overview row, Great Sage advice.
+- Zones: Liore (5800), East City (5880), Laboratory 5 (5960), Central City (6100, boss **Lust**, two extra lives from her stone
+  unless fully analysed, 46 EP); secret **The Gate of Truth** (6020; fully analyse Barry the Chopper): Truth (→ Clap Alchemy), Arms
+  of the Gate. Raids **The Briggs Tunnel** (6400 → Sloth, double speed below 35%; Strong Arm Alchemy + Briggs Sabre) and **The
+  Promised Day** (6700: Mannequins ×3 → King Bradley → Father; Flame Alchemy + the Philosopher's Stone). Dungeon **The Ruins of
+  Xerxes** (×5900; relic Hohenheim's Notes; F40 Alkahestry; F100 Fullmetal Automail).
+- Skills Chimera Graft, Blood Seal (absorbs), Destruction Arm, Ultimate Spear, Clap Alchemy (copies); evolution Destruction and
+  Reconstruction; synergy No Circle, No Chant (Clap Alchemy + Chantless Magic); Worldline XIX; materials Automail Parts, Encrypted
+  Research Notes, Red Stone; craft Red Coat, State Alchemist's Silver Watch; upgrades Automail Tuning, The Cookbook Cipher;
+  research Understanding, Deconstruction, Reconstruction + State Alchemist Assessment; technology Automail Workshop; caravan
+  route Central City; 6 achievements (title Fullmetal). Tuned on the curve: regulars ~200, Lust 496, raids 1218/1576.
 
 ## Secret realm: Isekai Quartet (v1.57.0)
 - `data/quartet.js`, `scripts/quartet.js` (`MD.quartet`, `state.quartet = { fullWins }`, default-filled). Lore: the chibi crossover
