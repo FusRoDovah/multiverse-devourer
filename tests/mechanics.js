@@ -1255,6 +1255,19 @@ st.realm.unlocked.frieren=st.realm.unlocked.frieren||{};MD.realms.travel('friere
 st.abyss.level=0;st.abyss.until=0;MD.realms.travel('abyss');C.selectZone(gi);st.items.relicShard=0;MD.data.research.delverTraining.mods.curseStrain=1;MD.stats.invalidate();C.selectZone(0);ok(AB.level()===0,'full resistance: no strain');MD.data.research.delverTraining.mods.curseStrain=0.25;
 ok(!MD.tower.pool||!MD.tower.pool(10).some(e=>(e.id||e)==='crimsonSplitjaw'),'old Tower floors stay the same (towerFrom 220)');
 const fb=MD.ascension.finalBoss?MD.ascension.finalBoss():null;ok(!fb||fb.enemy==='orbedPiercer'||fb==='orbedPiercer'||(fb.id||'')==='orbedPiercer'||JSON.stringify(fb).includes('orbedPiercer'),'Ascension and the Rift now point at the Orbed Piercer'+(fb?' ('+JSON.stringify(fb)+')':''));}
+// ---------- Isekai Quartet: Band Together! (secret realm) ----------
+{fresh();const st=MD.state,QT=MD.quartet,cf=MD.data.quartetConfig;['konosuba','overlord','rezero','youjo'].forEach(r=>st.realm.unlocked[r]=true);MD.realms.checkUnlocks();ok(!MD.realms.unlocked('quartet'),'Isekai Quartet stays hidden without a red button');
+st.realm.unlocked.youjo=false;st.items.redButton=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('quartet'),'… and without all four worlds');
+st.realm.unlocked.youjo=true;MD.realms.checkUnlocks();ok(MD.realms.unlocked('quartet')&&MD.data.realms.quartet.secret,'… and opens (secret) with all four worlds and a red button');
+ok(MD.statistics.homeOf('ability','steal')==='konosuba'&&MD.statistics.homeOf('ability','fireball')==='overlord'&&MD.statistics.homeOf('ability','shamak')==='rezero','home worlds of abilities (Steal, Fireball, Shamak)');
+const yj=Object.keys(MD.data.abilities).find(id=>MD.statistics.homeOf('ability',id)==='youjo'&&MD.data.abilities[id].active&&MD.data.abilities[id].slottable!==false);
+['steal','fireball','shamak',yj].forEach(a=>MD.abilities.acquire(a));MD.realms.travel('quartet');
+st.loadout=['waterBlade',null,null,null];MD.stats.invalidate();const d0=MD.stats.get().dmgPct;
+st.loadout=['steal','fireball',null,null];MD.stats.invalidate();ok(QT.worlds().length===2&&Math.abs(MD.stats.get().dmgPct-d0-0.4)<1e-9,'two worlds: +20% (none: −20%)');
+st.loadout=['steal','fireball','shamak',yj];MD.stats.invalidate();const s4=MD.stats.get();ok(QT.worlds().length===4&&Math.abs(s4.dmgPct-d0-0.8)<1e-9,'all four: +60% damage, +30% XP and Essence ('+yj+')');
+MD.combat.reset(true);MD.combat.spawn('kazumaQ',1);MD.combat.rt.phase='fighting';MD.combat.rt.fight.enemy.hp=0;MD.combat.victory();ok(st.quartet.fullWins===1,'… and the win counts for Band Together!');
+MD.realms.travel('youjo');MD.stats.invalidate();ok(Math.abs(MD.stats.get().dmgPct-s4.dmgPct+0.6)<0.05||QT.mods().dmgPct===undefined,'outside the classroom it does nothing');
+ok(!MD.tower.pool||!MD.tower.pool(400).some(e=>(e.id||e)==='kazumaQ'),'secret realm stays out of the Tower');}
 // ---------- Saiki K.: Keep a Low Profile (secret realm) ----------
 {fresh();const st=MD.state,C=MD.combat,SK=MD.saiki;st.realm.progress.frieren={frontier:'granat',zoneKills:{},bossesDefeated:{granat:true},lastZone:'granat'};st.stats.killsBy.aura=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('saiki'),'Saiki K. stays hidden without Coffee Jelly');
 st.items.coffeeJelly=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('saiki')&&MD.data.realms.saiki.secret,'… and opens (secret) after Aura with a Coffee Jelly');

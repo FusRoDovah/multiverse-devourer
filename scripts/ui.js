@@ -1118,29 +1118,8 @@
         }
       }] }); }
   };
-  /* Home realm of an ability or a piece of gear (for "From realm" filters). Cached enemy → realm map. */
-  let ENEMY_REALM = null;
-  function enemyRealm(e) {
-    if (!ENEMY_REALM) { ENEMY_REALM = {}; const D = MD.data;
-      for (const r of D.realmOrder) for (const z of D.realms[r].zones) { for (const p of z.pool) ENEMY_REALM[p.enemy] = ENEMY_REALM[p.enemy] || r; if (z.boss) ENEMY_REALM[z.boss] = ENEMY_REALM[z.boss] || r; }
-      for (const id in D.raids) for (const ph of D.raids[id].phases) ENEMY_REALM[ph.enemy] = ENEMY_REALM[ph.enemy] || D.raids[id].realm;
-      for (const id in D.dungeons) for (const p of (D.dungeons[id].pool || [])) ENEMY_REALM[p.enemy || p] = ENEMY_REALM[p.enemy || p] || D.dungeons[id].realm; }
-    return ENEMY_REALM[e] || null;
-  }
-  U.homeRealm = (kind, id) => {
-    const D = MD.data;
-    if (kind === 'gear') { const g = D.equipment[id]; return g ? (g.riftOnly ? null : g.realm || (g.raidOnly && D.raids[g.raidOnly] ? D.raids[g.raidOnly].realm : g.dungeonOnly && D.dungeons[g.dungeonOnly] ? D.dungeons[g.dungeonOnly].realm : 'jura')) : null; }
-    const a = D.abilities[id]; if (!a) return null; const s = a.source || {};
-    if (s.enemy && enemyRealm(s.enemy)) return enemyRealm(s.enemy);
-    const BY_TYPE = { drop: s.realm || 'onepunch', quest: 'jura', tournament: 'fate', loops: 'rezero', arrow: 'jojo', den: 'jojo', hero: 'herox' };
-    if (BY_TYPE[s.type]) return BY_TYPE[s.type];
-    if (s.via === 'tarot' || a.stand) return 'jojo';
-    if (a.servant) return 'fate';
-    if (s.raid && D.raids[s.raid]) return D.raids[s.raid].realm;
-    if (s.dungeon && D.dungeons[s.dungeon]) return D.dungeons[s.dungeon].realm;
-    if (s.type === 'start' || s.type === 'research' || s.type === 'sage') return 'jura';
-    return null;
-  };
+  /* Home realm of an ability or a piece of gear (for "From realm" filters): MD.statistics.homeOf. */
+  U.homeRealm = (kind, id) => MD.statistics.homeOf(kind, id);
   /** A compact "From realm" select for a list of ids. */
   /** "From realm" filter as selection bubbles (like the skill-class chips): no form control, so a panel redraw never closes it. */
   function realmSelect(change, kind, ids, cur) {
@@ -1384,6 +1363,7 @@
         if (en.charging && !MD.combat.chargeVisible(en)) bits.push('…something is building up');
         if (MD.abyss.depth()) bits.push('🕳 Layer ' + MD.abyss.depth() + ' (+' + Math.round(100 * MD.data.abyssConfig.lootPerLayer * MD.abyss.depth()) + '% Essence and materials)');
         if (MD.abyss.level()) bits.push('🩸 Strain of ascending (layer ' + MD.abyss.level() + '): −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP, ' + MD.fmtTime(MD.abyss.left()) + ' left' + (MD.abyss.numb() ? ' — your senses are gone' : MD.abyss.bleeding() ? ' — bleeding' : ''));
+        if (MD.quartet.active()) { const w = MD.quartet.worlds(); bits.push('🔴 Quartet ' + w.length + '/4 (' + (w.length ? '+' : '') + Math.round(100 * MD.data.quartetConfig.perWorld * (w.length - 1)) + '% damage)'); }
         if (MD.saiki.active()) bits.push('👀 Attention ' + Math.round(MD.saiki.attention()) + '%' + (MD.saiki.noticed() ? ' — everyone noticed' : ''));
         if (tr.domain && !MD.jujutsu.domainOn(en)) bits.push('🌀 Domain in ' + Math.max(0, tr.domain.every - (en.domainT || 0)).toFixed(0) + 's');
         if (tr.diablosDrop && !en.dropped) bits.push('🩸 Drop of Diablos below ' + MD.fmtPct(tr.diablosDrop.below));
@@ -1587,6 +1567,7 @@
       if (MD.realms.unlocked('onepunch') && st.heroAssoc) { const nx = MD.heroAssoc.next(); out.push({ icon: '👊', name: 'Hero Association', text: 'Class ' + esc(MD.heroAssoc.className()) + ' · ' + fmt(MD.heroAssoc.points()) + ' points' + (nx ? ' · Class ' + esc(nx.id) + ' at ' + fmt(nx.at) : '') }); }
       if (MD.realms.unlocked('nokotan') || MD.resources.itemCount('deerCracker') > 0) out.push({ icon: '🦌', name: 'Deer Crackers', text: fmt(MD.resources.itemCount('deerCracker')) + ' carried' + (MD.resources.itemCount('deerCracker') <= MD.combat.CRACKER_RESERVE ? ' <span class="dim">(zone enemies only get them above ' + MD.combat.CRACKER_RESERVE + ')</span>' : '') });
       if (MD.realms.unlocked('abyss')) out.push(MD.abyss.level() ? { icon: '🩸', name: 'Strain of ascending', text: 'layer ' + MD.abyss.level() + ', −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP · ', until: MD.state.abyss.until } : { icon: '🕳', name: 'Curse of the Abyss', text: (MD.abyss.depth() ? 'layer ' + MD.abyss.depth() + ' (+' + Math.round(100 * MD.data.abyssConfig.lootPerLayer * MD.abyss.depth()) + '% Essence and materials)' : 'not in the Abyss') + ' · resistance ' + MD.fmtPct(MD.abyss.resist()) });
+      if (MD.realms.unlocked('quartet')) { const w = MD.quartet.worlds(); out.push({ icon: '🔴', name: 'Quartet (Isekai Quartet)', text: w.length + '/4 worlds in your loadout' + (w.length ? ': ' + w.map(r => esc(MD.data.realms[r].name)).join(', ') : '') + ' · ' + (w.length ? '+' : '') + Math.round(100 * MD.data.quartetConfig.perWorld * (w.length - 1)) + '% damage there' }); }
       if (MD.realms.unlocked('saiki')) out.push({ icon: '👀', name: 'Attention (Saiki K.)', text: Math.round(MD.saiki.attention()) + '%' + (MD.saiki.noticed() ? ' — everyone noticed' : MD.saiki.attention() < MD.data.saikiConfig.quiet ? ' — perfectly normal' : '') + ' · ' + fmt(MD.state.saiki.quietWins) + ' quiet wins' });
       if (MD.realms.unlocked('jujutsu') || MD.jujutsu.fingers()) out.push({ icon: '☝', name: 'Sukuna\'s fingers', text: MD.jujutsu.fingers() + '/' + MD.data.jujutsuConfig.maxFingers + ' eaten (+' + Math.round(100 * MD.jujutsu.fingers() * MD.data.jujutsuConfig.finger.dmgPct) + '% damage)' });
       if (MD.senshi.unlocked()) { const m = MD.senshi.meal(); out.push(m ? { icon: '🍲', name: 'Senshi\'s meal', text: esc(m.name) + ' · ', until: m.until } : { icon: '🍲', name: 'Senshi\'s meal', text: 'none · ' + MD.state.senshi.wins + '/' + MD.data.senshiConfig.winsPerMeal + ' in the pot' }); }
@@ -3140,7 +3121,7 @@
           (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="soulBuy" data-id="' + id + '" data-can="soulBuy:' + id + '">' + P.cost(id) + ' Souls</button>') + '</div>';
       }).join('');
       const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War titles and the Grail Blessing', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Servant ascension (Masterwork), hero powers and your best Trust, Zenkai and Hero Association records',
-        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'Your Shadow Army (soldiers and named shadows)', 'Senshi\'s current meal and what is in his pot', 'Sukuna\'s fingers you have eaten', 'Your attention in Saiki\'s world (it calms down anyway)', 'The strain of ascending, if you carry it (it wears off by itself)', 'Return by Death Loop stars and Witch\'s Scent',
+        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'Your Shadow Army (soldiers and named shadows)', 'Senshi\'s current meal and what is in his pot', 'Sukuna\'s fingers you have eaten', 'Your attention in Saiki\'s world (it calms down anyway)', 'The strain of ascending, if you carry it (it wears off by itself)', 'Isekai Quartet\'s Band Together! record', 'Return by Death Loop stars and Witch\'s Scent',
         'Finished Technology projects (the workshop reopens with the Research Institute)', 'Rift Shards, Rift gear and Rift records', 'Your Dragon Tree and Dragon Factors', 'Loadout presets (abilities and gear you still own)', 'Codes, challenge counters and lore secrets', 'Total EP: species and archetype nodes are refunded in full'];
       const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels' + (P.level('sageEcho') ? ' — Great Sage keeps up to level ' + (1 + 3 * P.level('sageEcho')) + ' (Great Sage\'s Echo)' : ''), 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species and archetype nodes (EP refunded)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)',
         'Realm standing: Trust (To Be Hero X), Zenkai stacks (Dragon Ball) and Hero Association points (One Punch Man) start from zero',

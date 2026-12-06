@@ -17,7 +17,7 @@ standing rules → version history → tests → feature log (newest first) → 
     Shield Hero** (you deal no damage yourself: blocks, counters and the party; shield forms unlocked by absorbing monsters).
   - Secret: **Gintama** (Genre Shift: comedy / serious / parody arcs with their own modifiers; parodies must be original
     jokes, never copied material; "censored" lines) · **Isekai Quartet** (the casts of KonoSuba, Overlord, Re:Zero and Youjo
-    Senki in one school class; opens with all four realms; school festival, class election, dodgeball).
+    Senki in one school class; ✅ v1.57.0).
 - **Realm ideas not scheduled:** Mob Psycho 100 (???% emotion gauge) · Hunter × Hunter (Nen vows) · Demon Slayer (Breathing
   styles, dawn deadline) · Attack on Titan (nape weak point, ODM gas) · One Piece (one Devil Fruit per life, Haki) · Dr. Stone
   (science tree into Technology) · Hell's Paradise (five-elements Tao cycle); silly: The Way of the Househusband, Sakamoto Days,
@@ -78,6 +78,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.57.0** (2026-12-06) — secret realm Isekai Quartet: Band Together! (the four worlds' skills in your loadout), the Destroyer at the school festival, Field Day, Detention with Roswaal, the Principal's Office.
 - **v1.56.0** (2026-12-06) — realm Made in Abyss: the Curse of the Abyss (zones are layers; going deeper pays, climbing back up strains), the Orbed Piercer, Bondrewd at the Ido Front, Faputa in the Capital of the Unreturned, the Final Maelstrom.
 - **v1.55.0** (2026-12-06) — Just-in-Time Synthesis (automation research): Technology projects, crafts and raids that lack craftable materials offer to craft them first, with a have / crafted / used / left-after table.
 - **v1.54.6** (2026-12-06) — contact email (`MD.CONTACT`; Settings → About and the privacy page, assembled from parts so address scrapers miss it); three timing-flaky browser checks now wait for the render.
@@ -155,6 +156,28 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Secret realm: Isekai Quartet (v1.57.0)
+- `data/quartet.js`, `scripts/quartet.js` (`MD.quartet`, `state.quartet = { fullWins }`, default-filled). Lore: the chibi crossover
+  anime (Studio Puyukai, Kadokawa; seasons 1–2): red buttons, Principal Kurt, homeroom teacher Roswaal with assistant Rerugen, the
+  talent show, Emilia as class rep by lot (Ainz and Albedo vice reps), Field Day and the cavalry battle (teachers join; Tanya wins
+  with Destroyer's headband), Yunyun alone as Class 3, sneaking into the principal's office, the Destroyer breaking out during the
+  school festival and Aqua's God Blow, the cafeteria special menu. **Secret** (order 23, out of the Tower). Opens with KonoSuba,
+  Overlord, Re:Zero and Youjo Senki reached **and** a Mysterious Red Button carried (recipe after Mary Sue: one material from each
+  of the four worlds).
+- **Realm rule Band Together! Quartet (`quartetBond`):** in the realm, every one of those four worlds that is the home of an ability
+  in your loadout counts (`MD.statistics.homeOf`, moved there from ui.js): +20% damage per world from the second (none: −20%); all
+  four also +30% XP and Essence. Wins with all four count for Band Together! (100). Combat bit, Overview row, Great Sage advice
+  (which worlds are missing). Tuned with the reference build (1 world): regulars ~27, Destroyer 79, raids 210/263.
+- Zones: Homeroom (2350), The Talent Show (2400), Field Day (2460), The School Festival (2550, boss **Destroyer (Festival
+  Edition)**, 30 EP); secret **Class 3** (2500; fully analyse Megumin): Yunyun (→ Class 3, Party of One), Chomusuke. Raids
+  **Field Day: The Cavalry Battle** (2650 → the Teachers' Cavalry; Cavalry Battle + Field Day Medal) and **Detention with
+  Roswaal** (2800 → Roswaal L. Mathers; Roswaal's Six Elements + Roswaal's Pointer). Dungeon **The Principal's Office** (×2400;
+  relic Class Rep Armband; F40 God Blow; F100 Destroyer's Headband).
+- Skills Shameless Tactics (Kazuma), Demiurge's Command, Class 3 (copies); evolution God Blow → God Requiem; synergy A Goddess and
+  an Explosion (God Blow + Explosion); materials Gold Star Sticker, Cafeteria Special Ticket, Destroyer Scrap; craft School Blazer,
+  Special Menu Bento; upgrades School Rules, Special Menu Diet; research Isekai Orientation + Festival Rehearsals; technology
+  Inter-World Exchange Programme; caravan route The School; 6 secret achievements (title Honour Student).
 
 ## Realm: Made in Abyss (v1.56.0)
 - `data/abyss.js`, `scripts/abyss.js` (`MD.abyss`, `state.abyss = { level, until, ascents, worst, deepest }`, default-filled, kept

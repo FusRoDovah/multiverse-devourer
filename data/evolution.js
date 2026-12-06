@@ -321,6 +321,8 @@
       desc: 'A bald hero and a boy with no magic agree: it is just a punch. +30% basic damage and +0.3× critical damage.', mods: { basicMult: 0.3, critMult: 0.3 } },
     thousandYears: { name: 'A Thousand Years of Practice', pair: ['zoltraak', 'chantlessMagic'], need: 8,
       desc: 'Rudeus never chants; Frieren never shows her mana. Spells cost 8% less and hit 10% harder.', mods: { manaCostPct: 0.08, abilityDmgPct: 0.1 } },
+    uselessParty: { name: 'A Goddess and an Explosion', pair: ['godBlow', 'explosion'], need: 6,
+      desc: 'Kazuma\'s party, in one classroom: a goddess who punches and a girl who explodes. +15% ability damage and +10% critical damage — Kazuma would like a normal party.', mods: { abilityDmgPct: 0.15, critMult: 0.1 } },
     ancientMachines: { name: 'Ancient Machines', pair: ['incinerator', 'infiniteEnergy'], need: 8,
       desc: 'A relic boy from the bottom of the Abyss and an android with a core that never runs dry. +12% ability damage, +15% mana regen.', mods: { abilityDmgPct: 0.12, manaRegenPct: 0.15 } },
     twoPsychics: { name: 'Two Psychics', pair: ['psychokinesisFull', 'psychokinesis'], need: 8,
