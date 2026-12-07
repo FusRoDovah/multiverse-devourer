@@ -43,6 +43,11 @@ standing rules → version history → tests → feature log (newest first) → 
   nodes (Research Data + Great Sage analysis, e.g. 100% of the Destroyer's core), blueprint fragments from raids/dungeons. A big
   project's path goes from 1 step to 3–4 (≈ ×2.5 build time). Anti-tedium: a workshop queue, Just-in-Time Synthesis for components,
   components folded under their parent; finished projects grant their new prerequisites.
+- **Idea (owner, Dec 7, "put it on the idea list"): reward codes.** Redeemable codes that give a reward once per save slot, for
+  release/thank-you, apology and event codes. Client-side only (no server), so they are a gesture, not protected: store only hashes
+  like the lore codes (plain list in the private project doc, not CODES.md — the repo is public); rewards scale with progress
+  (e.g. 30 minutes of Essence income, a few Grail Shards) or are cosmetic (titles, emblems, a code achievement); optional soft
+  expiry by the player's clock. Avoid big power rewards (Servants, gear, Divine Protections).
 - **Ideas for later (owner, Dec 5, "keep it as an idea"):**
   - **Hide the admin code** like the lore codes (store only its hash, drop it from CODES.md). True owner-only access is impossible
     without a server: the game runs entirely in the player's browser, and anyone can edit a save with the developer tools.
