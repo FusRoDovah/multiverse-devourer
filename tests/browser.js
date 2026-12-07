@@ -742,6 +742,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '42d-kaleido-install.png') });
   // ---- The Space Between (final realm): the ??? card with its own border, then the realm, an Echo, the Devourer ----
   await page.evaluate(() => { delete MD.state.realm.unlocked.between; MD.state.flags.betweenFound = false; MD.ui.setTab('realms'); MD.ui.markDirty('*'); }); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => { const h = [...document.querySelectorAll('.panel.active .section-title h2')].map(x => x.textContent); return /— Zones$/.test(h[0]) && h[1] === 'The Multiverse'; }), 'Realms tab: the zones of your realm come first, the realm list after');
+  await page.evaluate(() => { MD.ui.setTab('evolution'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => { const d = document.querySelector('.panel.active details[data-dk="ep-src"]'), t = d ? d.textContent : ''; return /Defeat a boss/.test(t) && !/The Devourer/.test(t) && /\?\?\? 60/.test(t); }), 'How to earn EP: bosses of secret realms you have not found are ???');
+  await page.evaluate(() => { MD.ui.setTab('realms'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
   ok(await page.evaluate(() => { const c = [...document.querySelectorAll('.panel.active .zone-card.finale')]; return c.length === 1 && /The last world/.test(c[0].textContent) && /Worlds finished: \d+ \/ 30/.test(c[0].textContent) && !/Space Between/.test(document.querySelector('.panel.active').textContent); }), 'The Space Between: a ??? card with its own border and the worlds finished, no name');
   await page.evaluate(() => { const st = MD.state; st.realm.unlocked.between = true; MD.realms.ensureProgress('between'); MD.realms.travel('between'); st.realm.zone = 'threshold'; MD.combat.reset(true); MD.combat.spawn('echo_foolsWorld'); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(700);
