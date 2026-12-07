@@ -109,9 +109,10 @@
     /** Does this owned ability's passive apply right now? Stands and Servants only while they are in their slot. */
     passiveActive(id) {
       const st = MD.state, d = A.def(id), eff = A.effective(id);
-      if (!st.abilities[id] || !d || !eff || !eff.passive) return false;
+      if (!d || !eff || !eff.passive) return false;
+      if (d.servant) return MD.fate.servant() === id; // only the Servant in the slot (in a Grail Draft: the one you sent, owned or not)
+      if (!st.abilities[id]) return false;
       if (d.stand && st.stand !== id) return false;
-      if (d.servant && st.servant !== id) return false;
       return true;
     },
     /** Does this passive train mastery from kills? Hero powers' passives always apply, but only the hero in the slot trains. */

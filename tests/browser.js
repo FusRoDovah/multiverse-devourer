@@ -692,6 +692,20 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.grailWar.active() && MD.ui.tab === 'combat' && !!document.querySelector('.grail-banner')), 'tournament: enter via UI, combat banner shows');
   await page.click('.grail-banner [data-action="gwForfeit"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !MD.grailWar.active()), 'tournament: forfeit via UI');
+  // ---- Grail Draft ----
+  await page.evaluate(() => { MD.state.grailWar.titles = Math.max(1, MD.state.grailWar.titles); MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !!document.querySelector('.panel.active [data-action="gdEnter"]') && document.querySelectorAll('.panel.active .grail-card').length === 2), 'draft: the card shows the pool and a start button');
+  await page.click('[data-action="gdEnter"]'); await page.waitForTimeout(400);
+  for (let i = 0; i < 3; i++) { await page.click('.panel.active [data-action="gdToggle"]:not(.on)'); await page.waitForTimeout(200); }
+  await page.screenshot({ path: path.join(out, '42b-grail-draft.png') });
+  await page.click('[data-action="gdConfirm"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.grailWar.run().phase === 'pick' && document.querySelectorAll('.panel.active [data-action="gdSend"]').length === 3), 'draft: three picks, then a Send button for each');
+  await page.screenshot({ path: path.join(out, '42c-grail-draft-pick.png') });
+  await page.click('.panel.active [data-action="gdSend"]'); await page.waitForTimeout(800);
+  ok(await page.evaluate(() => MD.ui.tab === 'combat' && /Grail Draft/.test(document.querySelector('.grail-banner').textContent) && !!MD.fate.servant()), 'draft: send a Servant, the combat banner shows the draft');
+  await page.click('.grail-banner [data-action="gdForfeit"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !MD.grailWar.active()), 'draft: leave via UI');
   // ---- Grail Shard shop, Kaijin's Forge, Shion's Kitchen ----
   await page.evaluate(() => { MD.state.items.grailShard = 50; MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);

@@ -31,9 +31,17 @@ standing rules → version history → tests → feature log (newest first) → 
   mask…) matched per item and tinted by grade and realm (recommended); templates now and hand-drawn God items later; or hand-draw
   all 179. Rollout: experimental first (like profile pictures) or for everyone. Same rule as profile pictures: original designs of
   objects, never characters or copies of a series' signature artwork.
-- **Idea (owner, Dec 6, "add it to the idea list"): Holy Grail War Draft Mode.** Bracket shown first; draft 3 Servants from a random
-  pool of 6 (owned or not) at a fixed, equal power; pick the Servant per match by class affinity; prizes: Grail Shards, draft-only
-  rewards (title, Blessing level), mastery for owned drafted Servants. A small Fate follow-up; lower priority than new systems.
+- ✅ **Holy Grail War Draft Mode** (owner idea, Dec 6) — done in v1.78.0 (the Grail Draft, the Avenger class, 11 draft-exclusive Servants).
+- **Grail Draft, part 2 (owner, Dec 7, next batch):** **Space Ishtar** (Avenger) as a special reward for winning a draft with three
+  Avengers (`state.grailWar.draft.allAvenger` already counts it); the **Prisma☆Illya** trio — **Illyasviel von Einzbern** (Caster,
+  Magical Ruby; your first draft title brings her), **Miyu Edelfelt** (Caster, Magical Sapphire; win a flawless draft — `draft.flawless`
+  counts it), **Chloe von Einzbern** (Archer, projection; joins the draft pool as a winnable prize once you own EMIYA and Illya).
+  **Miyu and Chloe stay secret (???) until obtained** (owner). Owning all three: **Kaleido Liner**, a Divine Protection (`rarity:
+  'protection'`, about Sword Saint strength): a Kaleidostick barrier (~10% max HP) at the start of every fight, +25% mana regeneration
+  (prana from parallel worlds) and **Install** — choose a Class Card and gain that class's class skill on top of your Servant's.
+  Keep their texts strictly magical-girl adventure (they are children in the series). Research their NPs and skills first.
+- **Avenger vs Ruler:** no enemy Ruler or Avenger exists yet, so "Avenger beats Ruler" only matters once one appears (a future
+  Draft opponent or a raid could field Jeanne Alter or Amakusa).
 - ✅ **Akashic Records of Bastard Magic Instructor** (owner, Dec 6) — done in v1.74.0 (The Fool's World).
 - **Idea (owner, Dec 6, "put it as an idea for the future"): a slower Technology tree — components and refinements.** Grow the
   35 projects to ~110 with small nodes that each pay a little (+1% or a cosmetic): refinement chains (Magic Ore → Purified Ore →
@@ -64,8 +72,8 @@ standing rules → version history → tests → feature log (newest first) → 
 - **Desktop first.** Design and polish for desktop; the phone layout only has to stay usable (no horizontal overflow).
 - **Lore follows the source material** — research it before writing a realm. Passives have no slot cap. The duplicate
   economy fix stays reverted.
-- **Workflow:** one branch per batch, pushed by Claude; the owner merges via the compare link (Claude gives PR title and
-  description). Never push to main. Update both project docs after each batch.
+- **Workflow:** one branch per batch, pushed by Claude; the owner merges via the compare link. Claude always gives the PR title and
+  the PR description in **copyable code blocks** (owner, Dec 7). Never push to main. Update both project docs after each batch.
 - **Every realm follows the checklist below**; slot kinds only train the slotted ability; reincarnation stays consistent with
   new content (decide reset/keep for every new state field and say so in the Reincarnation tab).
 
@@ -94,6 +102,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.78.0** (2026-12-07) — the Grail Draft (Draft Mode): after a tournament title, draft 3 of 6 Servants at equal power, send one per match, a defeat makes it fall; the Avenger class (beats Ruler, NP from hits taken); 11 draft-exclusive Servants (Siegfried, Arash, Brynhildr, Achilles, Andersen, Jack the Ripper, Spartacus, Amakusa, Edmond Dantès, Jeanne Alter, Angra Mainyu); 3 achievements.
 - **v1.77.1** (2026-12-06) — Combat: an Auto-attack switch; with it off, an Attack button (key A) swings by hand whenever the attack timer is ready. Two Walpurgis tests no longer depend on the clock.
 - **v1.77.0** (2026-12-06) — archetype nodes 3–4 reworked so every tree has two plain nodes, two mechanic or scaling nodes and a keystone: Frozen Moment, Spell Momentum, Living Armour, Shrug Off, Long Absence and Infrastructure.
 - **v1.76.0** (2026-12-06) — reworked keystones for the first five archetypes: Gluttonous Form (Devourer), Stopped Clock (Chronarch), Glass Archmage (Arcane Sovereign), Perfect Mimic (Adaptive Chimera), Empire Builder (Realm Architect).
@@ -195,6 +204,39 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## The Grail Draft, the Avenger class, draft-exclusive Servants (v1.78.0)
+- Owner (Dec 7): "add more servants, exclusive to the draft mode" + Avengers (Dantès, Jeanne Alter, Angra Mainyu) + the Draft Mode idea.
+- **Grail Draft** (`scripts/grailwar.js`, config `MD.data.grailDraftConfig` in data/fate.js): opens after the first tournament title.
+  It shares the tournament run: `state.grailWar.run = { mode: 'draft', period, opponents, round, wave, pool:[6], picks:[≤3], fallen:[],
+  active, phase: 'draft'|'pick'|'fight' }`; record `state.grailWar.draft = { titles, matches, best, flawless, allAvenger }` (default-filled,
+  kept on reincarnation like the rest of grailWar; no save-version bump). Pool (`draftPool`) and bracket (`draftBracket`) are
+  deterministic per 8-hour rotation (own seeds); the pool has 2 draft-exclusives (preferring ones you do not own) + 4 other Servants.
+- Flow: enter (travels to Fate) → draft 3 (`draftToggle`, `draftConfirm`) → before each match `draftSend(id)` (or Great Sage's pick,
+  `draftBest`, by `draftOdds`). Fights only start in phase 'fight' (`spawnPending` waits). A defeat (`fail`) makes the sent Servant fall:
+  phase 'pick', the current enemy Servant starts over; all three fallen = the draft ends. Same threat, shards per match and exclusivity
+  checks as the tournament (`GW.active()` covers both).
+- **Equal power:** while drafting, `MD.fate.servant()` is the sent Servant (owned or not; your own contract stays home and summon/dismiss
+  are blocked). `MD.fate.drafted(id)` → `stats.abilityPower` = `grailDraftConfig.power` (1.6) and ascension 0 (`fate.ascension`; the
+  owned stage is `fate.stageOwned`). A borrowed Servant has no `state.abilities` record: stats add its passive (`passiveActive` for
+  Servants = "is it `fate.servant()`"), `releaseNP`/procs guard the missing record, auto-NP defaults on.
+- **Prizes** (`draftWin`): +6 Grail Shards, a Grail Blessing level (+5 shards at max), +60 mastery for drafted Servants you own, every
+  draft-exclusive on the team that did not fall joins you; 5 EP once; Command Seals restored. Records flawless and all-Avenger wins.
+- **Avenger class** (data/fate.js `servantClasses.avenger`, `extra: true`, `fateConfig.avenger`): outside the triangle, ×1.1 to every
+  class, ×1.5 to Rulers (a Ruler is at a disadvantage against an Avenger enemy); hits taken fill the NP gauge ×2 (×4 below 25% HP);
+  +0.25× crit damage. Triangle classes are neutral against Ruler/Avenger enemies. "Seven Classes" ignores `extra` classes.
+  `fate.affinity(def, cls)` takes an optional class (draft UI).
+- **11 draft-exclusive Servants** (data/draft.js, `draftOnly`, source `draft`; lore notes at the top of the file): Siegfried (Saber,
+  ×2 vs dragons: `traits.dragon` via `MD.data.dragonEnemies`), Arash (Archer, Stella: huge, then no NP for the rest of the fight,
+  `fate.spent`), Brynhildr (Lancer, ×1.5 vs bosses), Achilles (Rider, 9 hits, tough and fast), Andersen (Caster, heal + Rewritten Story
+  +30% damage for 12 s), Jack the Ripper (Assassin, curse ignoring armour, slow, ×1.5 at night 20:00–6:00), Spartacus (Berserker, up to
+  ×4 from damage taken this fight, heal), Amakusa (Ruler, erase), Edmond Dantès (Avenger, 12 hits + armour break), Jeanne Alter
+  (Avenger, burn), Angra Mainyu (Avenger, Verg Avesta returns 3× the damage taken this fight). `rt.fight.taken` counts damage taken.
+- UI: Raids & Quests › Events → Grail Draft card (pool, draft, send with Great Sage's odds per Servant, fallen ✝), combat banner,
+  Servant slot hint, victory modal, Servants tab (Avenger group and legend, draft source hints), Statistics row.
+- Achievements (secret, Fate): Wait and Hope (an Avenger), First Pick (a draft title, title Grail Drafter), The Whole Pool (every
+  draft-exclusive, title Throne of the Draft). Credits now name the wider Fate series.
+- Tests: mechanics (data, affinity, NP conditions, the whole draft flow, save/load) and browser (draft via the UI).
 
 ## Auto-attack switch (v1.77.1)
 - Owner: "We need a toggle to disable auto-attack." `state.combat.autoAttack` (default true, default-filled). Off: in `fightStep` the

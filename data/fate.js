@@ -32,9 +32,13 @@
     berserker: { name: 'Berserker', icon: '💢', beats: null, skill: 'Mad Enhancement', mods: { atkPct: 0.25 },
       text: '+25% ATK; deals ×1.5 to every class but takes ×1.4 from them' },
     ruler: { name: 'Ruler', icon: '⚖', beats: null, ruler: true, skill: 'Revelation', mods: { statusTakenPct: 0.2, defPct: 0.1 },
-      text: 'Outside the class triangle: normal damage to every class, ×0.8 damage taken from them; harmful statuses 20% shorter, +10% DEF' }
+      text: 'Outside the class triangle: normal damage to every class, ×0.8 damage taken from them; harmful statuses 20% shorter, +10% DEF' },
+    // An extra class (FGO): Avenger beats Ruler. Avenger and Oblivion Correction are its class skills (FGO's passives).
+    avenger: { name: 'Avenger', icon: '⛓', beats: 'ruler', extra: true, skill: 'Avenger · Oblivion Correction', mods: { critMult: 0.25 },
+      text: 'Outside the class triangle: ×1.1 damage to every class, ×1.5 to Rulers; hits taken fill the NP gauge ×2 (×4 below 25% HP); +0.25× critical damage' }
   };
   MD.data.fateConfig.rulerTake = 0.8;
+  MD.data.fateConfig.avenger = { deal: 1.1, vsRuler: 1.5, npTaken: 2, npTakenLow: 4, lowHp: 0.25 };
 
   /* ---------- The Holy Grail War Tournament ----------
      A bracket of 8: you and 7 Masters drawn from the roster. It rotates every `rotateHours` (real time, deterministic).
@@ -55,6 +59,15 @@
     kariya: { name: 'Kariya Matou', icon: '🐛', ace: 'lancelotServant', enemy: 'gwLancelot', team: ['riderMedusa', 'hassan'], line: 'Crest worms eat him alive so his black knight can fight.' },
     olga: { name: 'Olga Marie Animusphere', icon: '🌐', ace: 'luBu', enemy: 'gwLuBu', team: ['casterMedea', 'lancerCu'], line: 'The director of Chaldea, very much not in control of her Berserker.' }
   };
+
+  /* ---------- The Grail Draft (Draft Mode of the tournament) ----------
+     Opens after your first tournament title. The bracket is shown first; then you draft 3 Servants from a pool of 6
+     (owned or not) — every drafted Servant fights at the same fixed power (no levels, mastery or ascension).
+     Before each match you send one of them; a defeat makes that Servant fall and you send another (the current enemy
+     Servant starts over). When all three have fallen, the draft is over. The pool and bracket are fixed per rotation.
+     Winning the final: Grail Shards, a Grail Blessing level, mastery for drafted Servants you own, and every
+     draft-exclusive Servant (`draftOnly`) on your team that did not fall joins you. */
+  MD.data.grailDraftConfig = { titlesNeeded: 1, pool: 6, picks: 3, exclusives: 2, power: 1.6, titleShards: 6, blessingShards: 5, mastery: 60, firstEp: 5 };
 })(window.MD);
 
 /* ---------- Masterwork Servants: Ascension (four stages) ----------
