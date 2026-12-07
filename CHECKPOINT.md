@@ -22,6 +22,43 @@ standing rules → version history → tests → feature log (newest first) → 
   styles, dawn deadline) · Attack on Titan (nape weak point, ODM gas) · One Piece (one Devil Fruit per life, Haki) · Dr. Stone
   (science tree into Technology) · Hell's Paradise (five-elements Tao cycle); silly: The Way of the Househusband, Sakamoto Days,
   Spy × Family, Reborn as a Vending Machine, Ranma ½, Bocchi the Rock! (✅ The Slime Diaries: v1.62.0).
+- **Unique realm ideas (Dec 7, not scheduled):** No Game No Life (every fight is a game; the Ten Pledges forbid violence) ·
+  Hunter × Hunter (write your own Nen vow: a restriction for power) · Madoka Magica (Soul Gems darken with every spell; grief
+  seeds cleanse) · The Apothecary Diaries (deduce poisons/culprits from clues) · Mob Psycho 100 (keep the emotion gauge low).
+- **IDEA — the FINAL realm: The Space Between (owner approved the concept, Dec 7; "add it", do not build yet).** Original setting
+  (no series): the void between every visited world; the threat is **the Devourer**, a version of you from a world where nobody
+  stopped you. Great Sage / Raphael / Ciel narrates (a touch of Tensura).
+  - **Secret realm with its own border style** (a unique frame/colour on its realm card, strip and banners, unlike other secret
+    realms). **Unlocks only after finishing ALL other realms, secret ones included** ("finished" to define: e.g. every realm's last
+    main-zone boss defeated, or its emblem earned). As a secret realm it stays out of the Tower and the Rift and does **not** become
+    True Dragon Ascension's final boss or the Rift reference (`ascension.finalBoss` uses the last non-secret realm) — so no
+    ascension difficulty jump. Future realms added later must also count towards its unlock.
+  - **Realm rule Echoes:** every enemy is an Echo of a monster from an earlier realm and brings that realm's rule into the fight
+    (Fool's World seal, Weakness Break, the Abyss curse…); Great Sage shows the coming rule.
+  - **Zones:** The Threshold (mixed Echoes, one rule) → The Hall of Broken Mirrors (enemies copy one loadout skill) → The Archive of
+    Endings (worlds the Devourer won; two rules at once) → The Graveyard of Worlds (long fights: the void eats your buffs/allies) →
+    The Hollow Throne (boss: the Devourer, first form — copies loadout, Stand, Servant, Hero, Path; its Hollow Sage mirrors your
+    wisdom tier). Secret zone **The Empty Cave** (Rimuru's first cave, nobody there; Veldora's echo; unlock: every realm emblem or
+    fully analyse an Echo of yourself).
+  - **Raids:** The Parade of Ends (boss rush: one weakened raid boss per earlier world, in order) · **The Devourer Unbound** (true
+    final raid: each phase seals one of your slots; win the phase to take it back; last phase you and Predator alone) · optional
+    **Hunger Itself** (after every achievement; pure challenge, no power reward).
+  - **Dungeon Inside the Stomach** (Predator's stomach: floors run through your realms in order; boons = your own absorbed skills,
+    amplified). Relic **the Stomach's Key** (+25% materials, boons one level higher). F40 **Imaginary Space**; F100 **The First Slime**.
+  - **Skills:** Echo Step (passive: ignore the first Echo-rule hit per fight) · Mirror Guard (active: reflect the next enemy skill
+    for 4 s) · Last Chapter (passive: +1% damage per realm whose final boss you beat, max +30%) · Void Hunger (passive: heal 5% when
+    an enemy buff/regen ends early) · **Veldora's Echo** (Divine Protection, secret zone: +15% storm damage, +10% max HP, once per
+    fight below 30% HP a 2 s stun roar) · **Imaginary Space** (active: store 30% of damage dealt for 8 s, release as one
+    armour-ignoring hit) · Parade's Memory (passive: +5% boss damage per different raid ever cleared, max +50%) · **Devour the
+    Multiverse** (signature: devour below 25% HP, bosses 10%; each success permanently copies a small random stat bonus from that
+    enemy's realm, max 20).
+  - **Rewards:** **Hollow Crown** (God gear: +10% all stats per realm rule active in the fight) · **The First Slime** (relic: "says
+    nothing, does a lot" — +3% all stats per unique-skill tier unlocked) · title **The One Who Stopped It** (+5% Essence/XP) ·
+    Hunger Itself: emblem half slime / half void + title **Hungerless** (no power). Materials Void Shard (Crown, keys), Mirror Glass
+    (upgrade: Mirrors copy you less), Echo Fragment (research: see / reroll the next Echo rule). An epilogue (the Sage's last report +
+    credits) after the first Devourer Unbound win; the game carries on.
+  - **Design guard:** copies must feel fair — Great Sage shows what was copied, and every copy has a weakness (one level behind you,
+    no Command Seals, etc.). The usual realm checklist applies (synergy with Predator, a skill evolution, tech, upgrades, research).
 - ✅ **Multiple save slots** (owner idea, Dec 5) — done in v1.49.0.
 - ✅ **Four systems** (owner, Dec 5): Statistics + loadout presets + notifications + ability search (v1.51.0) · **True Dragon
   Ascension** (v1.52.0) · **Multiverse Rift** (v1.53.0). Codes: 15 fun, 8 challenges, 20 lore (v1.50.0).
