@@ -102,6 +102,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.82.4** (2026-12-07) — AI use: the owner's statement and who did what in the README ("About AI use"); a short note (`MD.data.aiNote`) in Settings → About and the Credits, a line on the privacy page. No license added: the owner wants the code "fully visible and open to read" (a public repo without a LICENSE stays all rights reserved).
 - **v1.82.3** (2026-12-07) — fix: Castorice's ??? card said "A secret of the Grail Draft" (every hidden ability got that hint); it now points to Amphoreus. Two timing-flaky browser checks (Credits, the cat bet) now wait for the redraw.
 - **v1.82.2** (2026-12-07) — the Stand, Hero, Servant and Path slots sit in their own row (`.actions-extra`) below the ability slots, Attack and Focus.
 - **v1.82.1** (2026-12-07) — a Path slot on the Combat tab (key W) once Star Rail is found: shows the Path you walk and its Aeon, opens the Paths; loadout presets remember the Path.

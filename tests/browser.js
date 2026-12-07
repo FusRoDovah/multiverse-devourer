@@ -1118,6 +1118,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // Credits dialog (Settings → About): the series of found realms, secret ones counted but not named
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => /unofficial, non-commercial fan game/.test(document.querySelector('.panel.active').textContent)), 'Settings: the fan-game disclaimer is shown');
+  ok(await page.evaluate(() => /made with the help of Claude/i.test(document.querySelector('.panel.active').textContent) && !!document.querySelector('.panel.active a[href$="#about-ai-use"]')), 'Settings: the AI note is shown with a link to the README section');
   await page.evaluate(() => { window._sk2 = MD.state.realm.unlocked.saiki; if (MD.state.realm.current === 'saiki') MD.realms.travel('jura'); delete MD.state.realm.unlocked.saiki; for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
   await page.click('[data-action="showCredits"]');
   await page.waitForFunction(() => { const h = document.querySelector('#modal-root .modal h2'), t = (document.querySelector('#modal-root .modal') || {}).textContent || ''; return h && h.textContent === 'Credits' && /secret realm/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t); }, null, { timeout: 8000 }).catch(() => {});

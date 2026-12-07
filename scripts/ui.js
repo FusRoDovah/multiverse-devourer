@@ -1219,7 +1219,7 @@
       const rows = D.realmOrder.filter(r => !MD.realms.secretHidden(r)).map(r => '<li><b>' + esc(D.credits[r].title) + '</b><br><span class="dim">' + esc(D.credits[r].by) + '</span></li>').join('');
       U.modal({ title: 'Credits', html: '<p class="muted" style="margin-top:0">' + esc(D.disclaimer) + '</p><p>Every realm is a love letter to a series. Thank you to their creators:</p><ul class="fx credits-list">' + rows + '</ul>' +
         (hidden ? '<p class="dim">…and ' + hidden + ' secret realm' + (hidden === 1 ? '' : 's') + ', credited here once you find ' + (hidden === 1 ? 'it' : 'them') + '.</p>' : '') +
-        '<p class="dim" style="font-size:12.5px">' + D.creditsOther.map(o => esc(o.title) + ': ' + esc(o.by)).join('<br>') + '</p><p class="dim" style="font-size:12.5px">Made by FusRoDovah · <a href="' + MD.REPO_URL + '" target="_blank" rel="noopener noreferrer">GitHub</a></p>', buttons: [{ label: 'Close', cls: 'primary' }] });
+        '<p class="dim" style="font-size:12.5px">' + D.creditsOther.map(o => esc(o.title) + ': ' + esc(o.by)).join('<br>') + '</p><p class="dim" style="font-size:12.5px">Made by FusRoDovah, with the help of Claude (Anthropic) · <a href="' + MD.REPO_URL + '#about-ai-use" target="_blank" rel="noopener noreferrer">About AI use</a> · <a href="' + MD.REPO_URL + '" target="_blank" rel="noopener noreferrer">GitHub</a></p>', buttons: [{ label: 'Close', cls: 'primary' }] });
     },
     // Save slots: switching saves this game and reloads the page into the other slot
     slotSwitch: d => { const n = +d.n, sl = MD.saveManager.slots()[n - 1]; if (!sl || sl.active) return;
@@ -3798,6 +3798,7 @@
         '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, H your Hero power, N releases the Noble Phantasm, ' + (MD.state.realm.unlocked.starrail ? 'W opens the Paths, ' : '') + 'F Focus Analysis, Esc closes dialogs' + (MD.codes.on('photoMode') ? ', P photo mode' : '') + '.</p>' +
         '<div class="section-title" style="margin-top:10px"><h3>About</h3><span class="dim">Multiverse Devourer v' + MD.VERSION + '</span></div>' +
         '<p class="dim" style="font-size:12.5px;margin:0 0 8px">' + esc(MD.data.disclaimer) + '</p>' +
+        '<p class="dim" style="font-size:12.5px;margin:0 0 8px">🤖 ' + esc(MD.data.aiNote) + ' <a href="' + MD.REPO_URL + '#about-ai-use" target="_blank" rel="noopener noreferrer">Read it ↗</a></p>' +
         '<div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="' + MD.REPO_URL + '" target="_blank" rel="noopener noreferrer" data-tip="Source code, changes and the project\'s history on GitHub (opens in a new tab)">View the game on GitHub ↗</a>' +
         '<a class="btn ghost" href="' + MD.REPO_URL + '/issues" target="_blank" rel="noopener noreferrer" data-tip="Found a bug or have an idea? Open an issue on GitHub.">Report a bug or idea ↗</a>' +
         '<a class="btn ghost" href="mailto:' + MD.CONTACT + '" data-tip="Questions, privacy requests or anything you would rather not post publicly: ' + MD.CONTACT + '">Email ✉</a>' +

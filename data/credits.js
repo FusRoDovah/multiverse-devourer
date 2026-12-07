@@ -3,6 +3,8 @@
    EVERY REALM NEEDS AN ENTRY HERE: tests/mechanics.js fails if a realm has none, or if README.md does not list it. */
 (function (MD) {
   'use strict';
+  // AI use (v1.82.4): the short version, shown in Settings → About, the Credits and the README; the full text is in README.md
+  MD.data.aiNote = 'Made with the help of Claude, an AI by Anthropic. No AI runs inside the game, and nothing about you or your save is ever sent to one. The README on GitHub says who did what, and what I think about it.';
   MD.data.disclaimer = 'Multiverse Devourer is an unofficial, non-commercial fan game. It is not affiliated with, endorsed by or connected to the creators, publishers or rights holders of the series it references. All characters, names and works belong to their respective owners. No money is made with this game.';
   MD.data.credits = {
     jura: { title: 'That Time I Got Reincarnated as a Slime', by: 'Fuse (story), Mitz Vah (illustrations); manga by Taiki Kawakami' },
