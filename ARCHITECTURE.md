@@ -61,6 +61,7 @@ data/loops.js              Return by Death Loops: scenarios, Witch's Scent
 data/tech.js               Technology tree: projects, new materials/recipes/gear/skills
 data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard shop
 data/fate.js               Servant classes (class skills, affinity, Avenger), Fate, tournament and Grail Draft configuration
+data/melt.js               Meltlilith (Alter Ego), the Sakura Labyrinth raid and its enemies, Two Kinds of Hunger, meltConfig
 data/draft.js              draft-exclusive Servants (Grail Draft), draft rewards (Space Ishtar, the Prisma☆Illya trio), Kaleido Liner, dragon marks for Balmung, the Rewritten Story status
 data/achievements.js       achievement definitions (checks are pure functions of state)
 data/avatars.js            profile-picture emblems: one original 16×16 pixel design per realm + the slime (experimental)
@@ -215,6 +216,8 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
   grailWar.draft:{ titles, matches, best, flawless, allAvenger } · grailWar.run.mode = 'draft' + { pool, picks, fallen, active, phase }   // v1.78.0 Grail Draft (default-filled)
   grailWar.draftReroll:{ period, n } · fate.install: classId|null (Kaleido Liner's Class Card)   // v1.79.0 (default-filled)
+  melt:{ heart, bosses }   // v1.80.0 Meltlilith's heart (default-filled, kept on reincarnation)
+Raids may be `secret` (a ??? card with `secretHint` until unlocked; never Tower guardians).
 Abilities with `hiddenUntilOwned` show as ??? (`MD.abilities.hidden/shownName`) until owned.
 Raids with `duel: lordId` are Demon Lord duels: shown in the Walpurgis card, kept out of the raid list, the Tower, Ciel's raid farming and "every raid"; their `mult` is a getter (base × rankGrowth^wins).
 Buildings may carry `req` (`MD.tempest.buildingOpen`; requirement type `building` { id, value } checks a Tempest building's level).

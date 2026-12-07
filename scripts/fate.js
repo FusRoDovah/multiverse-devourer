@@ -35,6 +35,21 @@
       const ins = FT.installed(); if (ins && ins !== (id ? c : null)) add(MD.data.servantClasses[ins].mods, 1); // Kaleido Liner: Install a Class Card
       return out;
     },
+    /* ---------- Meltlilith: heart (bond), numbness, Crime Ballet, Melt Virus ---------- */
+    melt() { const m = MD.state.melt; return m && typeof m === 'object' ? m : (MD.state.melt = { heart: 0, bosses: 0 }); },
+    heart() { return Math.min(MD.data.meltConfig.heartMax, FT.melt().heart || 0); },
+    heartMax() { return FT.heart() >= MD.data.meltConfig.heartMax; },
+    addHeart(n, why) {
+      const m = FT.melt(), max = MD.data.meltConfig.heartMax; if (m.heart >= max) return false;
+      m.heart = Math.min(max, m.heart + n);
+      MD.log('💧 Meltlilith\'s heart: ' + m.heart + '/' + max + (why ? ' (' + why + ')' : '') + (m.heart >= max ? ' — she will not say it, but Saraswati Meltout now holds nothing back.' : '.'), 'level');
+      MD.bus.emit('melt:heart', { heart: m.heart }); return true;
+    },
+    /** The Noble Phantasm's name (Meltlilith's upgraded NP at a full heart). */
+    npName(id) { const d = MD.data.abilities[id]; return d.npHeart && FT.heartMax() && !FT.drafted(id) ? d.npHeart : d.np; },
+    /** The summoned Servant's quirk flags: numb (stun/fear slide off, potions weaker), ballet (evades), meltVirus (drain). */
+    quirk(k) { const id = FT.servant(); return !!(id && MD.data.abilities[id][k]); },
+    virusCap() { const V = MD.data.meltConfig.virus; return MD.evolution.synergy('twoHungers') ? V.capHunger : V.cap; },
     /* ---------- Kaleido Liner (Prisma☆Illya): barrier at the start of a fight (combat.spawn), Install a Class Card ---------- */
     kaleido() { return !!(MD.state && MD.state.abilities.kaleidoLiner); },
     installed() { const c = MD.state && MD.state.fate.install; return FT.kaleido() && c && MD.data.kaleidoConfig.cards.indexOf(c) >= 0 ? c : null; },
@@ -81,6 +96,16 @@
       let deal = 1, take = 1;
       if (!ec) return { deal, take, text: '' };
       if (!mine) return { deal: C.grailRule, take: 1, text: 'no Servant: you deal ' + Math.round(C.grailRule * 100) + '%' };
+      const SCx = MD.data.servantClasses;
+      if (mine === 'alterEgo' || ec === 'alterEgo') { // Alter Ego: strong vs Rider/Caster/Assassin, weak vs Saber/Archer/Lancer
+        const other = mine === 'alterEgo' ? ec : mine, AE = SCx.alterEgo;
+        let d = 1, t = 1, tag = 'neutral';
+        if (mine === 'alterEgo' && ec === 'alterEgo') tag = 'neutral';
+        else if ((mine === 'alterEgo' && AE.strong.indexOf(other) >= 0) || (ec === 'alterEgo' && AE.weak.indexOf(other) >= 0)) { d = C.advantage.deal; t = C.advantage.take; tag = 'class advantage'; }
+        else if ((mine === 'alterEgo' && AE.weak.indexOf(other) >= 0) || (ec === 'alterEgo' && AE.strong.indexOf(other) >= 0)) { d = C.disadvantage.deal; t = C.disadvantage.take; tag = 'class disadvantage'; }
+        if (other === 'berserker') { d *= C.berserker.deal; t *= C.berserker.take; tag = 'berserk exchange'; }
+        return { deal: d, take: t, text: tag + ' (deal ×' + d.toFixed(2) + ', take ×' + t.toFixed(2) + ')' };
+      }
       if (mine === 'avenger') { const vs = ec === 'ruler', d = vs ? C.avenger.vsRuler : C.avenger.deal, t = vs ? C.advantage.take : 1;
         return { deal: d, take: t, text: (vs ? 'Avenger beats Ruler' : 'Avenger: vengeance') + ' (deal ×' + d.toFixed(2) + ', take ×' + t.toFixed(2) + ')' }; }
       if (mine === 'ruler' && ec === 'avenger') return { deal: C.disadvantage.deal, take: C.disadvantage.take, text: 'class disadvantage: Avenger beats Ruler (deal ×' + C.disadvantage.deal.toFixed(2) + ', take ×' + C.disadvantage.take.toFixed(2) + ')' };
@@ -121,7 +146,7 @@
       FT.np = 0;
       if (own) { own.uses++; if (manual) own.manual++; } // a borrowed draft Servant has no record
       MD.abilities.gainMastery(id, manual ? 2 : 1);
-      MD.combat.clog('✨ Noble Phantasm — ' + (MD.abilities.hidden(id) ? '???' : MD.data.abilities[id].np) + '!', 'crit');
+      MD.combat.clog('✨ Noble Phantasm — ' + (MD.abilities.hidden(id) ? '???' : FT.npName(id)) + '!', 'crit');
       MD.combat.applyAbility(id, info, false);
       MD.bus.emit('combat:cast', { id, np: true });
       return true;
@@ -157,4 +182,8 @@
       return info.mult * info.hits / (100 / perSec);
     }
   };
+  // Meltlilith's heart: +1 per Sakura Labyrinth clear, +1 per 25 boss wins with her summoned (max 10)
+  MD.bus.on('raid:complete', p => { if (MD.state && p.id === 'sakuraLabyrinth' && MD.abilities.owned('meltlilith')) MD.fate.addHeart(1, 'the labyrinth'); });
+  MD.bus.on('combat:victory', p => { if (!MD.state || !p.boss || MD.fate.servant() !== 'meltlilith' || MD.fate.drafted('meltlilith')) return;
+    const m = MD.fate.melt(); m.bosses = (m.bosses || 0) + 1; if (m.bosses % MD.data.meltConfig.heartPerBoss === 0) MD.fate.addHeart(1, m.bosses + ' bosses together'); });
 })(window.MD);

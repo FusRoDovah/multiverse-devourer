@@ -697,7 +697,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => !!document.querySelector('.panel.active [data-action="gdEnter"]') && document.querySelectorAll('.panel.active .grail-card').length === 2), 'draft: the card shows the pool and a start button');
   await page.click('[data-action="gdEnter"]'); await page.waitForTimeout(400);
-  for (let i = 0; i < 3; i++) { await page.click('.panel.active [data-action="gdToggle"]:not(.on)'); await page.waitForTimeout(200); }
+  const draftIds = await page.evaluate(() => MD.grailWar.run().pool.slice(0, 3));
+  for (const did of draftIds) { await page.click('.panel.active [data-action="gdToggle"][data-id="' + did + '"]'); await page.waitForFunction(id => MD.grailWar.run().picks.includes(id), did); await page.waitForTimeout(150); }
   await page.screenshot({ path: path.join(out, '42b-grail-draft.png') });
   await page.click('[data-action="gdConfirm"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.grailWar.run().phase === 'pick' && document.querySelectorAll('.panel.active [data-action="gdSend"]').length === 3), 'draft: three picks, then a Send button for each');
@@ -714,6 +715,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { const b = [...document.querySelectorAll('.subtab')].find(x => /Servants/.test(x.textContent)); if (b) b.click(); }); await page.waitForTimeout(400);
   await page.click('.panel.active [data-action="kaleidoInstall"][data-id="berserker"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.abilities.owned('kaleidoLiner') && MD.fate.installed() === 'berserker'), 'Kaleido Liner: install a Class Card via UI');
+  await page.evaluate(() => { MD.abilities.acquire('meltlilith', 'test'); MD.ui.markDirty('*'); }); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => /Heart/.test(document.querySelector('.panel.active').textContent)), 'Meltlilith: her heart shows on her card');
+  await page.evaluate(() => { MD.ui.raidRealm = 'fate'; MD.ui.rqView = 'raids'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); }); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.raids.unlocked('sakuraLabyrinth') ? /Sakura Labyrinth/.test(document.querySelector('.panel.active').textContent) : /secret raid/.test(document.querySelector('.panel.active').textContent)), 'the Sakura Labyrinth: a ??? card until it opens, then the raid');
   await page.screenshot({ path: path.join(out, '42d-kaleido-install.png') });
   // ---- Grail Shard shop, Kaijin's Forge, Shion's Kitchen ----
   await page.evaluate(() => { MD.state.items.grailShard = 50; MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });

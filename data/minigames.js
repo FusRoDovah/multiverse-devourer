@@ -46,7 +46,7 @@
     spiderSilk: 'zesty', guiltyloweMane: 'zesty', vultureFeather: 'zesty', familiarFeather: 'zesty',
     angelFeather: 'lucky', tarotCard: 'lucky', crimsonCloth: 'lucky',
     dreamSand: 'savory', soulShard: 'savory', orcTusk: 'savory',
-    hansGel: 'cursed', blackMud: 'cursed', stoneMaskShard: 'cursed', cursedSteel: 'cursed'
+    hansGel: 'cursed', blackMud: 'cursed', goddessShard: 'arcane', stoneMaskShard: 'cursed', cursedSteel: 'cursed'
   };
   MD.data.disasterNames = ['Purple Surprise', 'Stew That Moves', 'Charcoal Deluxe', 'Mystery Bento', 'Soup of Regret', 'Glowing Omelette', 'Ogre-Strength Curry'];
 
