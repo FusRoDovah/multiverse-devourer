@@ -1,5 +1,6 @@
-/* presets.js — loadout presets: up to MAX named sets of ability slots, Stand, Hero, Servant and gear.
-   state.presets = [{ name, loadout: [id|null], stand, hero, servant, gear: { slot: equipId } }].
+/* presets.js — loadout presets: up to MAX named sets of ability slots, Stand, Hero, Servant, Path and gear.
+   state.presets = [{ name, loadout: [id|null], stand, hero, servant, path?, gear: { slot: equipId } }].
+   `path` (Honkai: Star Rail, v1.82.1) is saved once the realm is found; presets without the key leave your Path alone.
    apply() uses the normal equip functions, skips what you no longer own (or a slot you do not have) and reports it. */
 (function (MD) {
   'use strict';
@@ -9,7 +10,7 @@
     list() { return MD.state.presets; },
     snapshot(name) {
       const st = MD.state;
-      return { name: String(name || 'Preset').slice(0, 24), loadout: st.loadout.slice(), stand: st.stand || null, hero: st.hero || null, servant: st.servant || null, gear: Object.assign({}, st.equipment.equipped) };
+      return { name: String(name || 'Preset').slice(0, 24), loadout: st.loadout.slice(), stand: st.stand || null, hero: st.hero || null, servant: st.servant || null, gear: Object.assign({}, st.equipment.equipped), ...(st.realm.unlocked.starrail ? { path: MD.starrail.path() } : {}) };
     },
     /** Save the current setup as a new preset, or over preset i. */
     save(name, i) {
@@ -30,6 +31,7 @@
       if (p.stand) { if (!A.equipStand(p.stand)) missing.push(nm(p.stand)); } else A.unequipStand();
       if (p.hero) { if (!MD.heroX.equip(p.hero)) missing.push(nm(p.hero)); } else MD.heroX.unequip();
       if (p.servant) { if (st.servant !== p.servant && !MD.fate.summon(p.servant)) missing.push(nm(p.servant)); } else MD.fate.dismiss();
+      if ('path' in p && MD.starrail.path() !== p.path) { if (!MD.starrail.walk(p.path)) missing.push('the Path of ' + MD.data.starrailConfig.paths[p.path].name); }
       // gear: unequip what the preset does not wear there, then equip
       const eq = st.equipment.equipped;
       for (const s of Object.keys(eq)) if (eq[s] !== p.gear[s]) EQ.unequip(eq[s]);
@@ -41,7 +43,7 @@
     matches(i) {
       const p = PR.list()[i]; if (!p) return false; const c = PR.snapshot(p.name);
       // order-independent: gear by sorted slot, loadout without trailing empty slots
-      const norm = x => JSON.stringify([trim(x.loadout), x.stand || null, x.hero || null, x.servant || null, Object.keys(x.gear).filter(k => x.gear[k]).sort().map(k => k + ':' + x.gear[k])]);
+      const norm = x => JSON.stringify([trim(x.loadout), x.stand || null, x.hero || null, x.servant || null, 'path' in p ? x.path || null : 0, Object.keys(x.gear).filter(k => x.gear[k]).sort().map(k => k + ':' + x.gear[k])]);
       return norm(c) === norm(p);
     }
   };

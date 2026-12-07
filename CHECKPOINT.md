@@ -102,6 +102,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.82.1** (2026-12-07) — a Path slot on the Combat tab (key W) once Star Rail is found: shows the Path you walk and its Aeon, opens the Paths; loadout presets remember the Path.
 - **v1.82.0** (2026-12-07) — Honkai: Star Rail themes: codes SILVER-WOLF (hacker HUD background), AHA (Aha's stage: grinning mask, confetti, floating "HA") and PATHSTRIDER (the nine Paths' colours, picked or following your Path; Elation becomes a split Silver Wolf × Aha screen with God Mode); themes are exclusive. Emblem Player Two (half wolf, half Aha mask) for fully mastering Silver Wolf LV.999.
 - **v1.81.1** (2026-12-07) — Castorice: Mooncocoon (Honkai: Star Rail, secret until found): fall in Amphoreus after the Irontomb raid and the Maiden of Death catches you; from then on a killing blow gets you back up at full HP once every 10 minutes of play (5.5 at level 10), on its own timer beside the Resurrection Bracelet; 2 secret achievements (title "Held by Death").
 - **v1.81.0** (2026-12-07) — secret realm Honkai: Star Rail (19 zones, the most of any realm): six arcs from Herta Space Station to Planarcadia, a raid for each arc boss, Weakness Break, the nine Paths, the Simulated Universe, Silver Wolf LV.999's God Mode (the strongest Divine Protection, handed out by Aha), the Ice Elation joke; 13 achievements.
@@ -253,6 +254,7 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   `combat:defeat` in an Amphoreus zone (Okhema, Castrum Kremnos, the Black Tide) once the Irontomb raid is cleared. Overview row
   "Mooncocoon"; secret achievements Not Yet, Said Death and Mooncocoon (25 catches, title Held by Death) — not realm-tagged, so God
   Mode's requirements stay the same.
+- **Path slot** (v1.82.1): `pathSlot` in the Combat panel (after the Servant slot, `.slot.path`), key W → `ACTIONS.srPath`; shown once `realm.unlocked.starrail`. The realm strip now shows only inside Star Rail (Weakness Break). Presets carry `path` once the realm is found (`'path' in p`: older presets leave the Path alone; sanitised).
 - **Themes** (v1.82.0, scripts/codes.js): `MD.data.uiThemes` = CSS variables (set inline on `<body>` by `ui.applySettings`, with
   `body[data-theme]`) + canvas palette + `bg` ('wolf' | 'aha' | 'split' | 'circles'). `MD.codes.uiTheme()` picks SILVER-WOLF, AHA or
   PATHSTRIDER (`pathTheme()`: `settings.pathTheme` 'follow' or a Path; Elation → `elation999` with God Mode). `soloTheme` keeps one

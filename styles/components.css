@@ -558,6 +558,8 @@ details.bestiary[open] > summary::before { content: '▾ '; }
 .rarity-text.hero { color: #fde047; }
 .ability.hero { border-top-color: #fde047; background: linear-gradient(180deg, rgba(253, 224, 71, .07), var(--panel)); }
 .slot.hero.ready { box-shadow: 0 0 0 1px rgba(253, 224, 71, .6) inset, 0 0 14px rgba(253, 224, 71, .25); }
+.slot.path { border-color: rgba(125, 211, 252, .5); }
+.slot.path .nm { color: #9be7ff; }
 .slot.servant.ready { box-shadow: 0 0 0 1px rgba(251, 191, 36, .6) inset, 0 0 14px rgba(251, 191, 36, .25); }
 .chip.cls-adv { border-color: rgba(110, 231, 168, .5); color: var(--good); }
 .chip.cls-dis { border-color: rgba(255, 107, 107, .5); color: var(--danger); }
