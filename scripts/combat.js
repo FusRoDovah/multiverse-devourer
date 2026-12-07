@@ -533,9 +533,9 @@
         }
         if (!MD.equipment.owned(eq) || N.chance(0.5)) { clog('STEAL! You took ' + MD.data.equipment[eq].name + '!', 'crit'); MD.equipment.gain(eq, 'steal'); return true; }
       }
-      // A very rare blessing that only a successful Steal can take (a flat chance: luck does not help with this one)
+      // A very rare blessing that only a successful Steal can take (0.01%; luck raises it like every drop: +2% of the chance per point)
       const sr = d.traits.stealRare;
-      if (sr && N.chance(sr.chance)) {
+      if (sr && N.chance(Math.min(1, sr.chance * (1 + s.luck * 0.02)))) {
         const nm = sr.ability ? MD.data.abilities[sr.ability].name : MD.data.equipment[sr.equip].name;
         clog('✨ STEAL!!! You are holding… ' + nm + '. ' + en.name + ' turns bright red and runs.', 'crit');
         if (sr.ability) { if (!MD.abilities.owned(sr.ability)) { MD.abilities.acquire(sr.ability, 'steal'); MD.log('Legendary steal — Divine Protection: ' + nm + '!', 'level'); } else MD.abilities.gainMastery(sr.ability, 100); }

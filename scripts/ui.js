@@ -776,7 +776,7 @@
     buyUpgrade: d => MD.resources.buyUpgrade(d.id),
     buyUpgradeN: d => { const n = MD.resources.buyUpgradeMany(d.id, d.n === 'max' ? Infinity : +d.n || 1); if (n > 1) U.toast(MD.data.upgrades[d.id].name + ': +' + n + ' levels.', 'good'); },
     levelAbility: d => MD.abilities.levelUp(d.id),
-    equip: d => { if (!MD.abilities.equip(d.id)) U.toast('All three slots are full. Unequip an ability first.', 'warn'); },
+    equip: d => { if (!MD.abilities.equip(d.id)) { const n = MD.state.loadout.length, w = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'][n] || String(n); U.toast((n === 1 ? 'Your only slot is' : 'All ' + w + ' slots are') + ' full. Unequip an ability first.', 'warn'); } },
     unequip: d => MD.abilities.unequip(d.id),
     toggleAuto: d => MD.abilities.toggleAutoCast(d.id),
     research: d => MD.sage.start(d.id),
@@ -2014,7 +2014,7 @@
       }
       if (src.type === 'raid') { const r = MD.data.raids[src.raid]; if (r && MD.data.realms[r.realm].secret && !MD.state.realm.unlocked[r.realm]) return 'Reward of a raid in a realm you have not found yet.'; return 'Reward of the raid ' + (r ? r.name : '???') + '.'; }
       if (src.type === 'dungeon') return 'Hidden somewhere deep in a dungeon.';
-      if (src.type === 'steal') return 'Only a successful Steal on a Pickpocket Thief can take it — 0.01% per steal (KonoSuba).';
+      if (src.type === 'steal') return 'Only a successful Steal on a Pickpocket Thief can take it — 0.01% per steal, more with luck (KonoSuba).';
       if (src.type === 'drop') return 'A one-in-ten-thousand drop from the monsters of ' + (MD.realms.unlocked(src.realm) ? MD.data.realms[src.realm].name : 'a realm you have not reached') + '.';
       if (src.type === 'tech') return 'Invented in the Technology workshop (Research → Technology).';
       if (src.type === 'loops') return 'Solve every Return by Death Loop with ★★★ (Raids & Quests, Re:Zero).';
