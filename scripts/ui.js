@@ -2659,8 +2659,9 @@
             '<div class="row">' + (cur ? '<span class="chip weak">You are here</span>' : '<button class="btn sm" data-action="travel" data-zone="' + i + '">Travel</button>') + '</div>'
             : '<p class="dim" style="margin:0">' + (i <= MD.combat.maxZone() && !MD.combat.gateOpen(z) ? 'Locked. ' + esc(z.gateText || 'Story requirement not met.') : 'Locked. Clear the previous zone.') + '</p>') + '</div>';
       }).join('');
-      return '<div class="section-title"><h2>The Multiverse</h2><span class="dim">' + (() => { const L = MD.data.realmOrder.map(r => MD.data.realms[r]).filter(r => !r.secret || MD.realms.unlocked(r.id)), n = L.filter(r => MD.realms.unlocked(r.id)).length; return n + ' of ' + L.length + ' realms reached' + (L.length > n ? ' · next: ' + esc(L.find(r => !MD.realms.unlocked(r.id)).name) : ''); })() + '</span></div><div class="grid grid-cards">' + realmCards + '</div>' +
-        '<div class="section-title"><h2>' + esc(realm.name) + ' — Zones</h2><span class="dim">' + esc(realm.tagline) + '</span></div><div class="grid grid-cards">' + zones + '</div>';
+      // Zones of the realm you are in come first (they are what you click most); the realm list follows
+      const zonesHtml = '<div class="section-title"><h2>' + esc(realm.name) + ' — Zones</h2><span class="dim">' + esc(realm.tagline) + '</span></div><div class="grid grid-cards">' + zones + '</div>';
+      return zonesHtml + '<div class="section-title" style="margin-top:18px"><h2>The Multiverse</h2><span class="dim">' + (() => { const L = MD.data.realmOrder.map(r => MD.data.realms[r]).filter(r => !r.secret || MD.realms.unlocked(r.id)), n = L.filter(r => MD.realms.unlocked(r.id)).length; return n + ' of ' + L.length + ' realms reached' + (L.length > n ? ' · next: ' + esc(L.find(r => !MD.realms.unlocked(r.id)).name) : ''); })() + '</span></div><div class="grid grid-cards">' + realmCards + '</div>';
     }
   };
 
@@ -3585,7 +3586,7 @@
         '<div class="card ep-card"><div class="card-head"><h2>Evolution Points</h2><span class="kicker">Archetype: ' + esc(E.title()) + '</span></div>' +
         '<div class="ep-big">' + fmt(E.ep()) + ' <span>EP</span></div>' +
         '<p class="muted" style="font-size:13px">Every point is a choice: species, unique skills, archetype nodes and ability branches all compete for the same EP. Respecs refund EP but cost Essence.</p>' +
-        '<details data-dk="ep-src"><summary>How to earn EP</summary><ul class="fx"><li>Clear a zone: ' + src.zoneClear + ' EP</li><li>Defeat a boss: ' + Object.keys(src.boss).map(b => MD.data.enemies[b].name + ' ' + src.boss[b]).join(', ') + ' EP</li>' +
+        '<details data-dk="ep-src"><summary>How to earn EP</summary><ul class="fx"><li>Clear a zone: ' + src.zoneClear + ' EP</li><li>Defeat a boss: ' + Object.keys(src.boss).map(b => { const r = MD.statistics.enemyRealm(b); return (r && MD.realms.secretHidden(r) ? '???' : MD.data.enemies[b].name) + ' ' + src.boss[b]; }).join(', ') + ' EP</li>' +
         '<li>Every ' + src.levelEvery + ' player levels: 1 EP</li><li>Every ' + src.predatorEvery + ' Predator levels: 1 EP</li><li>Every ' + src.sageEvery + ' Great Sage levels: 1 EP</li>' +
         '<li>An ability reaching mastery ' + src.masteryAt.join(' / ') + ': 1 EP</li><li>Discovering a synergy: ' + src.synergy + ' EP</li></ul></details></div>' +
         speciesCard + '</div>' +
