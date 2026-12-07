@@ -353,6 +353,7 @@
       else if ((e.key === 's' || e.key === 'S') && MD.state.stand) { ACTIONS.castStand(); U.render(); }
       else if ((e.key === 'h' || e.key === 'H') && MD.state.hero) { ACTIONS.castHero(); U.render(); }
       else if ((e.key === 'n' || e.key === 'N') && MD.fate.servant()) { ACTIONS.releaseNP(); U.render(); }
+      else if ((e.key === 'w' || e.key === 'W') && MD.state.realm.unlocked.starrail) ACTIONS.srPath();
       else if ((e.key === 'p' || e.key === 'P') && MD.codes.on('photoMode')) U.photo(true);
     },
 
@@ -1448,6 +1449,11 @@
         ? wrap('<button class="slot servant empty" data-action="tab" data-tab="abilities"><span class="key">N</span><span class="nm">Servant: none</span><span class="meta">' + (hasServants ? 'Form a contract in Abilities' : 'Analyse a Servant fully') + '</span></button>')
         : wrap('<button class="slot servant" data-action="releaseNP" data-can="releaseNP" data-k="npslot" data-tip="' + esc(MD.abilities.hidden(vid) ? '???' : MD.fate.npName(vid)) + ' — fires when the NP gauge is full (key N)"><span class="key">N</span><span class="nm">' + MD.data.servantClasses[MD.fate.cls()].icon + ' ' + esc(MD.abilities.shownName(vid)) + '</span><span class="meta" data-k="npm"></span><span class="np-fill" data-k="npfill"></span></button>',
           (auto && MD.abilities.owned(vid) ? toggle(st.autoCast[vid], 'toggleAuto', 'Auto', 'data-id="' + vid + '"') : '') + sealBtn);
+      // Path slot (Honkai: Star Rail): shown once the realm is found; opens the Paths dialog (key W)
+      const SRp = MD.starrail.path(), PP = MD.data.starrailConfig.paths, pOpen = Object.keys(PP).filter(MD.starrail.pathOpen).length;
+      const pathSlot = !st.realm.unlocked.starrail ? '' : !SRp
+        ? wrap('<button class="slot path empty" data-action="srPath" data-tip="Choose a Path to walk (key W)."><span class="key">W</span><span class="nm">✦ Walk a Path</span><span class="meta">' + pOpen + '/9 Paths lit</span></button>')
+        : wrap('<button class="slot path" data-action="srPath" data-tip="' + esc(PP[SRp].name + ' (' + PP[SRp].aeon + '): ' + PP[SRp].text + (SRp === 'elation' && MD.starrail.godMode() ? '. ' + MD.data.starrailConfig.ahaFavourite.text : '')) + '. Click to change Path (key W)."><span class="key">W</span><span class="nm">' + PP[SRp].icon + ' ' + esc(PP[SRp].name) + '</span><span class="meta">' + esc(PP[SRp].aeon) + (SRp === 'elation' && MD.starrail.godMode() ? ' · Aha\'s favourite' : '') + ' · ' + pOpen + '/9 lit</span></button>');
       return '<div class="grid grid-combat"><div class="stack"><div class="card">' +
         '<div data-k="raidbar"></div>' +
         (MD.codes.on('ironman') ? '<div class="event-strip iron-strip" role="note">⛓ <b>Ironman</b> — one defeat deletes the game in save slot ' + MD.saveManager.active() + '.</div>' : '') +
@@ -1459,8 +1465,8 @@
           return '<div class="event-strip" role="note">🔴 <b>Band Together!</b> ' + w.length + '/4 worlds in your loadout (' + (pct > 0 ? '+' : '') + pct + '% damage' + (w.length === all.length ? ', +30% XP and Essence' : '') + ')' + (miss.length ? ' · missing: ' + miss.map(r => esc(MD.data.realms[r].name)).join(', ') : '') + '</div>'; })() : '') +
         (MD.diaries.active() ? '<div class="event-strip" role="note">' + MD.diaries.season().icon + ' <b>' + esc(MD.diaries.season().name) + ' in Tempest</b> — ' + esc(MD.diaries.season().desc) + ' · next season in <span class="mono" data-until="' + (Date.now() + MD.diaries.left()) + '">' + MD.fmtTime(MD.diaries.left() / 1000) + '</span></div>' : '') +
         (MD.fool.active() ? '<div class="event-strip" role="note">🃏 <b>The Fool\'s World</b> <span class="mono" data-k="foolState"></span> — every ' + MD.data.foolConfig.period + ' s the field is sealed for ' + MD.data.foolConfig.sealed + ' s: magic skills cannot be cast, basic attacks and physical skills +' + Math.round(100 * MD.data.foolConfig.fist) + '%, enemy casters\' spells fizzle. Bring a physical skill.</div>' : '') +
-        (MD.state.realm.unlocked.starrail && (MD.realms.has('weaknessBreak') || MD.starrail.path()) ? (() => { const p = MD.starrail.path(), P = MD.data.starrailConfig.paths;
-          return '<div class="event-strip" role="note">✦ ' + (MD.realms.has('weaknessBreak') ? '<b>Weakness Break</b> — weak elements wear Toughness down; a break stuns and opens a +25% window · ' : '') + 'Path: ' + (p ? P[p].icon + ' <b>' + esc(P[p].name) + '</b>' : 'none') + ' <button class="btn sm ghost" data-action="srPath" style="margin-left:6px">Paths…</button></div>'; })() : '') +
+        (MD.realms.has('weaknessBreak') ? (() => { const p = MD.starrail.path(), P = MD.data.starrailConfig.paths;
+          return '<div class="event-strip" role="note">✦ ' + (MD.realms.has('weaknessBreak') ? '<b>Weakness Break</b> — weak elements wear Toughness down; a break stuns and opens a +25% window · ' : '') + 'Path: ' + (p ? P[p].icon + ' <b>' + esc(P[p].name) + '</b>' : 'none') + ' (slot W)</div>'; })() : '') +
         (MD.gintama.active() && !MD.combat.rt.raid ? '<div class="event-strip" role="note">' + MD.gintama.def().icon + ' <b>' + esc(MD.gintama.def().name) + '</b> — ' + esc(MD.gintama.def().desc) + '</div>' : '') +
         (MD.abyss.level() ? '<div class="event-strip abyss-strip" role="note">🩸 <b>Strain of ascending</b> (layer ' + MD.abyss.level() + ': ' + esc(MD.data.abyssConfig.layers[MD.abyss.level()]) + ') — −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP' + (MD.abyss.numb() ? ', no telegraphs' : '') + ' · <span class="mono" data-until="' + MD.state.abyss.until + '">' + MD.fmtTime(MD.abyss.left()) + '</span> left</div>' : '') +
         '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
@@ -1477,7 +1483,7 @@
         '<div class="vs">VS</div>' +
         '<div class="fighter" data-k="efighter"><div data-k="ebody"></div></div>' +
         '</div>' +
-        '<div class="actions">' + slots + standSlot + heroSlot + servantSlot +
+        '<div class="actions">' + slots + standSlot + heroSlot + servantSlot + pathSlot +
         (MD.combat.autoAttack() ? '' : wrap('<button class="slot attack" data-action="attack" data-can="attack" data-tip="A basic attack. Auto-attack is off, so you swing yourself. Key A."><span class="key">A</span><span class="nm">⚔ Attack</span><span class="meta" data-k="atkm"></span><span class="cd" data-k="atkcd"></span></button>')) +
         wrap('<button class="slot focus" data-action="focus" data-can="focus" data-tip="Great Sage concentrates on the current enemy: +' + MD.sage.FOCUS_AMOUNT + '% analysis (before bonuses). Key F."><span class="key">F</span><span class="nm">◉ Focus Analysis</span><span class="meta" data-k="focm"></span><span class="cd" data-k="foccd"></span></button>') +
         '</div>' +
@@ -2066,7 +2072,7 @@
     /** Loadout presets card (Abilities tab). */
     presetsCard() {
       const L = MD.presets.list(), nm = id => (id ? esc(MD.abilities.displayName(id)) : '');
-      const rows = L.map((p, i) => { const sum = p.loadout.filter(Boolean).map(nm).concat([p.stand && '「' + nm(p.stand) + '」', p.hero && '⭐ ' + nm(p.hero), p.servant && '⚜ ' + nm(p.servant)].filter(Boolean));
+      const rows = L.map((p, i) => { const sum = p.loadout.filter(Boolean).map(nm).concat([p.stand && '「' + nm(p.stand) + '」', p.hero && '⭐ ' + nm(p.hero), p.servant && '⚜ ' + nm(p.servant), p.path && MD.data.starrailConfig.paths[p.path].icon + ' ' + MD.data.starrailConfig.paths[p.path].name].filter(Boolean));
         const g = Object.keys(p.gear).length, on = MD.presets.matches(i);
         return '<div class="item-row' + (on ? ' active' : '') + '"><div class="body"><div class="nm">' + esc(p.name) + (on ? ' <span class="chip weak">in use</span>' : '') + '</div><div class="ds">' + (sum.join(' · ') || '<span class="dim">no abilities</span>') + ' · ' + g + ' gear</div></div>' +
           '<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm' + (on ? '' : ' primary') + '" data-action="presetApply" data-i="' + i + '">Apply</button><button class="btn sm" data-action="presetOverwrite" data-i="' + i + '" data-tip="Replace this preset with your current setup">Save here</button><button class="btn sm ghost" data-action="presetRename" data-i="' + i + '">Rename</button><button class="btn sm ghost" data-action="presetDelete" data-i="' + i + '" aria-label="Delete preset">✕</button></div></div>'; }).join('');
@@ -3789,7 +3795,7 @@
         PANELS.settings.notifyRow() +
         toggle(se.handForge !== false, 'toggleSetting', 'Forge gear by hand (Kaijin\'s timing strikes)', 'data-key="handForge"') +
         (MD.supply.has() ? toggle(se.supplyAsk !== false, 'toggleSetting', 'Just-in-Time Synthesis asks before crafting missing materials', 'data-key="supplyAsk"') : '') +
-        '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, H your Hero power, N releases the Noble Phantasm, F Focus Analysis, Esc closes dialogs' + (MD.codes.on('photoMode') ? ', P photo mode' : '') + '.</p>' +
+        '<p class="dim" style="font-size:12.5px;margin:0">Keyboard: 1–4 cast loadout slots, S casts your Stand, H your Hero power, N releases the Noble Phantasm, ' + (MD.state.realm.unlocked.starrail ? 'W opens the Paths, ' : '') + 'F Focus Analysis, Esc closes dialogs' + (MD.codes.on('photoMode') ? ', P photo mode' : '') + '.</p>' +
         '<div class="section-title" style="margin-top:10px"><h3>About</h3><span class="dim">Multiverse Devourer v' + MD.VERSION + '</span></div>' +
         '<p class="dim" style="font-size:12.5px;margin:0 0 8px">' + esc(MD.data.disclaimer) + '</p>' +
         '<div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="' + MD.REPO_URL + '" target="_blank" rel="noopener noreferrer" data-tip="Source code, changes and the project\'s history on GitHub (opens in a new tab)">View the game on GitHub ↗</a>' +

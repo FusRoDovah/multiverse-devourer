@@ -1213,6 +1213,12 @@ const bad=JSON.parse(JSON.stringify(st));bad.settings.pathTheme='nonsense';ok(MD
 const AV=MD.avatars,e=MD.data.avatars.playerTwo;ok(e&&e.px.length===16&&!AV.earned('playerTwo'),'Player Two (half wolf, half Aha) is not earned by owning God Mode alone');
 st.realm.unlocked.starrail=false;ok(AV.hidden('playerTwo'),'… and stays hidden while Star Rail is unfound');st.realm.unlocked.starrail=true;
 st.abilities.silverWolf999.mastery=1e6;ok(AV.earned('playerTwo')&&!AV.hidden('playerTwo'),'… earned by mastering Silver Wolf LV.999 fully');}
+// Presets remember the Path (v1.82.1)
+{fresh();const st=MD.state,P=MD.presets,SR=MD.starrail;P.save('no realm');ok(!('path' in P.list()[0]),'presets: no Path saved before Star Rail is found');
+st.realm.unlocked.starrail=true;st.raids.cleared.antimatterLegion=1;SR.walk('erudition');P.save('scholar');SR.walk('destruction');ok(!P.matches(1)&&P.matches(0),'presets: a different Path no longer matches (old presets ignore it)');
+P.apply(1);ok(SR.path()==='erudition'&&P.matches(1),'presets: applying one walks its Path');P.apply(0);ok(SR.path()==='erudition','presets: a preset without a Path leaves yours alone');
+st.presets[1].path='hunt';const r=P.apply(1);ok(SR.path()==='erudition'&&r.missing.some(m=>/Hunt/.test(m)),'presets: an unlit Path is reported as missing');
+const bad=JSON.parse(JSON.stringify(st));bad.presets[1].path='nope';ok(MD.stateSchema.sanitize(bad).presets[1].path===null&&!('path' in MD.stateSchema.sanitize(bad).presets[0]),'presets: an unknown Path is dropped on load');}
 // Castorice: Mooncocoon
 {fresh();const C=MD.combat,st=MD.state,SR=MD.starrail,D=MD.data,K=D.starrailConfig.castorice;st.realm.unlocked.starrail=true;MD.realms.ensureProgress('starrail');MD.realms.travel('starrail');st.realm.zone='okhema';
 ok(MD.abilities.hidden('castorice'),'Castorice is secret until she finds you');

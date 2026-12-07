@@ -276,7 +276,8 @@
     if (!Array.isArray(st.presets)) st.presets = [];
     st.presets = st.presets.filter(p => p && typeof p === 'object' && Array.isArray(p.loadout)).slice(0, 5).map(p => ({ name: String(p.name || 'Preset').slice(0, 24),
       loadout: p.loadout.map(x => (typeof x === 'string' ? x : null)), stand: typeof p.stand === 'string' ? p.stand : null, hero: typeof p.hero === 'string' ? p.hero : null,
-      servant: typeof p.servant === 'string' ? p.servant : null, gear: p.gear && typeof p.gear === 'object' ? p.gear : {} }));
+      servant: typeof p.servant === 'string' ? p.servant : null, gear: p.gear && typeof p.gear === 'object' ? p.gear : {},
+      ...('path' in p ? { path: MD.data.starrailConfig.paths[p.path] ? p.path : null } : {}) }));
     { const b = st.stats.bestHit; if (!b || typeof b !== 'object') st.stats.bestHit = { dmg: 0, source: '', enemy: '', t: 0 }; }
     st.log = st.log.filter(e => e && typeof e.text === 'string').slice(-60);
 

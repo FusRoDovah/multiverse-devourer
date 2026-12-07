@@ -374,7 +374,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   const bh0 = await page.evaluate(() => MD.state.stats.basicHits);
   await page.keyboard.press('a'); await page.waitForTimeout(150);
   ok(await page.evaluate(b => MD.state.stats.basicHits >= b + 1 || !MD.combat.rt.fight, bh0), '… key A swings by hand');
-  await page.click('[data-action="toggleAutoAttack"]'); await page.waitForTimeout(200);
+  await page.click('[data-action="toggleAutoAttack"]');
+  await page.waitForFunction(() => MD.combat.autoAttack() && !document.querySelector('[data-action="attack"]'), null, { timeout: 3000 }).catch(() => {});
   ok(await page.evaluate(() => MD.combat.autoAttack() && !document.querySelector('[data-action="attack"]')), '… on again hides it');
   await page.evaluate(() => { MD.state.player.mana = MD.stats.get().maxMana; });
   await page.waitForTimeout(300);
@@ -726,8 +727,13 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal [data-action="srWalk"][data-id="destruction"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.starrail.path() === 'destruction' && /Walking/.test(document.querySelector('.modal').textContent)), 'Star Rail: walk a Path via the Paths dialog');
   await page.screenshot({ path: path.join(out, '42e-star-rail-paths.png') });
+  await page.click('.modal footer .btn'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => /Destruction/.test((document.querySelector('.panel.active .slot.path') || {}).textContent || '')), 'Star Rail: the Path slot shows the Path you walk');
+  await page.evaluate(() => { MD.realms.travel('jura'); MD.ui.markDirty('*'); }); await page.waitForTimeout(600);
+  ok(await page.evaluate(() => !!document.querySelector('.panel.active .slot.path') && !/Weakness Break/.test(document.querySelector('.panel.active').textContent)), 'Star Rail: the Path slot stays in other realms (the Weakness Break strip does not)');
+  await page.keyboard.press('w'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /The Paths/.test((document.querySelector('.modal') || {}).textContent || '')), 'Star Rail: key W opens the Paths');
   await page.click('.modal footer .btn'); await page.waitForTimeout(200);
-  await page.evaluate(() => { MD.realms.travel('jura'); });
   await page.screenshot({ path: path.join(out, '42d-kaleido-install.png') });
   // ---- Grail Shard shop, Kaijin's Forge, Shion's Kitchen ----
   await page.evaluate(() => { MD.state.items.grailShard = 50; MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
