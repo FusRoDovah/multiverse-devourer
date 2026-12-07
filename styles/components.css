@@ -138,6 +138,7 @@
 .slot.focus { border-color: rgba(110, 231, 168, .45); }
 .slot-auto { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px; font-size: 11px; flex-wrap: nowrap; }
 .slot-auto .btn.sm { padding: 2px 7px; font-size: 11px; white-space: nowrap; }
+.actions-extra { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); } /* Stand, Hero, Servant, Path: their own row */
 .actions-sub { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
 
 /* ---------- Logs ---------- */

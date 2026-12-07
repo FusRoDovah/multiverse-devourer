@@ -245,7 +245,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="travelRealm"][data-id="jojo"]');
   ok(await page.evaluate(() => MD.state.realm.current) === 'jojo', 'travel to JoJo via UI');
   await page.waitForTimeout(500);
-  ok((await page.textContent('.actions')).includes('Stand'), 'combat shows the Stand slot');
+  ok((await page.textContent('.actions-extra')).includes('Stand'), 'combat shows the Stand slot');
+  ok(await page.evaluate(() => { const a = document.querySelector('.panel.active .actions:not(.actions-extra)'), x = document.querySelector('.panel.active .actions-extra');
+    return !!a && !!x && !a.querySelector('.slot.stand, .slot.hero, .slot.servant, .slot.path') && x.getBoundingClientRect().top >= a.getBoundingClientRect().bottom; }), 'Stand, Hero, Servant and Path slots sit in their own row below the ability slots');
   await page.evaluate(() => { MD.state.sage.analysis.holHorse = 99.9; MD.sage.analyze('holHorse', 10); MD.abilities.acquire('towerOfGray'); MD.ui.markDirty('*'); });
   ok(await page.evaluate(() => MD.state.stand === 'emperor' && MD.state.loadout.indexOf('emperor') < 0), 'a copied Stand goes into the Stand slot');
   await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);

@@ -1483,10 +1483,10 @@
         '<div class="vs">VS</div>' +
         '<div class="fighter" data-k="efighter"><div data-k="ebody"></div></div>' +
         '</div>' +
-        '<div class="actions">' + slots + standSlot + heroSlot + servantSlot + pathSlot +
+        '<div class="actions">' + slots +
         (MD.combat.autoAttack() ? '' : wrap('<button class="slot attack" data-action="attack" data-can="attack" data-tip="A basic attack. Auto-attack is off, so you swing yourself. Key A."><span class="key">A</span><span class="nm">⚔ Attack</span><span class="meta" data-k="atkm"></span><span class="cd" data-k="atkcd"></span></button>')) +
         wrap('<button class="slot focus" data-action="focus" data-can="focus" data-tip="Great Sage concentrates on the current enemy: +' + MD.sage.FOCUS_AMOUNT + '% analysis (before bonuses). Key F."><span class="key">F</span><span class="nm">◉ Focus Analysis</span><span class="meta" data-k="focm"></span><span class="cd" data-k="foccd"></span></button>') +
-        '</div>' +
+        '</div>' + (standSlot + heroSlot + servantSlot + pathSlot ? '<div class="actions actions-extra" aria-label="Stand, Hero, Servant and Path">' + standSlot + heroSlot + servantSlot + pathSlot + '</div>' : '') +
         (!auto ? '<p class="dim" style="margin:8px 0 0;font-size:12.5px">Abilities are manual (click or number keys) until Great Sage researches <b>Parallel Thought: Auto-Cast</b>. Manual casts always train mastery twice as fast.</p>' : '') +
         (st.tempest.party.length ? '<div class="party-row" data-k="party"></div>' : '') +
         (st.realm.current === 'herox' ? '<div class="trust-row" data-tip="Trust is your power in this realm (−30% to +50% damage). Wins raise it; defeats cost ' + (-MD.data.trustConfig.perDefeat) + '.">🤝 Trust <b data-k="trustc"></b> / ' + MD.data.trustConfig.max + '</div>' : '') +
