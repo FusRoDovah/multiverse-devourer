@@ -85,4 +85,44 @@
     description: 'Draft-exclusive. Avenger. A nameless boy his village made into "All the World\'s Evils" — the weakest Servant there is. Verg Avesta returns the wounds he took: three times the damage you took in this fight, ignoring armour, and you recover.' },
   'avenger', 'Verg Avesta', { mult: 0.5, heal: 0.2, element: 'arcane', tags: ['retaliate'] }, { hpPct: 0.05 },
   ['Enemies that hit hard (returns the damage)', 'Rulers (Avenger)']);
+
+  /* ---- Grail Draft rewards (v1.79.0) ----
+     Space Ishtar — Avenger from the Servant Universe; Edin Shugurra Quasar; Venus Driver; Devil's Sugar (ATK). Win a draft with
+       three Avengers on your team.
+     Fate/kaleid liner Prisma☆Illya (Hiroshi Hiroyama): Illya is chosen by the Kaleidostick Magical Ruby, Miyu by Magical Sapphire
+       (both made by the Kaleidoscope's Zelretch; they draw prana from parallel worlds — FGO's class skill Infinite Magical Energy);
+       Chloe is a sealed-away side of Illya, now her sister, who projects Kanshō and Bakuya like EMIYA's Archer card.
+       FGO: Illya (Caster) — Quintett Feuer, 4 hits; Miyu (Caster) — Wish Upon the Stars, a support NP that heals; Chloe (Archer)
+       — Kakuyoku Sanren (Triple-Linked Crane Wings), sure hit; Mind's Eye (Fake). Their texts stay magical-girl adventure.
+     Unlocks (grailwar.js draftWin): Illya — any draft title; Miyu — a flawless draft title (hiddenUntilOwned); Chloe — joins the
+       draft pool as a draft-exclusive once you own EMIYA and Illya (draftNeeds; hiddenUntilOwned). Owning all three grants the
+       Divine Protection Kaleido Liner (barrier, mana regeneration, Install a Class Card: scripts/fate.js). */
+  const SR = ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP'];
+  A.spaceIshtar = S({ id: 'spaceIshtar', name: 'Space Ishtar', element: 'arcane', draftHidden: true, source: { type: 'draftReward', how: 'avengers' }, restrictions: SR.concat(['Grail Draft: win a draft with three Avengers on your team']),
+    description: 'Special Grail Draft reward. Avenger. A goddess from the Servant Universe who decided the cosmos needed more of her. Venus Driver at full throttle, then Edin Shugurra Quasar: a beam from the morning star. Devil\'s Sugar makes you hit harder while she is summoned.' },
+  'avenger', 'Edin Shugurra Quasar', { mult: 13, pierce: 0.25, element: 'arcane' }, { atkPct: 0.12, critMult: 0.2 },
+  ['Everything she can see (a big beam)', 'Rulers (Avenger)']);
+
+  A.illya = S({ id: 'illya', name: 'Illyasviel von Einzbern', element: 'arcane', draftHidden: true, source: { type: 'draftReward', how: 'title' }, restrictions: SR.concat(['Grail Draft: your first draft title brings her']),
+    description: 'Grail Draft reward. Caster. An ordinary schoolgirl until the Kaleidostick Magical Ruby picked her — loudly. Quintett Feuer: a barrage of magical shots. Infinite Magical Energy from the parallel worlds fills her gauge faster.' },
+  'caster', 'Quintett Feuer: Multi-Instrumental Saturation Bombardment', { mult: 2.8, hits: 4, element: 'arcane' }, { npGainPct: 0.15, manaRegenPct: 0.15 },
+  ['Single strong foes (four big shots)', 'Assassins (class advantage)']);
+
+  A.miyu = S({ id: 'miyu', name: 'Miyu Edelfelt', element: 'arcane', draftHidden: true, hiddenUntilOwned: true, source: { type: 'draftReward', how: 'flawless' }, restrictions: SR.concat(['A secret of the Grail Draft']),
+    description: 'Secret Grail Draft reward. Caster. The quiet partner of the Kaleidostick Magical Sapphire, precise where her best friend is loud. Wish Upon the Stars heals you and wards off the next attacks; her focus sharpens your critical hits.' },
+  'caster', 'Wish Upon the Stars', { kind: 'defend', heal: 0.35, element: 'arcane', selfStatuses: [{ id: 'evade', dur: 8 }] }, { critMult: 0.25, npGainPct: 0.15 },
+  ['Long fights (healing, a ward)', 'Assassins (class advantage)']);
+
+  A.chloe = S({ id: 'chloe', name: 'Chloe von Einzbern', element: 'physical', hiddenUntilOwned: true, draftNeeds: ['emiya', 'illya'], restrictions: SR.concat(['A secret of the Grail Draft']),
+    description: 'Secret draft-exclusive. Archer. Illya\'s mischievous little sister, who uses an Archer\'s projection: twin swords thrown and traced again. Triple-Linked Crane Wings never misses; Mind\'s Eye (Fake) helps you dodge.' },
+  'archer', 'Kakuyoku Sanren: Triple-Linked Crane Wings', { mult: 3.6, hits: 3, pierce: 0.3, tags: ['sureHit'] }, { playerEvasion: 0.05, critMult: 0.25 },
+  ['Evasive enemies (sure hit)', 'Sabers (class advantage)']);
+
+  // Owning Illya, Miyu and Chloe: Kaleido Liner (Divine Protection). Barrier and Install are in scripts/fate.js (MD.fate.kaleido…).
+  MD.data.kaleidoConfig = { trio: ['illya', 'miyu', 'chloe'], barrier: 0.1, cards: ['saber', 'archer', 'lancer', 'rider', 'caster', 'assassin', 'berserker'] };
+  A.kaleidoLiner = { id: 'kaleidoLiner', name: 'Kaleido Liner', rarity: 'protection', category: 'passive', element: null, hiddenUntilOwned: true,
+    description: 'Divine Protection. Three magical girls, two Kaleidosticks and one very determined sister. Every fight begins behind a Kaleidostick\'s physical protection (a barrier of 10% of your max HP), prana flows in from the parallel worlds (+25% mana regeneration), and you can Install a Class Card: its class skill applies on top of your Servant\'s (Abilities › Servants).',
+    source: { type: 'kaleido' }, active: null, passive: { manaRegenPct: 0.25 }, slottable: false,
+    scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 8e7, growth: 1.6, maxLevel: 10 },
+    counters: [], synergies: [], restrictions: ['Own Illyasviel von Einzbern, Miyu Edelfelt and Chloe von Einzbern'], evolutionBranches: [] };
 })(window.MD);

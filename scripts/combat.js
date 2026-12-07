@@ -72,6 +72,7 @@
       };
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0, taken: 0 };
       MD.fate.spent = false; // Arash's Stella: a new fight, a new arrow
+      if (MD.fate.kaleido()) rt.fight.kaleido = MD.stats.get().maxHp * MD.data.kaleidoConfig.barrier; // Kaleido Liner: a Kaleidostick's physical protection
       if (!rt.raid && !MD.tower.active()) { MD.realms.onSpawn(en); MD.gintama.onSpawn(en); MD.diaries.onSpawn(en); } // Gintama: the current arc
       MD.codes.onSpawn(en); // BEING-X-TRIAL
       MD.cabbage.onSpawn(en);
@@ -330,6 +331,7 @@
       if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).take;
       dmg *= MD.shield.takenMult(); // Shield Hero: the shield protects
       dmg *= 1 + s.dmgTakenPct;     // Chronarch keystone trade-off
+      if (f.kaleido > 0 && dmg > 0) { const soak = Math.min(f.kaleido, dmg); f.kaleido -= soak; dmg -= soak; if (f.kaleido <= 0) clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
       p.hp -= dmg;
       if (dmg > 0) { f.taken = (f.taken || 0) + dmg; MD.fate.onHitTaken(); } // damage taken this fight: Spartacus and Angra Mainyu
       if (en.def.traits.drain && dmg > 0) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
@@ -1058,7 +1060,7 @@
       eDps -= (s.regen + s.regenPct * s.maxHp) * power;
       const hpMult = (tr.diablosDrop ? 1 + tr.diablosDrop.heal * (counters ? 0.5 : 1) : 1) * (tr.undying ? 1.05 : 1) * (tr.possession && MD.sage.analysis(d.id) < 100 ? 1 + tr.possession.times * tr.possession.hpPct : 1);
       const ttk = pDps > 0 ? hp * hpMult / pDps : Infinity;
-      let tte = eDps > 0 ? maxHp / eDps : Infinity;
+      let tte = eDps > 0 ? (maxHp + (MD.fate.kaleido() ? s.maxHp * MD.data.kaleidoConfig.barrier * power : 0)) / eDps : Infinity; // Kaleido Liner's barrier
       if (tr.deadline) tte = Math.min(tte, tr.deadline.sec * (tr.deadline.curse ? 1 + s.curseTime : 1));
       if (tr.flee) tte = Math.min(tte, tr.flee.after);
       if (tr.curse) tte = Math.min(tte, Math.floor(tr.curse.limit * (1 + s.curseTime)) / tr.curse.chance * d.interval * (s.curseCleansing ? 3 : 1));

@@ -107,7 +107,7 @@
         // The Servant you sent falls; send another (the enemy Servant starts over). All three fallen: the draft is over.
         const who = run.active; run.fallen.push(who); run.active = null; run.phase = 'pick'; MD.fate.np = 0;
         const alive = GW.draftAlive();
-        MD.log('✝ ' + MD.data.abilities[who].name + ' falls' + (by ? ' to ' + by : '') + '. ' + (alive.length ? alive.length + ' Servant' + (alive.length > 1 ? 's' : '') + ' left — choose who goes next.' : ''), 'warn');
+        MD.log('✝ ' + MD.abilities.shownName(who) + ' falls' + (by ? ' to ' + by : '') + '. ' + (alive.length ? alive.length + ' Servant' + (alive.length > 1 ? 's' : '') + ' left — choose who goes next.' : ''), 'warn');
         MD.stats.invalidate();
         if (alive.length) { MD.bus.emit('grailwar:changed'); MD.saveManager.save(); return; }
       }
@@ -128,17 +128,25 @@
     draftUnlocked() { return GW.unlocked() && (MD.state.grailWar.titles || 0) >= GW.DCFG().titlesNeeded; },
     canDraft() { return GW.draftUnlocked() && GW.canEnter(); },
     /** Every Servant that can be drafted: all Servants (owned or not), draft-exclusives included. */
-    draftable() { return Object.keys(MD.data.abilities).filter(id => { const d = MD.data.abilities[id]; return d.servant && !d.draftHidden; }); },
-    exclusives() { return GW.draftable().filter(id => MD.data.abilities[id].draftOnly); },
+    draftable() { return Object.keys(MD.data.abilities).filter(id => { const d = MD.data.abilities[id]; return d.servant && (!d.draftHidden || MD.abilities.owned(id)) && GW.needsMet(id); }); },
+    /** Draft-exclusives that can appear in the pool (rewards like Illya or Space Ishtar never do; Chloe needs EMIYA and Illya). */
+    exclusives() { return GW.draftable().filter(id => MD.data.abilities[id].draftOnly && !MD.data.abilities[id].draftHidden); },
+    needsMet(id) { const d = MD.data.abilities[id]; return MD.abilities.owned(id) || (d.draftNeeds || []).every(n => MD.abilities.owned(n)); },
     /** This rotation's pool of 6 (deterministic): 2 draft-exclusives (preferring ones you do not own) + 4 others. */
     draftPool(period) {
-      const P = period == null ? GW.period() : period, c = GW.DCFG(), r = rng(P * 104729 + 977);
+      const P = period == null ? GW.period() : period, c = GW.DCFG(), rr = MD.state.grailWar.draftReroll, n = rr && rr.period === P ? rr.n : 0, r = rng(P * 104729 + 977 + n * 7727); // a paid redraw changes the seed
       const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const ex = GW.exclusives().sort(), fresh = ex.filter(id => !MD.abilities.owned(id));
       const exPick = shuffle(fresh.length >= c.exclusives ? fresh : fresh.concat(shuffle(ex.filter(id => fresh.indexOf(id) < 0)))).slice(0, c.exclusives);
-      const rest = shuffle(GW.draftable().filter(id => !MD.data.abilities[id].draftOnly).sort()).slice(0, c.pool - exPick.length);
-      return shuffle(exPick.concat(rest));
+      // Night of Avengers: every Avenger you could draft is in the pool (up to three), so an all-Avenger team is possible
+      const night = GW.avengerNight(P) ? shuffle(GW.draftable().filter(id => MD.data.abilities[id].servant === 'avenger' && exPick.indexOf(id) < 0).sort()).slice(0, Math.max(0, 3 - exPick.filter(id => MD.data.abilities[id].servant === 'avenger').length)) : [];
+      const taken = exPick.concat(night);
+      // The rest: any other Servant — draft-exclusives and rewards you already own draft like every other Servant
+      const rest = shuffle(GW.draftable().filter(id => taken.indexOf(id) < 0 && (!MD.data.abilities[id].draftOnly || MD.abilities.owned(id))).sort()).slice(0, c.pool - taken.length);
+      return shuffle(taken.concat(rest));
     },
+    /** Every sixth rotation (once every two days) is a Night of Avengers. */
+    avengerNight(period) { return (period == null ? GW.period() : period) % GW.DCFG().avengerEvery === GW.DCFG().avengerOffset; },
     /** The draft's own bracket (a different draw from the tournament's): { seeds, path }. */
     draftBracket(period) {
       const P = period == null ? GW.period() : period, ids = Object.keys(MD.data.grailMasters).sort(), r = rng(P * 7919 + 4242);
@@ -170,7 +178,7 @@
     draftConfirm() {
       const r = GW.run(); if (!r || r.mode !== 'draft' || r.phase !== 'draft' || r.picks.length !== GW.DCFG().picks) return false;
       r.phase = 'pick';
-      MD.log('Your draft: ' + r.picks.map(id => MD.data.abilities[id].name).join(', ') + '. Choose who fights ' + MD.data.grailMasters[r.opponents[0]].name + '.', 'level');
+      MD.log('Your draft: ' + r.picks.map(id => MD.abilities.shownName(id)).join(', ') + '. Choose who fights ' + MD.data.grailMasters[r.opponents[0]].name + '.', 'level');
       MD.bus.emit('grailwar:changed'); MD.saveManager.save(); return true;
     },
     /** Send a drafted Servant into the next match (or after a fall). */
@@ -181,7 +189,7 @@
       MD.stats.invalidate();
       const s = MD.stats.get(); if (MD.state.player.hp > s.maxHp) MD.state.player.hp = s.maxHp;
       MD.combat.rt.fight = null; MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.8;
-      MD.log('You send ' + MD.data.abilities[id].name + ' against ' + MD.data.grailMasters[r.opponents[r.round]].name + '.', 'level');
+      MD.log('You send ' + MD.abilities.shownName(id) + ' against ' + MD.data.grailMasters[r.opponents[r.round]].name + '.', 'level');
       MD.bus.emit('grailwar:changed'); MD.saveManager.save(); return true;
     },
     /** Great Sage's odds for one drafted Servant against the rest of the current match. */
@@ -205,9 +213,12 @@
       if (MD.grailShop.blessing() < MD.data.grailShop.blessing.max) { st.grailWar.blessing = MD.grailShop.blessing() + 1; blessing = true; } else MD.resources.addItem('grailShard', c.blessingShards);
       r.picks.forEach(id => { if (MD.abilities.owned(id)) MD.abilities.gainMastery(id, c.mastery); });
       survivors.forEach(id => { if (MD.data.abilities[id].draftOnly && !MD.abilities.owned(id)) { MD.abilities.acquire(id, 'Grail Draft'); gained.push(id); } });
+      // Rewards: a draft title brings Illya; a flawless one Miyu; three Avengers Space Ishtar (Kaleido Liner follows from the trio)
+      const reward = (id, ok) => { if (ok && MD.data.abilities[id] && !MD.abilities.owned(id)) { MD.abilities.acquire(id, 'Grail Draft reward'); gained.push(id); } };
+      reward('illya', true); reward('miyu', flawless); reward('spaceIshtar', r.picks.every(id => MD.data.abilities[id].servant === 'avenger'));
       if (d.titles === 1) MD.evolution.claim('grailDraft:first', c.firstEp, 'First Grail Draft title');
       st.fate.seals = MD.data.fateConfig.seals;
-      MD.log('🏆 You win the Grail Draft' + (flawless ? ' without losing a Servant' : '') + '!' + (gained.length ? ' New Servant: ' + gained.map(id => MD.data.abilities[id].name).join(' and ') + '.' : '') + ' +' + c.titleShards + ' Grail Shards' + (blessing ? ', Grail Blessing +1' : '') + '.', 'level');
+      MD.log('🏆 You win the Grail Draft' + (flawless ? ' without losing a Servant' : '') + '!' + (gained.length ? ' New Servant' + (gained.length > 1 ? 's' : '') + ': ' + gained.map(id => MD.data.abilities[id].name).join(', ') + '.' : '') + ' +' + c.titleShards + ' Grail Shards' + (blessing ? ', Grail Blessing +1' : '') + '.', 'level');
       GW.st().run = null; MD.fate.np = 0;
       MD.combat.reset(true); MD.stats.invalidate();
       MD.bus.emit('grailwar:draftWon', { master: finalMaster, gained, flawless, blessing, picks: r.picks.slice(), fallen: r.fallen.slice() });
@@ -257,4 +268,6 @@
       return worst;
     }
   };
+  // Kaleido Liner: owning Illya, Miyu and Chloe grants the Divine Protection (whatever brought the last of them)
+  MD.bus.on('ability:acquired', p => { const K = MD.data.kaleidoConfig; if (MD.state && K && K.trio.indexOf(p.id) >= 0 && K.trio.every(id => MD.abilities.owned(id)) && !MD.abilities.owned('kaleidoLiner')) MD.abilities.acquire('kaleidoLiner', 'three magical girls'); });
 })(window.MD);

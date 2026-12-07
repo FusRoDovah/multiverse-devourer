@@ -67,7 +67,7 @@
      Servant starts over). When all three have fallen, the draft is over. The pool and bracket are fixed per rotation.
      Winning the final: Grail Shards, a Grail Blessing level, mastery for drafted Servants you own, and every
      draft-exclusive Servant (`draftOnly`) on your team that did not fall joins you. */
-  MD.data.grailDraftConfig = { titlesNeeded: 1, pool: 6, picks: 3, exclusives: 2, power: 1.6, titleShards: 6, blessingShards: 5, mastery: 60, firstEp: 5 };
+  MD.data.grailDraftConfig = { titlesNeeded: 1, pool: 6, picks: 3, exclusives: 2, power: 1.6, titleShards: 6, blessingShards: 5, mastery: 60, firstEp: 5, avengerEvery: 6, avengerOffset: 3 };
 })(window.MD);
 
 /* ---------- Masterwork Servants: Ascension (four stages) ----------

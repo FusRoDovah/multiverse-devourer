@@ -26,11 +26,23 @@
 
     /* ---------- Class skills (read by stats.js) ---------- */
     mods() {
-      const c = FT.cls(), id = FT.servant(); if (!c || !id) return {};
-      const base = MD.data.servantClasses[c].mods, k = 1 + MD.data.ascensionConfig.classSkillPer * FT.ascension(id), out = {};
-      for (const key in base) { const v = base[key]; if (key === 'resist') { out.resist = {}; for (const e in v) out.resist[e] = v[e] * k; } else out[key] = v * k; }
-      const asc = FT.ascension(id); if (asc) out.npGainPct = (out.npGainPct || 0) + MD.data.ascensionConfig.npGainPer * asc;
+      const c = FT.cls(), id = FT.servant(), out = {};
+      const add = (base, k) => { for (const key in base) { const v = base[key]; if (key === 'resist') { out.resist = out.resist || {}; for (const e in v) out.resist[e] = (out.resist[e] || 0) + v[e] * k; } else out[key] = (out[key] || 0) + v * k; } };
+      if (c && id) {
+        add(MD.data.servantClasses[c].mods, 1 + MD.data.ascensionConfig.classSkillPer * FT.ascension(id));
+        const asc = FT.ascension(id); if (asc) out.npGainPct = (out.npGainPct || 0) + MD.data.ascensionConfig.npGainPer * asc;
+      }
+      const ins = FT.installed(); if (ins && ins !== (id ? c : null)) add(MD.data.servantClasses[ins].mods, 1); // Kaleido Liner: Install a Class Card
       return out;
+    },
+    /* ---------- Kaleido Liner (Prisma☆Illya): barrier at the start of a fight (combat.spawn), Install a Class Card ---------- */
+    kaleido() { return !!(MD.state && MD.state.abilities.kaleidoLiner); },
+    installed() { const c = MD.state && MD.state.fate.install; return FT.kaleido() && c && MD.data.kaleidoConfig.cards.indexOf(c) >= 0 ? c : null; },
+    install(c) {
+      if (!FT.kaleido() || (c && MD.data.kaleidoConfig.cards.indexOf(c) < 0)) return false;
+      MD.state.fate.install = c || null; MD.stats.invalidate(); MD.bus.emit('loadout:changed');
+      if (c) MD.log('Install: ' + MD.data.servantClasses[c].name + ' Class Card — ' + MD.data.servantClasses[c].skill + '.', 'level');
+      return true;
     },
 
     /* ---------- Ascension (Masterwork Servants) ---------- */
@@ -109,7 +121,7 @@
       FT.np = 0;
       if (own) { own.uses++; if (manual) own.manual++; } // a borrowed draft Servant has no record
       MD.abilities.gainMastery(id, manual ? 2 : 1);
-      MD.combat.clog('✨ Noble Phantasm — ' + MD.data.abilities[id].np + '!', 'crit');
+      MD.combat.clog('✨ Noble Phantasm — ' + (MD.abilities.hidden(id) ? '???' : MD.data.abilities[id].np) + '!', 'crit');
       MD.combat.applyAbility(id, info, false);
       MD.bus.emit('combat:cast', { id, np: true });
       return true;

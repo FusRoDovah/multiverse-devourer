@@ -685,6 +685,9 @@
       if (id === 'seal' && MD.state.fate.seals >= MD.data.fateConfig.seals) out.push('Command Seals already full');
       if (id === 'reroll' && gw.reroll && gw.reroll.period === MD.grailWar.period()) out.push('already re-drawn this rotation');
       if (id === 'reroll' && MD.grailWar.active()) out.push('not during a tournament run');
+      if (id === 'draftReroll' && !MD.grailWar.draftUnlocked()) out.push('the Grail Draft opens after your first tournament title');
+      if (id === 'draftReroll' && gw.draftReroll && gw.draftReroll.period === MD.grailWar.period()) out.push('already redrawn this rotation');
+      if (id === 'draftReroll' && MD.grailWar.active()) out.push('not during a run');
       if (id === 'manual' && !MD.fate.servant()) out.push('a summoned Servant');
       if (id === 'blessing' && GS.blessing() >= it.max) out.push('maxed'); return out; },
     pierce: i => MD.arrow.rejected() ? ['the Arrow rejected you — wait ' + MD.fmtTime((MD.arrow.st().rejectedUntil - Date.now()) / 1000)] : lackCost(MD.arrow.cost(+i)),
@@ -748,6 +751,7 @@
     unequipHero: () => { MD.heroX.unequip(); U.markDirty('abilities', 'combat'); },
     equipStand: d => MD.abilities.equipStand(d.id),
     summonServant: d => MD.fate.summon(d.id),
+    kaleidoInstall: d => { MD.fate.install(d.id || null); U.markDirty('abilities'); },
     dismissServant: () => MD.fate.dismiss(),
     releaseNP: () => MD.fate.releaseNP(true),
     commandSeal: () => MD.fate.useSeal(),
@@ -1428,7 +1432,7 @@
         ? wrap('<button class="slot servant empty" data-action="tab" data-tab="raids"><span class="key">N</span><span class="nm">Grail Draft</span><span class="meta">Send a drafted Servant (Raids › Events)</span></button>')
         : !vid
         ? wrap('<button class="slot servant empty" data-action="tab" data-tab="abilities"><span class="key">N</span><span class="nm">Servant: none</span><span class="meta">' + (hasServants ? 'Form a contract in Abilities' : 'Analyse a Servant fully') + '</span></button>')
-        : wrap('<button class="slot servant" data-action="releaseNP" data-can="releaseNP" data-k="npslot" data-tip="' + esc(MD.data.abilities[vid].np) + ' — fires when the NP gauge is full (key N)"><span class="key">N</span><span class="nm">' + MD.data.servantClasses[MD.fate.cls()].icon + ' ' + esc(MD.data.abilities[vid].name) + '</span><span class="meta" data-k="npm"></span><span class="np-fill" data-k="npfill"></span></button>',
+        : wrap('<button class="slot servant" data-action="releaseNP" data-can="releaseNP" data-k="npslot" data-tip="' + esc(MD.abilities.hidden(vid) ? '???' : MD.data.abilities[vid].np) + ' — fires when the NP gauge is full (key N)"><span class="key">N</span><span class="nm">' + MD.data.servantClasses[MD.fate.cls()].icon + ' ' + esc(MD.abilities.shownName(vid)) + '</span><span class="meta" data-k="npm"></span><span class="np-fill" data-k="npfill"></span></button>',
           (auto && MD.abilities.owned(vid) ? toggle(st.autoCast[vid], 'toggleAuto', 'Auto', 'data-id="' + vid + '"') : '') + sealBtn);
       return '<div class="grid grid-combat"><div class="stack"><div class="card">' +
         '<div data-k="raidbar"></div>' +
@@ -1600,7 +1604,7 @@
         const c = MD.grailWar.current(), m = MD.data.grailMasters[c.master], cfg = MD.data.grailWarConfig, r = MD.grailWar.run(), sv = r.active && MD.data.abilities[r.active];
         const left = MD.grailWar.draftAlive().length, what = r.phase === 'draft' ? 'Draft your Servants' : r.phase === 'pick' ? 'Choose who fights' : '';
         setHTML(k.raidbar, '<div class="raid-banner grail-banner"><div><div class="kicker">Grail Draft · ' + cfg.rounds[c.round] + ' (' + (c.round + 1) + '/3) · ' + left + '/' + MD.data.grailDraftConfig.picks + ' Servants standing</div><b>' + m.icon + ' ' + esc(m.name) + '</b> — Servant ' + (c.wave + 1) + '/3' + (c.wave === 2 ? ' (ace)' : '') + ' · ' + esc(MD.data.enemies[c.enemy].name) +
-          (sv ? ' · yours: ' + MD.data.servantClasses[sv.servant].icon + ' ' + esc(sv.name) : '') + '</div><div class="row" style="gap:6px">' + (what ? '<button class="btn sm primary" data-action="tab" data-tab="raids">' + what + '</button>' : '') + '<button class="btn sm danger" data-action="gdForfeit">Leave</button></div></div>');
+          (sv ? ' · yours: ' + MD.data.servantClasses[sv.servant].icon + ' ' + esc(MD.abilities.shownName(r.active)) : '') + '</div><div class="row" style="gap:6px">' + (what ? '<button class="btn sm primary" data-action="tab" data-tab="raids">' + what + '</button>' : '') + '<button class="btn sm danger" data-action="gdForfeit">Leave</button></div></div>');
       } else if (MD.grailWar.active()) {
         const c = MD.grailWar.current(), m = MD.data.grailMasters[c.master], cfg = MD.data.grailWarConfig;
         setHTML(k.raidbar, '<div class="raid-banner grail-banner"><div><div class="kicker">Holy Grail War · ' + cfg.rounds[c.round] + ' (' + (c.round + 1) + '/3)</div><b>' + m.icon + ' ' + esc(m.name) + '</b> — Servant ' + (c.wave + 1) + '/3' + (c.wave === 2 ? ' (ace)' : '') + ' · ' + esc(MD.data.enemies[c.enemy].name) + '</div><button class="btn sm danger" data-action="gwForfeit">Forfeit</button></div>');
@@ -1979,6 +1983,9 @@
       if (src.type === 'tech') return 'Invented in the Technology workshop (Research → Technology).';
       if (src.type === 'loops') return 'Solve every Return by Death Loop with ★★★ (Raids & Quests, Re:Zero).';
       if (src.type === 'tournament') return id === MD.data.grailWarConfig.champion ? 'Granted with your first Holy Grail War title.' : 'Tournament-exclusive: win a Holy Grail War Tournament where their Master is the headliner.';
+      if (MD.abilities.hidden(id)) return 'A secret of the Grail Draft.';
+      if (src.type === 'draftReward') return src.how === 'title' ? 'Grail Draft reward: your first draft title brings her.' : src.how === 'avengers' ? 'Grail Draft reward: win a draft with three Avengers on your team (a Night of Avengers helps).' : 'Grail Draft reward.';
+      if (src.type === 'kaleido') return 'Own three certain Servants.';
       if (src.type === 'draft') return 'Draft-exclusive: win a Grail Draft with this Servant on your team — and it must not fall (Raids › Events, after your first tournament title).';
       if (src.type === 'quest') return 'Veldora\'s questline (Unlimited Imprisonment research).';
       if (src.type === 'research') return 'Research.';
@@ -2108,9 +2115,13 @@
         const g = ids.filter(id => MD.data.abilities[id].servant === k); if (!g.length) return '';
         const own = g.filter(id => MD.abilities.owned(id)), lock = g.filter(id => !MD.abilities.owned(id));
         return '<div class="section-title"><h3>' + SC[k].icon + ' ' + SC[k].name + '</h3><span class="dim">' + own.length + '/' + g.length + ' · ' + esc(SC[k].skill) + ': ' + esc(SC[k].text) + '</span></div>' +
-          '<div class="grid grid-cards">' + own.map(PANELS.abilities.card).join('') + lock.map(id => PANELS.abilities.lockedSpecial(id, ['tournament', 'raid', 'draft'].indexOf(MD.data.abilities[id].source.type) >= 0)).join('') + '</div>';
+          '<div class="grid grid-cards">' + own.map(PANELS.abilities.card).join('') + lock.map(id => PANELS.abilities.lockedSpecial(id, !MD.abilities.hidden(id) && ['tournament', 'raid', 'draft', 'draftReward'].indexOf(MD.data.abilities[id].source.type) >= 0)).join('') + '</div>';
       }).join('');
-      return '<div class="section-title"><h2>Servant Slot</h2><span class="dim">one Servant at a time · Noble Phantasm fires at 100% NP</span></div><p class="muted" style="margin:0 0 10px">' + cur + '</p>' + legend + groups;
+      const K = MD.data.kaleidoConfig, ins = MD.fate.installed();
+      const kaleido = !MD.fate.kaleido() ? '' : '<div class="card grail-card" style="margin-bottom:12px"><div class="kicker">🌟 Kaleido Liner · Install a Class Card</div><p class="dim" style="margin:4px 0 8px;font-size:12.5px">Its class skill applies on top of your Servant\'s (not the same class twice). Every fight also starts behind a barrier of ' + Math.round(K.barrier * 100) + '% of your max HP.</p><div class="row" style="gap:6px;flex-wrap:wrap">' +
+        K.cards.map(c => '<button class="btn sm' + (ins === c ? ' on' : '') + '" data-action="kaleidoInstall" data-id="' + c + '" data-tip="' + esc(SC[c].skill + ': ' + SC[c].text) + '">' + SC[c].icon + ' ' + SC[c].name + '</button>').join('') +
+        '<button class="btn sm ghost' + (!ins ? ' on' : '') + '" data-action="kaleidoInstall" data-id="">None</button></div></div>';
+      return '<div class="section-title"><h2>Servant Slot</h2><span class="dim">one Servant at a time · Noble Phantasm fires at 100% NP</span></div><p class="muted" style="margin:0 0 10px">' + cur + '</p>' + kaleido + legend + groups;
     },
     synergySection() {
       const rows = Object.keys(MD.data.synergies).map(sid => {
@@ -2745,7 +2756,7 @@
       const left = Math.max(0, GW.nextRotation() - Date.now());
       const oddsTxt = r => r >= 2 ? ['good', 'Favourable'] : r >= 1.2 ? ['', 'Even'] : ['bad', 'Dangerous'];
       const tags = id => { const d = A[id]; return '<span class="chip">' + SC[d.servant].icon + ' ' + SC[d.servant].name + '</span>' + (d.draftOnly ? ' <span class="chip ' + (MD.abilities.owned(id) ? 'weak' : 'good') + '">✦ draft-exclusive' + (MD.abilities.owned(id) ? ' · owned' : '') + '</span>' : MD.abilities.owned(id) ? ' <span class="chip weak">owned · mastery on a title</span>' : ''); };
-      const card = (id, extra, cls) => { const d = A[id]; return '<div class="item-row' + (cls ? ' ' + cls : '') + '"><div class="body"><div class="nm">' + SC[d.servant].icon + ' ' + esc(d.name) + '</div><div class="ds">' + tags(id) + '</div><div class="ds dim" style="font-size:12px">✨ ' + esc(d.np) + '</div></div>' + (extra || '') + '</div>'; };
+      const card = (id, extra, cls) => { const d = A[id], hid = MD.abilities.hidden(id); return '<div class="item-row' + (cls ? ' ' + cls : '') + '"><div class="body"><div class="nm">' + SC[d.servant].icon + ' ' + esc(MD.abilities.shownName(id)) + (hid ? ' <span class="chip secret-chip">secret</span>' : '') + '</div><div class="ds">' + tags(id) + '</div><div class="ds dim" style="font-size:12px">✨ ' + esc(hid ? 'A Servant no one has seen before.' : d.np) + '</div></div>' + (extra || '') + '</div>'; };
       const matches = path.map((mid, r) => {
         const m = M[mid], cur = drafting && run.round === r, done = drafting && run.round > r;
         const team = GW.team(mid).map((e, i) => { const en = MD.data.enemies[e], c = en.traits.servantClass, beaten = cur && i < run.wave; return '<span class="chip' + (i === 2 ? ' weak' : '') + '"' + (beaten ? ' style="text-decoration:line-through;opacity:.6"' : '') + '>' + (SC[c] ? SC[c].icon + ' ' : '') + esc(en.name) + '</span>'; }).join(' ');
@@ -2754,7 +2765,8 @@
       let body;
       if (!drafting) {
         body = '<div class="kicker">This rotation\'s pool · changes in <span class="mono" data-until="' + GW.nextRotation() + '">' + MD.fmtTime(left / 1000) + '</span></div><div class="list">' + pool.map(id => card(id)).join('') + '</div>' +
-          '<div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" data-action="gdEnter" data-can="grailDraft">Start the draft' + (MD.state.realm.current !== 'fate' ? ' (travels to Fate)' : '') + '</button></div>' +
+          '<div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" data-action="gdEnter" data-can="grailDraft">Start the draft' + (MD.state.realm.current !== 'fate' ? ' (travels to Fate)' : '') + '</button>' +
+          '<button class="btn" data-action="gshopBuy" data-id="draftReroll" data-can="gshop:draftReroll" data-tip="' + esc(MD.data.grailShop.draftReroll.text) + '">🎴 Redraw the pool · 🏆 ' + MD.grailShop.cost('draftReroll') + '</button></div>' +
           (other ? '<p class="dim" style="font-size:12.5px">Finish your tournament run first.</p>' : '');
       } else if (run.phase === 'draft') {
         body = '<div class="kicker">Draft ' + DC.picks + ' Servants · ' + run.picks.length + '/' + DC.picks + ' picked</div><div class="list">' + pool.map(id => { const on = run.picks.indexOf(id) >= 0;
@@ -2772,12 +2784,15 @@
         body = '<div class="kicker">' + (run.phase === 'pick' ? 'Choose who fights' : 'In the arena') + ' · next: ' + (SC[ec] ? SC[ec].icon + ' ' : '') + esc(en.name) + (cur.wave === 2 ? ' (ace)' : '') + ' · ' + alive.length + '/' + DC.picks + ' standing</div><div class="list">' + rows + '</div>' +
           '<div class="row" style="gap:8px;margin-top:10px">' + (run.phase === 'pick' ? '<button class="btn" data-action="gdBest">Great Sage\'s pick</button>' : '<button class="btn" data-action="tab" data-tab="combat">To the fight</button>') + '<button class="btn danger" data-action="gdForfeit">Leave</button></div>';
       }
-      const exNames = GW.exclusives().map(id => (MD.abilities.owned(id) ? '✓ ' : '') + A[id].name);
-      return head + '<div class="card grail-card"><div class="grid grid-2"><div>' + body + '</div>' +
+      const exNames = GW.exclusives().map(id => (MD.abilities.owned(id) ? '✓ ' : '') + MD.abilities.shownName(id));
+      const rewards = [['illya', 'your first draft title'], ['miyu', 'a secret'], ['spaceIshtar', 'a draft won with three Avengers']].filter(x => A[x[0]]).map(x => (MD.abilities.owned(x[0]) ? '✓ ' : '') + MD.abilities.shownName(x[0]) + ' (' + x[1] + ')');
+      const night = GW.avengerNight(drafting ? run.period : GW.period());
+      return head + (night ? '<div class="event-strip" role="note">⛓ <b>Night of Avengers</b> — this rotation every Avenger you can draft is in the pool. Three Avengers on a winning team bring a special reward.</div>' : '') + '<div class="card grail-card"><div class="grid grid-2"><div>' + body + '</div>' +
         '<div><div class="kicker">The bracket</div><div class="list">' + matches + '</div>' +
         '<p class="dim" style="font-size:12.5px;margin:8px 0">Every drafted Servant fights at the same power: their levels, mastery and ascension do not count. Before each match you send one of your three. A defeat makes that Servant fall — send another; the enemy Servant starts over. When all three have fallen, the draft is over.</p>' +
         '<div class="gw-prize"><div class="kicker">Winning the draft</div><div class="ds">+' + DC.titleShards + ' Grail Shards, a Grail Blessing level, mastery for drafted Servants you own — and every <b>draft-exclusive</b> Servant on your team that did not fall joins you.</div>' +
-        '<div class="ds dim" style="margin-top:4px">Draft-exclusives: ' + exNames.map(esc).join(' · ') + '</div></div>' +
+        '<div class="ds dim" style="margin-top:4px">Draft-exclusives: ' + exNames.map(esc).join(' · ') + '</div>' +
+        '<div class="ds dim" style="margin-top:4px">Special rewards: ' + rewards.map(esc).join(' · ') + '</div></div>' +
         '<p class="dim" style="font-size:12.5px;margin:8px 0 0">Titles ' + gd.titles + ' (' + gd.flawless + ' flawless) · matches won ' + gd.matches + '.</p></div></div></div>';
     },
     /** One raid's card (the Raids list and the Walpurgis duels). */

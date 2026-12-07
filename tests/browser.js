@@ -706,6 +706,15 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.ui.tab === 'combat' && /Grail Draft/.test(document.querySelector('.grail-banner').textContent) && !!MD.fate.servant()), 'draft: send a Servant, the combat banner shows the draft');
   await page.click('.grail-banner [data-action="gdForfeit"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !MD.grailWar.active()), 'draft: leave via UI');
+  await page.evaluate(() => { MD.state.items.grailShard = (MD.state.items.grailShard || 0) + 10; MD.state.grailWar.draftReroll = null; MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); }); await page.waitForTimeout(400);
+  const pool0 = await page.evaluate(() => JSON.stringify(MD.grailWar.draftPool()));
+  await page.click('.panel.active [data-action="gshopBuy"][data-id="draftReroll"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(p => JSON.stringify(MD.grailWar.draftPool()) !== p && !!MD.state.grailWar.draftReroll, pool0), 'draft: redraw the pool via UI');
+  await page.evaluate(() => { ['illya', 'miyu', 'chloe'].forEach(id => MD.abilities.acquire(id, 'test')); MD.ui.abView = 'servants'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); }); await page.waitForTimeout(400);
+  await page.evaluate(() => { const b = [...document.querySelectorAll('.subtab')].find(x => /Servants/.test(x.textContent)); if (b) b.click(); }); await page.waitForTimeout(400);
+  await page.click('.panel.active [data-action="kaleidoInstall"][data-id="berserker"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.abilities.owned('kaleidoLiner') && MD.fate.installed() === 'berserker'), 'Kaleido Liner: install a Class Card via UI');
+  await page.screenshot({ path: path.join(out, '42d-kaleido-install.png') });
   // ---- Grail Shard shop, Kaijin's Forge, Shion's Kitchen ----
   await page.evaluate(() => { MD.state.items.grailShard = 50; MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);

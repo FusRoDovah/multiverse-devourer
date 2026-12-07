@@ -753,7 +753,7 @@ const old=JSON.parse(JSON.stringify(MD.state));delete old.grailWar;old.meta.vers
 GW.forfeit();}
 // ---------- Grail Draft (Draft Mode), the Avenger class, draft-exclusive Servants ----------
 {const GW=MD.grailWar,AB=MD.data.abilities,DC=MD.data.grailDraftConfig,SC=MD.data.servantClasses,FC=MD.data.fateConfig;
-const ex=Object.keys(AB).filter(id=>AB[id].draftOnly);
+const ex=Object.keys(AB).filter(id=>AB[id].draftOnly&&AB[id].source.type==='draft'&&!AB[id].draftNeeds);
 ok(ex.length===11&&ex.every(id=>AB[id].servant&&SC[AB[id].servant]&&AB[id].source.type==='draft'&&AB[id].np&&AB[id].active&&!AB[id].slottable),'11 draft-exclusive Servants, each with a class and a Noble Phantasm');
 ok(ex.filter(id=>AB[id].servant==='avenger').sort().join()==='angraAvenger,edmondDantes,jeanneAlter'&&SC.avenger.beats==='ruler'&&SC.avenger.extra,'three Avengers; Avenger beats Ruler and sits outside the triangle');
 ok(['saber','archer','lancer','rider','caster','assassin','berserker','ruler'].every(c=>ex.some(id=>AB[id].servant===c)),'one draft-exclusive for every other class');
@@ -782,7 +782,7 @@ MD.abilities.acquire('andersen');MD.fate.summon('andersen');MD.combat.spawn('dir
 fresh();const st=MD.state;st.realm.unlocked.fate=true;MD.realms.ensureProgress('fate');st.realm.progress.fate.bossesDefeated[MD.data.realms.fate.zones.find(z=>z.boss==='heracles').id]=true;
 ok(GW.unlocked()&&!GW.draftUnlocked()&&!GW.draftEnter(),'the draft opens only after a tournament title');st.grailWar.titles=1;ok(GW.draftUnlocked(),'… then it opens');
 const p1=GW.draftPool(4321),p2=GW.draftPool(4321);ok(JSON.stringify(p1)===JSON.stringify(p2)&&new Set(p1).size===DC.pool&&p1.filter(id=>AB[id].draftOnly).length===DC.exclusives,'pool: deterministic per rotation, 6 distinct Servants, 2 draft-exclusives');
-ex.filter(id=>id!=='arash'&&id!=='achilles').forEach(id=>st.abilities[id]={level:1,mastery:0,uses:0,acquired:0,kills:0,procs:0,manual:0});ok(GW.draftPool(4321).filter(id=>AB[id].draftOnly).sort().join()==='achilles,arash','the pool prefers draft-exclusives you do not own');
+ex.filter(id=>id!=='arash'&&id!=='achilles').forEach(id=>st.abilities[id]={level:1,mastery:0,uses:0,acquired:0,kills:0,procs:0,manual:0});ok(GW.draftPool(4321).filter(id=>AB[id].draftOnly&&!MD.abilities.owned(id)).sort().join()==='achilles,arash','the pool prefers draft-exclusives you do not own');
 ex.forEach(id=>delete st.abilities[id]);
 const b=GW.draftBracket(99);ok(new Set(b.seeds).size===8&&b.seeds[0]==='you'&&b.path[2]===b.seeds[7]&&JSON.stringify(GW.draftBracket(99))===JSON.stringify(b),'the draft has its own deterministic bracket');
 MD.abilities.acquire('cuChulainn');MD.fate.summon('cuChulainn');st.ascension.cuChulainn=4;st.abilities.cuChulainn.mastery=1150;st.abilities.cuChulainn.level=10;
@@ -815,6 +815,40 @@ GW.draftEnter();const r3=GW.run();r3.pool.slice(0,3).forEach(id=>GW.draftToggle(
 for(let k=0;k<3;k++){GW.draftSend(GW.draftAlive()[0]);GW.fail('test');}ok(!GW.active()&&st.grailWar.draft.titles===2,'when all three have fallen, the draft is over');
 GW.draftEnter();ok(GW.forfeit()&&!GW.active(),'leaving ends the draft');
 const old=JSON.parse(JSON.stringify(st));delete old.grailWar.draft;ok(MD.stateSchema.sanitize(old).grailWar.draft.titles===0,'older saves get an empty draft record');}
+// ---------- Grail Draft part 2: pool redraw, Night of Avengers, Space Ishtar, the Prisma trio, Kaleido Liner ----------
+{const GW=MD.grailWar,AB=MD.data.abilities,K=MD.data.kaleidoConfig,SC=MD.data.servantClasses,GS=MD.grailShop;
+const setup=()=>{fresh();const st=MD.state;st.realm.unlocked.fate=true;MD.realms.ensureProgress('fate');st.realm.progress.fate.bossesDefeated[MD.data.realms.fate.zones.find(z=>z.boss==='heracles').id]=true;st.grailWar.titles=1;return st;};
+const win=(picks,fall)=>{GW.draftEnter();const r=GW.run();r.pool=picks.concat(['medusa','hassan','kojiro']).slice(0,6);picks.forEach(id=>GW.draftToggle(id));GW.draftConfirm();GW.draftSend(picks[0]);if(fall){GW.fail('test');GW.draftSend(picks[1]);}for(let i=0;i<9;i++){GW.onVictory();if(GW.run()&&GW.run().phase==='pick')GW.draftSend(GW.draftAlive()[0]);}};
+let st=setup();
+ok(['illya','miyu','spaceIshtar'].every(id=>AB[id].draftHidden&&AB[id].source.type==='draftReward')&&AB.chloe.draftNeeds.join()==='emiya,illya'&&AB.miyu.hiddenUntilOwned&&AB.chloe.hiddenUntilOwned&&AB.kaleidoLiner.rarity==='protection','rewards and secrets are marked');
+const pools=[];for(let P=1000;P<1060;P++)pools.push(GW.draftPool(P));ok(pools.every(p=>!p.some(id=>['illya','miyu','spaceIshtar','chloe'].includes(id))),'rewards never appear in the pool, nor Chloe before EMIYA and Illya');
+ok(MD.abilities.shownName('chloe')==='???'&&MD.abilities.shownName('miyu')==='???'&&MD.abilities.shownName('illya')==='Illyasviel von Einzbern','Miyu and Chloe are ??? until owned');
+// redraw
+st.items.grailShard=20;const P=GW.period(),p0=GW.draftPool();ok(GS.buy('draftReroll')&&JSON.stringify(GW.draftPool())!==JSON.stringify(p0)&&!GS.can('draftReroll'),'shop: redraw the draft pool once per rotation');
+st.grailWar.draftReroll=null;GW.draftEnter();ok(!GS.can('draftReroll'),'… not during a run');GW.forfeit();
+ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(Object.assign({},st,{grailWar:Object.assign({},st.grailWar,{draftReroll:{period:P,n:1}})})))).grailWar.draftReroll.period===P,'the redraw survives save/load');
+// Night of Avengers
+const night=[...Array(12).keys()].map(i=>P+i).find(x=>GW.avengerNight(x));ok(night!=null&&!GW.avengerNight(night+1),'a Night of Avengers comes every sixth rotation');
+ok(GW.draftPool(night).filter(id=>AB[id].servant==='avenger').length>=3,'… and its pool holds three Avengers');
+// rewards
+st=setup();win(['edmondDantes','siegfried','arash'],true);ok(MD.abilities.owned('illya')&&!MD.abilities.owned('miyu'),'a draft title brings Illya (not flawless: no Miyu)');
+win(['medusa','hassan','kojiro'],false);ok(MD.abilities.owned('miyu')&&MD.abilities.shownName('miyu')==='Miyu Edelfelt','a flawless draft brings Miyu');
+ok(!GW.exclusives().includes('chloe'),'Chloe waits for EMIYA');MD.abilities.acquire('emiya');ok(GW.exclusives().includes('chloe'),'… then joins the draft-exclusives');
+ok([...Array(40).keys()].some(i=>GW.draftPool(5000+i).includes('chloe')),'… and shows up in pools');
+ok(!MD.abilities.owned('kaleidoLiner'),'no Kaleido Liner yet');win(['chloe','medusa','hassan'],false);ok(MD.abilities.owned('chloe')&&MD.abilities.owned('kaleidoLiner'),'winning Chloe completes the trio: Kaleido Liner');
+win(['edmondDantes','jeanneAlter','angraAvenger'],false);ok(MD.abilities.owned('spaceIshtar')&&st.grailWar.draft.allAvenger===1,'three Avengers on a winning team bring Space Ishtar');
+ok(GW.draftable().includes('illya')&&GW.draftable().includes('spaceIshtar'),'owned rewards can be drafted like any Servant');
+// Kaleido Liner
+MD.stats.invalidate();const mr0=(()=>{const a=st.abilities.kaleidoLiner;delete st.abilities.kaleidoLiner;MD.stats.invalidate();const v=MD.stats.get().manaRegen;st.abilities.kaleidoLiner=a;MD.stats.invalidate();return v;})();ok(MD.stats.get().manaRegen>mr0*1.2,'Kaleido Liner: +25% mana regeneration');
+MD.combat.reset(true);MD.combat.spawn('direWolf',1);MD.combat.rt.phase='fighting';const bar=MD.combat.rt.fight.kaleido;ok(Math.abs(bar-MD.stats.get().maxHp*K.barrier)<1e-6,'every fight starts behind a 10% barrier');
+{const hp=st.player.hp=MD.stats.get().maxHp;const en=MD.combat.rt.fight.enemy;en.atk=bar*0.5;en.def={...en.def,traits:{}};const r=Math.random;Math.random=()=>0.5;MD.combat.enemyAttack(1);Math.random=r;ok(st.player.hp===hp&&MD.combat.rt.fight.kaleido<bar,'… the barrier soaks the first hits');}
+ok(MD.combat.estimate(MD.data.enemies.direWolf,50).tte>(()=>{const a=st.abilities.kaleidoLiner;delete st.abilities.kaleidoLiner;const v=MD.combat.estimate(MD.data.enemies.direWolf,50).tte;st.abilities.kaleidoLiner=a;return v;})(),'… and the odds model counts it');
+MD.fate.summon('illya');const c0=MD.stats.get().atk;ok(MD.fate.install('berserker')&&MD.stats.get().atk>c0*1.15,'Install: the Berserker card adds its class skill (+25% ATK) on top of a Caster');
+MD.fate.install('caster');ok(MD.fate.mods().abilityDmgPct===SC.caster.mods.abilityDmgPct,'… but the same class does not count twice');
+ok(!MD.fate.install('ruler')&&!MD.fate.install('avenger'),'only the seven Class Cards can be installed');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.fate.install==='caster','the installed card survives save/load');
+const bad=JSON.parse(JSON.stringify(st));bad.fate.install='ruler';ok(MD.stateSchema.sanitize(bad).fate.install===null,'an invalid card is dropped on load');
+MD.fate.install(null);MD.fate.summon('miyu');ok(MD.fate.servant()==='miyu','the trio fights as Servants');}
 // ---------- Passive mastery only for passives that apply (Stands / Servants only while in their slot) ----------
 {fresh();['emperor','towerOfGray','cuChulainn','hassan'].forEach(id=>MD.abilities.acquire(id));MD.abilities.equipStand('emperor');MD.fate.summon('cuChulainn');
 const m0={};for(const id in MD.state.abilities)m0[id]=MD.state.abilities[id].mastery;

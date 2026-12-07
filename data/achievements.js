@@ -320,6 +320,8 @@
       progress: st => n(Object.keys(MD.data.grailMasters).filter(m => !!st.abilities[MD.data.grailMasters[m].ace]).length, Object.keys(MD.data.grailMasters).length) },
     rulerFound: { cat: 'secret', secret: true, name: 'Revelation', desc: 'Contract with a Ruler.', pts: 5, check: st => Object.keys(st.abilities).some(id => MD.data.abilities[id] && MD.data.abilities[id].servant === 'ruler') },
     avengerFound: { cat: 'secret', secret: true, name: 'Wait and Hope', desc: 'Contract with an Avenger.', pts: 5, check: st => Object.keys(st.abilities).some(id => MD.data.abilities[id] && MD.data.abilities[id].servant === 'avenger') },
+    venusDriver: { cat: 'secret', secret: true, name: 'Venus Driver', desc: 'Win a Grail Draft with three Avengers on your team.', pts: 10, check: st => !!(st.grailWar.draft && st.grailWar.draft.allAvenger > 0) },
+    kaleidoLiner: { cat: 'secret', secret: true, name: 'Kaleido Liner', desc: 'Gain the Divine Protection Kaleido Liner.', pts: 20, title: 'Magical Girl (Probably)', check: st => !!st.abilities.kaleidoLiner },
     draftTitle: { cat: 'secret', secret: true, name: 'First Pick', desc: 'Win the Grail Draft.', pts: 10, title: 'Grail Drafter', check: st => !!(st.grailWar.draft && st.grailWar.draft.titles > 0) },
     draftRoster: { cat: 'secret', secret: true, name: 'The Whole Pool', desc: 'Win every draft-exclusive Servant.', pts: 25, title: 'Throne of the Draft',
       check: st => Object.keys(MD.data.abilities).filter(id => MD.data.abilities[id].draftOnly).every(id => !!st.abilities[id]),

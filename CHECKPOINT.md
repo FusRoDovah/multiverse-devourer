@@ -32,14 +32,7 @@ standing rules → version history → tests → feature log (newest first) → 
   all 179. Rollout: experimental first (like profile pictures) or for everyone. Same rule as profile pictures: original designs of
   objects, never characters or copies of a series' signature artwork.
 - ✅ **Holy Grail War Draft Mode** (owner idea, Dec 6) — done in v1.78.0 (the Grail Draft, the Avenger class, 11 draft-exclusive Servants).
-- **Grail Draft, part 2 (owner, Dec 7, next batch):** **Space Ishtar** (Avenger) as a special reward for winning a draft with three
-  Avengers (`state.grailWar.draft.allAvenger` already counts it); the **Prisma☆Illya** trio — **Illyasviel von Einzbern** (Caster,
-  Magical Ruby; your first draft title brings her), **Miyu Edelfelt** (Caster, Magical Sapphire; win a flawless draft — `draft.flawless`
-  counts it), **Chloe von Einzbern** (Archer, projection; joins the draft pool as a winnable prize once you own EMIYA and Illya).
-  **Miyu and Chloe stay secret (???) until obtained** (owner). Owning all three: **Kaleido Liner**, a Divine Protection (`rarity:
-  'protection'`, about Sword Saint strength): a Kaleidostick barrier (~10% max HP) at the start of every fight, +25% mana regeneration
-  (prana from parallel worlds) and **Install** — choose a Class Card and gain that class's class skill on top of your Servant's.
-  Keep their texts strictly magical-girl adventure (they are children in the series). Research their NPs and skills first.
+- ✅ **Grail Draft, part 2** (owner, Dec 7) — done in v1.79.0 (pool redraw, Night of Avengers, Space Ishtar, the Prisma☆Illya trio, Kaleido Liner).
 - **Avenger vs Ruler:** no enemy Ruler or Avenger exists yet, so "Avenger beats Ruler" only matters once one appears (a future
   Draft opponent or a raid could field Jeanne Alter or Amakusa).
 - ✅ **Akashic Records of Bastard Magic Instructor** (owner, Dec 6) — done in v1.74.0 (The Fool's World).
@@ -102,6 +95,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.79.0** (2026-12-07) — Grail Draft, part 2: redraw the draft pool (Grail Shard shop, once per rotation); a Night of Avengers every sixth rotation; Space Ishtar for a draft won with three Avengers; Illyasviel von Einzbern (a draft title), Miyu Edelfelt (a flawless draft, secret) and Chloe von Einzbern (a draft-exclusive after EMIYA and Illya, secret); owning all three grants the Divine Protection Kaleido Liner (barrier, mana regeneration, Install a Class Card); 2 achievements.
 - **v1.78.0** (2026-12-07) — the Grail Draft (Draft Mode): after a tournament title, draft 3 of 6 Servants at equal power, send one per match, a defeat makes it fall; the Avenger class (beats Ruler, NP from hits taken); 11 draft-exclusive Servants (Siegfried, Arash, Brynhildr, Achilles, Andersen, Jack the Ripper, Spartacus, Amakusa, Edmond Dantès, Jeanne Alter, Angra Mainyu); 3 achievements.
 - **v1.77.1** (2026-12-06) — Combat: an Auto-attack switch; with it off, an Attack button (key A) swings by hand whenever the attack timer is ready. Two Walpurgis tests no longer depend on the clock.
 - **v1.77.0** (2026-12-06) — archetype nodes 3–4 reworked so every tree has two plain nodes, two mechanic or scaling nodes and a keystone: Frozen Moment, Spell Momentum, Living Armour, Shrug Off, Long Absence and Infrastructure.
@@ -204,6 +198,32 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Grail Draft, part 2: redraw, Night of Avengers, Space Ishtar, Prisma☆Illya, Kaleido Liner (v1.79.0)
+- Owner (Dec 7): "Add a paid reroll" for the pool, then the planned part 2. Lore notes at the bottom of data/draft.js (FGO pages for Illya,
+  Miyu, Chloe and Space Ishtar; the Prisma☆Illya premise). The trio's texts stay strictly magical-girl adventure (they are children).
+- **Redraw the Draft Pool** (Grail Shard shop `draftReroll`, 5 shards): `state.grailWar.draftReroll = { period, n }` changes the pool's
+  seed for this rotation; once per rotation, only after the draft opens, never during a run. Also a button on the draft card.
+- **Pool rules** (`draftPool`): 2 draft-exclusives (`exclusives()`: draftOnly, not `draftHidden`, `draftNeeds` met; unowned first) +
+  the rest from every draftable Servant — draft-exclusives and rewards you already own draft like any Servant. **Night of Avengers**:
+  every sixth rotation (`grailDraftConfig.avengerEvery`/`avengerOffset`, `avengerNight(P)`) up to three draftable Avengers join the
+  pool first (event strip on the card), so a three-Avenger team is possible.
+- **Rewards** (`draftWin`, source `draftReward`, `draftHidden`: never in the pool until owned): **Illyasviel von Einzbern** (Caster,
+  Quintett Feuer, 4 hits) — any draft title (so players with titles from v1.78.0 get her on their next win); **Miyu Edelfelt**
+  (Caster, Wish Upon the Stars: heal 35% + evade) — a flawless draft title; **Space Ishtar** (Avenger, Edin Shugurra Quasar) — a
+  title with three Avengers drafted. **Chloe von Einzbern** (Archer, Kakuyoku Sanren, 3 hits) is a draft-exclusive with `draftNeeds:
+  ['emiya', 'illya']`.
+- **Secrets** (owner): `hiddenUntilOwned` (Miyu, Chloe, Kaleido Liner) → `MD.abilities.hidden(id)` / `shownName(id)` = '???' until
+  owned: Servants tab (locked card "A secret of the Grail Draft."), draft card (pool entry "??? · secret", exclusives and rewards
+  lists), combat slot and banner, NP log line, draft log lines. Achievements never name them.
+- **Kaleido Liner** (Divine Protection, `rarity: 'protection'`, source `kaleido`; granted by an `ability:acquired` listener in
+  grailwar.js when Illya, Miyu and Chloe are all owned; `MD.data.kaleidoConfig`): +25% mana regeneration (passive); every fight starts
+  behind a barrier of 10% max HP (`rt.fight.kaleido`, set in `combat.spawn`, soaks damage first in `enemyAttack`; odds model adds it to
+  effective HP); **Install** (`state.fate.install`, default-filled, sanitised; `MD.fate.install(c)`, `installed()`): one of the seven
+  Class Cards (no Ruler/Avenger cards), whose class skill adds to `fate.mods()` on top of the summoned Servant's — not the same class
+  twice; works without a Servant too. UI: card at the top of Abilities › Servants.
+- Achievements (secret): Venus Driver (three Avengers), Kaleido Liner (title Magical Girl (Probably)). Credits: Fate/kaleid liner
+  Prisma☆Illya (Hiroshi Hiroyama).
 
 ## The Grail Draft, the Avenger class, draft-exclusive Servants (v1.78.0)
 - Owner (Dec 7): "add more servants, exclusive to the draft mode" + Avengers (Dantès, Jeanne Alter, Angra Mainyu) + the Draft Mode idea.
