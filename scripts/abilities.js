@@ -192,6 +192,9 @@
       MD.bus.emit('loadout:changed');
     },
 
+    /** A secret ability (hiddenUntilOwned) is '???' until you own it (Grail Draft: Miyu, Chloe, Kaleido Liner). */
+    hidden(id) { const d = MD.data.abilities[id]; return !!(d && d.hiddenUntilOwned && !A.owned(id)); },
+    shownName(id) { return A.hidden(id) ? '???' : A.view(id).name; },
     /** Display name, including the chosen evolution branch or unique-skill tier. */
     displayName(id) {
       if (id === 'predator' || id === 'greatSage') return MD.evolution.uniqueName(id);

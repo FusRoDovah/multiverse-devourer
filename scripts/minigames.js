@@ -116,6 +116,7 @@
       const gw = MD.state.grailWar;
       if (id === 'seal') return MD.state.fate.seals < MD.data.fateConfig.seals;
       if (id === 'reroll') return !MD.grailWar.active() && !(gw.reroll && gw.reroll.period === MD.grailWar.period());
+      if (id === 'draftReroll') return MD.grailWar.draftUnlocked() && !MD.grailWar.active() && !(gw.draftReroll && gw.draftReroll.period === MD.grailWar.period());
       if (id === 'manual') return !!MD.fate.servant();
       if (id === 'blessing') return GS.blessing() < it.max;
       return true;
@@ -126,6 +127,7 @@
       MD.resources.spendItem('grailShard', cost);
       if (id === 'seal') { MD.state.fate.seals++; MD.bus.emit('fate:seal'); }
       else if (id === 'reroll') { const P = MD.grailWar.period(); gw.reroll = { period: P, n: 1 }; }
+      else if (id === 'draftReroll') gw.draftReroll = { period: MD.grailWar.period(), n: 1 };
       else if (id === 'manual') MD.abilities.gainMastery(MD.fate.servant(), 120);
       else if (id === 'blessing') { gw.blessing = GS.blessing() + 1; MD.stats.invalidate(); }
       else if (id === 'fragments') MD.resources.add('fragments', 6);

@@ -12,7 +12,7 @@
       if (kind === 'gear') { const g = D.equipment[id]; return g ? (g.riftOnly ? null : g.realm || (g.raidOnly && D.raids[g.raidOnly] ? D.raids[g.raidOnly].realm : g.dungeonOnly && D.dungeons[g.dungeonOnly] ? D.dungeons[g.dungeonOnly].realm : 'jura')) : null; }
       const a = D.abilities[id]; if (!a) return null; const s = a.source || {};
       if (s.enemy && SX.enemyRealm(s.enemy)) return SX.enemyRealm(s.enemy);
-      const BY_TYPE = { drop: s.realm || 'onepunch', quest: 'jura', tournament: 'fate', loops: 'rezero', arrow: 'jojo', den: 'jojo', hero: 'herox' };
+      const BY_TYPE = { drop: s.realm || 'onepunch', quest: 'jura', tournament: 'fate', kaleido: 'fate', loops: 'rezero', arrow: 'jojo', den: 'jojo', hero: 'herox' };
       if (BY_TYPE[s.type]) return BY_TYPE[s.type];
       if (s.via === 'tarot' || a.stand) return 'jojo';
       if (a.servant) return 'fate';

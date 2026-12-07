@@ -54,6 +54,7 @@
   MD.data.grailShop = {
     seal: { name: 'Command Seal', icon: '✋', cost: 3, text: 'Restore one Command Seal right away.' },
     reroll: { name: 'Re-draw the Bracket', icon: '🎲', cost: 5, text: 'A new bracket (and grand prize) for this rotation. Once per rotation, not during a run.' },
+    draftReroll: { name: 'Redraw the Draft Pool', icon: '🎴', cost: 5, text: 'A new Grail Draft pool of six for this rotation. Once per rotation, not during a run.' },
     manual: { name: 'Throne Records', icon: '📜', cost: 4, text: 'The contracted Servant gains 120 mastery.' },
     blessing: { name: 'Grail Blessing', icon: '🏆', cost: 10, growth: 5, max: 10, text: 'Permanent: +2% ATK and +2% max HP per level (kept through reincarnation).' },
     fragments: { name: 'Shatter a Shard', icon: '✦', cost: 1, text: 'Turn 1 Grail Shard into 6 Realm Fragments.' }
