@@ -71,6 +71,7 @@
         enraged: false, reforms: 0, killingElement: null, barrierUp: !!d.traits.barrier, stolen: 0, stealDone: false, atkStacks: 0, rewardMult: 1
       };
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0, taken: 0 };
+      MD.between.onSpawn(en); // The Space Between: Echo rules, mirrors, the Devourer
       MD.fate.spent = false; // Arash's Stella: a new fight, a new arrow
       if (MD.fate.quirk('ballet')) rt.fight.ballet = MD.data.meltConfig.ballet; // Crime Ballet: two evades a fight
       MD.starrail.onSpawn(en); // Weakness Break: Toughness
@@ -250,12 +251,14 @@
       if (opts.source !== 'ally' && MD.fate.quirk('meltVirus')) { dmg *= 1 + MD.data.meltConfig.virus.per * (en.melt || 0); en.melt = Math.min(MD.fate.virusCap(), (en.melt || 0) + 1); } // Melt Virus: what she liquefies is yours
       if (rt.fight.melted) dmg *= Math.max(0, 1 - MD.data.meltConfig.drain.per * rt.fight.melted); // her Melt Virus, on you
       dmg *= MD.starrail.hit(en, element, opts); // Weakness Break
+      dmg *= MD.between.hitMult(en, opts);       // The Space Between: Echo Step, devoured skills, one moment behind, the race
       if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { dmg *= 3; clog('Deer logic.', 'crit'); }
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
       dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
       dmg *= MD.fool.dealMult(opts);
       if (opts.source === 'ally') dmg *= 1 + s.allyDmgPct;                // Commander: allies, shadows and pups                                         // Akashic Records: fists in the Fool's World
       C.dealEnemy(dmg, element, opts.source || 'basic', opts.meter);
+      MD.between.onDealt(dmg, opts); // Imaginary Space stores a share
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       const label = opts.name ? opts.name : 'You hit';
       clog(label + ' ' + en.name + ' for ' + MD.fmt(dmg, 1) + (crit ? ' (critical!)' : '') + (aff === 0 ? ' — immune' : aff > 1 ? ' — weak!' : aff < 1 ? ' — resisted' : '') + '.', crit ? 'crit' : 'hit');
@@ -304,6 +307,7 @@
       const dom = MD.jujutsu.domainOn(en), sure = dom && (s.simpleDomain || 0) < 1; // Jujutsu Kaisen: a domain's attacks are sure-hit
       const unseen = ((en.def.traits.unseen || C.standHidden(en)) && s.spiritSight < 1) || f.timeStopping || sure;
       if (has(en.statuses, 'blind') && N.chance(0.5)) { clog(en.name + ' swings blindly and misses.', 'good'); return 0; }
+      if (MD.between.reflect(en, label, mult)) return 0; // Mirror Guard
       if (f.ballet > 0 && MD.fate.quirk('ballet')) { f.ballet--; { const L = MD.data.meltLines.ballet; clog('Crime Ballet: she pirouettes you past ' + (label || en.name + '\'s attack') + '. ' + L[Math.floor(Math.random() * L.length)], 'good'); } return 0; }
       if (!unseen && s.playerEvasion > 0 && N.chance(s.playerEvasion)) { clog('You dodge ' + (label || en.name + '\'s attack') + ' on instinct.', 'good'); MD.state.stats.tempo++; return 0; }
       const evade = !unseen && rt.playerStatuses.find(x => x.id === 'evade');
@@ -339,6 +343,7 @@
       if (f.melted) dmg *= 1 + MD.data.meltConfig.drain.per * f.melted;
       dmg *= MD.shield.takenMult(); // Shield Hero: the shield protects
       dmg *= 1 + s.dmgTakenPct;     // Chronarch keystone trade-off
+      dmg *= MD.between.takenMult(en); // Echo Step; the Devourer won the analysis race
       if (f.kaleido > 0 && dmg > 0) { const soak = Math.min(f.kaleido, dmg); f.kaleido -= soak; dmg -= soak; if (f.kaleido <= 0) clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
       p.hp -= dmg;
       if (dmg > 0) { f.taken = (f.taken || 0) + dmg; MD.fate.onHitTaken(); } // damage taken this fight: Spartacus and Angra Mainyu
@@ -399,6 +404,7 @@
       if ((rt.cooldowns[id] || 0) > 0) return false;
       if (disabled()) return false;
       if (MD.fool.blocks(id)) return false; // Akashic Records: the Fool's World seals magic
+      if (MD.between.sealed(id)) return false; // the Devourer ate this slot for the fight
       if (id === 'explosion' && MD.resources.itemCount('manatite') > 0) return true;
       return MD.state.player.mana + 1e-9 >= MD.alchemy.manaCost(id, MD.abilities.activeInfo(id).cost); // Fullmetal Alchemist: Equivalent Exchange
     },
@@ -453,6 +459,7 @@
           }
         }
       } else clog((echo ? 'Echo: ' : 'You use ') + name + '.', 'skill');
+      if (tg.indexOf('devour') >= 0) MD.between.devourHit(en); // Devour the Multiverse
       if (tg.indexOf('retaliate') >= 0 && en.hp > 0 && f0.taken > 0) { const back = f0.taken * 3 * info.power; C.dealEnemy(back, 'arcane', id); clog(name + ' returns ' + MD.fmt(back) + ' damage — every wound you took.', 'crit'); }
       if (tg.indexOf('lastShot') >= 0) { MD.fate.spent = true; clog(name + ' gave everything to that arrow. No more Noble Phantasm in this fight.', 'skill'); }
       if ((act.tags || []).indexOf('implant') >= 0) MD.starrail.implant(en, 10); // Canvas of Colour, Allow Changes?
@@ -562,6 +569,7 @@
       rt.focusCd = MD.sage.FOCUS_CD;
       const g = MD.sage.analyze(rt.fight.enemy.id, MD.sage.FOCUS_AMOUNT);
       MD.state.abilities.greatSage.uses++;
+      MD.between.onFocus(); // the analysis race against the Devourer
       clog(MD.evolution.uniqueName('greatSage') + ' focuses on ' + rt.fight.enemy.name + ' (+' + g.toFixed(1) + '% analysis).', 'sage');
       return true;
     },
@@ -750,6 +758,7 @@
       if (en.hp > 0) MD.fool.combatTick(dt); // Akashic Records: the Fool's World
       if (en.hp > 0) MD.pups.combatTick(dt, en);
       if (en.hp > 0) MD.shadows.combatTick(dt, en); // Solo Leveling: the Shadow Army
+      if (en.hp > 0) MD.between.combatTick(dt, en); // The Space Between: copied skills, the void's hunger, Veldora's roar
 
       // Player basic attack
       if (!disabled() && en.hp > 0) {
@@ -764,7 +773,7 @@
         if (en.enraged && !has(en.statuses, 'weaken')) speed *= tr.enrage.speedMult;
         if (en.charging) {
           en.charging.t -= dt * speed;
-          if (en.charging.t <= 0) { const c = en.charging; en.charging = null; f.erasing = !!c.erase; f.timeStopping = c.timeStop || 0; C.enemyAttack(c.mult, c.name, c.instantDeath); f.erasing = false; f.timeStopping = 0; }
+          if (en.charging.t <= 0) { const c = en.charging; en.charging = null; MD.between.landed(c); f.erasing = !!c.erase; f.timeStopping = c.timeStop || 0; C.enemyAttack(c.mult, c.name, c.instantDeath); f.erasing = false; f.timeStopping = 0; }
         } else {
           en.timer += dt * speed;
           if (en.timer >= en.def.interval) {
@@ -1017,6 +1026,7 @@
     /* ---------- Estimation (Great Sage odds, offline progress) ---------- */
     /** Great Sage's odds model. power < 1 models a duplicate (damage and HP scaled). abilities=false ignores the loadout. */
     estimate(d, mult, power, opts) {
+      if (d.traits && d.traits.devourer) return MD.between.estimate(d); // an exact copy of you: its own model
       const s = MD.stats.get(); power = power || 1; opts = opts || {};
       const ga = !MD.combat.rt.raid && !d.raid ? MD.gintama.def() : null; // Gintama: the current arc changes zone enemies
       const hc = MD.codes.enemyMult(), hp = d.hp * mult * hc * (ga && ga.enemyHp || 1), atk = d.atk * mult * hc * (1 - s.enemyAtkReduce) * (ga && ga.enemyAtk || 1) * (!MD.combat.rt.raid && !d.raid ? MD.diaries.enemyAtk() : 1), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
@@ -1046,7 +1056,7 @@
       const ins = C.insight(d.id);
       pDps *= 1 + 0.06 * ins;
       if (MD.shield.active()) pDps *= MD.data.shieldConfig.ownDmg; // Shield Hero: your own hits deal 10%
-      { const ad = MD.tempest.assistDps(d.affinity) + MD.pups.assistDps(d.affinity) + MD.shadows.assistDps(d.affinity) + MD.shield.assistDps(); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult * (1 + s.allyDmgPct); } // party assists (ad = Σ mult/cooldown)
+      { const ad = opts.solo ? 0 : MD.tempest.assistDps(d.affinity) + MD.pups.assistDps(d.affinity) + MD.shadows.assistDps(d.affinity) + MD.shield.assistDps(); if (ad > 0) pDps += ad * pRaw * pRaw / (pRaw + armor) * dmgMult * (1 + s.allyDmgPct); } // party assists (ad = Σ mult/cooldown)
       if (opts.abilities !== false && MD.fate.servant()) { const ad = MD.data.abilities[MD.fate.servant()], raw = pRaw * MD.abilities.activeInfo(ad.id).mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element]; pDps += MD.fate.npRate(s.interval) / Math.max(1e-9, MD.abilities.activeInfo(ad.id).mult) * raw * raw / (raw + armor * (1 - (ad.active.pierce || 0))) * aff * dmgMult; }
       if (tr.standUser && !MD.state.stand) pDps *= 0.5;
       const fa = tr.servantClass ? MD.fate.affinity(d) : null; if (fa) pDps *= fa.deal;
@@ -1066,6 +1076,7 @@
         const ch = tr.charge && !crackers ? (tr.charge.every - 1 + tr.charge.mult * (1 - Math.min(0.6, s.chargeReduce))) / tr.charge.every : tr.charge ? (tr.charge.every - 1) / tr.charge.every * (1 - tr.cracker.dur / (d.interval * tr.charge.every + tr.cracker.dur)) : 1;
         eDps = per * ch / d.interval * (MD.realms.has('deerLogic') ? 1 - C.DEER_LOGIC : 1) * Math.max(0.2, 1 - 0.06 * ins) * ((tr.unseen || (tr.standUser && !MD.state.stand)) && s.spiritSight < 1 ? 1 : 1 - s.playerEvasion);
         if (tr.enrage) eDps *= 1 + (tr.enrage.atkMult * tr.enrage.speedMult - 1) * tr.enrage.below;
+        if (tr.mirror) { const M = MD.data.betweenConfig.mirror; eDps *= 1 + M.est * (1 - Math.min(0.6, s.chargeReduce)) * d.interval / M.every; } // The Space Between: a mirror's copied skill
         if (fs && tr.caster && tr.charge) eDps *= 1 - fs * 0.5; // the Fool's World: casters' spells fizzle while sealed
         eDps *= 1 + s.dmgTakenPct; // Chronarch keystone trade-off
         if (tr.manaReader && MD.realms.has('manaSuppression') && !MD.tower.active()) eDps *= 0.95; // it underestimates you until your first spell

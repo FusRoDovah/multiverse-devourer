@@ -110,6 +110,11 @@
       B.on('zone:unlocked', p => { U.toast('New zone: <b>' + esc(MD.combat.zone(p.zone).name) + '</b>', 'level'); U.markDirty('combat', 'realms', 'overview'); });
       B.on('combat:victory', p => { if (p.boss) { U.toast('Boss defeated!', 'level'); U.markDirty('combat', 'realms'); } U.markDirty('overview'); });
       B.on('combat:spawn', () => U.markDirty('overview'));
+      B.on('combat:spawn', () => { if (MD.between.inRealm()) U.markDirty('combat'); }); // The Space Between: each Echo brings its own rule (and strip)
+      B.on('between:epilogue', () => { const sage = MD.evolution.uniqueName('greatSage');
+        U.modal({ title: '🕳 The Space Between — the last report', html: '<p><i>' + esc(sage) + ':</i> "Report. The Devourer has stopped. Not destroyed — stopped. It was you, from a world where nobody stood next to you. In this one, somebody always did."</p>' +
+          '<p>"Every world you visited is still there: the forest, the guild, the tomb, the loops, the trains, the arcades. None of them needed saving from you, because you never became that. Analysis complete."</p>' +
+          '<p class="dim">The cracks between the worlds are quiet. The game goes on — reincarnate, ascend, climb, or simply go back and visit. Thank you for playing Multiverse Devourer.</p>', buttons: [{ label: 'Go home', cls: 'primary' }] }); });
       B.on('log', () => U.markDirty('overview'));
       B.on('evolution:changed', () => { U.markDirty('*'); });
       B.on('equipment:changed', () => U.markDirty('inventory', 'overview'));
@@ -1467,6 +1472,7 @@
         (MD.fool.active() ? '<div class="event-strip" role="note">🃏 <b>The Fool\'s World</b> <span class="mono" data-k="foolState"></span> — every ' + MD.data.foolConfig.period + ' s the field is sealed for ' + MD.data.foolConfig.sealed + ' s: magic skills cannot be cast, basic attacks and physical skills +' + Math.round(100 * MD.data.foolConfig.fist) + '%, enemy casters\' spells fizzle. Bring a physical skill.</div>' : '') +
         (MD.realms.has('weaknessBreak') ? (() => { const p = MD.starrail.path(), P = MD.data.starrailConfig.paths;
           return '<div class="event-strip" role="note">✦ ' + (MD.realms.has('weaknessBreak') ? '<b>Weakness Break</b> — weak elements wear Toughness down; a break stuns and opens a +25% window · ' : '') + 'Path: ' + (p ? P[p].icon + ' <b>' + esc(P[p].name) + '</b>' : 'none') + ' (slot W)</div>'; })() : '') +
+        (MD.between.inRealm() ? '<div class="event-strip finale" role="note">🔊 <b>Echoes</b> — every enemy here brings a rule from its world. <span data-k="betweenState"></span></div>' : '') +
         (MD.gintama.active() && !MD.combat.rt.raid ? '<div class="event-strip" role="note">' + MD.gintama.def().icon + ' <b>' + esc(MD.gintama.def().name) + '</b> — ' + esc(MD.gintama.def().desc) + '</div>' : '') +
         (MD.abyss.level() ? '<div class="event-strip abyss-strip" role="note">🩸 <b>Strain of ascending</b> (layer ' + MD.abyss.level() + ': ' + esc(MD.data.abyssConfig.layers[MD.abyss.level()]) + ') — −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP' + (MD.abyss.numb() ? ', no telegraphs' : '') + ' · <span class="mono" data-until="' + MD.state.abyss.until + '">' + MD.fmtTime(MD.abyss.left()) + '</span> left</div>' : '') +
         '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
@@ -1601,6 +1607,7 @@
         setCls(k.heroslot, 'nomana', p.mana < info.cost);
       }
       if (k.trustc) setText(k.trustc, String(Math.floor(MD.state.trust.value)));
+      if (k.betweenState) setHTML(k.betweenState, U.betweenState());
       if (k.foolState) setText(k.foolState, !MD.combat.rt.fight ? '' : MD.fool.sealed() ? '· SEALED ' + MD.fool.left().toFixed(0) + 's' : '· seal in ' + MD.fool.left().toFixed(0) + 's');
       if (k.cabbageLeft) { const left = MD.cabbage.endsAt() - Date.now(); if (left <= 0 || !MD.cabbage.active()) U.markDirty('combat'); else setText(k.cabbageLeft, MD.fmtTime(left / 1000)); }
       else if (MD.cabbage.active() && MD.cabbage.unlocked() && !MD.combat.rt.raid && U._cabbageOn !== true) { U._cabbageOn = true; U.markDirty('combat'); }
@@ -1621,7 +1628,7 @@
       // Raid banner
       if (rt.raid) {
         const r = MD.data.raids[rt.raid.id], ph = r.phases[rt.raid.phase];
-        setHTML(k.raidbar, '<div class="raid-banner"><div><div class="kicker">Raid · ' + esc(MD.data.realms[r.realm].name) + '</div><b>' + r.icon + ' ' + esc(r.name) + '</b> — phase ' + (rt.raid.phase + 1) + '/' + r.phases.length + ': ' + esc(ph ? ph.name : '') +
+        setHTML(k.raidbar, '<div class="raid-banner' + (MD.data.realms[r.realm].finale ? ' finale' : '') + '"><div><div class="kicker">Raid · ' + esc(MD.data.realms[r.realm].name) + '</div><b>' + r.icon + ' ' + esc(r.name) + '</b> — phase ' + (rt.raid.phase + 1) + '/' + r.phases.length + ': ' + esc(ph ? ph.name : '') +
           (ph && ph.waves > 1 ? ' (wave ' + Math.min(ph.waves, rt.raid.wave + 1) + '/' + ph.waves + ')' : '') + '</div><button class="btn sm danger" data-action="abandonRaid">Abandon</button></div>');
       } else if (MD.grailWar.active() && MD.grailWar.drafting()) {
         const c = MD.grailWar.current(), m = MD.data.grailMasters[c.master], cfg = MD.data.grailWarConfig, r = MD.grailWar.run(), sv = r.active && MD.data.abilities[r.active];
@@ -1776,6 +1783,7 @@
       if (MD.realms.unlocked('akashic')) out.push({ icon: '🃏', name: 'The Fool\'s World', text: fmt(MD.state.akashic.seals) + ' seals · ' + fmt(MD.state.akashic.fizzles) + ' spells fizzled · ' + fmt(MD.state.akashic.sealedHits) + ' sealed hits' });
       if (MD.realms.unlocked('shield')) out.push({ icon: '🛡', name: 'Legendary Shield', text: 'counter blow ×' + MD.shield.counterMult().toFixed(1) + ' ATK' + (MD.shield.active() ? '' : ' outside Melromarc') + ' · ' + MD.shield.forms().length + ' shield forms · ' + fmt(MD.state.shield.counters) + ' counters' });
       if (MD.realms.unlocked('starrail')) { const p = MD.starrail.path(), P = MD.data.starrailConfig.paths; out.push({ icon: '✦', name: 'Path', text: p ? P[p].icon + ' ' + esc(P[p].name) + ' (' + esc(P[p].aeon) + ')' : 'none walked' }); }
+      if (MD.realms.unlocked('between')) { const B = MD.between.st(), k = Object.values(B.copies).reduce((x, y) => x + y, 0); out.push({ icon: '🕳', name: 'The Space Between', text: 'Echo rules met ' + Object.keys(B.echoesSeen).length + '/14' + (B.devouredBack ? ' · skills devoured back ' + fmt(B.devouredBack) : '') + (k ? ' · pieces of other worlds ' + k + '/' + MD.data.betweenConfig.devourMax : '') }); }
       if (MD.abilities.owned('castorice')) { const l = MD.starrail.cocoonLeft(); out.push({ icon: '🦋', name: 'Mooncocoon', text: (l > 0 ? 'ready in ' + MD.fmtTime(l) + ' of play' : 'ready') + ' · every ' + MD.fmtTime(MD.starrail.cocoonCd()) + ' · ' + fmt(MD.state.starrail.cocoons) + ' times caught' }); }
       if (MD.realms.unlocked('gintama')) { const d = MD.gintama.arcDef(); out.push({ icon: d.icon, name: 'Gintama: ' + d.name, text: MD.state.gintama.left + ' wins to the next episode · ' + MD.state.gintama.episodes + ' episodes so far' }); }
       if (MD.realms.unlocked('fma')) { const ex = MD.alchemy.stone() ? null : MD.alchemy.material(); out.push({ icon: '⚗', name: 'Equivalent Exchange', text: fmt(MD.state.alchemy.exchanges) + ' casts paid · ' + (MD.alchemy.stone() ? 'the Philosopher\'s Stone pays' : ex ? 'next payment: ' + esc(MD.data.items[ex].name) + ' (' + fmt(MD.resources.itemCount(ex)) + ')' : 'no material to pay with') }); }
@@ -2610,16 +2618,32 @@
     return '<div class="filter-row">' + opts.map(o => '<button class="chip-btn' + (cur === o[0] ? ' on' : '') + '" data-action="' + action + '" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
   }
 
+  /** The Space Between: the current fight's Echo rules, a mirror's copy, the Devourer's state (live, Combat tab strip). */
+  U.betweenState = () => {
+    const f = MD.combat.rt.fight; if (!f || !f.enemy || f.enemy.hp <= 0) return '';
+    const en = f.enemy, BW = MD.between, out = [];
+    for (const r of en.echoRules || []) { const i = BW.ruleInfo(r); out.push('<span class="chip" data-tip="' + esc(i.desc) + '">' + esc(i.name) + ' · ' + esc(i.realmName) + '</span>'); }
+    if (en.mirror) out.push('🪞 copies <b>' + esc(en.mirror.name) + '</b>');
+    const dv = f.dv;
+    if (dv) {
+      out.push('🕳 its copies: ' + (dv.copies.length ? dv.copies.map(x => esc(x.name)).join(', ') : '<b class="c-good">none left</b>') + (dv.devoured ? ' · <b>' + dv.devoured + '</b> devoured back (+' + Math.round(100 * MD.data.betweenConfig.devourStack * dv.devoured) + '%)' : ' · interrupt them to devour them back'));
+      if (dv.sealed) out.push('🔒 ' + esc(MD.abilities.displayName(dv.sealed)) + ' sealed');
+      if (dv.snap) out.push('⏪ it resists what you used a moment ago · catches up in ' + Math.ceil(MD.data.betweenConfig.behind.refresh - dv.snapT) + 's');
+      if (dv.race) out.push(dv.race.done ? (dv.race.done === 'you' ? '👁 <b class="c-good">you read it first</b> (+30%)' : '👁 <b class="c-bad">it read you first</b> (+30% to it)') : '👁 reading: you ' + Math.floor(dv.race.you) + '% · it ' + Math.floor(dv.race.it) + '% (Focus!)');
+    }
+    return out.join(' · ');
+  };
   /* ---------------- Realms ---------------- */
   PANELS.realms = {
     build() {
       const st = MD.state, realm = MD.combat.realm(), prog = MD.combat.progress();
       const realmCards = MD.realms.list().map(r => {
         const cur = r.id === st.realm.current, un = MD.realms.unlocked(r.id);
-        if (r.secret && !un) return '<div class="card zone-card locked secret"><div class="row between"><h3>✧ ???</h3><span class="chip">Secret realm</span></div><p class="dim" style="margin:0;font-size:13px">' + esc(r.secretHint || 'Somewhere, another world is waiting.') + '</p></div>';
+        if (r.secret && !un) return '<div class="card zone-card locked secret' + (r.finale ? ' finale' : '') + '"><div class="row between"><h3>✧ ???</h3><span class="chip">' + (r.finale ? 'The last world' : 'Secret realm') + '</span></div><p class="dim" style="margin:0;font-size:13px">' + esc(r.secretHint || 'Somewhere, another world is waiting.') + '</p>' +
+          (r.finale ? '<p class="dim" style="margin:6px 0 0;font-size:12.5px">Worlds finished: ' + MD.between.finishedCount() + ' / ' + MD.between.others().length + '</p>' : '') + '</div>';
         const req = un ? '' : '<ul class="reqs">' + (r.unlock || []).map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : c.locked ? 'locked' : '') + '">' + (c.ok ? '✓' : c.locked ? '🔒' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
         const mods = (r.modifiers || []).map(m => '<div class="ds"><b>' + esc(m.name) + ':</b> ' + esc(m.desc) + '</div>').join('');
-        return '<div class="card zone-card' + (cur ? ' current' : '') + (un || r.implemented ? '' : ' locked') + '"><div class="row between"><h3>' + esc(r.name) + '</h3>' +
+        return '<div class="card zone-card' + (cur ? ' current' : '') + (r.finale ? ' finale' : '') + (un || r.implemented ? '' : ' locked') + '"><div class="row between"><h3>' + esc(r.name) + '</h3>' +
           (cur ? '<span class="chip weak">You are here</span>' : un ? '<button class="btn sm" data-action="travelRealm" data-id="' + r.id + '" data-can="travelRealm:' + r.id + '">Travel</button>' : '<span class="chip">' + (r.implemented ? 'Locked' : 'Not implemented yet') + '</span>') + '</div>' +
           '<p class="muted" style="margin:0;font-size:13px"><i>' + esc(r.tagline) + '</i> ' + esc(r.desc) + '</p>' + mods + req + '</div>';
       }).join('');
@@ -3680,6 +3704,7 @@
       const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War and Grail Draft titles, the Grail Blessing and Meltlilith\'s heart', 'Your walked Path in Honkai: Star Rail (each Path re-opens with its arc\'s raid)', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Servant ascension (Masterwork), hero powers and your best Trust, Zenkai and Hero Association records',
         'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'The Tempest Army: corps levels and missions on the march', 'Harvest Festival evolutions of your allies', 'Labyrinth guardians and Masters, treaties, tournament records (dormant until the Labyrinth Gate and the Embassy are rebuilt)', 'Your Shadow Army (soldiers and named shadows)', 'Senshi\'s current meal and what is in his pot', 'Sukuna\'s fingers you have eaten', 'Your attention in Saiki\'s world (it calms down anyway)', 'The strain of ascending, if you carry it (it wears off by itself)', 'Isekai Quartet\'s Band Together! record', 'Your Equivalent Exchange record', 'Gintama\'s current arc and episode count', 'Your shield counter record', 'The Slime Diaries\' season record', 'Return by Death Loop stars and Witch\'s Scent',
         'Finished Technology projects (the workshop reopens with the Research Institute)', 'Rift Shards, Rift gear and Rift records', 'Your Dragon Tree and Dragon Factors', 'Loadout presets (abilities and gear you still own)', 'Codes, challenge counters and lore secrets', 'Total EP: species and archetype nodes are refunded in full'];
+      if (MD.state.flags.betweenFound) keep.push('The Space Between stays found (it does not wait for the other worlds again), and the pieces of other worlds that Devour the Multiverse kept');
       const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels' + (P.level('sageEcho') ? ' — Great Sage keeps up to level ' + (1 + 3 * P.level('sageEcho')) + ' (Great Sage\'s Echo)' : ''), 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species, archetype nodes and ranks (EP refunded; your Attuned Paths stay chosen)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)',
         'Realm standing: Trust (To Be Hero X), Zenkai stacks (Dragon Ball) and Hero Association points (One Punch Man) start from zero',
         'Secret realms open again by their own requirements' + (() => { const D = MD.data, keys = D.realmOrder.filter(r => D.realms[r].secret && MD.realms.unlocked(r)).map(r => { const it = (D.realms[r].unlock || []).find(q => q.type === 'item'); return it && D.items[it.item] ? D.realms[r].name + ' needs ' + D.items[it.item].name + ' in your pocket' : null; }).filter(Boolean); return keys.length ? ' — ' + keys.join(', ') : ''; })()];

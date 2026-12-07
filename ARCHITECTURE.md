@@ -41,6 +41,7 @@ data/frieren.js            realm Frieren (Mana Suppression; manaReader trait)
 data/saiki.js              secret realm Saiki K. (Keep a Low Profile: attention gauge, scripts/saiki.js)
 data/diaries.js            secret realm The Slime Diaries (Seasons of Tempest: the season follows the clock; scripts/diaries.js)
 data/starrail.js           secret realm Honkai: Star Rail (Weakness Break, Paths, six arc raids, God Mode; scripts/starrail.js)
+data/between.js            the final realm The Space Between (original; secret, opens after every other realm): Echoes, mirrors, the Devourer (scripts/between.js; load after every realm file)
 data/akashic.js            realm Akashic Records of Bastard Magic Instructor (The Fool's World seal; scripts/akashic.js)
 data/shield.js             realm The Rising of the Shield Hero (Legendary Shield: 10% own damage, counters, party; scripts/shield.js)
 data/gintama.js            secret realm Gintama (Genre Shift: Comedy / Serious / Parody arcs; scripts/gintama.js)
@@ -104,6 +105,7 @@ scripts/saiki.js           Saiki K.: attention gauge (wins/flashy casts add, tim
 scripts/diaries.js         The Slime Diaries: season by clock (an hour each), season mods in the realm, winter enemy damage, wins per season
 scripts/akashic.js         Fool's World: canCast blocks magic while sealed, hitEnemy ×1.6 physical, caster charges fizzle (fightStep, estimate)
 scripts/starrail.js        Honkai: Star Rail: Weakness Break (spawn Toughness, hitEnemy), Paths (stats mods), implants, God Mode grant, Ice Elation
+scripts/between.js         The Space Between: Echo rules (realms.has sees them), mirrors, the Devourer (solo-damage copy, devour back, seal, behind, race), skills
 scripts/shield.js          Shield Hero: own hits ×0.1 (hitEnemy), −30% taken and counter blows (enemyAttack), Raphtalia/Filo (fightStep), stat shieldCounter
 scripts/gintama.js         Gintama: arcs every 12 zone wins; enemy changes at spawn, player mods, parody skill boost, censored telegraphs
 scripts/alchemy.js         Fullmetal Alchemist: Equivalent Exchange (combat.canCast/cast pay materials, +50%; Philosopher's Stone)
@@ -220,8 +222,9 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   grailWar.draftReroll:{ period, n } · fate.install: classId|null (Kaleido Liner's Class Card)   // v1.79.0 (default-filled)
   melt:{ heart, bosses }   // v1.80.0 Meltlilith's heart (default-filled, kept on reincarnation)
   settings.pathTheme: 'follow' | Path id   // v1.82.0 PATHSTRIDER theme
+  between:{ copies:{ stat: n }, devouredBack, bestDevour, allBack, raceWon, raceLost, echoesSeen:{ rule: true }, epilogue } · flags.betweenFound   // v1.83.0 (default-filled, kept)
   starrail:{ path, breaks, ice, cocoonAt, cocoons }   // v1.81.0 Honkai: Star Rail (default-filled, kept); v1.81.1 Castorice's Mooncocoon timer (play time) and count
-Requirement type `zoneCleared` { realm, zone } (zone kills ≥ killsToClear or its boss defeated).
+Requirement types `allRealms` (every other realm's last main boss, or `flags.betweenFound`) and `achievementsAll` (Hunger Itself). Requirement type `zoneCleared` { realm, zone } (zone kills ≥ killsToClear or its boss defeated).
 Raids may be `secret` (a ??? card with `secretHint` until unlocked; never Tower guardians).
 Abilities with `hiddenUntilOwned` show as ??? (`MD.abilities.hidden/shownName`) until owned.
 Raids with `duel: lordId` are Demon Lord duels: shown in the Walpurgis card, kept out of the raid list, the Tower, Ciel's raid farming and "every raid"; their `mult` is a getter (base × rankGrowth^wins).
