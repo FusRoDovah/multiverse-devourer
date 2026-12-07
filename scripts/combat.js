@@ -70,7 +70,8 @@
         timer: d.traits.firstStrike ? d.interval : 0, attacks: 0, statuses: [], charging: null,
         enraged: false, reforms: 0, killingElement: null, barrierUp: !!d.traits.barrier, stolen: 0, stealDone: false, atkStacks: 0, rewardMult: 1
       };
-      rt.fight = { enemy: en, zoneMult: mult, elapsed: 0 };
+      rt.fight = { enemy: en, zoneMult: mult, elapsed: 0, taken: 0 };
+      MD.fate.spent = false; // Arash's Stella: a new fight, a new arrow
       if (!rt.raid && !MD.tower.active()) { MD.realms.onSpawn(en); MD.gintama.onSpawn(en); MD.diaries.onSpawn(en); } // Gintama: the current arc
       MD.codes.onSpawn(en); // BEING-X-TRIAL
       MD.cabbage.onSpawn(en);
@@ -242,6 +243,7 @@
       if (has(en.statuses, 'timeStop')) dmg *= 1.5 + s.timeStopDmg;        // stopped time: free hits
       dmg *= MD.heroX.erosionMult();                                         // Fear Erosion (To Be Hero X)
       if (has(en.statuses, 'calmed')) dmg *= 3;                              // munching a deer cracker
+      if (opts.source !== 'ally' && has(rt.playerStatuses, 'story')) dmg *= 1.3; // Andersen: your story, rewritten
       if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { dmg *= 3; clog('Deer logic.', 'crit'); }
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
       dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
@@ -329,7 +331,7 @@
       dmg *= MD.shield.takenMult(); // Shield Hero: the shield protects
       dmg *= 1 + s.dmgTakenPct;     // Chronarch keystone trade-off
       p.hp -= dmg;
-      if (dmg > 0) MD.fate.onHitTaken();
+      if (dmg > 0) { f.taken = (f.taken || 0) + dmg; MD.fate.onHitTaken(); } // damage taken this fight: Spartacus and Angra Mainyu
       if (en.def.traits.drain && dmg > 0) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
       C.adapt(el);
       if (dmg > 0) MD.shield.onHit(); // Shield Hero: every hit is countered
@@ -419,6 +421,12 @@
       if (rt.exchange && !echo) mult *= 1 + MD.alchemy.boost(); // Equivalent Exchange
       mult *= MD.gintama.abilityMult(id); // Gintama: the Parody Arc
       if ((act.tags || []).indexOf('foolsWorld') >= 0) MD.fool.trigger(); // The Fool's World: seal the field now
+      // Noble Phantasm conditions (Grail Draft Servants)
+      const tg = act.tags || [], f0 = rt.fight;
+      if (tg.indexOf('dragonSlayer') >= 0 && C.isDragon(en.def)) { mult *= 2; clog('Dragon-Slayer: ' + en.name + ' is a dragon (×2).', 'crit'); }
+      if (tg.indexOf('beloved') >= 0 && en.boss) mult *= 1.5;
+      if (tg.indexOf('night') >= 0 && C.isNight()) { mult *= 1.5; clog('Night falls over the fog (×1.5).', 'crit'); }
+      if (tg.indexOf('warmonger') >= 0) mult *= 1 + Math.min(3, 2 * (f0.taken || 0) / Math.max(1, s.maxHp));
       if (act.kind === 'damage' && act.mult > 0) {
         st.stats.spellCasts++;
         if (s.spellMomentum) { const f = rt.fight; mult *= 1 + s.spellMomentum * Math.min(6, f.momentum || 0); f.momentum = (f.momentum || 0) + 1; } // Arcane: Spell Momentum
@@ -431,6 +439,8 @@
           }
         }
       } else clog((echo ? 'Echo: ' : 'You use ') + name + '.', 'skill');
+      if (tg.indexOf('retaliate') >= 0 && en.hp > 0 && f0.taken > 0) { const back = f0.taken * 3 * info.power; C.dealEnemy(back, 'arcane', id); clog(name + ' returns ' + MD.fmt(back) + ' damage — every wound you took.', 'crit'); }
+      if (tg.indexOf('lastShot') >= 0) { MD.fate.spent = true; clog(name + ' gave everything to that arrow. No more Noble Phantasm in this fight.', 'skill'); }
       if ((act.tags || []).indexOf('steal') >= 0) C.trySteal(en, s);
       if ((act.tags || []).indexOf('death') >= 0) C.deathSpell(id, en, s, info);
       if ((act.tags || []).indexOf('flatten') >= 0 && en.hp > 0) C.flatten(en);
@@ -449,7 +459,7 @@
         if (unstop && (sx.id === 'stun' || sx.id === 'slow' || sx.id === 'timeStop')) { clog(en.name + ' does not even notice ' + MD.data.statuses[sx.id].name.toLowerCase() + '.', 'miss'); continue; }
         if (sx.id === 'timeStop') {
           clog('⏱ ' + name + ': time stops for ' + dur.toFixed(1) + 's.', 'crit');
-          if (en.charging) { clog(name + ' interrupted ' + en.charging.name + '!', 'good'); en.charging = null; en.timer = 0; MD.abilities.gainMastery(id, 3); st.abilities[id].procs++; C.tempoRefund(); }
+          if (en.charging) { clog(name + ' interrupted ' + en.charging.name + '!', 'good'); en.charging = null; en.timer = 0; MD.abilities.gainMastery(id, 3); if (st.abilities[id]) st.abilities[id].procs++; C.tempoRefund(); }
         }
         if (sx.id === 'stun') {
           dur *= 1 + s.stunDurPct;
@@ -459,7 +469,7 @@
             clog(name + ' interrupted ' + en.charging.name + '!', 'good');
             en.charging = null; en.timer = 0; C.tempoRefund();
             MD.abilities.gainMastery(id, 3);
-            st.abilities[id].procs++;
+            if (st.abilities[id]) st.abilities[id].procs++; // a borrowed draft Servant has no record
           }
         }
         if (sx.id === 'stun' || sx.id === 'slow' || sx.id === 'timeStop') st.stats.tempo++;
@@ -926,6 +936,10 @@
     REVIVE_CD: 180,
     reviveReady() { const s = MD.stats.get(); return s.revive > 0 && (rt.reviveAt == null || MD.state.meta.playtime - rt.reviveAt >= C.REVIVE_CD || MD.state.meta.playtime < rt.reviveAt); },
     /** Dragon Ball's Zenkai: is this fight in the realm (zones or its raids)? */
+    /** Siegfried's Balmung: is this enemy a dragon? */
+    isDragon(def) { return !!(def && def.traits && def.traits.dragon); }, // traits.dragon (set for the dragons in data/draft.js)
+    /** Jack the Ripper: night on your clock (20:00–6:00). */
+    isNight(now) { const h = new Date(now || Date.now()).getHours(); return h >= 20 || h < 6; },
     zenkaiHere() { return MD.realms.has('zenkai') || !!(rt.raid && MD.data.raids[rt.raid.id].realm === 'dragonball'); },
     defeat(reason) {
       const st = MD.state, en = rt.fight.enemy;

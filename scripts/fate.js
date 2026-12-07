@@ -9,15 +9,20 @@
     np: 0,
     st() { return MD.state.fate; },
     isServant(id) { const d = MD.data.abilities[id]; return !!(d && d.servant); },
-    servant() { const id = MD.state.servant; return id && FT.isServant(id) && MD.abilities.owned(id) ? id : null; },
+    servant() {
+      if (MD.grailWar && MD.grailWar.drafting()) return MD.grailWar.draftServant(); // Grail Draft: the Servant you sent (or none between matches)
+      const id = MD.state.servant; return id && FT.isServant(id) && MD.abilities.owned(id) ? id : null;
+    },
+    /** Grail Draft: this Servant fights at the draft's fixed power (no levels, mastery or ascension). */
+    drafted(id) { return !!(MD.grailWar && MD.grailWar.drafting() && MD.grailWar.draftServant() === id); },
     cls(id) { const d = MD.data.abilities[id || FT.servant()]; return d && d.servant ? d.servant : null; },
     owned() { return Object.keys(MD.state.abilities).filter(id => FT.isServant(id) && MD.abilities.owned(id)); },
     summon(id) {
-      if (!FT.isServant(id) || !MD.abilities.owned(id)) return false;
+      if (!FT.isServant(id) || !MD.abilities.owned(id) || MD.grailWar.drafting()) return false;
       if (MD.state.servant !== id) FT.np = 0; // a new contract starts with an empty gauge
       MD.state.servant = id; MD.stats.invalidate(); MD.bus.emit('loadout:changed'); return true;
     },
-    dismiss() { if (!MD.state.servant) return false; MD.state.servant = null; FT.np = 0; MD.stats.invalidate(); MD.bus.emit('loadout:changed'); return true; },
+    dismiss() { if (!MD.state.servant || MD.grailWar.drafting()) return false; MD.state.servant = null; FT.np = 0; MD.stats.invalidate(); MD.bus.emit('loadout:changed'); return true; },
 
     /* ---------- Class skills (read by stats.js) ---------- */
     mods() {
@@ -29,9 +34,11 @@
     },
 
     /* ---------- Ascension (Masterwork Servants) ---------- */
-    ascension(id) { return (MD.state.ascension && MD.state.ascension[id]) || 0; },
+    ascension(id) { return FT.drafted(id) ? 0 : (MD.state.ascension && MD.state.ascension[id]) || 0; },
+    /** Ascension stage as owned (UI, ascending) — ascension() is what applies right now (0 in a draft). */
+    stageOwned(id) { return (MD.state.ascension && MD.state.ascension[id]) || 0; },
     powerMult(id) { return 1 + MD.data.ascensionConfig.powerPer * FT.ascension(id); },
-    ascendCost(id) { const n = FT.ascension(id), c = MD.data.ascensionConfig; return n >= c.max ? null : c.stages[n]; },
+    ascendCost(id) { const n = FT.stageOwned(id), c = MD.data.ascensionConfig; return n >= c.max ? null : c.stages[n]; },
     ascendCheck(id) {
       const st = MD.state, c = FT.ascendCost(id), why = [];
       if (!FT.isServant(id) || !MD.abilities.owned(id)) return { ok: false, why: ['Not your Servant'] };
@@ -47,7 +54,7 @@
       const c = FT.ascendCost(id), st = MD.state;
       MD.resources.spendItem('grailShard', c.shards); MD.resources.spend('essence', c.essence);
       for (const it in c.mats) MD.resources.spendItem(it, c.mats[it]);
-      st.ascension[id] = FT.ascension(id) + 1;
+      st.ascension[id] = FT.stageOwned(id) + 1;
       MD.stats.invalidate();
       const n = st.ascension[id], max = MD.data.ascensionConfig.max;
       MD.log('⚜ ' + MD.data.abilities[id].name + ' ascends to stage ' + n + (n >= max ? ' — a Masterwork Servant!' : '.'), 'level');
@@ -57,16 +64,20 @@
 
     /* ---------- Class affinity ---------- */
     /** { deal, take } multipliers against an enemy definition. */
-    affinity(def) {
-      const ec = def && def.traits && def.traits.servantClass, mine = FT.servant() ? FT.cls() : null, C = CFG();
+    affinity(def, cls) { // cls: a class to test instead of the summoned Servant's (Grail Draft: who to send)
+      const ec = def && def.traits && def.traits.servantClass, mine = cls !== undefined ? cls : FT.servant() ? FT.cls() : null, C = CFG();
       let deal = 1, take = 1;
       if (!ec) return { deal, take, text: '' };
       if (!mine) return { deal: C.grailRule, take: 1, text: 'no Servant: you deal ' + Math.round(C.grailRule * 100) + '%' };
+      if (mine === 'avenger') { const vs = ec === 'ruler', d = vs ? C.avenger.vsRuler : C.avenger.deal, t = vs ? C.advantage.take : 1;
+        return { deal: d, take: t, text: (vs ? 'Avenger beats Ruler' : 'Avenger: vengeance') + ' (deal ×' + d.toFixed(2) + ', take ×' + t.toFixed(2) + ')' }; }
+      if (mine === 'ruler' && ec === 'avenger') return { deal: C.disadvantage.deal, take: C.disadvantage.take, text: 'class disadvantage: Avenger beats Ruler (deal ×' + C.disadvantage.deal.toFixed(2) + ', take ×' + C.disadvantage.take.toFixed(2) + ')' };
       if (mine === 'ruler') return { deal: 1, take: C.rulerTake, text: 'Ruler: neutral (deal ×1.00, take ×' + C.rulerTake.toFixed(2) + ')' };
       if (mine === 'berserker') { deal *= C.berserker.deal; take *= C.berserker.take; }
       if (ec === 'berserker') { deal *= C.berserker.deal; take *= C.berserker.take; }
       const SC = MD.data.servantClasses;
       const ca = MD.sage.has('classAnalysis'); // Class Analysis research: sharper advantage, softer disadvantage
+      if (SC[ec].extra || SC[ec].ruler) return { deal, take, text: 'neutral (deal ×' + deal.toFixed(2) + ', take ×' + take.toFixed(2) + ')' }; // Ruler/Avenger enemies sit outside the triangle
       if (SC[mine].beats === ec) { deal *= ca ? 1.75 : C.advantage.deal; take *= C.advantage.take; }
       else if (SC[ec].beats === mine) { deal *= C.disadvantage.deal; take *= ca ? 1.3 : C.disadvantage.take; }
       const tag = deal > 1 && take <= 1 ? 'class advantage' : deal < 1 ? 'class disadvantage' : deal > 1 ? 'berserk exchange' : 'neutral';
@@ -74,14 +85,19 @@
     },
 
     /* ---------- NP gauge ---------- */
+    spent: false, // Arash's Stella: the gauge stays empty until the next fight (reset in combat.spawn)
     gain(n) {
-      if (!FT.servant()) return;
+      if (!FT.servant() || FT.spent) return;
       const s = MD.stats.get();
       FT.np = Math.min(100, FT.np + n * (1 + (s.npGainPct || 0)));
     },
     onBasic() { FT.gain(CFG().npPerBasic); },
     onCast() { FT.gain(CFG().npPerCast); },
-    onHitTaken() { FT.gain(CFG().npPerHitTaken); },
+    onHitTaken() {
+      let n = CFG().npPerHitTaken;
+      if (FT.cls() === 'avenger' && FT.servant()) { const a = CFG().avenger, p = MD.state.player; n *= p.hp < MD.stats.get().maxHp * a.lowHp ? a.npTakenLow : a.npTaken; } // Avenger: hatred fills the gauge
+      FT.gain(n);
+    },
     canNP() { if (MD.codes.sealed()) return false; // ONE-PUNCH
       const id = FT.servant(), C = MD.combat;
       return !!id && FT.np >= 100 && C.rt.phase === 'fighting' && !!C.rt.fight && C.rt.fight.enemy.hp > 0 && !C.playerDisabled();
@@ -91,7 +107,7 @@
       if (!FT.canNP()) return false;
       const id = FT.servant(), info = MD.abilities.activeInfo(id), own = MD.state.abilities[id];
       FT.np = 0;
-      own.uses++; if (manual) own.manual++;
+      if (own) { own.uses++; if (manual) own.manual++; } // a borrowed draft Servant has no record
       MD.abilities.gainMastery(id, manual ? 2 : 1);
       MD.combat.clog('✨ Noble Phantasm — ' + MD.data.abilities[id].np + '!', 'crit');
       MD.combat.applyAbility(id, info, false);
@@ -99,7 +115,7 @@
       return true;
     },
     /** Auto-release when the gauge is full (with Auto-Cast research and the Servant's auto toggle on). */
-    auto() { const id = FT.servant(); if (id && MD.sage.has('autocast') && MD.state.autoCast[id] && FT.canNP()) FT.releaseNP(false); },
+    auto() { const id = FT.servant(); if (id && MD.sage.has('autocast') && MD.state.autoCast[id] !== false && (MD.state.autoCast[id] || !MD.abilities.owned(id)) && FT.canNP()) FT.releaseNP(false); },
 
     /* ---------- Command Seals ---------- */
     seals() { return FT.st().seals; },

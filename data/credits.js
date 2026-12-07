@@ -10,7 +10,7 @@
     overlord: { title: 'Overlord', by: 'Kugane Maruyama (story), so-bin (illustrations)' },
     rezero: { title: 'Re:Zero − Starting Life in Another World', by: 'Tappei Nagatsuki (story), Shin\'ichirō Ōtsuka (illustrations)' },
     jojo: { title: 'JoJo\'s Bizarre Adventure', by: 'Hirohiko Araki' },
-    fate: { title: 'Fate/stay night', by: 'Type-Moon (Kinoko Nasu, Takashi Takeuchi)' },
+    fate: { title: 'Fate/stay night', by: 'Type-Moon (Kinoko Nasu, Takashi Takeuchi); its Servants also come from Fate/Zero (Gen Urobuchi), Fate/Apocrypha (Yūichirō Higashide), Fate/hollow ataraxia, Fate/EXTRA CCC and Fate/Grand Order (Type-Moon, Lasengle, Aniplex)' },
     herox: { title: 'To Be Hero X', by: 'Li Haoling (original creator); bilibili, Aniplex' },
     mushoku: { title: 'Mushoku Tensei: Jobless Reincarnation', by: 'Rifujin na Magonote (story), Shirotaka (illustrations)' },
     dragonball: { title: 'Dragon Ball', by: 'Akira Toriyama' },

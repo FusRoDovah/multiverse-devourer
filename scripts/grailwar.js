@@ -3,7 +3,9 @@
    The bracket (you + 7 Masters) is fixed for each `rotateHours` period, so reloading cannot reroll it. Your path is three
    matches; each match is the opponent's three Servants in a row (two supporters, then the ace). HP carries within a match,
    you are fully healed between matches. Winning the final wins the headliner's ace Servant (tournament-exclusive); the
-   first title also brings Jeanne d'Arc. Live play only: an interrupted fight restarts. */
+   first title also brings Jeanne d'Arc. Live play only: an interrupted fight restarts.
+   The Grail Draft (Draft Mode) shares the run: run.mode = 'draft' adds { pool:[6 Servant ids], picks:[≤3], fallen:[],
+   active: id|null, phase: 'draft'|'pick'|'fight' }. state.grailWar.draft = { titles, matches, best, flawless, allAvenger }. */
 (function (MD) {
   'use strict';
   const CFG = () => MD.data.grailWarConfig;
@@ -53,16 +55,18 @@
     },
     current() {
       const run = GW.run(); if (!run) return null;
+      if (run.mode === 'draft' && run.phase !== 'fight') { const m = run.opponents[run.round]; return { master: m, enemy: GW.team(m)[run.wave], mult: CFG().mult[run.round] * (run.wave === 2 ? 1.1 : 1), round: run.round, wave: run.wave, waiting: true }; }
       const m = run.opponents[run.round], team = GW.team(m), enemy = team[run.wave];
       return { master: m, enemy, mult: CFG().mult[run.round] * (run.wave === 2 ? 1.1 : 1), round: run.round, wave: run.wave };
     },
     spawnPending() {
-      const c = GW.current(); if (!c) return;
+      const c = GW.current(); if (!c || c.waiting) return; // Grail Draft: waiting for your draft or your Servant
+      if (GW.drafting() && !GW.draftServant()) return;
       const C = MD.combat;
       C.spawn(c.enemy, c.mult);
       const en = C.rt.fight.enemy;
       if (c.wave === 2) en.boss = true;
-      C.clog('GRAIL WAR ' + CFG().rounds[c.round] + ' — ' + MD.data.grailMasters[c.master].name + '\'s ' + (c.wave === 2 ? 'ace' : 'Servant ' + (c.wave + 1)) + ': ' + en.name, 'boss');
+      C.clog((GW.drafting() ? 'GRAIL DRAFT ' : 'GRAIL WAR ') + CFG().rounds[c.round] + ' — ' + MD.data.grailMasters[c.master].name + '\'s ' + (c.wave === 2 ? 'ace' : 'Servant ' + (c.wave + 1)) + ': ' + en.name, 'boss');
     },
     onVictory() {
       const run = GW.run(), st = GW.st(), C = MD.combat, cfg = CFG(); if (!run) return;
@@ -70,13 +74,14 @@
       if (run.wave < 3) { C.rt.fight = null; C.rt.phase = 'resting'; C.rt.timer = 1.2; MD.bus.emit('grailwar:changed'); return; }
       // match won
       const m = run.opponents[run.round], ace = MD.data.enemies[MD.data.grailMasters[m].enemy];
-      st.matches++;
+      if (run.mode === 'draft') { GW.dst().matches++; } else st.matches++;
       MD.resources.addItem('grailShard', cfg.shards[run.round]);
       MD.resources.add('essence', ace.essence * cfg.mult[run.round] * cfg.essenceMult);
       MD.log('Victory over ' + MD.data.grailMasters[m].name + ' (' + cfg.rounds[run.round] + '): +' + cfg.shards[run.round] + ' Grail Shards.', 'level');
       run.round++; run.wave = 0;
-      st.best = Math.max(st.best, run.round);
-      if (run.round >= 3) { GW.win(m); return; }
+      if (run.mode === 'draft') GW.dst().best = Math.max(GW.dst().best, run.round); else st.best = Math.max(st.best, run.round);
+      if (run.round >= 3) { if (run.mode === 'draft') GW.draftWin(m); else GW.win(m); return; }
+      if (run.mode === 'draft') run.phase = 'pick'; // choose the Servant for the next match (the last one stays selected)
       const s = MD.stats.get(); MD.state.player.hp = s.maxHp; MD.state.player.mana = s.maxMana; // full heal between matches
       C.rt.fight = null; C.rt.phase = 'resting'; C.rt.timer = 2;
       MD.log(cfg.rounds[run.round] + ' next: ' + MD.data.grailMasters[run.opponents[run.round]].name + '.', 'boss');
@@ -98,11 +103,116 @@
     },
     fail(by) {
       const run = GW.run(); if (!run) return;
-      MD.log('Eliminated in the ' + CFG().rounds[run.round] + (by ? ' by ' + by : '') + '. The Grail War goes on without you.', 'warn');
-      GW.st().run = null;
+      if (run.mode === 'draft' && by !== 'forfeit' && run.active) {
+        // The Servant you sent falls; send another (the enemy Servant starts over). All three fallen: the draft is over.
+        const who = run.active; run.fallen.push(who); run.active = null; run.phase = 'pick'; MD.fate.np = 0;
+        const alive = GW.draftAlive();
+        MD.log('✝ ' + MD.data.abilities[who].name + ' falls' + (by ? ' to ' + by : '') + '. ' + (alive.length ? alive.length + ' Servant' + (alive.length > 1 ? 's' : '') + ' left — choose who goes next.' : ''), 'warn');
+        MD.stats.invalidate();
+        if (alive.length) { MD.bus.emit('grailwar:changed'); MD.saveManager.save(); return; }
+      }
+      MD.log((run.mode === 'draft' ? 'Your draft is over in the ' : 'Eliminated in the ') + CFG().rounds[run.round] + (by && run.mode !== 'draft' ? ' by ' + by : '') + '. The Grail War goes on without you.', 'warn');
+      GW.st().run = null; MD.fate.np = 0; MD.stats.invalidate();
       MD.bus.emit('grailwar:changed'); MD.saveManager.save();
     },
     forfeit() { if (!GW.active()) return false; MD.combat.rt.fight = null; GW.fail('forfeit'); MD.combat.reset(true); return true; },
+
+    /* ---------- The Grail Draft ---------- */
+    DCFG() { return MD.data.grailDraftConfig; },
+    dst() { const g = MD.state.grailWar; if (!g.draft || typeof g.draft !== 'object') g.draft = { titles: 0, matches: 0, best: 0, flawless: 0, allAvenger: 0 }; return g.draft; },
+    /** A draft run is in progress (the Servant slot then belongs to the draft). */
+    drafting() { const r = MD.state && MD.state.grailWar && MD.state.grailWar.run; return !!(r && r.mode === 'draft'); },
+    /** The Servant you sent into the current match (null between matches). */
+    draftServant() { const r = GW.run(); return r && r.mode === 'draft' ? r.active || null : null; },
+    draftAlive() { const r = GW.run(); return r && r.mode === 'draft' ? r.picks.filter(id => r.fallen.indexOf(id) < 0) : []; },
+    draftUnlocked() { return GW.unlocked() && (MD.state.grailWar.titles || 0) >= GW.DCFG().titlesNeeded; },
+    canDraft() { return GW.draftUnlocked() && GW.canEnter(); },
+    /** Every Servant that can be drafted: all Servants (owned or not), draft-exclusives included. */
+    draftable() { return Object.keys(MD.data.abilities).filter(id => { const d = MD.data.abilities[id]; return d.servant && !d.draftHidden; }); },
+    exclusives() { return GW.draftable().filter(id => MD.data.abilities[id].draftOnly); },
+    /** This rotation's pool of 6 (deterministic): 2 draft-exclusives (preferring ones you do not own) + 4 others. */
+    draftPool(period) {
+      const P = period == null ? GW.period() : period, c = GW.DCFG(), r = rng(P * 104729 + 977);
+      const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const ex = GW.exclusives().sort(), fresh = ex.filter(id => !MD.abilities.owned(id));
+      const exPick = shuffle(fresh.length >= c.exclusives ? fresh : fresh.concat(shuffle(ex.filter(id => fresh.indexOf(id) < 0)))).slice(0, c.exclusives);
+      const rest = shuffle(GW.draftable().filter(id => !MD.data.abilities[id].draftOnly).sort()).slice(0, c.pool - exPick.length);
+      return shuffle(exPick.concat(rest));
+    },
+    /** The draft's own bracket (a different draw from the tournament's): { seeds, path }. */
+    draftBracket(period) {
+      const P = period == null ? GW.period() : period, ids = Object.keys(MD.data.grailMasters).sort(), r = rng(P * 7919 + 4242);
+      for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+      const seeds = ['you'].concat(ids.slice(0, 7));
+      return { period: P, seeds, path: [seeds[1], r() < 0.5 ? seeds[2] : seeds[3], seeds[7]] };
+    },
+    draftEnter() {
+      if (!GW.canDraft()) return false;
+      const st = MD.state;
+      if (st.realm.current !== 'fate' && !MD.realms.travel('fate')) return false;
+      const b = GW.draftBracket();
+      GW.st().run = { mode: 'draft', period: b.period, opponents: b.path, round: 0, wave: 0, pool: GW.draftPool(b.period), picks: [], fallen: [], active: null, phase: 'draft' };
+      MD.fate.np = 0;
+      const s = MD.stats.get(); st.player.hp = s.maxHp; st.player.mana = s.maxMana;
+      MD.combat.reset(true); MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 1;
+      MD.stats.invalidate();
+      MD.log('THE GRAIL DRAFT BEGINS. Draft ' + GW.DCFG().picks + ' Servants from the pool of ' + GW.DCFG().pool + '.', 'boss');
+      MD.bus.emit('grailwar:changed'); MD.saveManager.save();
+      return true;
+    },
+    /** Draft phase: pick or un-pick a Servant from the pool. */
+    draftToggle(id) {
+      const r = GW.run(); if (!r || r.mode !== 'draft' || r.phase !== 'draft' || r.pool.indexOf(id) < 0) return false;
+      const i = r.picks.indexOf(id);
+      if (i >= 0) r.picks.splice(i, 1); else if (r.picks.length < GW.DCFG().picks) r.picks.push(id); else return false;
+      MD.bus.emit('grailwar:changed'); return true;
+    },
+    draftConfirm() {
+      const r = GW.run(); if (!r || r.mode !== 'draft' || r.phase !== 'draft' || r.picks.length !== GW.DCFG().picks) return false;
+      r.phase = 'pick';
+      MD.log('Your draft: ' + r.picks.map(id => MD.data.abilities[id].name).join(', ') + '. Choose who fights ' + MD.data.grailMasters[r.opponents[0]].name + '.', 'level');
+      MD.bus.emit('grailwar:changed'); MD.saveManager.save(); return true;
+    },
+    /** Send a drafted Servant into the next match (or after a fall). */
+    draftSend(id) {
+      const r = GW.run(); if (!r || r.mode !== 'draft' || r.phase !== 'pick' || GW.draftAlive().indexOf(id) < 0) return false;
+      if (r.active !== id) MD.fate.np = 0;
+      r.active = id; r.phase = 'fight';
+      MD.stats.invalidate();
+      const s = MD.stats.get(); if (MD.state.player.hp > s.maxHp) MD.state.player.hp = s.maxHp;
+      MD.combat.rt.fight = null; MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.8;
+      MD.log('You send ' + MD.data.abilities[id].name + ' against ' + MD.data.grailMasters[r.opponents[r.round]].name + '.', 'level');
+      MD.bus.emit('grailwar:changed'); MD.saveManager.save(); return true;
+    },
+    /** Great Sage's odds for one drafted Servant against the rest of the current match. */
+    draftOdds(id) {
+      const r = GW.run(); if (!r || r.mode !== 'draft') return 0;
+      const keep = r.active; r.active = id; MD.stats.invalidate();
+      let worst = Infinity; const team = GW.team(r.opponents[r.round]);
+      for (let i = r.wave; i < 3; i++) { const o = MD.combat.estimate(MD.data.enemies[team[i]], CFG().mult[r.round] * (i === 2 ? 1.1 : 1), null, { boss: i === 2 }); worst = Math.min(worst, o.tte / Math.max(1e-6, o.ttk)); }
+      r.active = keep; MD.stats.invalidate();
+      return worst;
+    },
+    /** Great Sage's pick: the living Servant with the best odds for this match. */
+    draftBest() { const al = GW.draftAlive(); let best = null, bo = -1; al.forEach(id => { const o = GW.draftOdds(id); if (o > bo) { bo = o; best = id; } }); return best; },
+    draftWin(finalMaster) {
+      const r = GW.run(), d = GW.dst(), c = GW.DCFG(), gained = [], st = MD.state;
+      const survivors = r.picks.filter(id => r.fallen.indexOf(id) < 0), flawless = !r.fallen.length;
+      d.titles++; if (flawless) d.flawless++;
+      if (r.picks.every(id => MD.data.abilities[id].servant === 'avenger')) d.allAvenger++;
+      MD.resources.addItem('grailShard', c.titleShards);
+      let blessing = false;
+      if (MD.grailShop.blessing() < MD.data.grailShop.blessing.max) { st.grailWar.blessing = MD.grailShop.blessing() + 1; blessing = true; } else MD.resources.addItem('grailShard', c.blessingShards);
+      r.picks.forEach(id => { if (MD.abilities.owned(id)) MD.abilities.gainMastery(id, c.mastery); });
+      survivors.forEach(id => { if (MD.data.abilities[id].draftOnly && !MD.abilities.owned(id)) { MD.abilities.acquire(id, 'Grail Draft'); gained.push(id); } });
+      if (d.titles === 1) MD.evolution.claim('grailDraft:first', c.firstEp, 'First Grail Draft title');
+      st.fate.seals = MD.data.fateConfig.seals;
+      MD.log('🏆 You win the Grail Draft' + (flawless ? ' without losing a Servant' : '') + '!' + (gained.length ? ' New Servant: ' + gained.map(id => MD.data.abilities[id].name).join(' and ') + '.' : '') + ' +' + c.titleShards + ' Grail Shards' + (blessing ? ', Grail Blessing +1' : '') + '.', 'level');
+      GW.st().run = null; MD.fate.np = 0;
+      MD.combat.reset(true); MD.stats.invalidate();
+      MD.bus.emit('grailwar:draftWon', { master: finalMaster, gained, flawless, blessing, picks: r.picks.slice(), fallen: r.fallen.slice() });
+      MD.bus.emit('grailwar:changed'); MD.saveManager.save();
+    },
     /** Offline or a long pause: the current fight restarts when you return. */
     pause() { if (!GW.active()) return; MD.combat.rt.fight = null; MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.5; },
     /* ---------- Automation (research) ---------- */

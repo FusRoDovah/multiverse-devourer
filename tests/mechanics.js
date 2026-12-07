@@ -751,6 +751,70 @@ const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.gra
 const bad=JSON.parse(JSON.stringify(MD.state));bad.grailWar.run.opponents=['nobody'];ok(MD.stateSchema.sanitize(bad).grailWar.run===null,'a damaged run is dropped on load');
 const old=JSON.parse(JSON.stringify(MD.state));delete old.grailWar;old.meta.version=16;ok(MD.stateSchema.sanitize(old).grailWar.titles===0,'v16 saves get an empty tournament record');
 GW.forfeit();}
+// ---------- Grail Draft (Draft Mode), the Avenger class, draft-exclusive Servants ----------
+{const GW=MD.grailWar,AB=MD.data.abilities,DC=MD.data.grailDraftConfig,SC=MD.data.servantClasses,FC=MD.data.fateConfig;
+const ex=Object.keys(AB).filter(id=>AB[id].draftOnly);
+ok(ex.length===11&&ex.every(id=>AB[id].servant&&SC[AB[id].servant]&&AB[id].source.type==='draft'&&AB[id].np&&AB[id].active&&!AB[id].slottable),'11 draft-exclusive Servants, each with a class and a Noble Phantasm');
+ok(ex.filter(id=>AB[id].servant==='avenger').sort().join()==='angraAvenger,edmondDantes,jeanneAlter'&&SC.avenger.beats==='ruler'&&SC.avenger.extra,'three Avengers; Avenger beats Ruler and sits outside the triangle');
+ok(['saber','archer','lancer','rider','caster','assassin','berserker','ruler'].every(c=>ex.some(id=>AB[id].servant===c)),'one draft-exclusive for every other class');
+ok(!Object.values(MD.data.enemies).some(e=>(e.copy&&ex.includes(e.copy.ability))||(e.absorb&&(e.absorb.grants||[]).some(g=>ex.includes(g.ability)))),'draft-exclusives cannot be copied or absorbed anywhere');
+ok(MD.data.dragonEnemies.every(id=>MD.data.enemies[id]&&MD.data.enemies[id].traits.dragon)&&!MD.data.enemies.dragonToothWarrior.traits.dragon,'dragons are marked for Balmung (a dragon-tooth skeleton is not one)');
+ok(!MD.data.achievements.sevenClasses.check({abilities:{artoria:{},atalanta:{},karna:{},iskandar:{},gilles:{},semiramis:{}}})&&MD.data.achievements.sevenClasses.check({abilities:{artoria:{},atalanta:{},karna:{},iskandar:{},gilles:{},semiramis:{},luBu:{}}}),'Seven Classes still means the seven (Ruler and Avenger are extra)');
+// Avenger affinity and NP gain
+fresh();MD.abilities.acquire('edmondDantes');MD.fate.summon('edmondDantes');
+let af=MD.fate.affinity(MD.data.enemies.gwArtoria);ok(af.deal===FC.avenger.deal&&af.take===1,'Avenger: ×'+FC.avenger.deal+' to a triangle class, normal damage taken');
+const rulerFoe={traits:{servantClass:'ruler'}},avFoe={traits:{servantClass:'avenger'}};
+af=MD.fate.affinity(rulerFoe);ok(af.deal===FC.avenger.vsRuler&&af.take<1,'Avenger beats Ruler');
+af=MD.fate.affinity(avFoe,'ruler');ok(af.deal<1&&af.take>1,'a Ruler is at a disadvantage against an Avenger');
+ok(MD.fate.affinity(avFoe,'saber').deal===1&&MD.fate.affinity(rulerFoe,'archer').deal===1,'triangle classes are neutral against Ruler and Avenger enemies');
+const gainK=1+MD.stats.get().npGainPct;MD.fate.np=0;MD.fate.onHitTaken();const n1=MD.fate.np;MD.state.player.hp=1;MD.fate.np=0;MD.fate.onHitTaken();const n2=MD.fate.np;
+ok(Math.abs(n1-FC.npPerHitTaken*FC.avenger.npTaken*gainK)<1e-9&&Math.abs(n2-FC.npPerHitTaken*FC.avenger.npTakenLow*gainK)<1e-9,'Avenger: hits taken fill the NP gauge ×2, ×4 at low HP');
+// Noble Phantasm conditions
+fresh();MD.abilities.acquire('siegfried');MD.fate.summon('siegfried');MD.combat.reset(true);
+const npHit=(enemy,id)=>{MD.combat.spawn(enemy,1);MD.combat.rt.phase='fighting';const en=MD.combat.rt.fight.enemy;en.hp=en.maxHp=1e15;en.armor=0;en.def={...en.def,traits:{...en.def.traits,evasion:0}};const r=Math.random;Math.random=()=>0.5;MD.fate.np=100;MD.fate.releaseNP(true);Math.random=r;return 1e15-en.hp;};
+const dDragon=npHit('redDragon'),dPlain=npHit('direWolf');ok(dDragon/dPlain>1.6,'Balmung: ×2 against dragons ('+(dDragon/dPlain).toFixed(2)+')');
+MD.abilities.acquire('arash');MD.fate.summon('arash');npHit('direWolf');ok(MD.fate.spent&&(MD.fate.gain(50),MD.fate.np===0),'Stella: the gauge stays empty for the rest of the fight');
+MD.combat.spawn('direWolf',1);ok(!MD.fate.spent,'… and refills in the next fight');
+MD.abilities.acquire('angraAvenger');MD.fate.summon('angraAvenger');MD.combat.spawn('direWolf',1);MD.combat.rt.phase='fighting';{const en=MD.combat.rt.fight.enemy;en.hp=en.maxHp=1e15;MD.combat.rt.fight.taken=1e6;MD.fate.np=100;MD.fate.releaseNP(true);ok(1e15-en.hp>=3e6,'Verg Avesta returns three times the damage taken in the fight');}
+MD.abilities.acquire('spartacus');MD.fate.summon('spartacus');const s0=npHit('direWolf');MD.combat.spawn('direWolf',1);MD.combat.rt.phase='fighting';{const en=MD.combat.rt.fight.enemy;en.hp=en.maxHp=1e15;en.armor=0;MD.combat.rt.fight.taken=MD.stats.get().maxHp*5;const r=Math.random;Math.random=()=>0.5;MD.fate.np=100;MD.fate.releaseNP(true);Math.random=r;ok((1e15-en.hp)/s0>3.5,'Crying Warmonger: up to ×4 from the damage taken');}
+MD.abilities.acquire('andersen');MD.fate.summon('andersen');MD.combat.spawn('direWolf',1);MD.combat.rt.phase='fighting';MD.fate.np=100;MD.fate.releaseNP(true);ok(MD.combat.rt.playerStatuses.some(x=>x.id==='story'),'Märchen Meines Lebens: your story is rewritten (+30% damage)');
+// The draft
+fresh();const st=MD.state;st.realm.unlocked.fate=true;MD.realms.ensureProgress('fate');st.realm.progress.fate.bossesDefeated[MD.data.realms.fate.zones.find(z=>z.boss==='heracles').id]=true;
+ok(GW.unlocked()&&!GW.draftUnlocked()&&!GW.draftEnter(),'the draft opens only after a tournament title');st.grailWar.titles=1;ok(GW.draftUnlocked(),'… then it opens');
+const p1=GW.draftPool(4321),p2=GW.draftPool(4321);ok(JSON.stringify(p1)===JSON.stringify(p2)&&new Set(p1).size===DC.pool&&p1.filter(id=>AB[id].draftOnly).length===DC.exclusives,'pool: deterministic per rotation, 6 distinct Servants, 2 draft-exclusives');
+ex.filter(id=>id!=='arash'&&id!=='achilles').forEach(id=>st.abilities[id]={level:1,mastery:0,uses:0,acquired:0,kills:0,procs:0,manual:0});ok(GW.draftPool(4321).filter(id=>AB[id].draftOnly).sort().join()==='achilles,arash','the pool prefers draft-exclusives you do not own');
+ex.forEach(id=>delete st.abilities[id]);
+const b=GW.draftBracket(99);ok(new Set(b.seeds).size===8&&b.seeds[0]==='you'&&b.path[2]===b.seeds[7]&&JSON.stringify(GW.draftBracket(99))===JSON.stringify(b),'the draft has its own deterministic bracket');
+MD.abilities.acquire('cuChulainn');MD.fate.summon('cuChulainn');st.ascension.cuChulainn=4;st.abilities.cuChulainn.mastery=1150;st.abilities.cuChulainn.level=10;
+ok(GW.draftEnter()&&GW.drafting()&&GW.active()&&st.realm.current==='fate','entering the draft travels to Fate');
+ok(MD.fate.servant()===null&&!MD.fate.summon('cuChulainn'),'during the draft your own Servant stays home');
+MD.combat.step(2);ok(!MD.combat.rt.fight,'no fight until you have drafted and sent a Servant');
+const run=GW.run();run.pool=['cuChulainn','siegfried','edmondDantes','medusa','arash','hassan'];
+ok(GW.draftToggle('siegfried')&&GW.draftToggle('edmondDantes')&&!GW.draftConfirm(),'confirming needs three picks');
+ok(GW.draftToggle('cuChulainn')&&!GW.draftToggle('arash')&&GW.draftConfirm()&&run.phase==='pick','three picks, then choose who fights');
+ok(GW.draftSend('cuChulainn')&&MD.fate.servant()==='cuChulainn'&&MD.stats.abilityPower('cuChulainn')===DC.power&&MD.fate.ascension('cuChulainn')===0,'a drafted Servant fights at the draft\'s fixed power (levels, mastery and ascension ignored)');
+ok(MD.fate.stageOwned('cuChulainn')===4,'… its ascension is untouched');
+const def0=MD.stats.get().def;run.phase='pick';GW.draftSend('siegfried');ok(MD.fate.servant()==='siegfried'&&!MD.abilities.owned('siegfried')&&MD.stats.get().def>def0,'a borrowed Servant\'s passive applies (Armor of Fafnir)');
+MD.combat.step(1.5);const foe=MD.combat.rt.fight&&MD.combat.rt.fight.enemy.id;ok(foe===GW.team(run.opponents[0])[0],'the first opponent Servant appears');
+MD.combat.rt.fight.enemy.atk=1e12;st.player.hp=1;for(let i=0;i<60;i++)MD.combat.step(0.1);
+ok(GW.active()&&run.fallen.join()==='siegfried'&&run.phase==='pick'&&!run.active&&run.wave===0,'a defeat: the Servant falls, you choose another, the enemy starts over');
+ok(!GW.draftSend('siegfried')&&GW.draftSend('edmondDantes'),'a fallen Servant cannot be sent again');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.grailWar.run&&sv.grailWar.run.mode==='draft'&&sv.grailWar.run.fallen.join()==='siegfried','a draft run survives save/load');
+const bad=JSON.parse(JSON.stringify(st));bad.grailWar.run.active='siegfried';ok(MD.stateSchema.sanitize(bad).grailWar.run===null,'a damaged draft run is dropped on load');
+MD.offline.apply(3600);ok(GW.active()&&!MD.combat.rt.fight,'offline: the draft waits');
+const sh0=MD.resources.itemCount('grailShard'),bl0=MD.grailShop.blessing(),m0=st.abilities.cuChulainn.mastery;
+for(let i=0;i<9;i++){GW.onVictory();if(run.phase==='pick')GW.draftSend('edmondDantes');}
+ok(!GW.active()&&st.grailWar.draft.titles===1&&st.grailWar.draft.flawless===0,'winning the final wins the draft (not flawless: Siegfried fell)');
+ok(MD.abilities.owned('edmondDantes')&&!MD.abilities.owned('siegfried'),'a surviving draft-exclusive joins you; a fallen one does not');
+ok(MD.grailShop.blessing()===bl0+1&&MD.resources.itemCount('grailShard')-sh0===DC.titleShards+MD.data.grailWarConfig.shards.reduce((a,b)=>a+b),'title: Grail Shards and a Grail Blessing level');
+ok(st.abilities.cuChulainn.mastery>=m0,'drafted Servants you own gain mastery');
+ok(MD.fate.servant()==='cuChulainn'&&MD.stats.abilityPower('cuChulainn')>DC.power,'after the draft your own Servant is back at its own power');
+GW.draftEnter();const r2=GW.run();r2.pool=['edmondDantes','jeanneAlter','angraAvenger','medusa','arash','hassan'];['edmondDantes','jeanneAlter','angraAvenger'].forEach(id=>GW.draftToggle(id));GW.draftConfirm();GW.draftSend('jeanneAlter');
+for(let i=0;i<9;i++)GW.onVictory();ok(st.grailWar.draft.flawless===1&&st.grailWar.draft.allAvenger===1&&MD.abilities.owned('jeanneAlter')&&MD.abilities.owned('angraAvenger'),'a flawless all-Avenger draft is recorded; both new Avengers join');
+GW.draftEnter();const r3=GW.run();r3.pool.slice(0,3).forEach(id=>GW.draftToggle(id));GW.draftConfirm();
+for(let k=0;k<3;k++){GW.draftSend(GW.draftAlive()[0]);GW.fail('test');}ok(!GW.active()&&st.grailWar.draft.titles===2,'when all three have fallen, the draft is over');
+GW.draftEnter();ok(GW.forfeit()&&!GW.active(),'leaving ends the draft');
+const old=JSON.parse(JSON.stringify(st));delete old.grailWar.draft;ok(MD.stateSchema.sanitize(old).grailWar.draft.titles===0,'older saves get an empty draft record');}
 // ---------- Passive mastery only for passives that apply (Stands / Servants only while in their slot) ----------
 {fresh();['emperor','towerOfGray','cuChulainn','hassan'].forEach(id=>MD.abilities.acquire(id));MD.abilities.equipStand('emperor');MD.fate.summon('cuChulainn');
 const m0={};for(const id in MD.state.abilities)m0[id]=MD.state.abilities[id].mastery;

@@ -60,7 +60,8 @@ data/pups.js               Ranga's Pups: config, traits, founder
 data/loops.js              Return by Death Loops: scenarios, Witch's Scent
 data/tech.js               Technology tree: projects, new materials/recipes/gear/skills
 data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard shop
-data/fate.js               Servant classes (class skills, affinity) and Fate configuration
+data/fate.js               Servant classes (class skills, affinity, Avenger), Fate, tournament and Grail Draft configuration
+data/draft.js              draft-exclusive Servants (Grail Draft), dragon marks for Balmung, the Rewritten Story status
 data/achievements.js       achievement definitions (checks are pure functions of state)
 data/avatars.js            profile-picture emblems: one original 16×16 pixel design per realm + the slime (experimental)
 data/credits.js            fan-game disclaimer and credits: every realm's series and creators (tested against README.md)
@@ -82,7 +83,7 @@ scripts/tower.js           Infinite Tower: deterministic floors, floor rules, cl
 scripts/prestige.js        Reincarnation: Souls preview, reset, Soul Tree (MD.data.soulTree lives here)
 scripts/rift.js            Multiverse Rift: weekly endless mixed-realm floors on the Tower climb engine (climb.rift), shards, shop
 scripts/ascension.js       True Dragon Ascension (second prestige layer): Dragon Factors, Dragon Tree, auto-reincarnation (state.dragon)
-scripts/grailwar.js        Holy Grail War Tournament: rotating bracket, matches, prizes (Fate)
+scripts/grailwar.js        Holy Grail War Tournament and the Grail Draft (Draft Mode): brackets, pool, matches, prizes (Fate)
 scripts/walpurgis.js       Walpurgis Banquet: debates, Demon Lord favour, patronage
 scripts/trade.js           Cabbage Season (timed KonoSuba event) and Tempest Trade Caravans
 scripts/tourism.js         tourism (visitors/hour × spend, live + offline in 10-min steps), the Founder's Festival clock + mods, the Martial Arts Tournament
@@ -212,6 +213,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   dragon:{ count, factors, totalFactors, tree, souls0, lives0, auto:{ on, target }, best }   // v1.52.0 True Dragon Ascension (not `ascension`: that is Servant ascension)
   stats.{ deathsBy, bossKills, crits, raidClears, bestHit, realmTime } · presets:[{ name, loadout, stand, hero, servant, gear }] · settings.notify   // v1.51.0 (default-filled)
   grailWar.auto:{ enter, seals, ledger, reserve, period, warned }   // Grail War automation research (default-filled, no migration)
+  grailWar.draft:{ titles, matches, best, flawless, allAvenger } · grailWar.run.mode = 'draft' + { pool, picks, fallen, active, phase }   // v1.78.0 Grail Draft (default-filled)
 Raids with `duel: lordId` are Demon Lord duels: shown in the Walpurgis card, kept out of the raid list, the Tower, Ciel's raid farming and "every raid"; their `mult` is a getter (base × rankGrowth^wins).
 Buildings may carry `req` (`MD.tempest.buildingOpen`; requirement type `building` { id, value } checks a Tempest building's level).
 Realms may be `secret` (hidden until unlocked, excluded from the Tower and the Rift; their dungeons show as ??? until then, `MD.dungeons.hidden`) or carry `towerFrom` (Tower floors from which their enemies appear); dungeons may carry their own `pool`.
@@ -324,7 +326,10 @@ advances an old save's frontier past already-cleared zones so appended zones app
 
 Fate (v15): abilities with `servant: classId` live in `state.servant`; their passive and class skill (`MD.fate.mods()`) apply only while
 summoned. The Noble Phantasm is released by `MD.fate.releaseNP` → `MD.combat.applyAbility` (gauge `MD.fate.np`, transient). Class
-affinity (`MD.fate.affinity(def)`) multiplies damage in `hitEnemy`/`enemyAttack` and in `estimate`. Synergies may carry `mods` and
+affinity (`MD.fate.affinity(def[, cls])`) multiplies damage in `hitEnemy`/`enemyAttack` and in `estimate`. Grail Draft (v1.78.0): while a
+draft run exists, `MD.fate.servant()` is the Servant you sent (owned or borrowed, no `state.abilities` record needed) and
+`MD.fate.drafted(id)` fixes its power (`grailDraftConfig.power`, ascension 0); `passiveActive` treats a Servant as active iff it is
+`fate.servant()`. Synergies may carry `mods` and
 upgrades/passives may use any stat key (generic fallback in stats.js). Upgrades with `realm` stay hidden until their material is in
 `state.items`.
 

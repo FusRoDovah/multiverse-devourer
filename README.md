@@ -44,7 +44,7 @@ Every realm is a tribute to a series. All of them belong to their creators and r
 - **Overlord** — Kugane Maruyama (story), so-bin (illustrations)
 - **Re:Zero − Starting Life in Another World** — Tappei Nagatsuki (story), Shin'ichirō Ōtsuka (illustrations)
 - **JoJo's Bizarre Adventure** — Hirohiko Araki
-- **Fate/stay night** — Type-Moon (Kinoko Nasu, Takashi Takeuchi)
+- **Fate/stay night** — Type-Moon (Kinoko Nasu, Takashi Takeuchi); its Servants also come from Fate/Zero (Gen Urobuchi), Fate/Apocrypha (Yūichirō Higashide), Fate/hollow ataraxia, Fate/EXTRA CCC and Fate/Grand Order (Type-Moon, Lasengle, Aniplex)
 - **Mushoku Tensei: Jobless Reincarnation** — Rifujin na Magonote (story), Shirotaka (illustrations)
 - **Dragon Ball** — Akira Toriyama
 - **One-Punch Man** — ONE; manga illustrated by Yusuke Murata

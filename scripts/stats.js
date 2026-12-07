@@ -10,6 +10,7 @@
 
   /** Power multiplier for an owned ability: 1 + level & mastery scaling. */
   function abilityPower(id) {
+    if (MD.fate.drafted(id)) return MD.data.grailDraftConfig.power; // Grail Draft: every drafted Servant fights at the same fixed power
     const def = MD.abilities.view(id), own = MD.state.abilities[id];
     if (!def || !own || !def.scaling) return 1;
     const base = 1 + def.scaling.perLevel * (own.level - 1) + def.scaling.perMastery * MD.abilities.masteryLevel(id);
@@ -169,7 +170,8 @@
     s.standPowerPct += 0.05 * ((st.sage.research.levels || {}).standResonance || 0);
     if (st.sage.research.done.expeditionLogistics) s.duplicateLoot += 0.25;
     // Ability passives (branch-modified). A Stand's passive only applies while it is in the Stand slot.
-    for (const id in st.abilities) {
+    const passiveIds = Object.keys(st.abilities), dv = MD.fate.servant(); if (dv && !st.abilities[dv]) passiveIds.push(dv); // a borrowed draft Servant
+    for (const id of passiveIds) {
       if (!MD.abilities.passiveActive(id)) continue; // Stands and Servants: only while in their slot
       const eff = MD.abilities.effective(id), isStand = MD.data.abilities[id].stand;
       const pw = abilityPower(id) * (1 + s.passivePowerPct) * (isStand ? 1 + s.standPowerPct : 1), p = eff.passive;

@@ -437,6 +437,7 @@ table.tbl td.r, table.tbl th.r { text-align: right; }
 @keyframes forgeHit { 0% { transform: scale(1.03); filter: brightness(1.8); } 100% { transform: none; filter: none; } }
 @keyframes forgeMiss { 0%, 100% { transform: none; } 30% { transform: translateX(-5px); } 60% { transform: translateX(5px); } }
 .chip.bad { border-color: rgba(255, 107, 107, .5); color: #ff9b9b; }
+.chip.good { border-color: rgba(110, 231, 168, .5); color: var(--good); }
 /* Shion's Kitchen */
 .kitchen-meal { padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(110, 231, 160, .4); background: rgba(110, 231, 160, .07); }
 .kitchen-meal.bad { border-color: rgba(255, 107, 107, .45); background: rgba(255, 107, 107, .08); }

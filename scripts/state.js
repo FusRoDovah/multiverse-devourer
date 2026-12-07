@@ -24,7 +24,7 @@
       stand: null,                                   // v9: the Stand slot (JoJo), separate from the loadout
       servant: null,                                 // v15: the Servant slot (Fate)
       fate: { seals: 3, sealT: 0, used: 0 },
-      grailWar: { run: null, titles: 0, matches: 0, best: 0, blessing: 0, reroll: null, auto: { enter: false, seals: false, ledger: false, reserve: 20, period: -1, warned: -1 } },  // v17: Holy Grail War Tournament (v18: shop)
+      grailWar: { run: null, titles: 0, matches: 0, best: 0, blessing: 0, reroll: null, auto: { enter: false, seals: false, ledger: false, reserve: 20, period: -1, warned: -1 }, draft: { titles: 0, matches: 0, best: 0, flawless: 0, allAvenger: 0 } },  // v17: Holy Grail War Tournament (v18: shop)
       kitchen: { meal: null, cooked: 0, disasters: 0, book: {} },  // v18: Shion's Kitchen
       arrow: { attempts: 0, awakened: 0, rejections: 0, streak: 0, rejectedUntil: 0 },  // v19: Stand Arrow
       tarot: { readings: 0, progress: {}, fated: {}, last: [] },  // v19: Avdol's tarot readings
@@ -256,6 +256,12 @@
       const g = st.grailWar; g.blessing = MD.num.clamp(Math.floor(+g.blessing || 0), 0, MD.data.grailShop.blessing.max);
       if (g.reroll && !(isFinite(g.reroll.period) && g.reroll.n > 0)) g.reroll = null; }
     { const g = st.grailWar, r = g.run; if (r && !(Array.isArray(r.opponents) && r.opponents.length === 3 && r.opponents.every(m => MD.data.grailMasters[m]) && r.round >= 0 && r.round < 3 && r.wave >= 0 && r.wave < 3)) g.run = null; }
+    { const g = st.grailWar, r = g.run, sv = id => !!(MD.data.abilities[id] && MD.data.abilities[id].servant), N = MD.data.grailDraftConfig; // Grail Draft run
+      if (r && r.mode === 'draft' && !(Array.isArray(r.pool) && r.pool.length === N.pool && r.pool.every(sv) && Array.isArray(r.picks) && r.picks.length <= N.picks && r.picks.every(id => r.pool.indexOf(id) >= 0)
+        && Array.isArray(r.fallen) && r.fallen.every(id => r.picks.indexOf(id) >= 0) && ['draft', 'pick', 'fight'].indexOf(r.phase) >= 0 && (r.phase === 'draft' || r.picks.length === N.picks)
+        && (r.active == null || (r.picks.indexOf(r.active) >= 0 && r.fallen.indexOf(r.active) < 0)) && (r.phase !== 'fight' || r.active) && r.fallen.length < N.picks)) g.run = null;
+      if (r && r.mode != null && r.mode !== 'draft') g.run = null;
+      const d = g.draft; for (const k of ['titles', 'matches', 'best', 'flawless', 'allAvenger']) d[k] = Math.max(0, Math.floor(+d[k] || 0)); }
     st.fate.seals = MD.num.clamp(Math.floor(st.fate.seals), 0, MD.data.fateConfig.seals); st.fate.sealT = Math.max(0, st.fate.sealT || 0);
     if (st.stand && !(st.abilities[st.stand] && MD.data.abilities[st.stand] && MD.data.abilities[st.stand].stand)) st.stand = null;
     st.loadout = st.loadout.map(id => (id && st.abilities[id] && !st.abilities[id].mergedInto && MD.data.abilities[id] && MD.data.abilities[id].slottable) ? id : null);
