@@ -343,7 +343,7 @@
       active: null, passive: { luck: 50, stealPct: 0.1, crit: 0.03 }, slottable: false,
       scaling: { perLevel: 0.1, perMastery: 0.03 },
       upgrade: { base: 5e5, growth: 1.7, maxLevel: 10 },
-      counters: ['Fate itself'], synergies: [], restrictions: ['Only a successful Steal on a Pickpocket Thief (0.01%)'], evolutionBranches: []
+      counters: ['Fate itself'], synergies: [], restrictions: ['Only a successful Steal on a Pickpocket Thief (0.01%, more with luck)'], evolutionBranches: []
     },
     stormBlessing: {
       id: 'stormBlessing', name: 'Storm Dragon\'s Blessing', rarity: 'protection', category: 'passive', element: null,

@@ -139,6 +139,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.83.2** (2026-12-07) — fix: equipping with every slot full said "All three slots" even with four or five slots; it now counts your slots. The 0.01% rare finds (Serious Punch, the Luck Goddess' Panties) now rise with luck like every drop: ×(1 + 2% per luck point) (owner).
 - **v1.83.1** (2026-12-07) — "How to earn EP" shows ??? for bosses of secret realms you have not found; the Realms tab shows your realm's zones first and the realm list after (no more scrolling past every realm).
 - **v1.83.0** (2026-12-07) — the final realm, **The Space Between** (secret, its own border, opens once every other world is finished): Echoes that carry other worlds' rules, mirrors that copy your skills, the Graveyard's hunger, the Devourer (an exact copy of you that has nobody; devour its copied skills back), the Empty Cave with Veldora's echo, The Parade of Ends, The Devourer Unbound (a sealed slot; one moment behind + the analysis race; all of you), Hunger Itself, the dungeon Inside the Stomach, 8 skills, 4 gear, 10 achievements, an epilogue.
 - **v1.82.4** (2026-12-07) — AI use: the owner's statement and who did what in the README ("About AI use"); a short note (`MD.data.aiNote`) in Settings → About and the Credits, a line on the privacy page. No license added: the owner wants the code "fully visible and open to read" (a public repo without a LICENSE stays all rights reserved).
@@ -1258,7 +1259,7 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   every regular One Punch Man monster (`drops: [{ ability, chance }]`, ability drops ignore luck). Secret achievement.
 - **KonoSuba change (owner):** the **Luck Goddess' Panties** are now a **Divine Protection** (passive ability, same name, new
   silly text; +50 luck, +10% steal, +3% crit) instead of an accessory — still only from a successful Steal on a Pickpocket
-  Thief, now a flat **0.01%** (luck no longer raises it; `stealRare: { ability, chance }`). Save v29 migration turns owned
+  Thief, now **0.01%** (since v1.83.2 luck raises it like every drop, ×(1 + 0.02 × luck); `stealRare: { ability, chance }`). Save v29 migration turns owned
   panties gear into the ability (and unequips it).
 
 ## Realm: One Punch Man (v1.31.0, save v28)

@@ -69,6 +69,14 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     await page.waitForTimeout(250);
     await page.click('.ability [data-action="equip"][data-id="' + firstEq + '"]');
     ok(await page.evaluate(id => MD.state.loadout.indexOf(id) >= 0, firstEq), 'equip works');
+    { const spare = await page.evaluate(() => { const st = MD.state, L = ['waterBlade', 'fireball', 'blackFlame', 'poisonBreath', 'stickyThread']; L.forEach(id => MD.abilities.acquire(id));
+        window._sp0 = st.evolution.species; window._lo0 = st.loadout.slice(); st.evolution.species = Math.max(st.evolution.species, 2); while (st.loadout.length < MD.evolution.slotCount()) st.loadout.push(null);
+        st.loadout = L.slice(0, 4); MD.ui.abf = Object.assign(MD.ui.abf || {}, { q: '' }); MD.ui.markDirty('*'); return L[4]; });
+      await page.waitForTimeout(300);
+      await page.evaluate(() => { document.getElementById('toasts').innerHTML = ''; });
+      await page.click('.ability [data-action="equip"][data-id="' + spare + '"]');
+      ok(await page.waitForFunction(() => /All four slots are full/.test(document.getElementById('toasts').textContent), null, { timeout: 2000 }).then(() => true).catch(() => false), 'equip with every slot full counts your slots (four)');
+      await page.evaluate(() => { MD.state.evolution.species = window._sp0; MD.state.loadout = window._lo0; MD.stats.invalidate(); MD.ui.markDirty('*'); }); await page.waitForTimeout(200); }
     await page.waitForTimeout(250);
     await page.evaluate(() => { MD.state.resources.essence += 1e5; });
     await page.waitForTimeout(250);

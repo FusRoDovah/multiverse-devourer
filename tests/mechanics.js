@@ -633,7 +633,8 @@ MD.dungeons.unlocked=()=>true;if(MD.dungeons.enter(dg)){const run=MD.dungeons.ru
 // Rare Steal
 fresh();MD.abilities.acquire('steal');MD.state.loadout[0]='steal';en=fight('pickpocket');Math.random=()=>0.00005;C.trySteal(en,MD.stats.get());Math.random=R0;
 ok(MD.abilities.owned('goddessPanties')&&MD.data.abilities.goddessPanties.rarity==='protection'&&MD.data.abilities.goddessPanties.passive.luck>=50&&!MD.data.equipment.goddessPanties,'a lucky Steal on a pickpocket takes the Luck Goddess\' Panties (now a Divine Protection, +50 luck)');
-fresh();MD.abilities.acquire('steal');MD.state.loadout[0]='steal';MD.state.upgrades.adventurerLuck=500;MD.stats.invalidate();en=fight('pickpocket');Math.random=()=>0.0002;C.trySteal(en,MD.stats.get());Math.random=R0;ok(!MD.abilities.owned('goddessPanties')&&MD.data.enemies.pickpocket.traits.stealRare.chance===0.0001,'0.01% per successful Steal — luck does not raise it');
+fresh();MD.abilities.acquire('steal');MD.state.loadout[0]='steal';en=fight('pickpocket');{const lk=MD.stats.get().luck,p=0.0001*(1+lk*0.02);Math.random=()=>p*1.01;C.trySteal(en,MD.stats.get());Math.random=R0;ok(!MD.abilities.owned('goddessPanties')&&MD.data.enemies.pickpocket.traits.stealRare.chance===0.0001,'0.01% per successful Steal, raised by luck ('+(100*p).toFixed(4)+'% at '+lk+' luck)…');}
+MD.state.upgrades.adventurerLuck=500;MD.stats.invalidate();en=fight('pickpocket');{const lk=MD.stats.get().luck;Math.random=()=>0.0001*(1+lk*0.02)*0.99;C.trySteal(en,MD.stats.get());Math.random=R0;ok(MD.abilities.owned('goddessPanties'),'… more luck, more chance ('+lk+' luck)');MD.state.abilities={...MD.state.abilities};delete MD.state.abilities.goddessPanties;}
 {const old=JSON.parse(JSON.stringify(MD.state));old.version=28;old.equipment.owned.goddessPanties={level:3,quality:1.1,analysed:false};old.equipment.equipped.accessory='goddessPanties';
  const mig=MD.stateSchema.sanitize(old);ok(!mig.equipment.owned.goddessPanties&&mig.equipment.equipped.accessory!=='goddessPanties'&&!!mig.abilities.goddessPanties,'old saves: the panties turn from gear into the Divine Protection (save v29)');}
 // Synergies with stat effects, new fusions
@@ -1398,7 +1399,7 @@ st.items.deerCracker=30;ok(C.offerCracker(dh)&&st.items.deerCracker===29,'… ab
 ok([...regs].every(e=>(D.enemies[e].drops||[]).some(d=>d.ability==='seriousPunch'&&d.chance===0.0001)),'Serious Punch: 0.01% from every regular One Punch Man monster');
 ok(D.abilities.seriousPunch.active.mult===1000,'Serious Punch deals 1000× ATK');
 const r0=Math.random;Math.random=()=>0.00005;MD.equipment.rollDrops(D.enemies.subterranean);Math.random=r0;ok(MD.abilities.owned('seriousPunch'),'a lucky roll drops it');
-fresh();MD.state.player.level=1;const ll=MD.stats.get().luck;Math.random=()=>0.00015;MD.state.upgrades.adventurerLuck=500;MD.stats.invalidate();MD.equipment.rollDrops(D.enemies.subterranean);Math.random=r0;ok(!MD.abilities.owned('seriousPunch'),'luck does not raise the 0.01%');}
+fresh();MD.state.player.level=1;MD.state.upgrades.adventurerLuck=500;MD.stats.invalidate();{const lk=MD.stats.get().luck;Math.random=()=>0.0001*(1+lk*0.02)*0.99;MD.equipment.rollDrops(D.enemies.subterranean);Math.random=r0;ok(MD.abilities.owned('seriousPunch'),'luck raises the 0.01% (+2% of the chance per point: '+(0.01*(1+lk*0.02)).toFixed(4)+'% at '+lk+' luck)');}}
 // ---------- Chainsaw Man ----------
 {fresh();const st=MD.state,C=MD.combat;st.raids.cleared.cosmicGarou=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('chainsaw')&&MD.realms.travel('chainsaw'),'Chainsaw Man opens after Garou');
 const ls=MD.stats.get().lifesteal;MD.realms.travel('jura');ok(Math.abs(ls-MD.stats.get().lifesteal-0.1)<1e-9,'Blood: +10% lifesteal in the realm');MD.realms.travel('chainsaw');

@@ -5,7 +5,7 @@
 (function (MD) {
   'use strict';
   const NEVER = t => ({ mana: 0, conditions: [{ type: 'never', text: t }], grants: [], items: {} });
-  const SP = { ability: 'seriousPunch', chance: 0.0001 }; // Serious Punch: 0.01% from every regular monster of the realm (luck does not help)
+  const SP = { ability: 'seriousPunch', chance: 0.0001 }; // Serious Punch: 0.01% from every regular monster of the realm (luck raises it: +2% of the chance per point)
   MD.data.heroAssocConfig = { classes: [{ id: 'C', at: 0 }, { id: 'B', at: 300 }, { id: 'A', at: 1200 }, { id: 'S', at: 4000 }], per: 0.04, perKill: 1, perBoss: 25, perRaid: 60 };
 
   Object.assign(MD.data.items, {
@@ -46,7 +46,7 @@
     seriousPunch: base({ id: 'seriousPunch', name: 'Serious Punch', rarity: 'unique', category: 'physical', element: 'physical',
       description: 'Serious Series: Serious Punch. For once, he means it. It split the sky above a planet-sized fight. 1000× ATK. A one-in-ten-thousand drop from One Punch Man\'s monsters — the bald man must have dropped it.',
       source: { type: 'drop', realm: 'onepunch' }, active: { kind: 'damage', cost: 100, cooldown: 300, mult: 1000, pierce: 1, element: 'physical', statuses: [], tags: ['burst'] },
-      passive: null, slottable: true, upgrade: { base: 1e12, growth: 1.8, maxLevel: 10 }, counters: ['Anything, once every five minutes'], restrictions: ['0.01% drop from One Punch Man\'s monsters'] }),
+      passive: null, slottable: true, upgrade: { base: 1e12, growth: 1.8, maxLevel: 10 }, counters: ['Anything, once every five minutes'], restrictions: ['0.01% drop from One Punch Man\'s monsters (more with luck)'] }),
     machineGunBlow: base({ id: 'machineGunBlow', name: 'Machine Gun Blow', rarity: 'extra', category: 'physical', element: 'fire', dungeonOnly: 'monsterLair',
       description: 'Dungeon secret (Monster Association Lair, floor 40). Genos\'s spare arm, left behind after a fight: a flurry of rocket-boosted punches.',
       source: { type: 'dungeon', dungeon: 'monsterLair' }, active: { kind: 'damage', cost: 28, cooldown: 10, mult: 0.9, hits: 10, element: 'fire', statuses: [{ id: 'burn', dur: 4, power: 0.3 }], tags: [] },
