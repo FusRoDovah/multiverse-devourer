@@ -820,8 +820,8 @@ const old=JSON.parse(JSON.stringify(st));delete old.grailWar.draft;ok(MD.stateSc
 const setup=()=>{fresh();const st=MD.state;st.realm.unlocked.fate=true;MD.realms.ensureProgress('fate');st.realm.progress.fate.bossesDefeated[MD.data.realms.fate.zones.find(z=>z.boss==='heracles').id]=true;st.grailWar.titles=1;return st;};
 const win=(picks,fall)=>{GW.draftEnter();const r=GW.run();r.pool=picks.concat(['medusa','hassan','kojiro']).slice(0,6);picks.forEach(id=>GW.draftToggle(id));GW.draftConfirm();GW.draftSend(picks[0]);if(fall){GW.fail('test');GW.draftSend(picks[1]);}for(let i=0;i<9;i++){GW.onVictory();if(GW.run()&&GW.run().phase==='pick')GW.draftSend(GW.draftAlive()[0]);}};
 let st=setup();
-ok(['illya','miyu','spaceIshtar'].every(id=>AB[id].draftHidden&&AB[id].source.type==='draftReward')&&AB.chloe.draftNeeds.join()==='emiya,illya'&&AB.miyu.hiddenUntilOwned&&AB.chloe.hiddenUntilOwned&&AB.kaleidoLiner.rarity==='protection','rewards and secrets are marked');
-const pools=[];for(let P=1000;P<1060;P++)pools.push(GW.draftPool(P));ok(pools.every(p=>!p.some(id=>['illya','miyu','spaceIshtar','chloe'].includes(id))),'rewards never appear in the pool, nor Chloe before EMIYA and Illya');
+ok(['illya','miyu','chloe','spaceIshtar'].every(id=>AB[id].draftHidden&&AB[id].source.type==='draftReward')&&AB.miyu.hiddenUntilOwned&&AB.chloe.hiddenUntilOwned&&AB.kaleidoLiner.rarity==='protection','rewards and secrets are marked');
+const pools=[];for(let P=1000;P<1060;P++)pools.push(GW.draftPool(P));ok(pools.every(p=>!p.some(id=>['illya','miyu','spaceIshtar','chloe'].includes(id))),'rewards never appear in the pool');
 ok(MD.abilities.shownName('chloe')==='???'&&MD.abilities.shownName('miyu')==='???'&&MD.abilities.shownName('illya')==='Illyasviel von Einzbern','Miyu and Chloe are ??? until owned');
 // redraw
 st.items.grailShard=20;const P=GW.period(),p0=GW.draftPool();ok(GS.buy('draftReroll')&&JSON.stringify(GW.draftPool())!==JSON.stringify(p0)&&!GS.can('draftReroll'),'shop: redraw the draft pool once per rotation');
@@ -833,9 +833,10 @@ ok(GW.draftPool(night).filter(id=>AB[id].servant==='avenger').length>=3,'… and
 // rewards
 st=setup();win(['edmondDantes','siegfried','arash'],true);ok(MD.abilities.owned('illya')&&!MD.abilities.owned('miyu'),'a draft title brings Illya (not flawless: no Miyu)');
 win(['medusa','hassan','kojiro'],false);ok(MD.abilities.owned('miyu')&&MD.abilities.shownName('miyu')==='Miyu Edelfelt','a flawless draft brings Miyu');
-ok(!GW.exclusives().includes('chloe'),'Chloe waits for EMIYA');MD.abilities.acquire('emiya');ok(GW.exclusives().includes('chloe'),'… then joins the draft-exclusives');
-ok([...Array(40).keys()].some(i=>GW.draftPool(5000+i).includes('chloe')),'… and shows up in pools');
-ok(!MD.abilities.owned('kaleidoLiner'),'no Kaleido Liner yet');win(['chloe','medusa','hassan'],false);ok(MD.abilities.owned('chloe')&&MD.abilities.owned('kaleidoLiner'),'winning Chloe completes the trio: Kaleido Liner');
+win(['emiya','medusa','hassan'],false);ok(!MD.abilities.owned('chloe'),'EMIYA on the team without owning him: no Chloe');MD.abilities.acquire('emiya');
+win(['medusa','hassan','kojiro'],false);ok(!MD.abilities.owned('chloe'),'owning EMIYA and Illya but without EMIYA on the team: no Chloe');
+ok(!GW.exclusives().includes('chloe')&&![...Array(40).keys()].some(i=>GW.draftPool(5000+i).includes('chloe')),'Chloe never shows up in the pool');
+ok(!MD.abilities.owned('kaleidoLiner'),'no Kaleido Liner yet');win(['emiya','medusa','hassan'],false);ok(MD.abilities.owned('chloe')&&MD.abilities.owned('kaleidoLiner'),'a draft won with EMIYA brings Chloe and completes the trio: Kaleido Liner');
 win(['edmondDantes','jeanneAlter','angraAvenger'],false);ok(MD.abilities.owned('spaceIshtar')&&st.grailWar.draft.allAvenger===1,'three Avengers on a winning team bring Space Ishtar');
 ok(GW.draftable().includes('illya')&&GW.draftable().includes('spaceIshtar'),'owned rewards can be drafted like any Servant');
 // Kaleido Liner

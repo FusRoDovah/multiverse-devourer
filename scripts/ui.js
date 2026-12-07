@@ -2785,7 +2785,7 @@
           '<div class="row" style="gap:8px;margin-top:10px">' + (run.phase === 'pick' ? '<button class="btn" data-action="gdBest">Great Sage\'s pick</button>' : '<button class="btn" data-action="tab" data-tab="combat">To the fight</button>') + '<button class="btn danger" data-action="gdForfeit">Leave</button></div>';
       }
       const exNames = GW.exclusives().map(id => (MD.abilities.owned(id) ? '✓ ' : '') + MD.abilities.shownName(id));
-      const rewards = [['illya', 'your first draft title'], ['miyu', 'a secret'], ['spaceIshtar', 'a draft won with three Avengers']].filter(x => A[x[0]]).map(x => (MD.abilities.owned(x[0]) ? '✓ ' : '') + MD.abilities.shownName(x[0]) + ' (' + x[1] + ')');
+      const rewards = [['illya', 'your first draft title'], ['miyu', 'a secret'], ['chloe', 'a secret'], ['spaceIshtar', 'a draft won with three Avengers']].filter(x => A[x[0]]).map(x => (MD.abilities.owned(x[0]) ? '✓ ' : '') + MD.abilities.shownName(x[0]) + ' (' + x[1] + ')');
       const night = GW.avengerNight(drafting ? run.period : GW.period());
       return head + (night ? '<div class="event-strip" role="note">⛓ <b>Night of Avengers</b> — this rotation every Avenger you can draft is in the pool. Three Avengers on a winning team bring a special reward.</div>' : '') + '<div class="card grail-card"><div class="grid grid-2"><div>' + body + '</div>' +
         '<div><div class="kicker">The bracket</div><div class="list">' + matches + '</div>' +

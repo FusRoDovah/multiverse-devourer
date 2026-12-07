@@ -95,7 +95,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
-- **v1.79.0** (2026-12-07) — Grail Draft, part 2: redraw the draft pool (Grail Shard shop, once per rotation); a Night of Avengers every sixth rotation; Space Ishtar for a draft won with three Avengers; Illyasviel von Einzbern (a draft title), Miyu Edelfelt (a flawless draft, secret) and Chloe von Einzbern (a draft-exclusive after EMIYA and Illya, secret); owning all three grants the Divine Protection Kaleido Liner (barrier, mana regeneration, Install a Class Card); 2 achievements.
+- **v1.79.0** (2026-12-07) — Grail Draft, part 2: redraw the draft pool (Grail Shard shop, once per rotation); a Night of Avengers every sixth rotation; Space Ishtar for a draft won with three Avengers; Illyasviel von Einzbern (a draft title), Miyu Edelfelt (a flawless draft, secret) and Chloe von Einzbern (a draft won with EMIYA on the team once you own EMIYA and Illya, secret); owning all three grants the Divine Protection Kaleido Liner (barrier, mana regeneration, Install a Class Card); 2 achievements.
 - **v1.78.0** (2026-12-07) — the Grail Draft (Draft Mode): after a tournament title, draft 3 of 6 Servants at equal power, send one per match, a defeat makes it fall; the Avenger class (beats Ruler, NP from hits taken); 11 draft-exclusive Servants (Siegfried, Arash, Brynhildr, Achilles, Andersen, Jack the Ripper, Spartacus, Amakusa, Edmond Dantès, Jeanne Alter, Angra Mainyu); 3 achievements.
 - **v1.77.1** (2026-12-06) — Combat: an Auto-attack switch; with it off, an Attack button (key A) swings by hand whenever the attack timer is ready. Two Walpurgis tests no longer depend on the clock.
 - **v1.77.0** (2026-12-06) — archetype nodes 3–4 reworked so every tree has two plain nodes, two mechanic or scaling nodes and a keystone: Frozen Moment, Spell Momentum, Living Armour, Shrug Off, Long Absence and Infrastructure.
@@ -211,11 +211,10 @@ merged change — minor for content, patch for fixes — and add a line here (a 
 - **Rewards** (`draftWin`, source `draftReward`, `draftHidden`: never in the pool until owned): **Illyasviel von Einzbern** (Caster,
   Quintett Feuer, 4 hits) — any draft title (so players with titles from v1.78.0 get her on their next win); **Miyu Edelfelt**
   (Caster, Wish Upon the Stars: heal 35% + evade) — a flawless draft title; **Space Ishtar** (Avenger, Edin Shugurra Quasar) — a
-  title with three Avengers drafted. **Chloe von Einzbern** (Archer, Kakuyoku Sanren, 3 hits) is a draft-exclusive with `draftNeeds:
-  ['emiya', 'illya']`.
+  title with three Avengers drafted; **Chloe von Einzbern** (Archer, Kakuyoku Sanren, 3 hits) — a title with EMIYA on the team once you
+  own EMIYA and Illya (owner: she never shows up in the pool). `draftNeeds` still exists for pool entries but nothing uses it now.
 - **Secrets** (owner): `hiddenUntilOwned` (Miyu, Chloe, Kaleido Liner) → `MD.abilities.hidden(id)` / `shownName(id)` = '???' until
-  owned: Servants tab (locked card "A secret of the Grail Draft."), draft card (pool entry "??? · secret", exclusives and rewards
-  lists), combat slot and banner, NP log line, draft log lines. Achievements never name them.
+  owned: Servants tab (locked card "A secret of the Grail Draft."), draft card (rewards list), combat slot and banner, NP log line, draft log lines. Achievements never name them.
 - **Kaleido Liner** (Divine Protection, `rarity: 'protection'`, source `kaleido`; granted by an `ability:acquired` listener in
   grailwar.js when Illya, Miyu and Chloe are all owned; `MD.data.kaleidoConfig`): +25% mana regeneration (passive); every fight starts
   behind a barrier of 10% max HP (`rt.fight.kaleido`, set in `combat.spawn`, soaks damage first in `enemyAttack`; odds model adds it to

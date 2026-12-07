@@ -213,9 +213,9 @@
       if (MD.grailShop.blessing() < MD.data.grailShop.blessing.max) { st.grailWar.blessing = MD.grailShop.blessing() + 1; blessing = true; } else MD.resources.addItem('grailShard', c.blessingShards);
       r.picks.forEach(id => { if (MD.abilities.owned(id)) MD.abilities.gainMastery(id, c.mastery); });
       survivors.forEach(id => { if (MD.data.abilities[id].draftOnly && !MD.abilities.owned(id)) { MD.abilities.acquire(id, 'Grail Draft'); gained.push(id); } });
-      // Rewards: a draft title brings Illya; a flawless one Miyu; three Avengers Space Ishtar (Kaleido Liner follows from the trio)
+      // Rewards: a draft title brings Illya; a flawless one Miyu; with EMIYA on the team (owning EMIYA and Illya) Chloe; three Avengers Space Ishtar (Kaleido Liner follows from the trio)
       const reward = (id, ok) => { if (ok && MD.data.abilities[id] && !MD.abilities.owned(id)) { MD.abilities.acquire(id, 'Grail Draft reward'); gained.push(id); } };
-      reward('illya', true); reward('miyu', flawless); reward('spaceIshtar', r.picks.every(id => MD.data.abilities[id].servant === 'avenger'));
+      reward('illya', true); reward('miyu', flawless); reward('chloe', r.picks.indexOf('emiya') >= 0 && MD.abilities.owned('emiya') && MD.abilities.owned('illya')); reward('spaceIshtar', r.picks.every(id => MD.data.abilities[id].servant === 'avenger'));
       if (d.titles === 1) MD.evolution.claim('grailDraft:first', c.firstEp, 'First Grail Draft title');
       st.fate.seals = MD.data.fateConfig.seals;
       MD.log('🏆 You win the Grail Draft' + (flawless ? ' without losing a Servant' : '') + '!' + (gained.length ? ' New Servant' + (gained.length > 1 ? 's' : '') + ': ' + gained.map(id => MD.data.abilities[id].name).join(', ') + '.' : '') + ' +' + c.titleShards + ' Grail Shards' + (blessing ? ', Grail Blessing +1' : '') + '.', 'level');

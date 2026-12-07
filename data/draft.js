@@ -94,8 +94,8 @@
        Chloe is a sealed-away side of Illya, now her sister, who projects Kanshō and Bakuya like EMIYA's Archer card.
        FGO: Illya (Caster) — Quintett Feuer, 4 hits; Miyu (Caster) — Wish Upon the Stars, a support NP that heals; Chloe (Archer)
        — Kakuyoku Sanren (Triple-Linked Crane Wings), sure hit; Mind's Eye (Fake). Their texts stay magical-girl adventure.
-     Unlocks (grailwar.js draftWin): Illya — any draft title; Miyu — a flawless draft title (hiddenUntilOwned); Chloe — joins the
-       draft pool as a draft-exclusive once you own EMIYA and Illya (draftNeeds; hiddenUntilOwned). Owning all three grants the
+     Unlocks (grailwar.js draftWin): Illya — any draft title; Miyu — a flawless draft title; Chloe — a draft title with EMIYA on
+       your team once you own EMIYA and Illya (owner, Dec 7: she never shows up in the pool). Miyu and Chloe are hiddenUntilOwned. Owning all three grants the
        Divine Protection Kaleido Liner (barrier, mana regeneration, Install a Class Card: scripts/fate.js). */
   const SR = ['Servant: summon it in the Servant slot (one at a time); its Noble Phantasm fires at 100% NP'];
   A.spaceIshtar = S({ id: 'spaceIshtar', name: 'Space Ishtar', element: 'arcane', draftHidden: true, source: { type: 'draftReward', how: 'avengers' }, restrictions: SR.concat(['Grail Draft: win a draft with three Avengers on your team']),
@@ -113,8 +113,8 @@
   'caster', 'Wish Upon the Stars', { kind: 'defend', heal: 0.35, element: 'arcane', selfStatuses: [{ id: 'evade', dur: 8 }] }, { critMult: 0.25, npGainPct: 0.15 },
   ['Long fights (healing, a ward)', 'Assassins (class advantage)']);
 
-  A.chloe = S({ id: 'chloe', name: 'Chloe von Einzbern', element: 'physical', hiddenUntilOwned: true, draftNeeds: ['emiya', 'illya'], restrictions: SR.concat(['A secret of the Grail Draft']),
-    description: 'Secret draft-exclusive. Archer. Illya\'s mischievous little sister, who uses an Archer\'s projection: twin swords thrown and traced again. Triple-Linked Crane Wings never misses; Mind\'s Eye (Fake) helps you dodge.' },
+  A.chloe = S({ id: 'chloe', name: 'Chloe von Einzbern', element: 'physical', draftHidden: true, hiddenUntilOwned: true, source: { type: 'draftReward', how: 'emiya' }, restrictions: SR.concat(['A secret of the Grail Draft']),
+    description: 'Secret Grail Draft reward. Archer. Illya\'s mischievous little sister, who uses an Archer\'s projection: twin swords thrown and traced again. Triple-Linked Crane Wings never misses; Mind\'s Eye (Fake) helps you dodge.' },
   'archer', 'Kakuyoku Sanren: Triple-Linked Crane Wings', { mult: 3.6, hits: 3, pierce: 0.3, tags: ['sureHit'] }, { playerEvasion: 0.05, critMult: 0.25 },
   ['Evasive enemies (sure hit)', 'Sabers (class advantage)']);
 
