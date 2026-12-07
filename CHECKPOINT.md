@@ -102,6 +102,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.81.1** (2026-12-07) — Castorice: Mooncocoon (Honkai: Star Rail, secret until found): fall in Amphoreus after the Irontomb raid and the Maiden of Death catches you; from then on a killing blow gets you back up at full HP once every 10 minutes of play (5.5 at level 10), on its own timer beside the Resurrection Bracelet; 2 secret achievements (title "Held by Death").
 - **v1.81.0** (2026-12-07) — secret realm Honkai: Star Rail (19 zones, the most of any realm): six arcs from Herta Space Station to Planarcadia, a raid for each arc boss, Weakness Break, the nine Paths, the Simulated Universe, Silver Wolf LV.999's God Mode (the strongest Divine Protection, handed out by Aha), the Ice Elation joke; 13 achievements.
 - **v1.80.1** (2026-12-07) — Meltlilith's voice: haughty, sadistic and teasing (owner asked why her suggestive side was left out; her personality is back, sexual content stays out): new texts, voice lines (`MD.data.meltLines`) for her contract, summons, Noble Phantasm, Crime Ballet, the Melt Virus drain and every heart level.
 - **v1.80.0** (2026-12-07) — Meltlilith: the Alter Ego class (strong against Rider/Caster/Assassin, weak against Saber/Archer/Lancer); secret raid The Sakura Labyrinth (after the Corrupted Grail and a Grail Draft title) with Meltlilith at Level 999 draining you; as your Servant: Melt Virus, Crime Ballet, numbness, Sadistic Streak, a heart (bond) that upgrades Saraswati Meltout; synergy Two Kinds of Hunger (Predator); emblem Liquid Heart; 2 achievements with titles.
@@ -245,6 +246,12 @@ merged change — minor for content, patch for fixes — and add a line here (a 
 - `state.starrail = { path, breaks, ice }` (default-filled, kept; Paths re-open with their raids after a reincarnation — said in the
   Reincarnation tab). 13 achievements (12 realm-secret + Trust Me, This Is Tier 0 for God Mode, title Player Two; others: Trailblazer,
   Pathstrider). Credits: HoYoverse (miHoYo), README spoiler block.
+- **Castorice: Mooncocoon** (v1.81.1, `castorice`, passive, `hiddenUntilOwned`): `MD.starrail.cocoon()` runs in combat.js right after
+  the Resurrection Bracelet on a killing blow: back up at full HP, once every `starrailConfig.castorice.cooldown` (600 s) of play, −30 s
+  per level (330 s at level 10); timer saved in `state.starrail.cocoonAt` (play time), count in `cocoons`. Found on a plain
+  `combat:defeat` in an Amphoreus zone (Okhema, Castrum Kremnos, the Black Tide) once the Irontomb raid is cleared. Overview row
+  "Mooncocoon"; secret achievements Not Yet, Said Death and Mooncocoon (25 catches, title Held by Death) — not realm-tagged, so God
+  Mode's requirements stay the same.
 
 ## Meltlilith, the Alter Ego class, the Sakura Labyrinth (v1.80.0)
 - Owner (Dec 7) approved every proposal: Alter Ego class, Melt Virus tied to Predator, a Level 999 secret raid, the heart meter, her flaws;

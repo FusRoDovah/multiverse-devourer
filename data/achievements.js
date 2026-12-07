@@ -344,6 +344,8 @@
     iceElation: { cat: 'secret', secret: true, realm: 'starrail', name: 'Ice Elation', desc: 'Win 50 fights on the Path of Elation with nothing but ice in your loadout and nobody at your side. Say it out loud.', pts: 15, title: 'Ice Elation (Isolation)',
       check: st => !!(st.starrail && st.starrail.ice >= 50), progress: st => n((st.starrail && st.starrail.ice) || 0, 50) },
     godMode: { cat: 'secret', secret: true, name: 'Trust Me, This Is Tier 0', desc: 'Get invited onto the team of an invincible player.', pts: 40, title: 'Player Two', check: st => !!st.abilities.silverWolf999 },
+    castorice: { cat: 'secret', secret: true, name: 'Not Yet, Said Death', desc: 'Be caught by the Maiden of Death.', pts: 10, check: st => !!(st.abilities.castorice && !st.abilities.castorice.temp) },
+    mooncocoon: { cat: 'secret', secret: true, name: 'Mooncocoon', desc: 'Get back up out of a Mooncocoon 25 times.', pts: 15, title: 'Held by Death', check: st => !!(st.starrail && st.starrail.cocoons >= 25), progress: st => n((st.starrail && st.starrail.cocoons) || 0, 25) },
     commandSeal: { cat: 'secret', secret: true, name: 'By the Command Seal', desc: 'Use a Command Seal.', pts: 5, check: st => (st.fate.used || 0) > 0 },
     theWorld: { cat: 'secret', secret: true, name: 'Toki wo Tomare', desc: 'Own The World.', pts: 10, check: st => !!(st.abilities.theWorld && !st.abilities.theWorld.temp) },
     shionCook: { cat: 'secret', secret: true, name: 'Do Not Eat the Cooking', desc: 'Put Shion in your party.', pts: 5, check: st => st.tempest.party.indexOf('shion') >= 0 }

@@ -32,7 +32,11 @@
       elation: { name: 'Elation', aeon: 'Aha', icon: '🎭', from: 'voracity', mods: { luck: 15, critMult: 0.3 }, text: '+15 luck, +0.3× critical damage — Aha laughs' }
     },
     godMode: { achievements: true, floor: 100 }, // Silver Wolf LV.999: every Star Rail achievement and floor 100 of the Simulated Universe
-    ahaFavourite: { dmgPct: 0.1, luck: 10, critMult: 0.2, text: 'God Mode on the Path of Elation: +10% damage, +10 luck, +0.2× critical damage — Aha\'s favourite player' }
+    ahaFavourite: { dmgPct: 0.1, luck: 10, critMult: 0.2, text: 'God Mode on the Path of Elation: +10% damage, +10 luck, +0.2× critical damage — Aha\'s favourite player' },
+    /* Castorice's Mooncocoon: a killing blow wraps you in a cocoon and you get back up at full HP, once every `cooldown` seconds of play
+       (−`perLevel` per level above 1, never below `min`). Its own timer, separate from the Resurrection Bracelet. Castorice finds you when
+       you fall in Amphoreus after the Irontomb raid (`zones`). */
+    castorice: { cooldown: 600, perLevel: 30, min: 330, hp: 1, zones: ['okhema', 'castrumKremnos', 'blackTideShore'], raid: 'irontomb', achieve: 25 }
   };
 
   Object.assign(MD.data.items, {
@@ -114,6 +118,11 @@
       description: 'Dungeon secret (The Simulated Universe, floor 40). Madam Herta\'s ultimate — she did not explain it, because you would not understand it. Spin.',
       source: { type: 'dungeon', dungeon: 'simulatedUniverse' }, active: { kind: 'damage', cost: 38, cooldown: 15, mult: 2.1, hits: 4, element: 'water', statuses: [{ id: 'slow', dur: 4 }], tags: ['burst'] },
       passive: { abilityDmgPct: 0.06 }, slottable: true, upgrade: { base: 7e21, growth: 1.7, maxLevel: 10 }, counters: ['Groups'], restrictions: ['Dungeon secret'] }),
+    // Castorice (Amphoreus): found by falling there after the Irontomb raid
+    castorice: base({ id: 'castorice', name: 'Castorice: Mooncocoon', rarity: 'ultimate', category: 'passive', element: null,
+      description: 'The Chrysos Heir of Death, the Maiden of Aidonia, whose touch no living thing survives — so she holds you without touching. When a blow would kill you, a Mooncocoon closes around you and you get back up at full HP. Once every 10 minutes of play (30 s shorter per level, 5.5 minutes at level 10). Its own timer: it works alongside the Resurrection Bracelet.',
+      source: { type: 'castorice' }, hiddenUntilOwned: true, active: null, passive: { hpPct: 0.08 }, slottable: false,
+      upgrade: { base: 8e21, growth: 1.7, maxLevel: 10 }, counters: ['Killing blows'], restrictions: ['Fall in Amphoreus after the Irontomb raid'] }),
     // The strongest Divine Protection
     silverWolf999: { id: 'silverWolf999', name: 'Silver Wolf LV.999: God Mode', rarity: 'protection', category: 'passive', element: null,
       description: 'Divine Protection — the strongest there is. An invincible player who has cleared the universe and unlocked every achievement came back for one more run, and decided you were on her team. God Mode: crowd control does nothing to you, every hit you land counts as a weakness (Weakness Break follows you into every world), and the numbers are simply higher. "Trust me, this is tier 0."',

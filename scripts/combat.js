@@ -805,6 +805,7 @@
       if (p.hp <= 0 && MD.admin.god()) p.hp = s.maxHp; // admin god mode
       if (p.hp <= 0 && en.hp > 0 && s.undying && !f.undyingUsed) { f.undyingUsed = true; p.hp = 1; clog('Undying: you endure the killing blow at 1 HP!', 'good'); }
       if (p.hp <= 0 && en.hp > 0 && C.reviveReady()) { rt.reviveAt = MD.state.meta.playtime; p.hp = s.maxHp * Math.min(1, s.revive); clog('💫 The Resurrection Bracelet glows — you get back up!', 'good'); MD.bus.emit('player:revived'); }
+      if (p.hp <= 0 && en.hp > 0 && MD.starrail.cocoon()) { p.hp = s.maxHp * MD.data.starrailConfig.castorice.hp; clog('🦋 A Mooncocoon closes around you — Castorice will not let you die yet. You get back up at full HP.', 'good'); }
       if (en.hp <= 0 && tr.possession && (en.possessions || 0) < tr.possession.times) {
         if (MD.sage.analysis(en.id) >= 100) { if (!en.trueBody) { en.trueBody = true; clog('Great Sage: "That is the true body." There is nowhere left to possess.', 'sage'); } }
         else { en.possessions = (en.possessions || 0) + 1; en.hp = en.maxHp * tr.possession.hpPct; en.charging = null; clog(en.name + ' laughs — and possesses another body! (' + en.possessions + '/' + tr.possession.times + ') Full analysis would reveal the true one.', 'danger'); return; }

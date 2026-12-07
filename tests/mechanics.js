@@ -1198,6 +1198,20 @@ ok(MD.stats.get().revive>=0.5,'Resurrection Bracelet: revive at 50% or more (qua
 C.reset(true);C.spawn('giantBat',1);C.rt.phase='fighting';const en=C.rt.fight.enemy;en.atk=1e9;en.hp=en.maxHp=1e9;st.player.hp=1;
 const d0=st.stats.deaths;for(let i=0;i<60&&C.rt.fight;i++)C.fightStep(0.1,MD.stats.get(),st.player);
 ok(st.stats.deaths===d0+1,'… it revives once, then the cooldown lets the next killing blow through');}
+// Castorice: Mooncocoon
+{fresh();const C=MD.combat,st=MD.state,SR=MD.starrail,D=MD.data,K=D.starrailConfig.castorice;st.realm.unlocked.starrail=true;MD.realms.ensureProgress('starrail');MD.realms.travel('starrail');st.realm.zone='okhema';
+ok(MD.abilities.hidden('castorice'),'Castorice is secret until she finds you');
+MD.bus.emit('combat:defeat',{id:'x'});ok(!MD.abilities.owned('castorice'),'… not before the Irontomb raid');st.raids.cleared.irontomb=1;
+MD.bus.emit('combat:defeat',{id:'x',raid:true});ok(!MD.abilities.owned('castorice'),'… not from a raid defeat');
+st.realm.zone='hertaStorage';MD.bus.emit('combat:defeat',{id:'x'});ok(!MD.abilities.owned('castorice'),'… not outside Amphoreus');
+st.realm.zone='okhema';MD.bus.emit('combat:defeat',{id:'x'});ok(MD.abilities.owned('castorice')&&D.achievements.castorice.check(st),'Castorice: fall in Amphoreus after the Irontomb raid');
+C.reset(true);C.spawn('srGryphon',1);C.rt.phase='fighting';const en=C.rt.fight.enemy;en.atk=1e30;en.hp=en.maxHp=1e30;st.player.hp=1;
+const d0=st.stats.deaths;for(let i=0;i<60&&C.rt.fight;i++)C.fightStep(0.1,MD.stats.get(),st.player);
+ok(st.stats.deaths===d0+1&&st.starrail.cocoons===1,'… the Mooncocoon catches one killing blow, then its timer lets the next through');
+ok(SR.cocoonCd()===K.cooldown&&SR.cocoonLeft()>0&&!SR.cocoonReady(),'… every '+K.cooldown/60+' minutes of play');
+st.meta.playtime+=K.cooldown+1;ok(SR.cocoonReady(),'… and it comes back');st.abilities.castorice.level=10;ok(SR.cocoonCd()===Math.max(K.min,K.cooldown-9*K.perLevel),'… sooner with levels ('+SR.cocoonCd()/60+' min at level 10)');
+st.starrail.cocoonAt=st.meta.playtime;const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.starrail.cocoonAt===st.meta.playtime&&sv.starrail.cocoons===1,'… the timer survives save/load');
+const bad=JSON.parse(JSON.stringify(st));bad.starrail.cocoonAt='x';ok(MD.stateSchema.sanitize(bad).starrail.cocoonAt===null,'… a broken timer is dropped');}
 // Number One's Wristband
 {fresh();const st=MD.state;st.trust.value=0;const m0=MD.heroX.heroMult();MD.equipment.gain('numberOneBand','raid');MD.equipment.equip('numberOneBand');MD.stats.invalidate();
 ok(MD.heroX.effective()===600&&MD.heroX.heroMult()>m0*1.5,'Number One\'s Wristband: Trust counts as at least 600 for the Hero slot');}
