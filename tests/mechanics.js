@@ -1198,6 +1198,21 @@ ok(MD.stats.get().revive>=0.5,'Resurrection Bracelet: revive at 50% or more (qua
 C.reset(true);C.spawn('giantBat',1);C.rt.phase='fighting';const en=C.rt.fight.enemy;en.atk=1e9;en.hp=en.maxHp=1e9;st.player.hp=1;
 const d0=st.stats.deaths;for(let i=0;i<60&&C.rt.fight;i++)C.fightStep(0.1,MD.stats.get(),st.player);
 ok(st.stats.deaths===d0+1,'… it revives once, then the cooldown lets the next killing blow through');}
+// UI themes (v1.82.0): SILVER-WOLF, AHA, PATHSTRIDER; the Player Two emblem
+{fresh();const st=MD.state,NC=MD.codes,T=MD.data.uiThemes,P=MD.data.starrailConfig.paths;
+ok(NC.uiTheme()===null,'no theme by default');NC.redeem('RETRO');NC.redeem('silver wolf');ok(NC.on('silverWolf')&&!NC.on('retro')&&NC.uiTheme()==='silverWolf','SILVER-WOLF: on, and the other themes go off');
+NC.redeem('AHA');ok(NC.uiTheme()==='aha'&&!NC.on('silverWolf'),'AHA: one theme at a time');NC.toggle('silverWolf');ok(NC.uiTheme()==='silverWolf'&&!NC.on('aha'),'… switching one back on switches the other off');
+NC.redeem('PATHSTRIDER');ok(NC.uiTheme()==='destruction','PATHSTRIDER: Destruction when you walk no Path');
+st.realm.unlocked.starrail=true;st.raids.cleared.voracity=1;MD.starrail.walk('elation');ok(NC.uiTheme()==='elation','… follows the Path you walk');
+st.settings.pathTheme='nihility';ok(NC.uiTheme()==='nihility','… or the one you pick');st.settings.pathTheme='elation';MD.abilities.acquire('silverWolf999');ok(NC.uiTheme()==='elation999'&&T.elation999.bg==='split','… Elation turns into Silver Wolf × Aha with God Mode');
+ok(Object.keys(P).every(k=>T[k]&&T[k].bg==='circles')&&['silverWolf','aha'].every(k=>T[k].bg!=='circles'),'every Path has colours; Silver Wolf and Aha have their own animated backgrounds');
+const keys=Object.keys(T.silverWolf.vars);ok(Object.values(T).every(t=>Object.keys(t.vars).join()===keys.join()&&Object.values(t.vars).every(v=>/^#[0-9a-f]{6}$/.test(v))&&[t.line,t.glyph,t.node].every(c=>/^\d+, \d+, \d+$/.test(c))),'… each theme sets the same colours, all valid');
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4));return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];},cr=(a,b)=>(Math.max(lum(a),lum(b))+0.05)/(Math.min(lum(a),lum(b))+0.05);
+ok(Object.values(T).every(t=>['--panel','--panel-2','--panel-3'].every(p=>cr(t.vars['--dim'],t.vars[p])>=4.5&&cr(t.vars['--text'],t.vars[p])>=7)),'… dim text stays readable (WCAG AA) on every panel');
+const bad=JSON.parse(JSON.stringify(st));bad.settings.pathTheme='nonsense';ok(MD.stateSchema.sanitize(bad).settings.pathTheme==='follow','an unknown Path theme falls back to following your Path');
+const AV=MD.avatars,e=MD.data.avatars.playerTwo;ok(e&&e.px.length===16&&!AV.earned('playerTwo'),'Player Two (half wolf, half Aha) is not earned by owning God Mode alone');
+st.realm.unlocked.starrail=false;ok(AV.hidden('playerTwo'),'… and stays hidden while Star Rail is unfound');st.realm.unlocked.starrail=true;
+st.abilities.silverWolf999.mastery=1e6;ok(AV.earned('playerTwo')&&!AV.hidden('playerTwo'),'… earned by mastering Silver Wolf LV.999 fully');}
 // Castorice: Mooncocoon
 {fresh();const C=MD.combat,st=MD.state,SR=MD.starrail,D=MD.data,K=D.starrailConfig.castorice;st.realm.unlocked.starrail=true;MD.realms.ensureProgress('starrail');MD.realms.travel('starrail');st.realm.zone='okhema';
 ok(MD.abilities.hidden('castorice'),'Castorice is secret until she finds you');
@@ -1694,7 +1709,7 @@ s2.settings.notify=false;delete ctx.window.Notification;delete ctx.setTimeout;if
 // ---------- More codes (v1.50.0) ----------
 {fresh();const st=MD.state,NC=MD.codes,C=MD.combat,N=MD.num,K=MD.data.challengeConfig;
 const fun=Object.keys(MD.data.codes).filter(id=>!NC.isChallenge(id));MD.stats.invalidate();const sOff=JSON.stringify(MD.stats.get());
-for(const id of fun)NC.redeem(MD.data.codes[id].code);MD.stats.invalidate();ok(fun.every(NC.on)&&JSON.stringify(MD.stats.get())===sOff,'Fun codes: all '+fun.length+' switched on, stats are exactly the same');
+for(const id of fun)NC.redeem(MD.data.codes[id].code);MD.stats.invalidate();ok(fun.every(id=>NC.on(id)||MD.data.codes[id].theme)&&JSON.stringify(MD.stats.get())===sOff,'Fun codes: all '+fun.length+' switched on (one theme at a time), stats are exactly the same');
 MD.log('Analysis complete: Dire Wolf.','sage');ok(/^«(Confirmed|Understood|Answer|Notice)\.» /.test(st.log[st.log.length-1].text)&&!/^«/.test((MD.log('x','info'),st.log[st.log.length-1].text)),'NOTICE: Great Sage\'s lines get its voice, others do not');
 ok(/\(.+\)$/.test(NC.shion('Shion\'s Stew').name)&&!!NC.shion('x').note,'SHION-COOKING: dishes get what they deserve');
 C.reset(true);C.spawn('direWolf',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=C.rt.fight.enemy.maxHp=1e12;NC.meter=[];st.meta.playtime=1000;C.hitEnemy(1,'physical',{basic:true});

@@ -2,6 +2,10 @@
    Great Sage: a cyan analysis display (hex grid, drifting glyphs, a pulsing data network, scan lines).
    Raphael:    golden rotating magic circles, light rays and rising motes.
    Ciel:       the same circles in violet and rose, with soft flowing ribbons.
+   Code themes (MD.codes.uiTheme(), palettes in MD.data.uiThemes) take over while on:
+   SILVER-WOLF: a game HUD — flickering pixel blocks, glitch bars, scrolling "LV.999"/"GG" code, a loading bar and HUD frames.
+   AHA:         a stage — a giant grinning mask tilting in a spotlight, falling confetti, "HA" floating up.
+   PATHSTRIDER: the magic circles in the Path's colours; Elation with God Mode splits the screen: Silver Wolf left, Aha right.
    One canvas behind the app, ~30 fps, paused while the tab is hidden; a still frame with Reduce motion;
    off entirely with settings.animatedBg = false. Pure presentation: never touches game state. */
 (function (MD) {
@@ -14,7 +18,10 @@
     ciel: { glyph: '214, 150, 255', line: '255, 157, 226', node: '255, 236, 250' }
   };
   let cv = null, ctx = null, w = 0, h = 0, dpr = 1, mode = 'sage', raf = 0, last = 0, t = 0;
-  let glyphs = [], nodes = [], motes = [];
+  let glyphs = [], nodes = [], motes = [], pal = THEMES.sage, blocks = [], bars = [], confetti = [], has = [];
+  const CODE = ['LV.999', 'GG', 'HP ∞', 'Ctrl+C', 'Ctrl+V', '0x3F', 'sudo', '>_', 'EXP MAX', 'PLAYER 2', 'HACK', '404', '{ }', '// TODO', 'PAUSE', '1UP', '✓ CLEAR', 'NEW GAME+', 'SPEEDRUN', 'ANY%', 'NO HIT', 'patch 4.7', 'aim bot? no.', 'git push', 'bug ≠ feature'];
+  const HA = ['HA', 'HA', 'HAHA', '哈', '哈哈', 'Ha!', 'ha ha', '♪', '★', 'HA HA HA'];
+  const CONF = ['255, 79, 123', '242, 201, 76', '255, 143, 192', '255, 255, 255', '176, 38, 59'];
   // Notification glow colours by toast kind (anything else uses the current theme's line colour)
   const FLASH = { good: '110, 231, 168', warn: '251, 191, 36', level: '255, 214, 120', sage: '79, 214, 232' };
   let glow = null, lastFlash = -1e9, flashes = 0;
@@ -34,10 +41,11 @@
     /** Pick the theme from the wisdom skill tier and the settings. */
     refresh() {
       if (!cv) return;
-      const tier = MD.evolution.tier('greatSage');
-      const next = tier >= 2 ? 'ciel' : tier >= 1 ? 'raphael' : 'sage';
+      const tier = MD.evolution.tier('greatSage'), th = MD.codes && MD.codes.uiTheme && MD.codes.uiTheme(), T = th && MD.data.uiThemes[th];
+      const next = T ? th : tier >= 2 ? 'ciel' : tier >= 1 ? 'raphael' : 'sage';
       if (next !== mode) { mode = next; BG.seed(); }
-      document.body.dataset.sage = mode;
+      pal = T || THEMES[mode];
+      document.body.dataset.sage = tier >= 2 ? 'ciel' : tier >= 1 ? 'raphael' : 'sage';
       const on = MD.state.settings.animatedBg !== false;
       cv.style.display = on ? '' : 'none';
       BG.stop();
@@ -51,7 +59,7 @@
     flash(kind) {
       const se = MD.state && MD.state.settings; if (!cv || !se || se.animatedBg === false || se.reduceMotion || se.bgFlash === false) return false;
       const now = performance.now(); if (now - lastFlash < 450) return false; lastFlash = now;
-      const rgb = FLASH[kind] || THEMES[mode].line;
+      const rgb = FLASH[kind] || pal.line;
       if (!glow) { glow = document.createElement('div'); glow.id = 'bg-flash'; glow.setAttribute('aria-hidden', 'true'); document.body.insertBefore(glow, cv.nextSibling); }
       glow.style.background = 'radial-gradient(ellipse 70% 60% at 82% 88%, rgba(' + rgb + ', .45), rgba(' + rgb + ', .14) 45%, transparent 75%),' +
         'radial-gradient(ellipse 120% 90% at 50% 50%, rgba(' + rgb + ', .10), transparent 70%)';
@@ -78,6 +86,12 @@
       glyphs = Array.from({ length: Math.round(area / 26000) }, () => ({ x: rand(0, w), y: rand(0, h), v: rand(6, 18), a: rand(0.05, 0.22), s: rand(10, 15), g: GLYPHS[Math.floor(Math.random() * GLYPHS.length)] }));
       nodes = Array.from({ length: Math.round(area / 60000) + 8 }, () => ({ x: rand(0, w), y: rand(0, h), vx: rand(-8, 8), vy: rand(-8, 8), p: rand(0, 6.28) }));
       motes = Array.from({ length: Math.round(area / 18000) }, () => ({ x: rand(0, w), y: rand(0, h), v: rand(8, 26), r: rand(0.6, 2.2), p: rand(0, 6.28) }));
+      // Silver Wolf: code columns; Aha: confetti and laughter
+      const cols = Math.max(6, Math.round(w / 90));
+      blocks = []; bars = [];
+      has = Array.from({ length: Math.round(area / 50000) + 6 }, () => ({ x: rand(0, w), y: rand(0, h), v: rand(14, 34), a: rand(0.08, 0.3), s: rand(12, 26), p: rand(0, 6.28), g: HA[Math.floor(Math.random() * HA.length)] }));
+      confetti = Array.from({ length: Math.round(area / 14000) }, () => ({ x: rand(0, w), y: rand(-h, h), v: rand(30, 80), r: rand(0, 6.28), vr: rand(-3, 3), sw: rand(0, 6.28), c: CONF[Math.floor(Math.random() * CONF.length)], s: rand(3, 7) }));
+      glyphs.forEach((g, i) => { g.col = i % cols; g.x = (g.col + 0.5) * w / cols + rand(-12, 12); g.code = CODE[Math.floor(Math.random() * CODE.length)]; });
     },
     start() { if (raf || !cv || document.hidden || MD.state.settings.animatedBg === false || MD.state.settings.reduceMotion) return; last = performance.now(); raf = requestAnimationFrame(BG.loop); },
     stop() { if (raf) cancelAnimationFrame(raf); raf = 0; },
@@ -88,7 +102,17 @@
     },
     frame(dt) {
       t += dt; ctx.clearRect(0, 0, w, h);
-      if (mode === 'sage') BG.drawSage(dt); else BG.drawCircles(dt, THEMES[mode]);
+      const kind = pal.bg;
+      if (kind === 'wolf') BG.drawWolf(dt, pal);
+      else if (kind === 'aha') BG.drawAha(dt, pal);
+      else if (kind === 'split') { // Silver Wolf on the left, Aha on the right, a glitching seam between them
+        const seam = w / 2 + Math.sin(t * 0.7) * w * 0.04;
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, seam, h); ctx.clip(); BG.drawWolf(dt, MD.data.uiThemes.silverWolf); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.rect(seam, 0, w - seam, h); ctx.clip(); BG.drawAha(dt, MD.data.uiThemes.aha); ctx.restore();
+        for (let y = 0; y < h; y += 6) { const off = Math.sin(y * 0.05 + t * 9) * 3 + (Math.random() < 0.04 ? (Math.random() - 0.5) * 30 : 0); ctx.fillStyle = 'rgba(' + (y % 12 ? '79, 230, 255' : '255, 79, 123') + ', 0.18)'; ctx.fillRect(seam + off - 1, y, 2, 6); }
+      }
+      else if (kind === 'circles') BG.drawCircles(dt, pal);
+      else if (mode === 'sage') BG.drawSage(dt); else BG.drawCircles(dt, THEMES[mode]);
     },
 
     /* ---- Great Sage: analysis display ---- */
@@ -138,6 +162,74 @@
       [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]].forEach(([x, y, sx, sy2]) => { ctx.beginPath(); ctx.moveTo(x, y + L * sy2); ctx.lineTo(x, y); ctx.lineTo(x + L * sx, y); ctx.stroke(); });
     },
 
+    /* ---- SILVER-WOLF: a game HUD being hacked ---- */
+    drawWolf(dt, th) {
+      const rgba = (c, a) => 'rgba(' + c + ', ' + a.toFixed(3) + ')';
+      // Pixel grid
+      ctx.strokeStyle = rgba(th.glyph, 0.035); ctx.lineWidth = 1; ctx.beginPath();
+      for (let x = 0; x < w; x += 24) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h); } for (let y = 0; y < h; y += 24) { ctx.moveTo(0, y + 0.5); ctx.lineTo(w, y + 0.5); } ctx.stroke();
+      // Flickering pixel blocks (snap to the grid, fade out)
+      if (Math.random() < 0.5) blocks.push({ x: Math.floor(Math.random() * w / 24) * 24, y: Math.floor(Math.random() * h / 24) * 24, n: 1 + Math.floor(Math.random() * 3), life: 0.6 + Math.random() * 1.2, age: 0, c: Math.random() < 0.5 ? th.line : Math.random() < 0.5 ? th.glyph : th.node });
+      blocks = blocks.filter(b => (b.age += dt) < b.life);
+      for (const b of blocks) { const a = 0.16 * (1 - b.age / b.life) * (0.6 + 0.4 * Math.sin(b.age * 40)); ctx.fillStyle = rgba(b.c, Math.max(0, a)); for (let i = 0; i < b.n; i++) ctx.fillRect(b.x + i * 24 + 2, b.y + 2, 20, 20); }
+      // Scrolling code, in columns
+      ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+      for (const g of glyphs) {
+        g.y += g.v * 1.6 * dt; if (g.y > h + 20) { g.y = -20; g.code = CODE[Math.floor(Math.random() * CODE.length)]; }
+        ctx.font = Math.round(g.s) + 'px "JetBrains Mono", monospace';
+        const hot = g.code === 'LV.999' || g.code === 'GG';
+        ctx.fillStyle = rgba(hot ? th.line : th.glyph, g.a * (hot ? 1.4 : 0.9)); ctx.fillText(g.code, g.x, g.y);
+      }
+      ctx.textAlign = 'start';
+      // Glitch bars: a band tears sideways for a moment, split into cyan and magenta
+      if (Math.random() < 0.035) bars.push({ y: Math.random() * h, hh: 4 + Math.random() * 26, off: (Math.random() - 0.5) * 80, life: 0.12 + Math.random() * 0.25, age: 0 });
+      bars = bars.filter(b => (b.age += dt) < b.life);
+      for (const b of bars) { const a = 0.22 * (1 - b.age / b.life); ctx.fillStyle = rgba(th.line, a); ctx.fillRect(b.off, b.y, w, b.hh); ctx.fillStyle = rgba(th.node, a * 0.8); ctx.fillRect(-b.off * 0.6, b.y + b.hh * 0.3, w, b.hh * 0.5); }
+      // A loading bar that never quite finishes, and HUD frames in the corners
+      const lw = Math.min(320, w * 0.4), lx = w - lw - 28, ly = h - 34, prog = (t * 0.11) % 1;
+      ctx.strokeStyle = rgba(th.line, 0.25); ctx.lineWidth = 1; ctx.strokeRect(lx + 0.5, ly + 0.5, lw, 8);
+      ctx.fillStyle = rgba(th.line, 0.18); ctx.fillRect(lx + 2, ly + 2, (lw - 3) * Math.min(0.999, prog * 1.05), 5);
+      ctx.font = '11px "JetBrains Mono", monospace'; ctx.fillStyle = rgba(th.glyph, 0.35); ctx.fillText('INJECTING… ' + Math.min(99.9, prog * 105).toFixed(1) + '%', lx, ly - 10);
+      ctx.fillText('LV.999 · PLAYER 2 · ' + (Math.floor(t) % 2 ? '■' : '□') + ' REC', 28, 34);
+      ctx.strokeStyle = rgba(th.line, 0.2); ctx.lineWidth = 2; const m = 14, L = 38;
+      [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]].forEach(([x, y, sx, sy]) => { ctx.beginPath(); ctx.moveTo(x, y + L * sy); ctx.lineTo(x, y); ctx.lineTo(x + L * sx, y); ctx.stroke(); });
+      // Scan lines
+      ctx.fillStyle = rgba(th.glyph, 0.02); for (let y = (t * 30) % 4; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+    },
+
+    /* ---- AHA: the stage of the Aeon of Elation ---- */
+    drawAha(dt, th) {
+      const rgba = (c, a) => 'rgba(' + c + ', ' + a.toFixed(3) + ')';
+      // Spotlight, swaying
+      const sx = w * (0.7 + 0.12 * Math.sin(t * 0.35)), g = ctx.createRadialGradient(sx, h * 0.38, 10, sx, h * 0.38, Math.max(w, h) * 0.55);
+      g.addColorStop(0, rgba(th.line, 0.12)); g.addColorStop(1, rgba(th.line, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      // The mask: a big grinning face, tilting and bobbing as if laughing
+      const R = Math.min(w, h) * 0.3, mx = sx, my = h * 0.38 + Math.sin(t * 2.2) * 6, laugh = Math.abs(Math.sin(t * 1.6));
+      ctx.save(); ctx.translate(mx, my); ctx.rotate(Math.sin(t * 0.5) * 0.18);
+      ctx.lineWidth = 2; ctx.strokeStyle = rgba(th.node, 0.16); ctx.beginPath(); ctx.ellipse(0, 0, R * 0.82, R, 0, 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = rgba(th.glyph, 0.14); ctx.beginPath(); ctx.ellipse(0, 0, R * 0.9, R * 1.08, 0, 0, 6.283); ctx.stroke();
+      ctx.fillStyle = rgba(th.node, 0.03); ctx.beginPath(); ctx.ellipse(0, 0, R * 0.82, R, 0, 0, 6.283); ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = rgba(th.node, 0.22); // laughing eyes: ^ ^
+      [-1, 1].forEach(sd => { ctx.beginPath(); ctx.arc(sd * R * 0.33, -R * 0.18, R * 0.14, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); });
+      ctx.fillStyle = rgba(th.line, 0.16); [-1, 1].forEach(sd => { ctx.beginPath(); ctx.ellipse(sd * R * 0.5, R * 0.1, R * 0.1, R * 0.06, 0, 0, 6.283); ctx.fill(); }); // cheeks
+      ctx.fillStyle = rgba(th.line, 0.18); ctx.strokeStyle = rgba(th.node, 0.24); ctx.lineWidth = 3; // the grin opens with the laugh
+      ctx.beginPath(); ctx.moveTo(-R * 0.5, R * 0.22); ctx.quadraticCurveTo(0, R * (0.62 + 0.22 * laugh), R * 0.5, R * 0.22); ctx.quadraticCurveTo(0, R * 0.38, -R * 0.5, R * 0.22); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      // Laughter floating up
+      ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+      for (const x of has) {
+        x.y -= x.v * dt; x.x += Math.sin(t * 2 + x.p) * 12 * dt; if (x.y < -30) { x.y = h + 30; x.x = Math.random() * w; x.g = HA[Math.floor(Math.random() * HA.length)]; }
+        ctx.save(); ctx.translate(x.x, x.y); ctx.rotate(Math.sin(t * 3 + x.p) * 0.25);
+        ctx.font = 'bold ' + Math.round(x.s) + 'px Cinzel, serif'; ctx.fillStyle = rgba(Math.sin(x.p) > 0 ? th.line : th.glyph, x.a); ctx.fillText(x.g, 0, 0); ctx.restore();
+      }
+      ctx.textAlign = 'start';
+      // Confetti
+      for (const c of confetti) {
+        c.y += c.v * dt; c.r += c.vr * dt; c.x += Math.sin(t * 1.5 + c.sw) * 20 * dt; if (c.y > h + 10) { c.y = -10; c.x = Math.random() * w; }
+        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r); ctx.fillStyle = rgba(c.c, 0.35); ctx.fillRect(-c.s / 2, -c.s / 4, c.s, c.s / 2 * Math.abs(Math.cos(t * 4 + c.sw)) + 1); ctx.restore();
+      }
+    },
+
     /* ---- Raphael / Ciel: rotating magic circles ---- */
     drawCircles(dt, th) {
       const cx = w * 0.78, cy = h * 0.3, R = Math.min(w, h) * 0.42;
@@ -163,7 +255,7 @@
       ctx.save(); ctx.translate(w * 0.12, h * 0.82); ctx.rotate(-t * 0.1);
       ring(R * 0.35, 0, 0.1, 1); poly(8, R * 0.33, 0, 0.08); ctx.restore();
       // Ciel: soft ribbons
-      if (mode === 'ciel') {
+      if (mode === 'ciel' || pal.bg === 'circles') { // Ciel and the Paths: soft ribbons
         for (let k = 0; k < 3; k++) {
           ctx.strokeStyle = 'rgba(' + th.line + ', ' + (0.07 + 0.03 * k) + ')'; ctx.lineWidth = 2;
           ctx.beginPath();

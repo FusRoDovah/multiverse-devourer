@@ -146,6 +146,8 @@
       B.on('pups:born', p => U.toast('🐺 A litter is born: ' + p.born.map(x => esc(x.name)).join(', '), 'level'));
       B.on('loops:changed', () => U.markDirty('raids', 'overview'));
       B.on('codes:atomic', p => U.modal({ title: '☢ I am… atomic.', html: '<p style="font-size:15px">Violet light swallows the battlefield. When it fades, <b>' + esc(p.name) + '</b> is gone — and so is everything behind it, the clouds, and some of the sky.</p><p class="dim">Shadow Garden will be talking about this for weeks.</p>', buttons: [{ label: 'Adjust the long coat', cls: 'primary' }] }));
+      B.on('starrail:path', () => { if (MD.codes.on('paths')) U.applySettings(); });
+      B.on('starrail:godMode', () => { if (MD.codes.on('paths')) U.applySettings(); });
       B.on('codes:changed', () => { U.applySettings(); U.markDirty('settings', 'overview', 'combat', 'sage'); });
       B.on('combat:defeat', () => { if (MD.codes.on('toBeContinued')) U.toBeContinued(); });
       B.on('codes:ironman', f => { U.setTab('combat'); U.markDirty('*'); U.modal({ title: '☠ Ironman: ' + esc(f.name) + ' has fallen',
@@ -534,6 +536,8 @@
     applySettings() {
       document.body.classList.toggle('reduce-motion', !!MD.state.settings.reduceMotion);
       document.body.classList.toggle('retro', MD.codes.on('retro')); // RETRO
+      { const th = MD.codes.uiTheme(), T = MD.data.uiThemes, b = document.body, keys = Object.keys(T.silverWolf.vars); // SILVER-WOLF, AHA, PATHSTRIDER
+        if (th) { b.dataset.theme = th; for (const k in T[th].vars) b.style.setProperty(k, T[th].vars[k]); } else { delete b.dataset.theme; keys.forEach(k => b.style.removeProperty(k)); } }
       if (!MD.codes.on('photoMode')) U.photo(false);
       if (MD.background) MD.background.refresh();
       const at = document.querySelector('.tabs [data-tab="admin"]');
@@ -879,11 +883,11 @@
     pfpPick: () => {
       const AV = MD.avatars, D = MD.data.avatars, a = AV.st();
       const cells = Object.keys(D).filter(id => !AV.hidden(id) || AV.earned(id)).map(id => { const e = D[id], got = AV.earned(id), on = a.kind === 'emblem' && a.id === id, b = e.realm ? AV.bossOf(e.realm) : null;
-        const how = e.ability ? (got ? esc(MD.data.abilities[e.ability].name) : 'A secret of the far side of the Moon') : e.den ? 'Soul Chip counter' : !e.realm ? 'Default' : esc(MD.data.realms[e.realm].name) + (b ? ' · ' + (got ? esc(MD.data.enemies[b.boss].name) : 'defeat its boss') : '');
+        const how = e.mastered ? (got ? esc(MD.data.abilities[e.mastered].name) + ', fully mastered' : MD.abilities.owned(e.mastered) ? 'Master ' + esc(MD.data.abilities[e.mastered].name) + ' fully (' + MD.abilities.masteryLevel(e.mastered) + '/10)' : 'An invincible player\'s secret') : e.ability ? (got ? esc(MD.data.abilities[e.ability].name) : 'A secret of the far side of the Moon') : e.den ? 'Soul Chip counter' : !e.realm ? 'Default' : esc(MD.data.realms[e.realm].name) + (b ? ' · ' + (got ? esc(MD.data.enemies[b.boss].name) : 'defeat its boss') : '');
         return '<button class="pfp-cell' + (on ? ' on' : '') + (got ? '' : ' locked') + '"' + (got ? ' data-action="pfpSet" data-id="' + id + '"' : ' disabled') + '><img class="px" src="' + esc(AV.url(id)) + '" alt=""><b>' + (got ? esc(e.name) : '???') + '</b><span class="q">' + how + '</span></button>'; });
       const secret = Object.keys(D).filter(id => AV.hidden(id) && !AV.earned(id)).length;
       U.modal({ title: '🖼 Profile picture (experimental)', html: '<p class="muted" style="margin-top:0">Pixel emblems you earn by defeating each realm\'s boss — or upload any picture. An uploaded picture is shrunk to 128×128 and stays in your save on this device (and in your own exports / Google Drive copy); it is never sent anywhere else.</p>' +
-        '<div class="pfp-grid">' + cells.join('') + (secret ? '<div class="pfp-cell locked"><img class="px" src="' + esc(AV.url('slime')) + '" alt=""><b>???</b><span class="q">' + secret + ' secret realm' + (secret > 1 ? 's' : '') + '</span></div>' : '') + '</div>' +
+        '<div class="pfp-grid">' + cells.join('') + (secret ? '<div class="pfp-cell locked"><img class="px" src="' + esc(AV.url('slime')) + '" alt=""><b>???</b><span class="q">' + secret + ' secret' + (secret > 1 ? 's' : '') + '</span></div>' : '') + '</div>' +
         '<div class="pfp-upl">' + (a.data ? '<img class="pfp" src="' + esc(a.data) + '" alt="">' : '<div class="pfp pfp-empty">＋</div>') + '<div style="flex:1"><b>Your own picture</b><div class="muted" style="font-size:13px">PNG, JPG, GIF or WebP · shrunk to 128×128 · stays on your device</div></div>' +
         (a.data && a.kind !== 'upload' ? '<button class="btn sm" data-action="pfpUseUpload">Use it</button>' : '') + (a.data ? '<button class="btn sm ghost" data-action="pfpClear">Remove</button>' : '') +
         '<label class="btn sm">Upload…<input type="file" accept="image/*" data-change="pfpFile" hidden></label></div>', buttons: [{ label: 'Close' }] });
@@ -1284,6 +1288,7 @@
   const realmPass = (kind, id, f) => f === 'all' || (f === '_other' ? !U.homeRealm(kind, id) : U.homeRealm(kind, id) === f);
 
   const CHANGES = {
+    pathTheme: v => { MD.state.settings.pathTheme = MD.data.starrailConfig.paths[v] ? v : 'follow'; U.applySettings(); },
     pfpFile: (v, el) => { const f = el && el.files && el.files[0]; if (!f) return; MD.avatars.upload(f).then(() => { U.toast('🖼 Profile picture updated.', 'good'); U.closeModal(); ACTIONS.pfpPick(); }, e => U.toast(esc(e.message), 'warn')); },
     rebirthTarget: v => { const n = Math.max(1, Math.floor(+v || 0)); MD.state.dragon.auto.target = n; U.markDirty('prestige'); },
     abRealm: v => { U.abf.realm = v; U.markDirty('abilities'); },
@@ -3799,7 +3804,8 @@
         (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views, profile pictures)', 'data-key="experimental"') : '') +
         (MD.codes.count() ? '<div class="kicker" style="margin-top:6px">Your codes · ' + MD.codes.count() + ' / ' + Object.keys(MD.data.codes).length + ' found</div><div class="list code-list">' +
           Object.keys(MD.data.codes).filter(MD.codes.redeemed).map(id => { const c = MD.data.codes[id], ch = MD.codes.isChallenge(id), nb = ((MD.state.challenge || {}).bosses || {})[id] || 0;
-            return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">' + (c.permadeath ? '☠ permadeath' : 'challenge') + '</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + (id === 'photoMode' && MD.codes.on(id) ? '<button class="btn sm" data-action="photoMode" style="margin-right:6px">📷 Enter (P)</button>' : '') + toggle(MD.codes.on(id), 'codeSwitch', MD.codes.on(id) ? 'On' : 'Off', 'data-id="' + id + '"') + '</div>'; }).join('') + '</div>' : '') +
+            return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">' + (c.permadeath ? '☠ permadeath' : 'challenge') + '</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + (id === 'photoMode' && MD.codes.on(id) ? '<button class="btn sm" data-action="photoMode" style="margin-right:6px">📷 Enter (P)</button>' : '') + (id === 'paths' ? (() => { const P = MD.data.starrailConfig.paths, cur = P[se.pathTheme] ? se.pathTheme : 'follow';
+              return '<select class="btn sm" data-change="pathTheme" aria-label="Path colours" style="margin-right:6px"><option value="follow"' + (cur === 'follow' ? ' selected' : '') + '>The Path I walk</option>' + Object.keys(P).map(k => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + P[k].icon + ' ' + esc(P[k].name) + (k === 'elation' && MD.starrail.godMode() ? ' (LV.999)' : '') + '</option>').join('') + '</select>'; })() : '') + toggle(MD.codes.on(id), 'codeSwitch', MD.codes.on(id) ? 'On' : 'Off', 'data-id="' + id + '"') + '</div>'; }).join('') + '</div>' : '') +
         (MD.codes.loreCount() ? '<div class="kicker" style="margin-top:6px">Lore secrets · ' + MD.codes.loreCount() + ' / ' + Object.keys(MD.data.loreCodes).length + ' found</div><p class="muted" style="font-size:12.5px;margin:2px 0 8px">' +
           Object.keys(MD.data.loreCodes).filter(MD.codes.loreFound).map(id => MD.data.loreCodes[id].icon + ' ' + esc(MD.data.loreCodes[id].name)).join(' · ') + '<br><span class="dim">Some texts hide more. Look for words in capitals.</span></p>' : '') +
         ('<p class="muted">Enter a code.</p><div class="row"><input class="btn" style="text-align:left" id="admin-code" autocomplete="off" spellcheck="false" placeholder="Code"><button class="btn primary" data-action="adminUnlock">Redeem</button></div>') +

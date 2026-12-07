@@ -11,7 +11,7 @@
       version: SAVE_VERSION,
       meta: { created: now, lastSave: now, lastTick: now, playtime: 0 },
       // Reduce motion follows the system setting for new games
-      settings: { autosaveSec: 30, numberFormat: 'suffix', showOffline: true, reduceMotion: typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, animatedBg: true, bgFlash: true, handForge: true, supplyAsk: true, labUnlocked: false, experimental: false, codes: {}, cloud: { auto: false, last: 0, email: '' }, avatar: { kind: 'emblem', id: 'slime', data: '' } },
+      settings: { autosaveSec: 30, numberFormat: 'suffix', showOffline: true, reduceMotion: typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, animatedBg: true, bgFlash: true, handForge: true, supplyAsk: true, labUnlocked: false, experimental: false, codes: {}, pathTheme: 'follow', cloud: { auto: false, last: 0, email: '' }, avatar: { kind: 'emblem', id: 'slime', data: '' } },
       player: { name: 'Nameless Slime', species: 'slime', level: 1, xp: 0, hp: 50, mana: 20 },
       resources: { essence: 0, research: 0, evoPoints: 0, fragments: 0, prestige: 0 },
       items: {},
@@ -357,6 +357,7 @@
     for (const k in st.sage.analysis) st.sage.analysis[k] = MD.num.clamp(st.sage.analysis[k], 0, 100);
     if (['suffix', 'sci'].indexOf(st.settings.numberFormat) < 0) st.settings.numberFormat = 'suffix';
     st.settings.autosaveSec = MD.num.clamp(st.settings.autosaveSec || 30, 10, 300);
+    if (st.settings.pathTheme !== 'follow' && !MD.data.starrailConfig.paths[st.settings.pathTheme]) st.settings.pathTheme = 'follow'; // PATHSTRIDER
     st.version = SAVE_VERSION;
     return st;
   }

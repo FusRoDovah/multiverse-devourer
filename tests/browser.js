@@ -1146,6 +1146,27 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '60-to-be-continued.png') });
   await page.evaluate(() => { for (const id of ['retro', 'photoMode', 'dpsMeter', 'menacing', 'toBeContinued']) MD.codes.toggle(id); });
   await page.waitForTimeout(2600);
+  // Star Rail themes: SILVER-WOLF, AHA, PATHSTRIDER (God Mode Elation splits the screen)
+  await page.evaluate(() => { MD.state.settings.animatedBg = true; MD.state.settings.reduceMotion = false; MD.codes.redeem('SILVER-WOLF'); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(900);
+  ok(await page.evaluate(() => document.body.dataset.theme === 'silverWolf' && getComputedStyle(document.body).getPropertyValue('--accent').trim() === '#4fe6ff' && MD.background.mode() === 'silverWolf'), 'SILVER-WOLF: the theme and its background apply');
+  await page.screenshot({ path: path.join(out, '60a-theme-silver-wolf.png') });
+  await page.evaluate(() => { MD.codes.redeem('AHA'); });
+  await page.waitForTimeout(900);
+  ok(await page.evaluate(() => document.body.dataset.theme === 'aha' && MD.background.mode() === 'aha'), 'AHA: Aha\'s stage');
+  await page.screenshot({ path: path.join(out, '60b-theme-aha.png') });
+  await page.evaluate(() => { MD.codes.redeem('PATHSTRIDER'); MD.ui.setTab('settings'); MD.ui.markDirty('*'); });
+  await page.waitForSelector('select[data-change="pathTheme"]', { timeout: 5000 });
+  await page.selectOption('select[data-change="pathTheme"]', 'hunt'); await page.waitForTimeout(600);
+  ok(await page.evaluate(() => document.body.dataset.theme === 'hunt' && MD.state.settings.pathTheme === 'hunt'), 'PATHSTRIDER: pick a Path\'s colours in Settings');
+  await page.screenshot({ path: path.join(out, '60c-theme-hunt.png') });
+  await page.evaluate(() => { MD.state.abilities.silverWolf999 = { level: 1, mastery: 0, uses: 0, acquired: 0, kills: 0, procs: 0, manual: 0 }; MD.state.settings.pathTheme = 'elation'; MD.ui.applySettings(); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(900);
+  ok(await page.evaluate(() => document.body.dataset.theme === 'elation999'), 'PATHSTRIDER: Elation with God Mode is Silver Wolf × Aha');
+  await page.screenshot({ path: path.join(out, '60d-theme-elation999.png') });
+  await page.evaluate(() => { delete MD.state.abilities.silverWolf999; MD.codes.toggle('paths'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !document.body.dataset.theme && !document.body.style.getPropertyValue('--accent')), 'themes off: the default colours are back');
   // Save slots: start a new game in slot 2, then go back to slot 1
   const slotName = await page.evaluate(() => { MD.state.player.name = 'SlotOne'; MD.saveManager.save(); MD.ui.setTab('settings'); MD.ui.markDirty('*'); return MD.state.player.name; });
   await page.waitForSelector('[data-action="slotSwitch"][data-n="2"]', { timeout: 5000 });
