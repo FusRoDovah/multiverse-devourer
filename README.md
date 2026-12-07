@@ -22,7 +22,7 @@ mention that. Additionally, I obviously do not plan to earn money from a silly t
 **Who did what**
 
 - **Me:** the idea and the direction. Which worlds come in, what each one should feel like and which characters and mechanics
-  matter. Every feature request, every design call ("make her special considering her lore", "add a Draft Mode to the Holy Grail War"), what stays and
+  matter. Every feature request, every design call ("make her special considering her lore", "this feels like a chore, automate it"), what stays and
   what gets changed. I reviewed and merged everything, and I play it.
 - **Claude (Anthropic's AI):** almost all of the writing and building. The code, the in-game texts and descriptions, the
   research and summaries of each series' lore, the pixel emblems, the balancing (with a simulated odds model, not real play),
