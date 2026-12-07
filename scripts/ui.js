@@ -2011,9 +2011,9 @@
       if (src.type === 'tech') return 'Invented in the Technology workshop (Research → Technology).';
       if (src.type === 'loops') return 'Solve every Return by Death Loop with ★★★ (Raids & Quests, Re:Zero).';
       if (src.type === 'tournament') return id === MD.data.grailWarConfig.champion ? 'Granted with your first Holy Grail War title.' : 'Tournament-exclusive: win a Holy Grail War Tournament where their Master is the headliner.';
+      if (src.type === 'castorice') return MD.state.realm.unlocked.starrail ? 'Amphoreus: after the last Coreflame, Death\'s Heir waits for those who fall there.' : 'Found in a realm you have not found yet.';
       if (MD.abilities.hidden(id)) return 'A secret of the Grail Draft.';
       if (src.type === 'draftReward') return src.how === 'title' ? 'Grail Draft reward: your first draft title brings her.' : src.how === 'avengers' ? 'Grail Draft reward: win a draft with three Avengers on your team (a Night of Avengers helps).' : 'Grail Draft reward.';
-      if (src.type === 'castorice') return MD.state.realm.unlocked.starrail ? 'Amphoreus: after the last Coreflame, Death\'s Heir waits for those who fall there.' : 'Found in a realm you have not found yet.';
       if (src.type === 'kaleido') return 'Own three certain Servants.';
       if (src.type === 'draft') return 'Draft-exclusive: win a Grail Draft with this Servant on your team — and it must not fall (Raids › Events, after your first tournament title).';
       if (src.type === 'quest') return 'Veldora\'s questline (Unlimited Imprisonment research).';

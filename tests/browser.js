@@ -736,6 +736,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.keyboard.press('w'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => /The Paths/.test((document.querySelector('.modal') || {}).textContent || '')), 'Star Rail: key W opens the Paths');
   await page.click('.modal footer .btn'); await page.waitForTimeout(200);
+  await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); }); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').innerText; return /Death's Heir waits/.test(t) && !/Mooncocoon/.test(t); }), 'Castorice: her ??? card hints at Amphoreus (not the Grail Draft) and keeps her name secret');
   await page.screenshot({ path: path.join(out, '42d-kaleido-install.png') });
   // ---- Grail Shard shop, Kaijin's Forge, Shion's Kitchen ----
   await page.evaluate(() => { MD.state.items.grailShard = 50; MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
@@ -770,7 +772,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => !MD.state.den.hand && !!document.querySelector('.pk-last')), 'poker: calling settles the hand and shows the result');
   // D'Arby's other bets
   await page.evaluate(() => { MD.state.den.patience = 20; MD.state.resources.essence += 1e11; MD.bus.emit('den:changed'); }); await page.waitForTimeout(200);
-  await page.click('[data-action="catDeal"][data-i="0"]'); await page.waitForTimeout(250);
+  await page.click('[data-action="catDeal"][data-i="0"]');
+  await page.waitForFunction(() => !!MD.state.den.games.cat.bet && document.querySelectorAll('[data-action="catPlay"]').length === 3, null, { timeout: 3000 }).catch(() => {});
   ok(await page.evaluate(() => !!MD.state.den.games.cat.bet && document.querySelectorAll('[data-action="catPlay"]').length === 3), 'cat bet: two plates to bet on and "That is your cat!"');
   await page.click('[data-action="catPlay"][data-v="accuse"]'); await page.waitForTimeout(250);
   ok(await page.evaluate(() => !MD.state.den.games.cat.bet && !!document.querySelector('.pk-last')), 'cat bet: resolved via UI');
@@ -1117,7 +1120,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => /unofficial, non-commercial fan game/.test(document.querySelector('.panel.active').textContent)), 'Settings: the fan-game disclaimer is shown');
   await page.evaluate(() => { window._sk2 = MD.state.realm.unlocked.saiki; if (MD.state.realm.current === 'saiki') MD.realms.travel('jura'); delete MD.state.realm.unlocked.saiki; for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
   await page.click('[data-action="showCredits"]');
-  await page.waitForFunction(() => { const h = document.querySelector('#modal-root .modal h2'); return h && h.textContent === 'Credits' && /secret realm/.test(document.querySelector('#modal-root .modal').textContent); }, null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => { const h = document.querySelector('#modal-root .modal h2'), t = (document.querySelector('#modal-root .modal') || {}).textContent || ''; return h && h.textContent === 'Credits' && /secret realm/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t); }, null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => { const t = document.querySelector('#modal-root .modal').textContent; return /That Time I Got Reincarnated as a Slime/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t) && /secret realm/.test(t); }), 'Credits: lists the series and creators; an undiscovered secret realm stays unnamed');
   await page.evaluate(() => { if (window._sk2) MD.state.realm.unlocked.saiki = window._sk2; MD.ui.closeModal(); });
   // Settings → About: a link to the game's GitHub (new tab)
