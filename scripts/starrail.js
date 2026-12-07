@@ -1,0 +1,74 @@
+/* scripts/starrail.js — the secret realm Honkai: Star Rail: Weakness Break, the Paths, Silver Wolf LV.999's God Mode.
+   Weakness Break (realm rule `weaknessBreak`, or anywhere with God Mode): every enemy gets Toughness at spawn (en.tough). Hits with an
+   element it is weak to (affinity > 1) — or any hit after an implant (Canvas of Colour, Allow Changes?) or with God Mode — wear it down
+   (basic 10, abilities 25). At 0 it breaks: stunned 2.5 s and +25% damage taken for 6 s, then Toughness refills.
+   Paths (`state.starrail.path`): one Aeon's blessing at a time (stats via `MD.starrail.mods()`), lit by the arcs' raids.
+   God Mode: granted when every Star Rail achievement is earned and floor 100 of the Simulated Universe is reached. */
+(function (MD) {
+  'use strict';
+  const C = () => MD.data.starrailConfig;
+  const SR = MD.starrail = {
+    st() { const s = MD.state.starrail; return s && typeof s === 'object' ? s : (MD.state.starrail = { path: null, breaks: 0 }); },
+    godMode() { return !!(MD.state && MD.state.abilities.silverWolf999); },
+    /** Weakness Break is on: in the realm (not the Tower) or anywhere with God Mode. */
+    active() { return !!MD.state && ((MD.realms.has('weaknessBreak') && !MD.tower.active()) || SR.godMode()); },
+    /* ---------- Paths ---------- */
+    pathOpen(id) { const p = C().paths[id]; if (!p) return false; return !!MD.state.realm.unlocked.starrail && (!p.from || !!MD.state.raids.cleared[p.from]); },
+    path() { const p = SR.st().path; return p && SR.pathOpen(p) ? p : null; },
+    walk(id) {
+      if (id && !SR.pathOpen(id)) return false;
+      SR.st().path = id || null; MD.stats.invalidate(); MD.bus.emit('starrail:path', { path: id || null });
+      if (id) { const p = C().paths[id]; MD.log('✦ You walk the Path of ' + p.name + ' — ' + p.aeon + ' is watching. ' + p.text + '.', 'level'); }
+      return true;
+    },
+    mods() { const p = SR.path(), out = p ? Object.assign({}, C().paths[p].mods) : {};
+      if (p === 'elation' && SR.godMode()) for (const k in C().ahaFavourite) if (typeof C().ahaFavourite[k] === 'number') out[k] = (out[k] || 0) + C().ahaFavourite[k]; // Aha's favourite player
+      return out; },
+    /* ---------- Weakness Break ---------- */
+    onSpawn(en) { if (!SR.active()) return; en.tough = en.toughMax = C().toughness * (en.boss ? 2 : 1); en.brokenUntil = 0; },
+    weak(en, element) { if (SR.godMode() || (en.implantUntil && MD.combat.rt.fight && MD.combat.rt.fight.elapsed < en.implantUntil)) return true; const a = en.def.affinity[element]; return a != null && a > 1; },
+    broken(en) { const f = MD.combat.rt.fight; return !!(f && en.brokenUntil && f.elapsed < en.brokenUntil); },
+    /** Damage multiplier for a hit, after wearing Toughness down (called from combat.hitEnemy). */
+    hit(en, element, opts) {
+      if (en.tough == null || !SR.active()) return 1;
+      const f = MD.combat.rt.fight, c = C();
+      if (SR.broken(en)) return 1 + c.brokenDmg;
+      if (en.brokenUntil && f.elapsed >= en.brokenUntil) { en.tough = en.toughMax; en.brokenUntil = 0; }
+      if (opts.source === 'ally' || !SR.weak(en, element)) return 1;
+      en.tough -= opts.basic ? c.basicHit : c.abilityHit;
+      if (en.tough > 0) return 1;
+      en.tough = 0; en.brokenUntil = f.elapsed + c.brokenFor; SR.st().breaks++;
+      if (!en.def.traits.unstoppable) { MD.combat.addEnemyStatus('stun', c.breakStun); if (en.charging) { en.charging = null; en.timer = 0; } }
+      MD.combat.clog('💥 Weakness Break! ' + en.name + ' is stunned and takes +' + Math.round(c.brokenDmg * 100) + '% damage.', 'crit');
+      MD.bus.emit('starrail:break', { id: en.id });
+      return 1 + c.brokenDmg;
+    },
+    implant(en, sec) { const f = MD.combat.rt.fight; if (f) { en.implantUntil = f.elapsed + (sec || 10); MD.combat.clog('Weakness implanted: every element counts against ' + en.name + ' for ' + (sec || 10) + 's.', 'good'); } },
+    /** Odds model: share of the fight spent broken, roughly (needs a weakness you can hit). */
+    estimateMult(d) {
+      if (!SR.active()) return 1;
+      const els = new Set(['physical']); for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero, MD.fate.servant()])) { const a = id && MD.data.abilities[id] && MD.data.abilities[id].active; if (a && a.element) els.add(a.element); }
+      const weak = SR.godMode() || [...els].some(e => (d.affinity[e] || 1) > 1);
+      return weak ? 1 + C().brokenDmg * 0.4 : 1;
+    },
+    /* ---------- Silver Wolf LV.999 ---------- */
+    achievementsDone() { const A = MD.data.achievements, done = (MD.state.achievements && MD.state.achievements.done) || {}; const ids = Object.keys(A).filter(id => A[id].realm === 'starrail'); return ids.length > 0 && ids.every(id => done[id]); },
+    godModeReady() { return MD.state.realm.unlocked.starrail && SR.achievementsDone() && (MD.state.dungeons.best.simulatedUniverse || 0) >= C().godMode.floor; },
+    tickAcc: 0,
+    tick(dt) {
+      if (!MD.state || SR.godMode()) return; SR.tickAcc += dt; if (SR.tickAcc < 5) return; SR.tickAcc = 0;
+      if (SR.godModeReady()) { MD.abilities.acquire('silverWolf999', 'every achievement in the universe'); MD.log('🎭 Aha laughs across the Star Rail — the Aeon of Elation loves a player who finishes everything. It hands the controller to Silver Wolf LV.999: "GG. You actually cleared it all? …Fine. Player Two, you\'re on my team now." God Mode granted. (Walk the Path of Elation for Aha\'s favour.)', 'level'); MD.bus.emit('starrail:godMode'); }
+    }
+  };
+  /* Ice Elation (say it out loud: "isolation"). Win while walking the Path of Elation with only Ice (water) skills in your loadout and
+     nobody in your party — just you, the cold and Aha laughing. Counted in state.starrail.ice (a secret achievement at 50). */
+  SR.iceElation = () => {
+    const st = MD.state; if (!st || SR.path() !== 'elation') return false;
+    const acts = st.loadout.filter(Boolean).map(id => MD.data.abilities[id]).filter(d => d && d.active);
+    return acts.length > 0 && acts.every(d => (d.active.element || d.element) === 'water') && !(st.tempest && st.tempest.party && st.tempest.party.length);
+  };
+  MD.bus.on('combat:victory', () => {
+    if (!SR.iceElation()) return; const s = SR.st(); s.ice = (s.ice || 0) + 1;
+    if (s.ice === 1) MD.log('❄🎭 Ice Elation. Isolation. Same thing, if you say it fast enough. Aha thinks this is hilarious.', 'info');
+  });
+})(window.MD);

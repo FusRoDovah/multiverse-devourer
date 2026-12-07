@@ -18,7 +18,7 @@
     MD.bus.emit('combat:log');
   }
   const has = (list, id) => list.some(x => x.id === id);
-  const disabled = () => { const numb = MD.fate.quirk('numb'); return rt.playerStatuses.some(x => ((x.id === 'stun' || x.id === 'fear') && !numb) || x.id === 'swallowed' || x.id === 'exhausted' || x.id === 'timeStop'); }; // Meltlilith: stun and fear slide off
+  const disabled = () => { const god = MD.starrail.godMode(), numb = god || MD.fate.quirk('numb'); return rt.playerStatuses.some(x => ((x.id === 'stun' || x.id === 'fear') && !numb) || ((x.id === 'swallowed' || x.id === 'timeStop') && !god) || x.id === 'exhausted'); }; // Meltlilith: stun and fear slide off; God Mode: no crowd control // Meltlilith: stun and fear slide off
   function addStatus(list, id, dur, power, srcAtk) {
     const ex = list.find(x => x.id === id);
     if (ex) { ex.t = Math.max(ex.t, dur); ex.power = Math.max(ex.power || 0, power || 0); ex.srcAtk = Math.max(ex.srcAtk || 0, srcAtk || 0); }
@@ -73,6 +73,7 @@
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0, taken: 0 };
       MD.fate.spent = false; // Arash's Stella: a new fight, a new arrow
       if (MD.fate.quirk('ballet')) rt.fight.ballet = MD.data.meltConfig.ballet; // Crime Ballet: two evades a fight
+      MD.starrail.onSpawn(en); // Weakness Break: Toughness
       if (MD.fate.kaleido()) rt.fight.kaleido = MD.stats.get().maxHp * MD.data.kaleidoConfig.barrier; // Kaleido Liner: a Kaleidostick's physical protection
       if (!rt.raid && !MD.tower.active()) { MD.realms.onSpawn(en); MD.gintama.onSpawn(en); MD.diaries.onSpawn(en); } // Gintama: the current arc
       MD.codes.onSpawn(en); // BEING-X-TRIAL
@@ -248,6 +249,7 @@
       if (opts.source !== 'ally' && has(rt.playerStatuses, 'story')) dmg *= 1.3; // Andersen: your story, rewritten
       if (opts.source !== 'ally' && MD.fate.quirk('meltVirus')) { dmg *= 1 + MD.data.meltConfig.virus.per * (en.melt || 0); en.melt = Math.min(MD.fate.virusCap(), (en.melt || 0) + 1); } // Melt Virus: what she liquefies is yours
       if (rt.fight.melted) dmg *= Math.max(0, 1 - MD.data.meltConfig.drain.per * rt.fight.melted); // her Melt Virus, on you
+      dmg *= MD.starrail.hit(en, element, opts); // Weakness Break
       if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { dmg *= 3; clog('Deer logic.', 'crit'); }
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
       dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
@@ -453,6 +455,7 @@
       } else clog((echo ? 'Echo: ' : 'You use ') + name + '.', 'skill');
       if (tg.indexOf('retaliate') >= 0 && en.hp > 0 && f0.taken > 0) { const back = f0.taken * 3 * info.power; C.dealEnemy(back, 'arcane', id); clog(name + ' returns ' + MD.fmt(back) + ' damage — every wound you took.', 'crit'); }
       if (tg.indexOf('lastShot') >= 0) { MD.fate.spent = true; clog(name + ' gave everything to that arrow. No more Noble Phantasm in this fight.', 'skill'); }
+      if ((act.tags || []).indexOf('implant') >= 0) MD.starrail.implant(en, 10); // Canvas of Colour, Allow Changes?
       if ((act.tags || []).indexOf('steal') >= 0) C.trySteal(en, s);
       if ((act.tags || []).indexOf('death') >= 0) C.deathSpell(id, en, s, info);
       if ((act.tags || []).indexOf('flatten') >= 0 && en.hp > 0) C.flatten(en);
@@ -1047,7 +1050,7 @@
       if (tr.standUser && !MD.state.stand) pDps *= 0.5;
       const fa = tr.servantClass ? MD.fate.affinity(d) : null; if (fa) pDps *= fa.deal;
       const MC = MD.data.meltConfig, virus = MD.fate.quirk('meltVirus') ? MC.virus.per * MD.fate.virusCap() / 2 : 0, drained = tr.meltVirus ? MC.drain.per * MC.drain.max / 2 : 0; // Melt Virus: yours (average stacks) and hers
-      pDps *= (1 + virus) * (1 - drained);
+      pDps *= (1 + virus) * (1 - drained) * MD.starrail.estimateMult(d); // Weakness Break (rough)
       if (tr.charge && tr.charge.timeStop && MD.state.stand !== 'theWorld' && !counters) pDps *= 1 - tr.charge.timeStop / (d.interval * tr.charge.every + tr.charge.windup);
       const crackers = tr.cracker && tr.charge && MD.resources.itemCount('deerCracker') > ((d.boss || opts.boss || MD.combat.rt.raid) ? 0 : C.CRACKER_RESERVE);
       if (crackers) { counters = true; pDps *= 1 + 2 * tr.cracker.dur / (d.interval * tr.charge.every); }

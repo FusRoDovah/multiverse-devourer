@@ -32,6 +32,7 @@
     gintama: { title: 'Gintama', by: 'Hideaki Sorachi' },
     diaries: { title: 'The Slime Diaries', by: 'Shiba (manga), based on Fuse\'s story with character designs by Mitz Vah' },
     shield: { title: 'The Rising of the Shield Hero', by: 'Aneko Yusagi (story), Seira Minami (illustrations); manga by Aiya Kyū' },
+    starrail: { title: 'Honkai: Star Rail', by: 'HoYoverse (miHoYo)' },
     akashic: { title: 'Akashic Records of Bastard Magic Instructor', by: 'Tarō Hitsuji (story), Kurone Mishima (illustrations); manga by Aosa Tsunemi; anime by Liden Films' },
     quartet: { title: 'Isekai Quartet', by: 'Studio Puyukai and Kadokawa, with the works of Natsume Akatsuki, Kugane Maruyama, Tappei Nagatsuki and Carlo Zen' }
   };

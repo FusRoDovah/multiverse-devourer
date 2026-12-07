@@ -92,6 +92,7 @@
     gintama: { name: 'Strawberry Milk', realm: 'gintama', pal: { k: K, p: '#ff9ec7', w: '#fff6fb', r: '#e0457b', g: '#5ac26b' }, px: [
       '................', '.......kkk......', '......kwwwk.....', '.....kwwwwwk....', '....kkkkkkkkk...', '....kpppppppk...', '....kpwwwwwpk...', '....kpwrrwwpk...',
       '....kpwrrrwpk...', '....kpwgwwwpk...', '....kpwwwwwpk...', '....kpppppppk...', '....kpppppppk...', '....kkkkkkkkk...', '................', '................'] },
+    starrail: { name: 'Astral Express Ticket', realm: 'starrail', pal: { k: K, y: '#f2d27a', r: '#b0263b', w: '#ffffff' }, px: ['................', '................', '.kkkkkkkkkkkkkk.', '.kyyyyyyyyyyyyk.', '.kyrrrryyyyyyyk.', '.kyyyyyyyyywyyk.', '.kyyyyyyyywwwyk.', '.kkyyyyyyyywyyk.', '..kyyyyyyyyyyyk.', '.kkyyyyyyyyyyyk.', '.kyrrrrrrrryyyk.', '.kyyyyyyyyyyyyk.', '.kkkkkkkkkkkkkk.', '................', '................', '................'] },
     shield: { name: 'Small Round Shield', realm: 'shield', pal: { k: K, s: '#3fa66b', l: '#8be0a8', d: '#1f5a3a', y: '#ffd54a' }, px: [
       '................', '..kkkkkkkkkkkk..', '..kllllllllssk..', '..klssssssssdk..', '..klsssyysssdk..', '..klssyyyysssk..', '..klsssyysssdk..', '..klssssssssdk..',
       '...klsssssssk...', '...klssssssdk...', '....klsssssk....', '.....klsssk.....', '......klsk......', '.......kk.......', '................', '................'] },

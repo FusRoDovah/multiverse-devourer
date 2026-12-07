@@ -719,6 +719,15 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => /Heart/.test(document.querySelector('.panel.active').textContent)), 'Meltlilith: her heart shows on her card');
   await page.evaluate(() => { MD.ui.raidRealm = 'fate'; MD.ui.rqView = 'raids'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); }); await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.raids.unlocked('sakuraLabyrinth') ? /Sakura Labyrinth/.test(document.querySelector('.panel.active').textContent) : /secret raid/.test(document.querySelector('.panel.active').textContent)), 'the Sakura Labyrinth: a ??? card until it opens, then the raid');
+  // ---- Honkai: Star Rail ----
+  await page.evaluate(() => { const st = MD.state; st.realm.unlocked.starrail = true; MD.realms.ensureProgress('starrail'); MD.realms.travel('starrail'); MD.ui.setTab('combat'); MD.ui.markDirty('*'); }); await page.waitForTimeout(1500);
+  ok(await page.evaluate(() => /Weakness Break/.test(document.querySelector('.panel.active').textContent)), 'Star Rail: the realm strip shows Weakness Break and the Path');
+  await page.click('.panel.active [data-action="srPath"]'); await page.waitForTimeout(300);
+  await page.click('.modal [data-action="srWalk"][data-id="destruction"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.starrail.path() === 'destruction' && /Walking/.test(document.querySelector('.modal').textContent)), 'Star Rail: walk a Path via the Paths dialog');
+  await page.screenshot({ path: path.join(out, '42e-star-rail-paths.png') });
+  await page.click('.modal footer .btn'); await page.waitForTimeout(200);
+  await page.evaluate(() => { MD.realms.travel('jura'); });
   await page.screenshot({ path: path.join(out, '42d-kaleido-install.png') });
   // ---- Grail Shard shop, Kaijin's Forge, Shion's Kitchen ----
   await page.evaluate(() => { MD.state.items.grailShard = 50; MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });

@@ -70,6 +70,7 @@ Every realm is a tribute to a series. All of them belong to their creators and r
 - **The Disastrous Life of Saiki K.** — Shūichi Asō
 - **Gintama** — Hideaki Sorachi
 - **The Slime Diaries** — Shiba (manga), based on Fuse's story with character designs by Mitz Vah
+- **Honkai: Star Rail** — HoYoverse (miHoYo)
 - **Isekai Quartet** — Studio Puyukai and Kadokawa, with the works of Natsume Akatsuki, Kugane Maruyama, Tappei Nagatsuki and Carlo Zen
 
 </details>

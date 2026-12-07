@@ -102,6 +102,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.81.0** (2026-12-07) — secret realm Honkai: Star Rail (19 zones, the most of any realm): six arcs from Herta Space Station to Planarcadia, a raid for each arc boss, Weakness Break, the nine Paths, the Simulated Universe, Silver Wolf LV.999's God Mode (the strongest Divine Protection, handed out by Aha), the Ice Elation joke; 13 achievements.
 - **v1.80.1** (2026-12-07) — Meltlilith's voice: haughty, sadistic and teasing (owner asked why her suggestive side was left out; her personality is back, sexual content stays out): new texts, voice lines (`MD.data.meltLines`) for her contract, summons, Noble Phantasm, Crime Ballet, the Melt Virus drain and every heart level.
 - **v1.80.0** (2026-12-07) — Meltlilith: the Alter Ego class (strong against Rider/Caster/Assassin, weak against Saber/Archer/Lancer); secret raid The Sakura Labyrinth (after the Corrupted Grail and a Grail Draft title) with Meltlilith at Level 999 draining you; as your Servant: Melt Virus, Crime Ballet, numbness, Sadistic Streak, a heart (bond) that upgrades Saraswati Meltout; synergy Two Kinds of Hunger (Predator); emblem Liquid Heart; 2 achievements with titles.
 - **v1.79.0** (2026-12-07) — Grail Draft, part 2: redraw the draft pool (Grail Shard shop, once per rotation); a Night of Avengers every sixth rotation; Space Ishtar for a draft won with three Avengers; Illyasviel von Einzbern (a draft title), Miyu Edelfelt (a flawless draft, secret) and Chloe von Einzbern (a draft won with EMIYA on the team once you own EMIYA and Illya, secret); owning all three grants the Divine Protection Kaleido Liner (barrier, mana regeneration, Install a Class Card); 2 achievements.
@@ -207,6 +208,43 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Secret realm: Honkai: Star Rail (v1.81.0)
+- Owner (Dec 7): secret realm, every arc up to Planarcadia, the most zones of any realm, all Paths, a raid per arc boss, a Divine
+  Protection for Silver Wolf LV.999 (the strongest), tied to Aha/Elation; the "Ice Elation" (isolation) joke. Lore researched (Fandom,
+  TV Tropes, Icy Veins, Game8, Noisy Pixel): Planarcadia ended in v4.7 (Nov 2026) with the Voracity and the Starfroster. Notes at the top
+  of **data/starrail.js**; logic in **scripts/starrail.js** (`MD.starrail`). HSR elements map: Ice → water, Wind → sonic, Quantum →
+  arcane, Imaginary → holy. The interlude chapter "Universal Equilibrium" is not included (sources unclear).
+- Realm `starrail` (order 28, secret; unlock Jatice + carry an Astral Express Ticket, recipe after Jatice). 18 main zones (Herta 2,
+  Jarilo-VI 3, Luofu 3, Penacony 3, Amphoreus 3, Planarcadia 4; mult 8100 → 9500, boss Live Stream Assistant, 52 EP) + secret zone The
+  Stellaron Hunters' Hideout (fully analyse a Voidranger: Distorter; Kafka, Silver Wolf). New requirement type `zoneCleared`.
+- **Weakness Break** (rule `weaknessBreak`): Toughness 100 (bosses 200) at spawn; hits of an element with affinity > 1 wear it down
+  (basic 10, ability 25); at 0: stun 2.5 s, +25% damage taken for 6 s, then it refills. `implant` tag (Canvas of Colour, Allow Changes?):
+  every element counts for 10 s. Canvas Peacock has no weakness. Odds model: ×1.1 when you can hit a weakness. Enemy card shows it.
+- **Paths** (`starrailConfig.paths`, `state.starrail.path`): nine, one at a time, blessing everywhere (stats via `MD.starrail.mods()`).
+  Destruction open from the start; the others lit by the arcs' raids (Erudition ← Herta; Preservation ← Jarilo; Hunt and Abundance ←
+  Luofu; Harmony and Nihility ← Penacony; Remembrance ← Amphoreus; Elation ← Planarcadia). Paths dialog from the realm strip.
+- **Raids** (one per arc boss, chained): Antimatter Legion (Doomsday Beast) · Mother of Deception (Cocolia, rises once) · Ambrosial
+  Arbor (Phantylia) · Harmonious Choir (The Great Septimus) · Irontomb · Final Phantasmoon Games (Caustide → the Voracity). Each opens
+  when its arc's last zone is cleared and the previous raid is done; each gives one signature skill (Stardust Ace, War-Flaming Lance,
+  Azure's Aqua Ablutes All, Vox Harmonique Opus Cosmique, Mem the Memosprite, Aha Instant). Odds at the reference build: Doomsday 2.8 →
+  Voracity 1.1 (Akashic raids 1.8/1.4).
+- Dungeon **The Simulated Universe** (relic Curio of the Aeons; F40 Herta's "It's Magic, I Added Some Magic"; F100 the Trailblazer's Bat).
+  Copies/absorbs: Void Rend, Automaton Core, Abundance's Shapeshift, Dream Bubble (evolution: Clockie's Encore), Black Tide Hunger, Canvas
+  of Colour, Kafka's Strings, Allow Changes?. Synergy Imbibitor of the Waters (Azure's Aqua + Water Blade). Materials Antimatter Shard,
+  Geomarrow, Dreamflux, Coreflame, Pixcoin; upgrades Trailblaze Power, Dreamscape Memory; research The Path of the Trailblaze +
+  Simulated Universe Runs; tech Astral Express Engine; caravan route; gear Trailblazer's Coat, Astral Express Badge; emblem Astral
+  Express Ticket.
+- **Silver Wolf LV.999: God Mode** (`silverWolf999`, Divine Protection, the strongest): +30% ATK, +10% crit, +0.8× crit damage, +20%
+  accuracy, +15% damage, +30% boss damage; immune to crowd control (stun, fear, swallowed, time stop); Weakness Break follows you
+  everywhere and every hit counts as a weakness. Granted by `MD.starrail.tick` when every Star Rail achievement is earned and floor 100
+  of the Simulated Universe is reached — Aha hands it over. **Aha's favourite player:** God Mode + the Path of Elation adds +10% damage,
+  +10 luck, +0.2× crit damage.
+- **Ice Elation** (say it: "isolation"): wins on the Path of Elation with only water (Ice) actives in the loadout and nobody in the party
+  count in `state.starrail.ice`; secret achievement at 50 (title Ice Elation (Isolation)).
+- `state.starrail = { path, breaks, ice }` (default-filled, kept; Paths re-open with their raids after a reincarnation — said in the
+  Reincarnation tab). 13 achievements (12 realm-secret + Trust Me, This Is Tier 0 for God Mode, title Player Two; others: Trailblazer,
+  Pathstrider). Credits: HoYoverse (miHoYo), README spoiler block.
 
 ## Meltlilith, the Alter Ego class, the Sakura Labyrinth (v1.80.0)
 - Owner (Dec 7) approved every proposal: Alter Ego class, Melt Virus tied to Predator, a Level 999 secret raid, the heart meter, her flaws;

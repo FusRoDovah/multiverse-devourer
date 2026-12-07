@@ -28,6 +28,7 @@
       MD.tech.tick();
       MD.cloud.tick(dt);
       MD.ciel.tick(dt);
+      MD.starrail.tick(dt); // Silver Wolf LV.999: God Mode when everything is done
       MD.grailWar.tick(dt); MD.grailWar.sealTick(); // Grail War automation research (live only)
       MD.achievements.tick(dt); MD.codes.tickSplits(); MD.codes.tick(); MD.ascension.tick(dt); MD.rift.tick();
       if (MD.admin.god()) { const s = MD.stats.get(); MD.state.player.hp = s.maxHp; MD.state.player.mana = s.maxMana; }

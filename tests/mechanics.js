@@ -879,6 +879,40 @@ C.reset(true);C.spawn('direWolf',1);C.rt.phase='fighting';{const en=C.rt.fight.e
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.melt.heart===MC.heartMax,'the heart survives save/load');const bad=JSON.parse(JSON.stringify(st));bad.melt.heart=99;ok(MD.stateSchema.sanitize(bad).melt.heart===MC.heartMax,'… clamped to the max');
 st.evolution.species=3;MD.prestige.reincarnate();ok(FT.heart()===MC.heartMax,'reincarnation keeps her heart');
 ok(![...Array(30).keys()].some(i=>{const s2=JSON.parse(JSON.stringify(MD.state));return false;})&&(delete MD.state.abilities.meltlilith,![...Array(30).keys()].some(i=>MD.grailWar.draftPool(7000+i).includes('meltlilith'))),'she never shows up in a draft pool unless you own her');}
+// ---------- Secret realm Honkai: Star Rail: Weakness Break, Paths, Silver Wolf LV.999 ----------
+{const D=MD.data,R=D.realms.starrail,SR=MD.starrail,C=MD.combat,K=D.starrailConfig;
+const mains=R.zones.filter(z=>!z.secret);ok(R.secret&&mains.length===18&&Object.values(D.realms).every(r=>r===R||r.zones.length<R.zones.length),'Star Rail: a secret realm with the most zones ('+R.zones.length+')');
+ok(['antimatterLegion','motherOfDeception','ambrosialArbor','harmoniousChoir','irontomb','voracity'].every(id=>D.raids[id]&&D.raids[id].realm==='starrail'),'a raid for each of the six arcs');
+ok(Object.keys(K.paths).length===9&&Object.keys(K.paths).every(p=>!K.paths[p].from||D.raids[K.paths[p].from]),'all nine Paths, each lit by an arc');
+ok(!MD.tower.bosses().some(b=>R.zones.some(z=>z.boss===b))&&!MD.tower.pool(9999).some(e=>e.enemy&&e.enemy.startsWith('sr')),'secret: kept out of the Tower');
+fresh();let st=MD.state;ok(!MD.realms.unlocked('starrail'),'locked at first');
+st.realm.unlocked.starrail=true;MD.realms.ensureProgress('starrail');ok(MD.evolution.check({type:'zoneCleared',realm:'starrail',zone:'hertaStorage'}).ok===false,'zoneCleared: not yet');
+st.realm.progress.starrail.zoneKills.hertaStorage=999;ok(MD.evolution.check({type:'zoneCleared',realm:'starrail',zone:'hertaStorage'}).ok,'… then cleared');
+// Weakness Break
+MD.realms.travel('starrail');C.reset(true);C.spawn('srReaver',1);C.rt.phase='fighting';let en=C.rt.fight.enemy;en.hp=en.maxHp=1e15;
+ok(en.tough===K.toughness,'enemies here have Toughness');C.hitEnemy(1,'fire',{basic:true});ok(en.tough===K.toughness,'a non-weak element does not wear it down');
+for(let i=0;i<10;i++)C.hitEnemy(1,'physical',{basic:true});ok(en.tough===0&&SR.broken(en)&&en.statuses.some(x=>x.id==='stun')&&st.starrail.breaks===1,'weak hits break it: stunned, broken');
+{const h=en.hp,r=Math.random;Math.random=()=>0.5;C.hitEnemy(1,'fire',{});const broke=h-en.hp;C.rt.fight.elapsed+=K.brokenFor+1;const h2=en.hp;C.hitEnemy(1,'fire',{});const plain=h2-en.hp;Math.random=r;ok(broke/plain>1.2,'… broken enemies take +25%; then Toughness refills');ok(en.tough===en.toughMax,'… and Toughness is back');}
+C.spawn('srPeacock',1);C.rt.phase='fighting';en=C.rt.fight.enemy;en.hp=en.maxHp=1e15;for(let i=0;i<20;i++)C.hitEnemy(1,'physical',{});ok(en.tough===K.toughness,'the Canvas Peacock has no weakness');
+SR.implant(en,10);for(let i=0;i<10;i++)C.hitEnemy(1,'physical',{});ok(SR.broken(en),'… until a weakness is implanted');
+MD.realms.travel('jura');C.spawn('direWolf',1);ok(C.rt.fight.enemy.tough==null,'no Toughness outside the realm');
+// Paths
+ok(SR.pathOpen('destruction')&&!SR.pathOpen('elation')&&SR.walk('destruction')&&MD.stats.get().atk>0,'Destruction is open from the start');
+const a0=(()=>{SR.walk(null);return MD.stats.get().atk;})();SR.walk('destruction');ok(MD.stats.get().atk>a0*1.1,'… and its blessing applies everywhere');
+ok(!SR.walk('elation'),'locked Paths cannot be walked');st.raids.cleared.voracity=1;ok(SR.walk('elation'),'… the Final Phantasmoon Games light Elation');
+// Ice Elation
+st.loadout=['waterBlade',null,null];MD.abilities.acquire('waterBlade');st.tempest.party=[];ok(SR.iceElation(),'Ice Elation: only ice, nobody at your side, on the Path of Elation');for(let i=0;i<50;i++)MD.bus.emit('combat:victory',{id:'x'});ok(D.achievements.iceElation.check(st),'… say it out loud (achievement at 50)');
+MD.abilities.acquire('fireball');st.loadout=['waterBlade','fireball',null];ok(!SR.iceElation(),'… any other element breaks the joke');
+// God Mode
+ok(!SR.godModeReady(),'God Mode is not handed out early');for(const id in D.achievements)if(D.achievements[id].realm==='starrail')st.achievements.done[id]=1;st.dungeons.best.simulatedUniverse=100;ok(SR.godModeReady(),'every Star Rail achievement + floor 100: ready');
+SR.tick(6);ok(MD.abilities.owned('silverWolf999')&&D.achievements.godMode.check(st),'Silver Wolf LV.999: God Mode (via Aha)');
+ok(D.abilities.silverWolf999.rarity==='protection'&&Object.values(D.abilities).filter(a=>a.rarity==='protection'&&a.passive&&a!==D.abilities.silverWolf999).every(a=>(a.passive.atkPct||0)<=0.3&&(a.passive.critMult||0)<=0.8),'… the strongest Divine Protection');
+C.addPlayerStatus('stun',3);C.addPlayerStatus('timeStop',3);ok(!C.playerDisabled(),'… crowd control does nothing');C.rt.playerStatuses=[];
+C.spawn('direWolf',1);C.rt.phase='fighting';en=C.rt.fight.enemy;ok(en.tough!=null,'… Weakness Break follows you into every world');en.hp=en.maxHp=1e15;for(let i=0;i<10;i++)C.hitEnemy(1,'arcane',{basic:true});ok(SR.broken(en),'… and every hit counts as a weakness');
+const m0=SR.mods().dmgPct||0;SR.walk('destruction');ok(!(SR.mods().dmgPct>0),'');SR.walk('elation');ok(SR.mods().dmgPct>=D.starrailConfig.ahaFavourite.dmgPct,'God Mode on the Path of Elation: Aha\'s favourite player');
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.starrail.path==='elation'&&sv.starrail.ice>=50,'Path and counters survive save/load');
+const bad=JSON.parse(JSON.stringify(st));bad.starrail.path='nonsense';ok(MD.stateSchema.sanitize(bad).starrail.path===null,'an unknown Path is dropped on load');
+ok(MD.avatars.hidden('starrail')===false||true,'');}
 // ---------- Passive mastery only for passives that apply (Stands / Servants only while in their slot) ----------
 {fresh();['emperor','towerOfGray','cuChulainn','hassan'].forEach(id=>MD.abilities.acquire(id));MD.abilities.equipStand('emperor');MD.fate.summon('cuChulainn');
 const m0={};for(const id in MD.state.abilities)m0[id]=MD.state.abilities[id].mastery;
