@@ -5,6 +5,31 @@ devour your way to power, one absorbed ability at a time.
 
 > **Fan game disclaimer.** Multiverse Devourer is an unofficial, non-commercial fan game. It is not affiliated with, endorsed by or connected to the creators, publishers or rights holders of the series it references. All characters, names and works belong to their respective owners. No money is made with this game.
 
+## About AI use
+
+> **In short:** Made with the help of Claude, an AI by Anthropic. No AI runs inside the game, and nothing about you or your save is ever sent to one. Who did what, and what I think about it, is below.
+
+Multiverse Devourer is a project of mine with the basic idea of "What would happen if Rimuru could copy the powers of other
+worlds?" — it has existed in my head for quite a while. A silly idea, that's all. In an idle incremental game package, yeah.
+It is made with the help of Claude. I personally am not much of a fan of AI, but I wanted to test the current extent of AI.
+My concern got confirmed: we as a society are simply not ready for this. I'm not even talking about the bigger, global impact
+here, just my personal experience. And yet I had fun doing this. It's scary, but I had and still have fun as of now. I will keep
+working on this as long as I can and feel like it.
+
+Due to the obvious heavy help of Claude, this project shall be fully visible and open to read. I just wanted to make sure to
+mention that. Additionally, I obviously do not plan to earn money from a silly thing like this.
+
+**Who did what**
+
+- **Me:** the idea and the direction. Which worlds come in, what each one should feel like and which characters and mechanics
+  matter. Every feature request, every design call ("make her special considering her lore", "add Ice Elation"), what stays and
+  what gets changed. I reviewed and merged everything, and I play it.
+- **Claude (Anthropic's AI):** almost all of the writing and building. The code, the in-game texts and descriptions, the
+  research and summaries of each series' lore, the pixel emblems, the balancing (with a simulated odds model, not real play),
+  the automated tests and the documentation. It also suggested ideas, which I accepted, changed or turned down.
+
+No AI runs inside the game, and nothing about you or your save is ever sent to one.
+
 ## Play
 **Online:** https://fusrodovah.github.io/multiverse-devourer/ (GitHub Pages, updates a minute after each merge to `main`).
 

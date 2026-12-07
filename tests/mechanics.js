@@ -1599,7 +1599,8 @@ delete ctx.localStorage;}
 {const D=MD.data,readme=fs.readFileSync(root+'/README.md','utf8');const miss=Object.keys(D.realms).filter(r=>!(D.credits[r]&&D.credits[r].title&&D.credits[r].by));
 ok(!miss.length,'Credits: every realm credits its series and creators (data/credits.js)'+(miss.length?' — missing: '+miss:''));
 const notInReadme=Object.keys(D.realms).filter(r=>D.credits[r]&&!readme.includes(D.credits[r].title));ok(!notInReadme.length,'… and README.md lists every one of them'+(notInReadme.length?' — missing: '+notInReadme:''));
-ok(/unofficial, non-commercial fan game/.test(D.disclaimer)&&readme.includes(D.disclaimer)&&/not affiliated/.test(fs.readFileSync(root+'/privacy.html','utf8')),'Fan-game disclaimer: in the game, the README and the privacy page');}
+ok(/unofficial, non-commercial fan game/.test(D.disclaimer)&&readme.includes(D.disclaimer)&&/not affiliated/.test(fs.readFileSync(root+'/privacy.html','utf8')),'Fan-game disclaimer: in the game, the README and the privacy page');
+ok(/Claude/.test(D.aiNote)&&/## About AI use/.test(readme)&&/No AI runs inside the game/.test(readme)&&/Who did what/.test(readme)&&/No AI runs inside the game/.test(fs.readFileSync(root+'/privacy.html','utf8')),'AI use: the note in the game, the README section (with who did what) and the privacy page');}
 // ---------- No third-party requests; privacy page (v1.54.3) ----------
 {const html=fs.readFileSync(root+'/index.html','utf8'),css=fs.readFileSync(root+'/styles/main.css','utf8'),pv=fs.readFileSync(root+'/privacy.html','utf8');
 ok(!/googleapis|gstatic/.test(html+css)&&['cinzel','inter','jetbrains-mono'].every(f=>fs.existsSync(root+'/fonts/'+f+'.woff')&&css.includes('fonts/'+f+'.woff')),'Fonts ship with the game: no Google Fonts request');
