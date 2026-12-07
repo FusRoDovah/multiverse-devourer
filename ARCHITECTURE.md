@@ -219,7 +219,8 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   grailWar.draft:{ titles, matches, best, flawless, allAvenger } · grailWar.run.mode = 'draft' + { pool, picks, fallen, active, phase }   // v1.78.0 Grail Draft (default-filled)
   grailWar.draftReroll:{ period, n } · fate.install: classId|null (Kaleido Liner's Class Card)   // v1.79.0 (default-filled)
   melt:{ heart, bosses }   // v1.80.0 Meltlilith's heart (default-filled, kept on reincarnation)
-  starrail:{ path, breaks, ice }   // v1.81.0 Honkai: Star Rail (default-filled, kept)
+  settings.pathTheme: 'follow' | Path id   // v1.82.0 PATHSTRIDER theme
+  starrail:{ path, breaks, ice, cocoonAt, cocoons }   // v1.81.0 Honkai: Star Rail (default-filled, kept); v1.81.1 Castorice's Mooncocoon timer (play time) and count
 Requirement type `zoneCleared` { realm, zone } (zone kills ≥ killsToClear or its boss defeated).
 Raids may be `secret` (a ??? card with `secretHint` until unlocked; never Tower guardians).
 Abilities with `hiddenUntilOwned` show as ??? (`MD.abilities.hidden/shownName`) until owned.

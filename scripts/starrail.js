@@ -60,6 +60,21 @@
       if (SR.godModeReady()) { MD.abilities.acquire('silverWolf999', 'every achievement in the universe'); MD.log('🎭 Aha laughs across the Star Rail — the Aeon of Elation loves a player who finishes everything. It hands the controller to Silver Wolf LV.999: "GG. You actually cleared it all? …Fine. Player Two, you\'re on my team now." God Mode granted. (Walk the Path of Elation for Aha\'s favour.)', 'level'); MD.bus.emit('starrail:godMode'); }
     }
   };
+  /* Castorice's Mooncocoon (combat.js calls cocoon() on a killing blow, after the Resurrection Bracelet). The timer runs on play time
+     and is saved (state.starrail.cocoonAt), so reloading does not reset it. */
+  SR.cocoonCd = () => { const c = C().castorice, a = MD.state.abilities.castorice; return Math.max(c.min, c.cooldown - c.perLevel * ((a ? a.level : 1) - 1)); };
+  SR.cocoonLeft = () => { const s = SR.st(), t = MD.state.meta.playtime; if (s.cocoonAt == null || t < s.cocoonAt) return 0; return Math.max(0, s.cocoonAt + SR.cocoonCd() - t); };
+  SR.cocoonReady = () => !!MD.state.abilities.castorice && !MD.state.abilities.castorice.temp && SR.cocoonLeft() <= 0;
+  SR.cocoon = () => {
+    if (!SR.cocoonReady()) return false; const s = SR.st(); s.cocoonAt = MD.state.meta.playtime; s.cocoons = (s.cocoons || 0) + 1;
+    MD.bus.emit('starrail:cocoon'); MD.bus.emit('player:revived'); return true;
+  };
+  MD.bus.on('combat:defeat', p => {
+    const st = MD.state, c = C().castorice; if (!st || p.raid || p.tower || p.grailWar || p.dungeon || st.abilities.castorice) return;
+    if (st.realm.current !== 'starrail' || !st.raids.cleared[c.raid]) return; const z = MD.combat.zone(); if (!z || c.zones.indexOf(z.id) < 0) return;
+    MD.abilities.acquire('castorice', 'Amphoreus');
+    MD.log('🦋 Purple butterflies — and a voice from very close, though no one touches you: "Don\'t move. You\'re not dead yet, and I would like it to stay that way." Castorice, the Maiden of Death, wraps you in a Mooncocoon. From now on, once every few minutes, a killing blow will not take you.', 'level');
+  });
   /* Ice Elation (say it out loud: "isolation"). Win while walking the Path of Elation with only Ice (water) skills in your loadout and
      nobody in your party — just you, the cold and Aha laughing. Counted in state.starrail.ice (a secret achievement at 50). */
   SR.iceElation = () => {

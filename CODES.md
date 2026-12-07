@@ -25,6 +25,12 @@ Once redeemed, a fun code appears in **Settings → Code → Your codes** with a
 | `SHION-COOKING` | 🍳 Shion's Specials | Shion's meals get the names and descriptions they deserve ("Shion's Hearty Stew (still moving)"). Nothing else changes. |
 | `PHOTO-MODE` | 📷 Photo Mode | Press **P** (or the button next to the code in Settings) to hide the interface and show only the animated background. P, Esc or a click brings it back. |
 | `RETRO` | 🖥 Retro Terminal | A monochrome green terminal theme. |
+| `SILVER-WOLF` | 🐺 Silver Wolf LV.999 | A hacker's interface in midnight violet and silver with cyan and magenta. The animated background becomes a game HUD: pixel blocks flicker, glitch bars tear across the screen, "LV.999", "GG" and other code scrolls down, and a loading bar never quite finishes. |
+| `AHA` | 🎭 Aha's Stage | Crimson and gold. The animated background is Aha's stage: a giant grinning mask tilts and laughs in a swaying spotlight, confetti falls and "HA" floats up. |
+| `PATHSTRIDER` | ✦ Pathstrider | The interface takes the colours of one of Honkai: Star Rail's nine Paths, with turning Aeon circles in the background. Pick a Path next to the code's switch, or let it follow the Path you walk (Destruction when you walk none). Elation becomes Silver Wolf × Aha — her side left, his right — once you own Silver Wolf LV.999: God Mode. |
+
+Themes (`RETRO`, `SILVER-WOLF`, `AHA`, `PATHSTRIDER`) are one at a time: switching one on switches the others off. The animated
+backgrounds follow Settings → Animated background and Reduce motion (a still frame).
 
 ## Challenge modes
 

@@ -22,7 +22,11 @@
     beingX: { code: 'BEING-X', icon: '✝', name: 'Being X Is Watching', desc: 'Being X comments on your defeats (smugly) and your boss victories (with great annoyance).' },
     shionCooking: { code: 'SHION-COOKING', icon: '🍳', name: 'Shion\'s Specials', desc: 'Shion\'s meals get the names and descriptions they deserve. Nothing else changes. Probably.' },
     photoMode: { code: 'PHOTO-MODE', icon: '📷', name: 'Photo Mode', desc: 'Press P (or the button here) to hide the interface and show only the animated background. Press P, Esc or click to come back.' },
-    retro: { code: 'RETRO', icon: '🖥', name: 'Retro Terminal', desc: 'A monochrome green terminal theme, like Great Sage\'s first boot.' },
+    retro: { code: 'RETRO', icon: '🖥', name: 'Retro Terminal', desc: 'A monochrome green terminal theme, like Great Sage\'s first boot.', theme: true },
+    // Honkai: Star Rail themes (v1.82.0): colours from MD.data.uiThemes, animated backgrounds in background.js. One theme at a time.
+    silverWolf: { code: 'SILVER-WOLF', icon: '🐺', name: 'Silver Wolf LV.999', desc: 'A hacker\'s interface: midnight violet and silver with cyan and magenta glitches. The background becomes a game HUD — pixel blocks flicker, glitch bars tear across the screen, "LV.999" and "GG" scroll by.', theme: true },
+    aha: { code: 'AHA', icon: '🎭', name: 'Aha\'s Stage', desc: 'Crimson, gold and a laugh you can hear. The background is Aha\'s stage: a giant grinning mask tilts in the dark, confetti falls and "HA" floats up from everywhere.', theme: true },
+    paths: { code: 'PATHSTRIDER', icon: '✦', name: 'Pathstrider', desc: 'The interface takes the colours of a Path — the one you walk, or one you pick here — with a background of turning Aeon circles in them. Elation changes once you own a certain Divine Protection.', theme: true },
     // Challenge modes: they DO change the rules. Redeemed switched off; switching on asks first. Boss wins while on are counted.
     hardcore: { code: 'HARDCORE-SLIME', kind: 'challenge', icon: '🔥', name: 'Hardcore Slime', desc: 'Every enemy has +50% HP and +50% attack — zones, raids, dungeons, the Tower. In return: +25% Essence and +25% XP.' },
     noPredator: { code: 'NO-PREDATOR', kind: 'challenge', icon: '🚫', name: 'No Predator', desc: 'Predator sleeps: no absorbing — no skills from absorption, no Predator XP, no absorb counts (species that need absorptions wait). Great Sage gathers half the materials instead and analyses 50% faster.' },
@@ -60,6 +64,25 @@
     cord: { hash: '1b207bbcfaba9d', icon: '🐶', name: 'Good Boy', host: ['equipment', 'starterCord', 'desc'] },
     pot: { hash: '14080bc9ee6b9', icon: '🍲', name: 'Itadakimasu', host: ['equipment', 'adamantitePot', 'desc'] }
   };
+  /* UI themes: CSS variables set on <body> (ui.applySettings) and the background's palette and drawing (`bg`: 'wolf' | 'aha' |
+     'split' (God Mode Elation: Silver Wolf on the left, Aha on the right) | 'circles'). RGB triples for the canvas. */
+  const T = (bg, line, glyph, node, v) => ({ bg, line, glyph, node, vars: v });
+  const V = (bg, bg2, p1, p2, p3, l1, l2, text, muted, dim, accent, deep, mana) => ({ '--bg': bg, '--bg-2': bg2, '--panel': p1, '--panel-2': p2, '--panel-3': p3, '--line': l1, '--line-2': l2, '--text': text, '--muted': muted, '--dim': dim, '--accent': accent, '--accent-deep': deep, '--mana': mana });
+  MD.data.uiThemes = {
+    silverWolf: T('wolf', '79, 230, 255', '180, 140, 255', '255, 90, 216', V('#0b0816', '#110c22', '#171230', '#1d1740', '#251d4f', '#3a2e6e', '#4c3d8c', '#eef0fa', '#bbb7da', '#a7a3cc', '#4fe6ff', '#2a8fb0', '#b48cff')),
+    aha: T('aha', '255, 79, 123', '242, 201, 76', '255, 240, 245', V('#12060b', '#1a0910', '#221019', '#2a1420', '#351928', '#4d2236', '#662d47', '#fff2f5', '#dcb4c2', '#c9a0b1', '#ff4f7b', '#b0263b', '#ff8fc0')),
+    destruction: T('circles', '255, 122, 69', '255, 178, 102', '255, 228, 200', V('#110806', '#180c08', '#21110c', '#2a1610', '#341b13', '#4d281b', '#663523', '#fbefe9', '#d6b6a8', '#c4a293', '#ff7a45', '#b0472a', '#ff9e7a')),
+    erudition: T('circles', '89, 183, 255', '150, 214, 255', '225, 242, 255', V('#060a14', '#0a101e', '#0f1729', '#141d33', '#1a253f', '#26375a', '#324876', '#eaf3fd', '#adc2dc', '#99b0cd', '#59b7ff', '#2a6fb0', '#8fa8ff')),
+    preservation: T('circles', '232, 179, 90', '255, 214, 140', '255, 240, 210', V('#100c05', '#171108', '#20180c', '#281e10', '#322615', '#4a3820', '#62492b', '#fbf4e8', '#d6c3a3', '#c5b090', '#e8b35a', '#a87a1f', '#f2cf8a')),
+    hunt: T('circles', '63, 214, 160', '140, 240, 200', '220, 255, 240', V('#05100d', '#081713', '#0c201a', '#102820', '#153227', '#1f4a3a', '#29624d', '#e9fbf4', '#a6d6c3', '#90c5b0', '#3fd6a0', '#1f8f66', '#7fe8c6')),
+    abundance: T('circles', '139, 227, 107', '242, 214, 122', '240, 255, 225', V('#08100a', '#0c170e', '#112013', '#162818', '#1c321f', '#2a4a2e', '#376240', '#f0fbea', '#b6d6aa', '#a2c596', '#8be36b', '#4c9a35', '#c9e88a')),
+    harmony: T('circles', '255, 207, 110', '255, 158, 209', '255, 245, 230', V('#120a10', '#190e16', '#22131e', '#2a1826', '#341e2f', '#4c2c44', '#653a5a', '#fff3f8', '#dbbccb', '#c9a8b9', '#ffcf6e', '#c98a2a', '#ff9ed1')),
+    nihility: T('circles', '164, 107, 255', '120, 90, 190', '210, 190, 255', V('#07050e', '#0b0815', '#110c1f', '#160f28', '#1c1433', '#2b1f4d', '#3a2a66', '#efeafb', '#b4a9d4', '#a297c6', '#a46bff', '#5b34b0', '#d28cff')),
+    remembrance: T('circles', '169, 216, 255', '214, 196, 255', '245, 250, 255', V('#070b12', '#0b111b', '#101826', '#151f30', '#1b273c', '#283a57', '#354d72', '#f1f6fd', '#b5c4d8', '#a1b2c9', '#a9d8ff', '#4f86b8', '#c9b8ff')),
+    elation: T('circles', '255, 92, 138', '255, 196, 110', '255, 235, 242', V('#12060a', '#1a0a10', '#231018', '#2b1520', '#361a28', '#4e2538', '#67304a', '#fff1f5', '#ddb3c1', '#ca9fb0', '#ff5c8a', '#b0263b', '#ffc46e')),
+    // Elation once Silver Wolf LV.999 is yours: her cyan and violet meet Aha's crimson
+    elation999: T('split', '79, 230, 255', '255, 79, 123', '242, 201, 76', V('#0d0712', '#140b1c', '#1c1128', '#231532', '#2c1a3e', '#43285c', '#58357a', '#f5f0fb', '#c4b6d6', '#b0a2c6', '#4fe6ff', '#b0263b', '#ff4f7b'))
+  };
   MD.data.challengeConfig = { hardcore: { stats: 1.5, essencePct: 0.25, xpPct: 0.25 }, noPredator: { materials: 0.5, analysisPct: 0.5 }, onePunch: { every: 10, mult: 30 },
     noSage: { xpPct: 0.3 }, glassSlime: { hp: 0.25, dmgPct: 0.5 }, elinium: { abilityDmgPct: 0.3, hpCost: 0.01 }, ironman: { streak: 25 } };
 
@@ -82,7 +105,7 @@
       const c = norm(raw), id = Object.keys(MD.data.codes).find(k => MD.data.codes[k].code === c);
       if (!id) return NC.redeemLore(c);
       const se = MD.state.settings; if (!se.codes || typeof se.codes !== 'object') se.codes = {};
-      se.codes[id] = !NC.isChallenge(id); if (id === 'atomic') MD.state.flags.atomicArmed = true; // challenges start switched off
+      se.codes[id] = !NC.isChallenge(id); if (se.codes[id]) NC.soloTheme(id); if (id === 'atomic') MD.state.flags.atomicArmed = true; // challenges start switched off
       MD.log(MD.data.codes[id].icon + ' Code accepted: ' + MD.data.codes[id].name + '.', 'level');
       MD.bus.emit('codes:changed', { id });
       return id;
@@ -111,8 +134,18 @@
     loreCount() { return Object.keys(MD.data.loreCodes).filter(NC.loreFound).length; },
     redeemed(id) { return !!(MD.state && MD.state.settings.codes && id in MD.state.settings.codes); },
     on(id) { return !!(MD.state && MD.state.settings.codes && MD.state.settings.codes[id]); },
-    toggle(id) { if (!NC.redeemed(id)) return; const c = MD.state.settings.codes; c[id] = !c[id]; if (id === 'atomic' && c[id]) MD.state.flags.atomicArmed = true; if (MD.data.codes[id].kind === 'challenge') { MD.stats.invalidate(); MD.log(MD.data.codes[id].icon + ' Challenge ' + (c[id] ? 'on' : 'off') + ': ' + MD.data.codes[id].name + '.', c[id] ? 'warn' : 'info'); } MD.bus.emit('codes:changed', { id }); },
+    toggle(id) { if (!NC.redeemed(id)) return; const c = MD.state.settings.codes; c[id] = !c[id]; if (c[id]) NC.soloTheme(id); if (id === 'atomic' && c[id]) MD.state.flags.atomicArmed = true; if (MD.data.codes[id].kind === 'challenge') { MD.stats.invalidate(); MD.log(MD.data.codes[id].icon + ' Challenge ' + (c[id] ? 'on' : 'off') + ': ' + MD.data.codes[id].name + '.', c[id] ? 'warn' : 'info'); } MD.bus.emit('codes:changed', { id }); },
     count() { return Object.keys(MD.data.codes).filter(NC.redeemed).length; },
+    /** Themes are exclusive: switching one on switches the others off. */
+    soloTheme(id) { if (!MD.data.codes[id].theme) return; const c = MD.state.settings.codes; for (const k in c) if (k !== id && MD.data.codes[k] && MD.data.codes[k].theme) c[k] = false; },
+    /** PATHSTRIDER: the chosen Path ('follow' = the one you walk; Destruction when you walk none); Elation turns into elation999 with God Mode. */
+    pathTheme() {
+      const P = MD.data.starrailConfig.paths, pick = MD.state.settings.pathTheme;
+      let p = pick && P[pick] ? pick : (MD.starrail.path() || 'destruction');
+      return p === 'elation' && MD.starrail.godMode() ? 'elation999' : p;
+    },
+    /** The UI theme in use (a key of MD.data.uiThemes), or null. */
+    uiTheme() { if (!MD.state) return null; return NC.on('silverWolf') ? 'silverWolf' : NC.on('aha') ? 'aha' : NC.on('paths') ? NC.pathTheme() : null; },
     isChallenge(id) { return MD.data.codes[id] && MD.data.codes[id].kind === 'challenge'; },
     challenges() { return Object.keys(MD.data.codes).filter(id => NC.isChallenge(id) && NC.on(id)); },
     /** Challenge stat changes (stats.js). */
