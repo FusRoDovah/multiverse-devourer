@@ -19,7 +19,7 @@
     owned() { return Object.keys(MD.state.abilities).filter(id => FT.isServant(id) && MD.abilities.owned(id)); },
     summon(id) {
       if (!FT.isServant(id) || !MD.abilities.owned(id) || MD.grailWar.drafting()) return false;
-      if (MD.state.servant !== id) FT.np = 0; // a new contract starts with an empty gauge
+      if (MD.state.servant !== id) { FT.np = 0; if (id === 'meltlilith') { const L = MD.data.meltLines.summon; MD.log('💧 ' + L[Math.floor(Math.random() * L.length)], 'level'); } } // a new contract starts with an empty gauge
       MD.state.servant = id; MD.stats.invalidate(); MD.bus.emit('loadout:changed'); return true;
     },
     dismiss() { if (!MD.state.servant || MD.grailWar.drafting()) return false; MD.state.servant = null; FT.np = 0; MD.stats.invalidate(); MD.bus.emit('loadout:changed'); return true; },
@@ -42,7 +42,7 @@
     addHeart(n, why) {
       const m = FT.melt(), max = MD.data.meltConfig.heartMax; if (m.heart >= max) return false;
       m.heart = Math.min(max, m.heart + n);
-      MD.log('💧 Meltlilith\'s heart: ' + m.heart + '/' + max + (why ? ' (' + why + ')' : '') + (m.heart >= max ? ' — she will not say it, but Saraswati Meltout now holds nothing back.' : '.'), 'level');
+      MD.log('💧 Meltlilith\'s heart ' + m.heart + '/' + max + (why ? ' (' + why + ')' : '') + ': ' + MD.data.meltLines.heart[m.heart - 1], 'level');
       MD.bus.emit('melt:heart', { heart: m.heart }); return true;
     },
     /** The Noble Phantasm's name (Meltlilith's upgraded NP at a full heart). */
@@ -147,6 +147,7 @@
       if (own) { own.uses++; if (manual) own.manual++; } // a borrowed draft Servant has no record
       MD.abilities.gainMastery(id, manual ? 2 : 1);
       MD.combat.clog('✨ Noble Phantasm — ' + (MD.abilities.hidden(id) ? '???' : FT.npName(id)) + '!', 'crit');
+      if (id === 'meltlilith') { const L = MD.data.meltLines.np; MD.combat.clog('💧 ' + L[Math.floor(Math.random() * L.length)], 'crit'); }
       MD.combat.applyAbility(id, info, false);
       MD.bus.emit('combat:cast', { id, np: true });
       return true;
@@ -184,6 +185,7 @@
   };
   // Meltlilith's heart: +1 per Sakura Labyrinth clear, +1 per 25 boss wins with her summoned (max 10)
   MD.bus.on('raid:complete', p => { if (MD.state && p.id === 'sakuraLabyrinth' && MD.abilities.owned('meltlilith')) MD.fate.addHeart(1, 'the labyrinth'); });
+  MD.bus.on('ability:acquired', p => { if (MD.state && p.id === 'meltlilith') MD.log('💧 ' + MD.data.meltLines.contract, 'level'); });
   MD.bus.on('combat:victory', p => { if (!MD.state || !p.boss || MD.fate.servant() !== 'meltlilith' || MD.fate.drafted('meltlilith')) return;
     const m = MD.fate.melt(); m.bosses = (m.bosses || 0) + 1; if (m.bosses % MD.data.meltConfig.heartPerBoss === 0) MD.fate.addHeart(1, m.bosses + ' bosses together'); });
 })(window.MD);

@@ -302,7 +302,7 @@
       const dom = MD.jujutsu.domainOn(en), sure = dom && (s.simpleDomain || 0) < 1; // Jujutsu Kaisen: a domain's attacks are sure-hit
       const unseen = ((en.def.traits.unseen || C.standHidden(en)) && s.spiritSight < 1) || f.timeStopping || sure;
       if (has(en.statuses, 'blind') && N.chance(0.5)) { clog(en.name + ' swings blindly and misses.', 'good'); return 0; }
-      if (f.ballet > 0 && MD.fate.quirk('ballet')) { f.ballet--; clog('Crime Ballet: you dance past ' + (label || en.name + '\'s attack') + '.', 'good'); return 0; }
+      if (f.ballet > 0 && MD.fate.quirk('ballet')) { f.ballet--; { const L = MD.data.meltLines.ballet; clog('Crime Ballet: she pirouettes you past ' + (label || en.name + '\'s attack') + '. ' + L[Math.floor(Math.random() * L.length)], 'good'); } return 0; }
       if (!unseen && s.playerEvasion > 0 && N.chance(s.playerEvasion)) { clog('You dodge ' + (label || en.name + '\'s attack') + ' on instinct.', 'good'); MD.state.stats.tempo++; return 0; }
       const evade = !unseen && rt.playerStatuses.find(x => x.id === 'evade');
       if (evade) {
@@ -479,7 +479,7 @@
           if (s.clockwork && en.charging) dur = Math.max(dur, 2); // Stopped Clock: an interrupt freezes them
           if (id === 'ultrasonic' && MD.evolution.synergy('echoHunter')) dur += 0.5;
           if (en.charging) {
-            if (rt.fight.melted) { rt.fight.melted = Math.max(0, rt.fight.melted - MD.data.meltConfig.drain.cleanse); clog('You take some of yourself back from the Melt Virus.', 'good'); }
+            if (rt.fight.melted) { rt.fight.melted = Math.max(0, rt.fight.melted - MD.data.meltConfig.drain.cleanse); clog('You pull part of yourself back out of the Melt Virus. ' + MD.data.meltLines.take, 'good'); }
             clog(name + ' interrupted ' + en.charging.name + '!', 'good');
             en.charging = null; en.timer = 0; C.tempoRefund();
             MD.abilities.gainMastery(id, 3);
@@ -720,7 +720,7 @@
       // Meltlilith (Level 999): Melt Virus drains you every few seconds
       if (tr.meltVirus && en.hp > 0) {
         const M = MD.data.meltConfig.drain; f.meltT = (f.meltT || 0) + dt;
-        if (f.meltT >= M.every) { f.meltT = 0; if ((f.melted || 0) < M.max) { f.melted = (f.melted || 0) + 1; if (f.melted % 3 === 1) clog('💧 Melt Virus: you are ' + Math.round(M.per * f.melted * 100) + '% less of yourself.', 'hurt'); } }
+        if (f.meltT >= M.every) { f.meltT = 0; if ((f.melted || 0) < M.max) { f.melted = (f.melted || 0) + 1; if (f.melted % 3 === 1) { const L = MD.data.meltLines.drain; clog('💧 Melt Virus: you are ' + Math.round(M.per * f.melted * 100) + '% less of yourself. ' + L[Math.floor(f.melted / 3) % L.length], 'hurt'); } } }
       }
       // Potion
       if (p.hp < s.maxHp * 0.3 && rt.potionCd <= 0 && MD.sage.has('potion') && MD.resources.spendItem('fullPotion', 1)) {
