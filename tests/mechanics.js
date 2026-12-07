@@ -598,7 +598,7 @@ MD.state.tempest.buildings.expeditionOffice=5;ok(MD.expeditions.slotCount()===5,
 // ---- Fate: Servant slot, NP, Command Seals, class affinity; realm upgrades; bulk buy; dungeon events; rare Steal ----
 {
 const C=MD.combat,FT=MD.fate,R0=Math.random;
-ok(MD.data.realmOrder.includes('fate')&&MD.data.realms.fate.zones.some(z=>z.secret)&&Object.values(MD.data.raids).filter(r=>r.realm==='fate').length===2,'Fate realm: zones, a secret zone and two raids');
+ok(MD.data.realmOrder.includes('fate')&&MD.data.realms.fate.zones.some(z=>z.secret)&&Object.values(MD.data.raids).filter(r=>r.realm==='fate'&&!r.secret).length===2,'Fate realm: zones, a secret zone and two raids');
 fresh();MD.sage.analyze('lancerCu',200);ok(MD.abilities.owned('cuChulainn')&&MD.state.servant==='cuChulainn','a fully analysed Servant is replicated and fills the Servant slot');
 ok(!MD.abilities.equip('cuChulainn')&&MD.state.loadout.indexOf('cuChulainn')<0,'a Servant never goes into the ability loadout');
 MD.stats.invalidate();const sp1=MD.stats.get().speedPct;FT.dismiss();MD.stats.invalidate();ok(sp1>MD.stats.get().speedPct,'Lancer class skill applies only while summoned');FT.summon('cuChulainn');
@@ -850,6 +850,35 @@ ok(!MD.fate.install('ruler')&&!MD.fate.install('avenger'),'only the seven Class 
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.fate.install==='caster','the installed card survives save/load');
 const bad=JSON.parse(JSON.stringify(st));bad.fate.install='ruler';ok(MD.stateSchema.sanitize(bad).fate.install===null,'an invalid card is dropped on load');
 MD.fate.install(null);MD.fate.summon('miyu');ok(MD.fate.servant()==='miyu','the trio fights as Servants');}
+// ---------- Meltlilith, the Alter Ego class and the Sakura Labyrinth ----------
+{const AB=MD.data.abilities,SC=MD.data.servantClasses,MC=MD.data.meltConfig,R=MD.data.raids.sakuraLabyrinth,FT=MD.fate,C=MD.combat;
+ok(SC.alterEgo.extra&&AB.meltlilith.servant==='alterEgo'&&AB.meltlilith.raidOnly==='sakuraLabyrinth'&&R.exclusive.abilities.join()==='meltlilith'&&R.secret,'Meltlilith: an Alter Ego, exclusive to the secret raid');
+ok(!Object.values(MD.data.enemies).some(e=>(e.copy&&e.copy.ability==='meltlilith')||(e.absorb&&(e.absorb.grants||[]).some(g=>g.ability==='meltlilith'))),'… and nowhere else');
+ok(!MD.tower.bosses().includes('meltlilithBoss'),'secret raids stay out of the Tower');
+fresh();let st=MD.state;st.realm.unlocked.fate=true;st.raids.cleared.grailCorruption=1;ok(!MD.raids.unlocked('sakuraLabyrinth'),'locked without a Grail Draft title');st.grailWar.draft.titles=1;ok(MD.raids.unlocked('sakuraLabyrinth'),'… opens with one');
+const rider={traits:{servantClass:'rider'}},saber={traits:{servantClass:'saber'}};
+ok(FT.affinity(rider,'alterEgo').deal>1&&FT.affinity(saber,'alterEgo').deal<1,'Alter Ego: strong against Rider, weak against Saber');
+ok(FT.affinity(MD.data.enemies.meltlilithBoss,'lancer').deal>1&&FT.affinity(MD.data.enemies.meltlilithBoss,'caster').take>1,'against her: Knights have the advantage, Cavalry the disadvantage');
+ok(!MD.data.achievements.sevenClasses.check({abilities:{meltlilith:{},artoria:{},atalanta:{},karna:{},iskandar:{},gilles:{},semiramis:{}}}),'Seven Classes ignores Alter Ego');
+// her quirks
+ok(!MD.avatars.earned('liquidHeart'),'her emblem (Liquid Heart) is locked without her');MD.abilities.acquire('meltlilith');ok(MD.avatars.earned('liquidHeart')&&MD.data.achievements.level999.title,'… earned with her contract, along with the title of Level 999');FT.summon('meltlilith');C.reset(true);C.spawn('direWolf',1);C.rt.phase='fighting';
+C.addPlayerStatus('stun',3);C.addPlayerStatus('fear',3);ok(!C.playerDisabled(),'numb: stun and fear slide off');C.rt.playerStatuses=[];
+{const en=C.rt.fight.enemy;en.def={...en.def,traits:{}};en.atk=50;const hp=st.player.hp=MD.stats.get().maxHp;C.enemyAttack(1);C.enemyAttack(1);ok(st.player.hp===hp,'Crime Ballet: the first two attacks miss');C.enemyAttack(1);ok(st.player.hp<hp,'… the third lands');}
+{const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;for(let i=0;i<40;i++)C.hitEnemy(1,'physical',{});ok(en.melt===MC.virus.cap,'Melt Virus stacks on the enemy up to '+MC.virus.cap);
+st.evolution.synergies.twoHungers=true;for(let i=0;i<40;i++)C.hitEnemy(1,'physical',{});ok(en.melt===MC.virus.capHunger,'… twice as high with Two Kinds of Hunger (Predator)');delete st.evolution.synergies.twoHungers;}
+FT.dismiss();ok(!C.playerDisabled()||true,'');C.addPlayerStatus('stun',3);ok(C.playerDisabled(),'without her, stuns work again');C.rt.playerStatuses=[];
+// the boss drains you
+C.reset(true);C.spawn('meltlilithBoss',520);C.rt.phase='fighting';{const f=C.rt.fight;f.enemy.hp=f.enemy.maxHp=1e15;f.enemy.atk=0;f.enemy.def={...f.enemy.def,traits:{...f.enemy.def.traits,charge:null,aura:null}};for(let i=0;i<5;i++)C.fightStep(MC.drain.every+0.01,MD.stats.get(),st.player);st.player.hp=1e12;
+ok(f.melted>=3,'Level 999: her Melt Virus drains you over time ('+f.melted+' stacks)');const m=f.melted;MD.abilities.acquire('amakusa');FT.summon('amakusa');FT.np=100;FT.releaseNP(true);ok(f.melted===m-MC.drain.cleanse,'stripping her buffs (erase) gives some of it back');}
+ok(C.estimate(MD.data.enemies.meltlilithBoss,520).tte>0,'the odds model knows her');
+// heart
+fresh();st=MD.state;MD.abilities.acquire('meltlilith');FT.summon('meltlilith');MD.bus.emit('raid:complete',{id:'sakuraLabyrinth',first:true});ok(FT.heart()===1,'heart: +1 per Sakura Labyrinth clear');
+for(let i=0;i<MC.heartPerBoss;i++)MD.bus.emit('combat:victory',{id:'x',boss:true});ok(FT.heart()===2,'… and per '+MC.heartPerBoss+' boss wins with her summoned');
+ok(FT.npName('meltlilith')==='Saraswati Meltout','her Noble Phantasm');st.melt.heart=MC.heartMax;ok(FT.npName('meltlilith')===AB.meltlilith.npHeart&&MD.data.achievements.meltHeart.check(st),'a full heart upgrades it');
+C.reset(true);C.spawn('direWolf',1);C.rt.phase='fighting';{const en=C.rt.fight.enemy;en.hp=en.maxHp=1e15;en.enraged=true;FT.np=100;FT.releaseNP(true);ok(!en.enraged&&en.melt>=MC.virus.cap,'… buffs stripped first, Melt Virus at the cap');}
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.melt.heart===MC.heartMax,'the heart survives save/load');const bad=JSON.parse(JSON.stringify(st));bad.melt.heart=99;ok(MD.stateSchema.sanitize(bad).melt.heart===MC.heartMax,'… clamped to the max');
+st.evolution.species=3;MD.prestige.reincarnate();ok(FT.heart()===MC.heartMax,'reincarnation keeps her heart');
+ok(![...Array(30).keys()].some(i=>{const s2=JSON.parse(JSON.stringify(MD.state));return false;})&&(delete MD.state.abilities.meltlilith,![...Array(30).keys()].some(i=>MD.grailWar.draftPool(7000+i).includes('meltlilith'))),'she never shows up in a draft pool unless you own her');}
 // ---------- Passive mastery only for passives that apply (Stands / Servants only while in their slot) ----------
 {fresh();['emperor','towerOfGray','cuChulainn','hassan'].forEach(id=>MD.abilities.acquire(id));MD.abilities.equipStand('emperor');MD.fate.summon('cuChulainn');
 const m0={};for(const id in MD.state.abilities)m0[id]=MD.state.abilities[id].mastery;

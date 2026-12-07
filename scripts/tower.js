@@ -45,7 +45,7 @@
       if (!bossCache) {
         bossCache = []; const add = (id, from) => { if (!bossCache.some(x => x.id === id)) bossCache.push({ id, from }); };
         for (const rid of MD.data.realmOrder) { const r = MD.data.realms[rid]; if (r && r.implemented && !r.secret) for (const z of r.zones) if (z.boss) add(z.boss, r.towerFrom || 0); }
-        for (const id in MD.data.raids) { const R = MD.data.realms[MD.data.raids[id].realm]; if (R.secret || MD.data.raids[id].duel) continue; const ph = MD.data.raids[id].phases; add(ph[ph.length - 1].enemy, R.towerFrom || 0); }
+        for (const id in MD.data.raids) { const R = MD.data.realms[MD.data.raids[id].realm]; if (R.secret || MD.data.raids[id].duel || MD.data.raids[id].secret) continue; /* secret raids stay out: Tower floors stay stable */ const ph = MD.data.raids[id].phases; add(ph[ph.length - 1].enemy, R.towerFrom || 0); }
       }
       return bossCache.filter(x => !f || x.from <= f).map(x => x.id);
     },

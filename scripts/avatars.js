@@ -15,7 +15,7 @@
       const zs = r.zones.filter(z => !z.secret && z.boss); const z = zs[zs.length - 1]; return z ? { zone: z.id, boss: z.boss } : null;
     },
     earned(id) {
-      const a = MD.data.avatars[id]; if (!a) return false; if (a.den) return !!(MD.state.den.bought && MD.state.den.bought.emblem); if (!a.realm) return true;
+      const a = MD.data.avatars[id]; if (!a) return false; if (a.den) return !!(MD.state.den.bought && MD.state.den.bought.emblem); if (a.ability) return MD.abilities.owned(a.ability); if (!a.realm) return true;
       const b = AV.bossOf(a.realm), p = MD.state.realm.progress[a.realm];
       return !!(b && p && p.bossesDefeated && p.bossesDefeated[b.zone]) || !!(b && (MD.state.stats.killsBy[b.boss] || 0) > 0);
     },

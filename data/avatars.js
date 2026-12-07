@@ -63,6 +63,8 @@
     frieren: { name: 'Field of Flowers', realm: 'frieren', pal: { k: K, w: '#ffffff', y: '#ffd54a', b: '#8fb6ff', g: '#4caf50', d: '#2f7d32' }, px: [
       '................', '................', '..w.......b.....', '.wyw.....bwb....', '..w...y...b.....', '..g..yyy..g..w..', '..g...y...g.wyw.', '..g...g...g..w..',
       '.gg...g...g..g..', '.g...gg..gg..g..', 'ggg..g..gg..gg..', 'gdgggggggggggdgg', 'ddddddgdddddgddd', 'dddddddddddddddd', '................', '................'] },
+    // Meltlilith's emblem: earned with her contract (an original design — a heart of liquid moonlight, not the character)
+    liquidHeart: { name: 'Liquid Heart', realm: null, ability: 'meltlilith', pal: { k: K, a: '#4b3fb5', b: '#8f8bff', c: '#cfd4ff', w: '#ffffff' }, px: ['................', '................', '...kkkk..kkkk...', '..kccbbkkbbbbk..', '.kcwcbbbbbbbbak.', '.kcwbbbbbbbbbak.', '.kcbbbbbbbbbbak.', '.kbbbbbbbbbbbak.', '..kbbbbbbbbbak..', '...kbbbbbbbak...', '....kabbbbak....', '.....kabbak.....', '......kaak......', '.......kk.......', '......kcbk......', '.......kk.......'] },
     soulChip: { name: 'Soul Chip', realm: null, den: true, pal: { k: K, r: '#c2334d', l: '#ff7b8b', w: '#f4e6c3', y: '#e0b542' }, px: [
       '................', '.....kkkkkk.....', '...kkrwrrwrkk...', '..krrlrrrrlrrk..', '..kwrkkkkkkrwk..', '.krrkyyyyyykrrk.', '.krlkyrrrrykwrk.', '.kwrkyrwwrykrrk.',
       '.krrkyrwwrykrlk.', '.krwkyrrrrykrrk.', '.krrkyyyyyykwrk.', '..kwrkkkkkkrrk..', '..krrlrrrrlrrk..', '...kkrwrrwrkk...', '.....kkkkkk.....', '................'] },

@@ -37,6 +37,10 @@
     avenger: { name: 'Avenger', icon: '⛓', beats: 'ruler', extra: true, skill: 'Avenger · Oblivion Correction', mods: { critMult: 0.25 },
       text: 'Outside the class triangle: ×1.1 damage to every class, ×1.5 to Rulers; hits taken fill the NP gauge ×2 (×4 below 25% HP); +0.25× critical damage' }
   };
+  // Alter Ego (FGO): strong against the Cavalry classes (Rider, Caster, Assassin), weak against the Knights (Saber, Archer, Lancer).
+  MD.data.servantClasses.alterEgo = { name: 'Alter Ego', icon: '🎭', beats: null, extra: true, strong: ['rider', 'caster', 'assassin'], weak: ['saber', 'archer', 'lancer'],
+    skill: 'Core of the Goddess', mods: { dmgPct: 0.08, statusTakenPct: 0.15 },
+    text: 'Strong against Rider, Caster and Assassin; weak against Saber, Archer and Lancer; +8% damage, harmful statuses 15% shorter' };
   MD.data.fateConfig.rulerTake = 0.8;
   MD.data.fateConfig.avenger = { deal: 1.1, vsRuler: 1.5, npTaken: 2, npTakenLow: 4, lowHp: 0.25 };
 

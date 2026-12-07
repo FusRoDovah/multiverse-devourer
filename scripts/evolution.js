@@ -35,6 +35,7 @@
         case 'species': return { ok: E.ev().species >= r.value, text: MD.data.species[r.value].name };
         case 'locked': return { ok: false, text: r.text, locked: true };
         case 'item': { const n = MD.resources.itemCount(r.item); return { ok: n >= (r.value || 1), text: 'Own ' + (r.value || 1) + '× ' + MD.data.items[r.item].name, have: n }; }
+        case 'draftTitle': { const t = (st.grailWar && st.grailWar.draft && st.grailWar.draft.titles) || 0; return { ok: t >= (r.value || 1), text: 'Win the Grail Draft', have: t }; }
         case 'raid': return { ok: !!(st.raids && st.raids.cleared[r.raid]), text: 'Clear the raid ' + MD.data.raids[r.raid].name };
         case 'towerFloor': return { ok: st.tower.best >= r.value, text: 'Clear Infinite Tower floor ' + r.value, have: st.tower.best };
         case 'dungeonFloor': { const b = Math.max(0, ...Object.values(st.dungeons.best)); return { ok: b >= r.value, text: 'Reach floor ' + r.value + ' in any dungeon', have: b }; }

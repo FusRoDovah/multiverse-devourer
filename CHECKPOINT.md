@@ -33,6 +33,8 @@ standing rules → version history → tests → feature log (newest first) → 
   objects, never characters or copies of a series' signature artwork.
 - ✅ **Holy Grail War Draft Mode** (owner idea, Dec 6) — done in v1.78.0 (the Grail Draft, the Avenger class, 11 draft-exclusive Servants).
 - ✅ **Grail Draft, part 2** (owner, Dec 7) — done in v1.79.0 (pool redraw, Night of Avengers, Space Ishtar, the Prisma☆Illya trio, Kaleido Liner).
+- ✅ **Meltlilith** (owner, Dec 7: "very special considering her lore") — done in v1.80.0. Hook for later: **Passionlip** (her
+  sister of the Sakura Five); with both owned, their combined NP **Virgin Laser: Palladion**.
 - **Avenger vs Ruler:** no enemy Ruler or Avenger exists yet, so "Avenger beats Ruler" only matters once one appears (a future
   Draft opponent or a raid could field Jeanne Alter or Amakusa).
 - ✅ **Akashic Records of Bastard Magic Instructor** (owner, Dec 6) — done in v1.74.0 (The Fool's World).
@@ -43,6 +45,11 @@ standing rules → version history → tests → feature log (newest first) → 
   nodes (Research Data + Great Sage analysis, e.g. 100% of the Destroyer's core), blueprint fragments from raids/dungeons. A big
   project's path goes from 1 step to 3–4 (≈ ×2.5 build time). Anti-tedium: a workshop queue, Just-in-Time Synthesis for components,
   components folded under their parent; finished projects grant their new prerequisites.
+- **Idea (owner, Dec 7, "put it on the idea list"): reward codes.** Redeemable codes that give a reward once per save slot, for
+  release/thank-you, apology and event codes. Client-side only (no server), so they are a gesture, not protected: store only hashes
+  like the lore codes (plain list in the private project doc, not CODES.md — the repo is public); rewards scale with progress
+  (e.g. 30 minutes of Essence income, a few Grail Shards) or are cosmetic (titles, emblems, a code achievement); optional soft
+  expiry by the player's clock. Avoid big power rewards (Servants, gear, Divine Protections).
 - **Ideas for later (owner, Dec 5, "keep it as an idea"):**
   - **Hide the admin code** like the lore codes (store only its hash, drop it from CODES.md). True owner-only access is impossible
     without a server: the game runs entirely in the player's browser, and anyone can edit a save with the developer tools.
@@ -95,6 +102,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.80.0** (2026-12-07) — Meltlilith: the Alter Ego class (strong against Rider/Caster/Assassin, weak against Saber/Archer/Lancer); secret raid The Sakura Labyrinth (after the Corrupted Grail and a Grail Draft title) with Meltlilith at Level 999 draining you; as your Servant: Melt Virus, Crime Ballet, numbness, Sadistic Streak, a heart (bond) that upgrades Saraswati Meltout; synergy Two Kinds of Hunger (Predator); emblem Liquid Heart; 2 achievements with titles.
 - **v1.79.0** (2026-12-07) — Grail Draft, part 2: redraw the draft pool (Grail Shard shop, once per rotation); a Night of Avengers every sixth rotation; Space Ishtar for a draft won with three Avengers; Illyasviel von Einzbern (a draft title), Miyu Edelfelt (a flawless draft, secret) and Chloe von Einzbern (a draft won with EMIYA on the team once you own EMIYA and Illya, secret); owning all three grants the Divine Protection Kaleido Liner (barrier, mana regeneration, Install a Class Card); 2 achievements.
 - **v1.78.0** (2026-12-07) — the Grail Draft (Draft Mode): after a tournament title, draft 3 of 6 Servants at equal power, send one per match, a defeat makes it fall; the Avenger class (beats Ruler, NP from hits taken); 11 draft-exclusive Servants (Siegfried, Arash, Brynhildr, Achilles, Andersen, Jack the Ripper, Spartacus, Amakusa, Edmond Dantès, Jeanne Alter, Angra Mainyu); 3 achievements.
 - **v1.77.1** (2026-12-06) — Combat: an Auto-attack switch; with it off, an Attack button (key A) swings by hand whenever the attack timer is ready. Two Walpurgis tests no longer depend on the clock.
@@ -198,6 +206,30 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Meltlilith, the Alter Ego class, the Sakura Labyrinth (v1.80.0)
+- Owner (Dec 7) approved every proposal: Alter Ego class, Melt Virus tied to Predator, a Level 999 secret raid, the heart meter, her flaws;
+  plus achievements, a title, an emblem and a Reincarnation note. Data in **data/melt.js** (lore notes at the top; her lore's suggestive
+  framing is left out); logic in scripts/fate.js (heart, `quirk(k)`, `virusCap`, `npName`) and scripts/combat.js (hooks).
+- **Alter Ego** (`servantClasses.alterEgo`, `extra`, `strong`/`weak` lists): ×1.5 dealt / ×0.7 taken vs Rider, Caster, Assassin; reversed vs
+  Saber, Archer, Lancer (and the same when she is the enemy); Berserker exchange as usual; Ruler/Avenger neutral. Seven Classes ignores it.
+- **Meltlilith** (`meltlilith`, raid-exclusive, `draftHidden` until owned, NP Saraswati Meltout ×13, water, erase): passive +15% ATK, −8% DEF
+  (Sadistic Streak), +0.3× crit damage, +25% XP, +10% materials. Quirks while summoned (`MD.fate.quirk`): **numb** — stun and fear do not
+  disable you (`combat.disabled`), Full Potions heal half; **ballet** — the first two enemy attacks each fight miss (`rt.fight.ballet`);
+  **meltVirus** — your hits stack `en.melt` (cap 15, 30 with the synergy): +1% your damage and −1% its damage per stack.
+  Synergy **Two Kinds of Hunger** (Meltlilith + Predator): cap 30, +10% materials.
+- **Heart** (`state.melt = { heart, bosses }`, default-filled, kept through reincarnation): +1 per Sakura Labyrinth clear (`raid:complete`),
+  +1 per 25 boss wins with her summoned (not in a draft), max 10. +5% NP power per point (not in a draft); at 10 the NP is **Saraswati
+  Meltout (Heart)**: buffs stripped before the blow, Melt Virus to the cap. Shown on her Servant card.
+- **The Sakura Labyrinth** (raid, Fate, `secret: true` → a "✧ ???" card with `secretHint` until it opens; excluded from the Tower's
+  guardians so floors stay stable): unlock Corrupted Grail + a Grail Draft title (new requirement type `draftTitle`); key Moon Cell Access
+  Key (recipe discovered the same way); Labyrinth Programs ×4 → **Meltlilith (Level 999)**: Alter Ego, 20% evasion, Saraswati Meltout
+  charge (erase), trait `meltVirus` — every 4 s you lose 4% (dealt −, taken +) up to 15 stacks (`rt.fight.melted`); interrupting her or
+  an erase NP gives back 3. Repeat: Grail Shards, Goddess Data Shards (a kitchen ingredient). Tuned with the odds model: with a Knight
+  ≈1.5× harder than Angra Mainyu; with a Cavalry class far harder.
+- Achievements (secret): Level 999 (title Partner of the Crime Ballet), Not That She Would Say It (full heart; title Master of the Moon's
+  Far Side). Emblem **Liquid Heart** (`avatars.liquidHeart`, `ability: 'meltlilith'` — earned with her contract). Reincarnation tab
+  names her heart among what is kept.
 
 ## Grail Draft, part 2: redraw, Night of Avengers, Space Ishtar, Prisma☆Illya, Kaleido Liner (v1.79.0)
 - Owner (Dec 7): "Add a paid reroll" for the pool, then the planned part 2. Lore notes at the bottom of data/draft.js (FGO pages for Illya,

@@ -18,7 +18,7 @@
     MD.bus.emit('combat:log');
   }
   const has = (list, id) => list.some(x => x.id === id);
-  const disabled = () => rt.playerStatuses.some(x => x.id === 'stun' || x.id === 'swallowed' || x.id === 'exhausted' || x.id === 'fear' || x.id === 'timeStop');
+  const disabled = () => { const numb = MD.fate.quirk('numb'); return rt.playerStatuses.some(x => ((x.id === 'stun' || x.id === 'fear') && !numb) || x.id === 'swallowed' || x.id === 'exhausted' || x.id === 'timeStop'); }; // Meltlilith: stun and fear slide off
   function addStatus(list, id, dur, power, srcAtk) {
     const ex = list.find(x => x.id === id);
     if (ex) { ex.t = Math.max(ex.t, dur); ex.power = Math.max(ex.power || 0, power || 0); ex.srcAtk = Math.max(ex.srcAtk || 0, srcAtk || 0); }
@@ -72,6 +72,7 @@
       };
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0, taken: 0 };
       MD.fate.spent = false; // Arash's Stella: a new fight, a new arrow
+      if (MD.fate.quirk('ballet')) rt.fight.ballet = MD.data.meltConfig.ballet; // Crime Ballet: two evades a fight
       if (MD.fate.kaleido()) rt.fight.kaleido = MD.stats.get().maxHp * MD.data.kaleidoConfig.barrier; // Kaleido Liner: a Kaleidostick's physical protection
       if (!rt.raid && !MD.tower.active()) { MD.realms.onSpawn(en); MD.gintama.onSpawn(en); MD.diaries.onSpawn(en); } // Gintama: the current arc
       MD.codes.onSpawn(en); // BEING-X-TRIAL
@@ -245,6 +246,8 @@
       dmg *= MD.heroX.erosionMult();                                         // Fear Erosion (To Be Hero X)
       if (has(en.statuses, 'calmed')) dmg *= 3;                              // munching a deer cracker
       if (opts.source !== 'ally' && has(rt.playerStatuses, 'story')) dmg *= 1.3; // Andersen: your story, rewritten
+      if (opts.source !== 'ally' && MD.fate.quirk('meltVirus')) { dmg *= 1 + MD.data.meltConfig.virus.per * (en.melt || 0); en.melt = Math.min(MD.fate.virusCap(), (en.melt || 0) + 1); } // Melt Virus: what she liquefies is yours
+      if (rt.fight.melted) dmg *= Math.max(0, 1 - MD.data.meltConfig.drain.per * rt.fight.melted); // her Melt Virus, on you
       if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { dmg *= 3; clog('Deer logic.', 'crit'); }
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
       dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
@@ -299,6 +302,7 @@
       const dom = MD.jujutsu.domainOn(en), sure = dom && (s.simpleDomain || 0) < 1; // Jujutsu Kaisen: a domain's attacks are sure-hit
       const unseen = ((en.def.traits.unseen || C.standHidden(en)) && s.spiritSight < 1) || f.timeStopping || sure;
       if (has(en.statuses, 'blind') && N.chance(0.5)) { clog(en.name + ' swings blindly and misses.', 'good'); return 0; }
+      if (f.ballet > 0 && MD.fate.quirk('ballet')) { f.ballet--; clog('Crime Ballet: you dance past ' + (label || en.name + '\'s attack') + '.', 'good'); return 0; }
       if (!unseen && s.playerEvasion > 0 && N.chance(s.playerEvasion)) { clog('You dodge ' + (label || en.name + '\'s attack') + ' on instinct.', 'good'); MD.state.stats.tempo++; return 0; }
       const evade = !unseen && rt.playerStatuses.find(x => x.id === 'evade');
       if (evade) {
@@ -329,6 +333,8 @@
       const res = Math.min(0.9, (s.resist[el] || 0) + ((f.adapt && f.adapt[el]) || 0));
       let dmg = raw * raw / (raw + s.def) * (1 - res) * N.rand(0.9, 1.1);
       if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).take;
+      if (en.melt) dmg *= Math.max(0, 1 - MD.data.meltConfig.virus.per * en.melt); // Melt Virus: it has less left to hit with
+      if (f.melted) dmg *= 1 + MD.data.meltConfig.drain.per * f.melted;
       dmg *= MD.shield.takenMult(); // Shield Hero: the shield protects
       dmg *= 1 + s.dmgTakenPct;     // Chronarch keystone trade-off
       if (f.kaleido > 0 && dmg > 0) { const soak = Math.min(f.kaleido, dmg); f.kaleido -= soak; dmg -= soak; if (f.kaleido <= 0) clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
@@ -425,6 +431,10 @@
       if ((act.tags || []).indexOf('foolsWorld') >= 0) MD.fool.trigger(); // The Fool's World: seal the field now
       // Noble Phantasm conditions (Grail Draft Servants)
       const tg = act.tags || [], f0 = rt.fight;
+      if (id === 'meltlilith' && !MD.fate.drafted(id)) { // her heart: +5% per point; full heart: buffs stripped first, Melt Virus to the cap
+        mult *= 1 + MD.data.meltConfig.npPerHeart * MD.fate.heart();
+        if (MD.fate.heartMax()) { en.enraged = false; en.atkStacks = 0; en.statuses = en.statuses.filter(x => x.id !== 'regen'); if (en.charging && !en.def.traits.unstoppable) { en.charging = null; en.timer = 0; } en.melt = MD.fate.virusCap(); }
+      }
       if (tg.indexOf('dragonSlayer') >= 0 && C.isDragon(en.def)) { mult *= 2; clog('Dragon-Slayer: ' + en.name + ' is a dragon (×2).', 'crit'); }
       if (tg.indexOf('beloved') >= 0 && en.boss) mult *= 1.5;
       if (tg.indexOf('night') >= 0 && C.isNight()) { mult *= 1.5; clog('Night falls over the fog (×1.5).', 'crit'); }
@@ -448,6 +458,7 @@
       if ((act.tags || []).indexOf('flatten') >= 0 && en.hp > 0) C.flatten(en);
       if ((act.tags || []).indexOf('recoil') >= 0) { const p = MD.state.player; p.hp = Math.max(1, p.hp - s.maxHp * 0.06); } // Kaioken
       const unstop = !!en.def.traits.unstoppable;
+      if ((act.tags || []).indexOf('erase') >= 0 && rt.fight.melted) rt.fight.melted = Math.max(0, rt.fight.melted - MD.data.meltConfig.drain.cleanse); // stripping her buffs slows the drain
       if ((act.tags || []).indexOf('erase') >= 0) {
         if (en.charging && !unstop) { clog('The fog erases ' + en.charging.name + ' from its mind.', 'good'); en.charging = null; en.timer = 0; }
         en.enraged = false; en.atkStacks = 0; en.statuses = en.statuses.filter(x => x.id !== 'regen');
@@ -468,6 +479,7 @@
           if (s.clockwork && en.charging) dur = Math.max(dur, 2); // Stopped Clock: an interrupt freezes them
           if (id === 'ultrasonic' && MD.evolution.synergy('echoHunter')) dur += 0.5;
           if (en.charging) {
+            if (rt.fight.melted) { rt.fight.melted = Math.max(0, rt.fight.melted - MD.data.meltConfig.drain.cleanse); clog('You take some of yourself back from the Melt Virus.', 'good'); }
             clog(name + ' interrupted ' + en.charging.name + '!', 'good');
             en.charging = null; en.timer = 0; C.tempoRefund();
             MD.abilities.gainMastery(id, 3);
@@ -705,9 +717,14 @@
         }
       }
 
+      // Meltlilith (Level 999): Melt Virus drains you every few seconds
+      if (tr.meltVirus && en.hp > 0) {
+        const M = MD.data.meltConfig.drain; f.meltT = (f.meltT || 0) + dt;
+        if (f.meltT >= M.every) { f.meltT = 0; if ((f.melted || 0) < M.max) { f.melted = (f.melted || 0) + 1; if (f.melted % 3 === 1) clog('💧 Melt Virus: you are ' + Math.round(M.per * f.melted * 100) + '% less of yourself.', 'hurt'); } }
+      }
       // Potion
       if (p.hp < s.maxHp * 0.3 && rt.potionCd <= 0 && MD.sage.has('potion') && MD.resources.spendItem('fullPotion', 1)) {
-        C.healPlayer(s.maxHp * 0.6); rt.potionCd = POTION_CD;
+        C.healPlayer(s.maxHp * 0.6 * (MD.fate.quirk('numb') ? MD.data.meltConfig.potionMult : 1)); rt.potionCd = POTION_CD; // Meltlilith: you barely feel it
         clog('You drink a Full Potion.', 'good');
       }
 
@@ -1029,6 +1046,8 @@
       if (opts.abilities !== false && MD.fate.servant()) { const ad = MD.data.abilities[MD.fate.servant()], raw = pRaw * MD.abilities.activeInfo(ad.id).mult, aff = d.affinity[ad.active.element] == null ? 1 : d.affinity[ad.active.element]; pDps += MD.fate.npRate(s.interval) / Math.max(1e-9, MD.abilities.activeInfo(ad.id).mult) * raw * raw / (raw + armor * (1 - (ad.active.pierce || 0))) * aff * dmgMult; }
       if (tr.standUser && !MD.state.stand) pDps *= 0.5;
       const fa = tr.servantClass ? MD.fate.affinity(d) : null; if (fa) pDps *= fa.deal;
+      const MC = MD.data.meltConfig, virus = MD.fate.quirk('meltVirus') ? MC.virus.per * MD.fate.virusCap() / 2 : 0, drained = tr.meltVirus ? MC.drain.per * MC.drain.max / 2 : 0; // Melt Virus: yours (average stacks) and hers
+      pDps *= (1 + virus) * (1 - drained);
       if (tr.charge && tr.charge.timeStop && MD.state.stand !== 'theWorld' && !counters) pDps *= 1 - tr.charge.timeStop / (d.interval * tr.charge.every + tr.charge.windup);
       const crackers = tr.cracker && tr.charge && MD.resources.itemCount('deerCracker') > ((d.boss || opts.boss || MD.combat.rt.raid) ? 0 : C.CRACKER_RESERVE);
       if (crackers) { counters = true; pDps *= 1 + 2 * tr.cracker.dur / (d.interval * tr.charge.every); }
@@ -1051,6 +1070,7 @@
           const share = tr.domain.dur / (tr.domain.every + tr.domain.dur) * (ownDomain ? 0.4 : 1), m = 1 + (tr.domain.mult - 1) * Math.max(0, 1 - Math.min(1, s.simpleDomain || 0));
           eDps *= 1 + share * (m * (1 + ((s.simpleDomain || 0) < 1 ? s.playerEvasion : 0)) - 1); }
         if (fa) eDps *= fa.take;
+        eDps *= (1 - virus) * (1 + drained);
         { const cm = MD.shield.counterMult(s); if (cm > 0) { const r = pRaw * cm; pDps += r * r / (r + armor) * dmgMult / d.interval; } eDps *= MD.shield.takenMult(); } // Shield Hero: counters, protection
         if (tr.drain) pDps -= eDps * tr.drain.pct;
       }
