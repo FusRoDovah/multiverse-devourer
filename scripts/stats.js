@@ -112,7 +112,7 @@
       else if (k in s) s[k] += v;
     }
     // Shion's Kitchen (meal) and the Grail Blessing
-    for (const src of [MD.starrail.mods(), MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.diaries.mods(), MD.tourism.mods(), MD.labyrinth.mods(), MD.diplomacy.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods()]) for (const k in src) {
+    for (const src of [MD.starrail.mods(), MD.between.mods(), MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.diaries.mods(), MD.tourism.mods(), MD.labyrinth.mods(), MD.diplomacy.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods()]) for (const k in src) {
       const v = src[k];
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
       else if (k === 'manaRegenPct') manaRegenPct += v; // technology (Magic Stone Engine) and others

@@ -790,3 +790,19 @@ img.px { image-rendering: pixelated; }
 .tp-building.flash { box-shadow: 0 0 0 2px var(--accent); transition: box-shadow .3s; }
 .subtab.on .dim { color: inherit; opacity: .7; }
 .tower-event { margin-top: 8px; border-color: var(--accent); }
+
+/* The Space Between (final realm): its own border — a slowly turning crack of every world's colour */
+@property --finale-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.finale {
+  border: 1px solid transparent !important;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box,
+    conic-gradient(from var(--finale-a), #a46bff, #4fe6ff, #84cc16, #f2c94c, #ff4f7b, #a46bff) border-box !important;
+  box-shadow: 0 0 18px -6px rgba(164, 107, 255, .55);
+  animation: finaleTurn 12s linear infinite;
+}
+.event-strip.finale, .raid-banner.finale { background: linear-gradient(rgba(16, 12, 30, .92), rgba(16, 12, 30, .92)) padding-box,
+    conic-gradient(from var(--finale-a), #a46bff, #4fe6ff, #84cc16, #f2c94c, #ff4f7b, #a46bff) border-box !important; color: var(--text); }
+.zone-card.locked.secret.finale { opacity: 1; }
+@keyframes finaleTurn { to { --finale-a: 360deg; } }
+body.reduce-motion .finale { animation: none; }
+@media (prefers-reduced-motion: reduce) { .finale { animation: none; } }

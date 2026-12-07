@@ -25,7 +25,8 @@
       servant: null,                                 // v15: the Servant slot (Fate)
       fate: { seals: 3, sealT: 0, used: 0, install: null },
       melt: { heart: 0, bosses: 0 },
-      starrail: { path: null, breaks: 0, ice: 0, cocoonAt: null, cocoons: 0 },  // v1.81.0 Honkai: Star Rail: walked Path, Weakness Breaks (default-filled, kept)  // v1.80.0 Meltlilith's heart (default-filled, kept on reincarnation)
+      starrail: { path: null, breaks: 0, ice: 0, cocoonAt: null, cocoons: 0 },
+      between: { copies: {}, devouredBack: 0, bestDevour: 0, allBack: false, raceWon: 0, raceLost: 0, echoesSeen: {}, epilogue: false }, // v1.83.0 The Space Between (default-filled, kept)  // v1.81.0 Honkai: Star Rail: walked Path, Weakness Breaks (default-filled, kept)  // v1.80.0 Meltlilith's heart (default-filled, kept on reincarnation)
       grailWar: { run: null, titles: 0, matches: 0, best: 0, blessing: 0, reroll: null, auto: { enter: false, seals: false, ledger: false, reserve: 20, period: -1, warned: -1 }, draft: { titles: 0, matches: 0, best: 0, flawless: 0, allAvenger: 0 }, draftReroll: null },  // v17: Holy Grail War Tournament (v18: shop)
       kitchen: { meal: null, cooked: 0, disasters: 0, book: {} },  // v18: Shion's Kitchen
       arrow: { attempts: 0, awakened: 0, rejections: 0, streak: 0, rejectedUntil: 0 },  // v19: Stand Arrow
@@ -268,6 +269,10 @@
     if (st.fate.install && MD.data.kaleidoConfig.cards.indexOf(st.fate.install) < 0) st.fate.install = null;
     if (st.starrail.path && !MD.data.starrailConfig.paths[st.starrail.path]) st.starrail.path = null; st.starrail.breaks = Math.max(0, Math.floor(+st.starrail.breaks || 0)); st.starrail.ice = Math.max(0, Math.floor(+st.starrail.ice || 0));
     st.starrail.cocoonAt = st.starrail.cocoonAt == null || !isFinite(+st.starrail.cocoonAt) ? null : Math.max(0, +st.starrail.cocoonAt); st.starrail.cocoons = Math.max(0, Math.floor(+st.starrail.cocoons || 0));
+    { const B = st.between, cs = MD.data.betweenConfig.copyStats, rules = MD.data.betweenConfig.rules; // The Space Between
+      const cp = {}; let total = 0; for (const k in (B.copies && typeof B.copies === 'object' ? B.copies : {})) { const n = Math.max(0, Math.floor(+B.copies[k] || 0)); if (cs.indexOf(k) >= 0 && n > 0 && total + n <= MD.data.betweenConfig.devourMax) { cp[k] = n; total += n; } }
+      B.copies = cp; for (const k of ['devouredBack', 'bestDevour', 'raceWon', 'raceLost']) B[k] = Math.max(0, Math.floor(+B[k] || 0));
+      B.allBack = !!B.allBack; B.epilogue = !!B.epilogue; const es = {}; for (const k in (B.echoesSeen && typeof B.echoesSeen === 'object' ? B.echoesSeen : {})) if (rules[k]) es[k] = true; B.echoesSeen = es; }
     st.melt.heart = MD.num.clamp(Math.floor(+st.melt.heart || 0), 0, MD.data.meltConfig.heartMax); st.melt.bosses = Math.max(0, Math.floor(+st.melt.bosses || 0));
     st.fate.seals = MD.num.clamp(Math.floor(st.fate.seals), 0, MD.data.fateConfig.seals); st.fate.sealT = Math.max(0, st.fate.sealT || 0);
     if (st.stand && !(st.abilities[st.stand] && MD.data.abilities[st.stand] && MD.data.abilities[st.stand].stand)) st.stand = null;

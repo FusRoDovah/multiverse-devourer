@@ -1219,6 +1219,61 @@ st.realm.unlocked.starrail=true;st.raids.cleared.antimatterLegion=1;SR.walk('eru
 P.apply(1);ok(SR.path()==='erudition'&&P.matches(1),'presets: applying one walks its Path');P.apply(0);ok(SR.path()==='erudition','presets: a preset without a Path leaves yours alone');
 st.presets[1].path='hunt';const r=P.apply(1);ok(SR.path()==='erudition'&&r.missing.some(m=>/Hunt/.test(m)),'presets: an unlit Path is reported as missing');
 const bad=JSON.parse(JSON.stringify(st));bad.presets[1].path='nope';ok(MD.stateSchema.sanitize(bad).presets[1].path===null&&!('path' in MD.stateSchema.sanitize(bad).presets[0]),'presets: an unknown Path is dropped on load');}
+// ---------- The Space Between: the final realm (v1.83.0) ----------
+{fresh();const st=MD.state,D=MD.data,BW=MD.between,C=MD.combat,rt=C.rt,R=D.realms.between,cfg=D.betweenConfig;
+ok(R.secret&&R.finale&&R.zones.filter(z=>!z.secret).length===5&&R.zones.some(z=>z.secret)&&Object.keys(D.betweenEchoes).length===14&&['paradeOfEnds','devourerUnbound','hungerItself'].every(r=>D.raids[r]&&D.raids[r].realm==='between'),'The Space Between: secret final realm, 5 zones + the Empty Cave, 14 Echoes, 3 raids');
+ok(!MD.realms.reqStatus('between').ok&&BW.others().indexOf('between')<0&&BW.others().length===D.realmOrder.length-1,'… closed until every other world is finished');
+for(const r of BW.others()){st.realm.unlocked[r]=true;MD.realms.ensureProgress(r);const b=MD.avatars.bossOf(r);st.realm.progress[r].bossesDefeated[b.zone]=true;}
+ok(MD.realms.reqStatus('between').ok,'… open once the last boss of every other realm (secret ones too) is defeated');
+MD.realms.checkUnlocks();ok(st.realm.unlocked.between&&st.flags.betweenFound,'… it opens, and stays found');
+for(const r of BW.others())st.realm.progress[r].bossesDefeated={};ok(BW.allDone(),'… even after a reincarnation resets the bosses');
+ok(!MD.tower.pool||!JSON.stringify(MD.tower.pool(400)||[]).includes('echo_'),'… and its Echoes never appear in the Infinite Tower');
+// Echo rules
+MD.realms.travel('between');st.realm.zone='threshold';C.reset(true);C.spawn('echo_shadowGarden');let en=rt.fight.enemy;
+ok(en.echoRules.join()==='shadowGarden'&&MD.realms.has('shadowGarden')&&rt.playerStatuses.some(x=>x.id==='ambush'),'Echoes: an Echo of The Eminence in Shadow brings Shadow Garden (opening ambush)');
+const b0=MD.stats.get().basicMult;C.spawn('echo_muscles');ok(!MD.realms.has('shadowGarden')&&MD.realms.has('muscles')&&MD.stats.get().basicMult>b0,'… the next Echo brings its own rule instead (Muscles: basic attacks ×3), stats follow');
+C.spawn('echo_weaknessBreak');ok(rt.fight.enemy.tough>0,'… Weakness Break gives Toughness like in Star Rail');
+st.realm.zone='archiveOfEndings';C.spawn('echo_jinki');ok(rt.fight.enemy.echoRules.length===2&&rt.fight.enemy.echoRules[0]==='jinki','… the Archive of Endings: two rules at once');
+ok(Object.keys(st.between.echoesSeen).length>=4,'… rules met are remembered (Every Rule at Once)');
+// Mirrors
+st.realm.zone='brokenMirrors';['fireball','waterBlade','dreamBubble'].forEach(a=>MD.abilities.acquire(a));st.loadout=['fireball',null,null];C.spawn('mirrorSelf');en=rt.fight.enemy;
+ok(en.mirror&&en.mirror.id==='fireball'&&en.mirror.mult>0,'Mirrors: your Reflection copies a loadout skill');
+en.hp=en.maxHp=1e30;en.atk=0;st.player.hp=1e30;rt.phase='fighting';for(let i=0;i<40&&rt.fight&&!en.charging;i++)C.fightStep(0.1,MD.stats.get(),st.player);ok(en.charging&&/Mirror: Fireball/.test(en.charging.name),'… and throws it at you as a charged attack');
+// The Devourer
+st.loadout=['fireball','waterBlade','dreamBubble'];st.player.hp=1;C.spawn('devourerThrone');en=rt.fight.enemy;let dv=rt.fight.dv;const solo=BW.dps(true);
+ok(st.player.hp===MD.stats.get().maxHp&&Math.abs(en.maxHp/(solo*cfg.devourer.throne.fight)-1)<1e-6&&en.armor===MD.stats.get().def,'The Devourer: a fair copy — you stand up at full HP, its HP is what you alone deal in '+cfg.devourer.throne.fight+' s, its armour is your DEF');
+ok(dv.copies.map(x=>x.key).join()==='fireball,waterBlade,dreamBubble','… it copies your loadout (and Stand, Hero, Servant)');
+en.hp=en.maxHp=1e30;en.atk=0;st.player.hp=1e30;rt.phase='fighting';for(let i=0;i<80&&rt.fight&&!en.charging;i++)C.fightStep(0.1,MD.stats.get(),st.player);
+ok(en.charging&&/^Copied: /.test(en.charging.name),'… and uses your skills as charged attacks');
+const m0=BW.hitMult(en,{});en.charging=null;C.fightStep(0.01,MD.stats.get(),st.player);
+ok(dv.devoured===1&&dv.copies.length===2&&BW.hitMult(en,{})>m0&&st.between.devouredBack===1,'… interrupt one and Predator devours it back: gone for the fight, +10% damage to it');
+dv.copies=[{key:'x',name:'x'}];en.charging={name:'Copied: x',t:9,total:9,mult:1,copy:'x'};C.fightStep(0.01,MD.stats.get(),st.player);en.charging=null;C.fightStep(0.01,MD.stats.get(),st.player);ok(st.between.allBack&&D.achievements.betweenGiveBack.check(st),'… take every copy back: Give That Back');
+const e1=BW.estimate(D.enemies.devourerThrone);ok(isFinite(e1.margin)&&e1.margin>0,'… Great Sage has odds for it (copy vs you with friends) ×'+e1.margin.toFixed(2));
+// Devourer Unbound phases
+C.spawn('devourerUnbound1');dv=rt.fight.dv;ok(dv.sealed&&!C.canCast(dv.sealed),'Unbound, the Hollow: one loadout slot is sealed for the fight');
+C.spawn('devourerUnbound2');en=rt.fight.enemy;dv=rt.fight.dv;ok(Math.abs(BW.hitMult(en,{source:'fireball'})-cfg.behind.seen)<1e-9,'One Moment Behind: what it saw a moment ago is resisted');
+st.loadout=['fireball','waterBlade',null];MD.abilities.acquire('blackFlame');st.loadout[2]='blackFlame';ok(Math.abs(BW.hitMult(en,{source:'blackFlame'})-cfg.behind.fresh)<1e-9,'… something new hits harder');
+const r0=dv.race.you;st.player.mana=1e6;rt.focusCd=0;C.focus();ok(dv.race.you>r0,'… the analysis race: Focus reads it faster');dv.race.you=100;BW.raceCheck(rt.fight);ok(dv.race.done==='you'&&BW.hitMult(en,{source:'blackFlame'})>cfg.behind.fresh*1.29&&st.between.raceWon===1,'… read it first: +30% damage to it');
+C.spawn('devourerUnbound2');rt.fight.dv.race.it=100;BW.raceCheck(rt.fight);ok(BW.takenMult(rt.fight.enemy)>1.29,'… let it read you first: it hits 30% harder');
+C.spawn('devourerUnbound3');ok(Math.abs(BW.hitMult(rt.fight.enemy,{source:'ally'})-1.5)<1e-9,'All of You: your allies hit 50% harder');
+C.spawn('hungerItself');ok(rt.fight.enemy.echoRules.length===2&&rt.fight.dv.sealed&&rt.fight.dv.race&&rt.fight.dv.snap,'Hunger Itself: everything at once');
+ok(!MD.raids.unlocked('hungerItself'),'… and it only opens after the Unbound raid and every achievement');
+// Skills
+st.realm.zone='threshold';C.spawn('echo_blood');en=rt.fight.enemy;en.hp=en.maxHp=1e30;en.atk=0;en.def={...en.def,interval:0};rt.phase='fighting';
+MD.abilities.acquire('echoStep');ok(BW.hitMult(en,{})>1.07&&BW.takenMult(en)<0.93,'Echo Step: +8% damage dealt, −8% taken per Echo rule');
+MD.abilities.acquire('mirrorGuard');en.hp=en.maxHp=1e6;en.atk=100;st.player.hp=1e30;C.addPlayerStatus('mirrorGuard',4);const h1=en.hp,p1=st.player.hp;ok(C.enemyAttack(3,'Big Hit')===0&&en.hp<h1&&st.player.hp===p1&&!rt.playerStatuses.some(x=>x.id==='mirrorGuard'),'Mirror Guard: a charged attack is reflected back at its owner');
+MD.abilities.acquire('voidHunger');st.player.hp=1;en.charging={name:'Slash',t:9,total:9,mult:1};C.fightStep(0.01,MD.stats.get(),st.player);en.charging=null;C.fightStep(0.01,MD.stats.get(),st.player);ok(st.player.hp>MD.stats.get().maxHp*0.04,'Void Hunger: a charged attack cut short heals you');
+MD.abilities.acquire('veldorasEcho');st.player.hp=MD.stats.get().maxHp*0.2;rt.fight.roared=false;C.fightStep(0.01,MD.stats.get(),st.player);ok(rt.fight.roared&&en.statuses.some(x=>x.id==='stun'),'Veldora\'s Echo: below 30% HP his roar stuns the enemy (once a fight)');
+C.addPlayerStatus('imaginary',8);BW.onDealt(1000,{source:'fireball'});ok(rt.fight.imag===300,'Imaginary Space: 30% of each hit is stored');rt.playerStatuses=rt.playerStatuses.filter(x=>x.id!=='imaginary');const h2=en.hp;C.fightStep(0.01,MD.stats.get(),st.player);ok(h2-en.hp>=300&&!rt.fight.imag,'… and released at once');
+MD.abilities.acquire('lastChapter');st.realm.progress.jura.bossesDefeated[MD.avatars.bossOf('jura').zone]=true;MD.stats.invalidate();ok(BW.mods().dmgPct>0,'Last Chapter: damage for finished worlds');
+MD.abilities.acquire('paradesMemory');st.achievements.raidsEver={a:true,b:true};ok(Math.abs(BW.mods().bossDmgPct-0.1)<1e-9,'Parade\'s Memory: +5% boss damage per raid ever cleared');
+C.spawn('echo_blood');en=rt.fight.enemy;en.hp=en.maxHp*0.2;const s0=Object.values(st.between.copies).reduce((a,b)=>a+b,0);BW.devourHit(en);ok(en.hp===0&&Object.values(st.between.copies).reduce((a,b)=>a+b,0)===s0+1,'Devour the Multiverse: below 25% the enemy is gone, and you keep a piece of its world');
+st.equipment.owned.hollowCrown={level:1,quality:1};st.equipment.equipped.accessory='hollowCrown';C.spawn('echo_blood');ok(BW.mods().atkPct>=0.1,'Hollow Crown: +10% per Echo rule in the fight');
+st.equipment.owned.firstSlime={level:1,quality:1};st.equipment.equipped.artifact='firstSlime';st.evolution.uniques.greatSage=2;st.evolution.uniques.predator=1;ok(BW.mods().defPct>=0.09-1e-9,'The First Slime: +3% per unique-skill evolution');
+// Parade, save, credits
+C.reset(true);st.raids.cleared.devourerThrone=0;st.player.hp=1;rt.raid={id:'paradeOfEnds',phase:0,wave:0,corpses:0,reinforce:0};C.startRaidPhase();ok(st.player.hp===MD.stats.get().maxHp,'The Parade of Ends: you recover fully before each champion');rt.raid=null;
+st.between.copies={atkPct:500,bogus:3};st.between.echoesSeen={muscles:true,nope:true};const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(!sv.between.copies.atkPct&&!sv.between.copies.bogus&&sv.between.echoesSeen.muscles&&!sv.between.echoesSeen.nope,'save/load: The Space Between is validated (copies capped at 20)');
+ok(D.credits.between&&/original/.test(D.credits.between.by),'credits: an original world');}
 // Castorice: Mooncocoon
 {fresh();const C=MD.combat,st=MD.state,SR=MD.starrail,D=MD.data,K=D.starrailConfig.castorice;st.realm.unlocked.starrail=true;MD.realms.ensureProgress('starrail');MD.realms.travel('starrail');st.realm.zone='okhema';
 ok(MD.abilities.hidden('castorice'),'Castorice is secret until she finds you');

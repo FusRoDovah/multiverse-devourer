@@ -4,7 +4,7 @@ Paste this file (plus ARCHITECTURE.md) into a new conversation to continue witho
 standing rules → version history → tests → feature log (newest first) → early phases.
 
 ## Status and what is next
-- **All phases done** (0 architecture … 5 polish) plus every content batch since: 29 realms (7 secret), minigames, Technology
+- **All phases done** (0 architecture … 5 polish) plus every content batch since: 31 realms (9 secret, the final realm The Space Between included), minigames, Technology
   tree, Pups, Loops, Walpurgis, Gamblers' Den, Holy Grail War, Tower, dungeons with F40/F100 secrets.
 - **Realm queue** (owner, Dec 5, in order): ✅ **Solo Leveling** (Shadow Extraction: a shadow army) · ✅ **Delicious in Dungeon**
   (cooking monsters, tied to Shion's Kitchen) · ✅ **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · ✅ **Mashle: Magic and
@@ -25,7 +25,7 @@ standing rules → version history → tests → feature log (newest first) → 
 - **Unique realm ideas (Dec 7, not scheduled):** No Game No Life (every fight is a game; the Ten Pledges forbid violence) ·
   Hunter × Hunter (write your own Nen vow: a restriction for power) · Madoka Magica (Soul Gems darken with every spell; grief
   seeds cleanse) · The Apothecary Diaries (deduce poisons/culprits from clues) · Mob Psycho 100 (keep the emotion gauge low).
-- **IDEA — the FINAL realm: The Space Between (owner approved the concept, Dec 7; "add it", do not build yet).** Original setting
+- ✅ **The FINAL realm: The Space Between** — built in v1.83.0 (see the feature log; the design notes below are the original plan). Original setting
   (no series): the void between every visited world; the threat is **the Devourer**, a version of you from a world where nobody
   stopped you. Great Sage / Raphael / Ciel narrates (a touch of Tensura).
   - **Secret realm with its own border style** (a unique frame/colour on its realm card, strip and banners, unlike other secret
@@ -139,6 +139,7 @@ Also for every new realm/system:
 ## Version history
 The game version (`MD.VERSION` in scripts/core.js) is shown in the bottom-right corner and in Settings → Save. Bump it with every
 merged change — minor for content, patch for fixes — and add a line here (a test checks that this list has the current one).
+- **v1.83.0** (2026-12-07) — the final realm, **The Space Between** (secret, its own border, opens once every other world is finished): Echoes that carry other worlds' rules, mirrors that copy your skills, the Graveyard's hunger, the Devourer (an exact copy of you that has nobody; devour its copied skills back), the Empty Cave with Veldora's echo, The Parade of Ends, The Devourer Unbound (a sealed slot; one moment behind + the analysis race; all of you), Hunger Itself, the dungeon Inside the Stomach, 8 skills, 4 gear, 10 achievements, an epilogue.
 - **v1.82.4** (2026-12-07) — AI use: the owner's statement and who did what in the README ("About AI use"); a short note (`MD.data.aiNote`) in Settings → About and the Credits, a line on the privacy page. No license added: the owner wants the code "fully visible and open to read" (a public repo without a LICENSE stays all rights reserved).
 - **v1.82.3** (2026-12-07) — fix: Castorice's ??? card said "A secret of the Grail Draft" (every hidden ability got that hint); it now points to Amphoreus. Two timing-flaky browser checks (Credits, the cat bet) now wait for the redraw.
 - **v1.82.2** (2026-12-07) — the Stand, Hero, Servant and Path slots sit in their own row (`.actions-extra`) below the ability slots, Attack and Focus.
@@ -251,6 +252,55 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## The final realm: The Space Between (v1.83.0)
+- Owner (Dec 7): an original final realm ("number 2"): the void between the visited worlds; the threat is you from a world where nobody
+  stopped you. Secret, its own border style, opens only after **every** other realm is finished (secret ones too). Boss design chosen by
+  the owner: an exact copy that **has nobody** (core) + **devour it back** (interrupt its copied skills); the Unbound raid's second phase
+  adds **one moment behind** and the **analysis race**. Data in **data/between.js** (`betweenConfig`), logic in **scripts/between.js**
+  (`MD.between`). Credits: an original world (README spoiler block).
+- **Unlock** (requirement type `allRealms`): the last main-zone boss of every other implemented realm (`MD.avatars.bossOf`) defeated in
+  this life; once found `flags.betweenFound` keeps it open through reincarnations. Realm card and its ??? card, its combat strip and its
+  raid banners carry the `.finale` border (a turning conic gradient; still with Reduce motion). Secret: out of the Tower and the Rift;
+  not the Ascension/Rift reference (those use the last non-secret realm).
+- **Echoes** (rule `echoes`): enemies with trait `echo: { rule }` (14 generated Echoes, one per carried rule, from a regular of that realm:
+  name, icon, element and weaknesses, normalised stats) or `echo: { any }` carry a realm rule into the fight: `en.echoRules`, and
+  `MD.realms.has()` answers true for it while that enemy is the fight (`MD.between.echoHas`) — so Muscles, Elinium, Blood, Turbo
+  Granny's Curse, Shadow Garden, Chantless Magic, Deer Logic, Cursed Energy, the Fool's World, Weakness Break, the Legendary Shield,
+  Preparation, Encounter Learning and Vital Instruments work unchanged. Stats are recomputed at each spawn. The Archive (`echoes: 2`)
+  and Hunger Itself carry two rules. The Combat strip shows the rules live (`U.betweenState`).
+- **Mirrors** (trait `mirror`): copy one loadout skill as a charged attack every 5 s (mult 2.5 + 0.35 × its mult, max 6; −3% per Mirror
+  Polish level); the odds model counts it. **Hunger** (trait `hunger`, the Graveyard): after 15 s, every 6 s the void eats your buffs and
+  10% mana.
+- **The Devourer** (trait `devourer: { phase }`; zone boss `devourerThrone`, raid phases `devourerUnbound1–3`, `hungerItself`): you stand up
+  at full HP (a fair copy); its HP = your solo damage per second (no party, pups, shadows, shield; `estimate(…, { solo: true })` against a
+  dummy with your DEF) × `fight` s; armour = your DEF; it deals your max HP in `fight × lead` s (lead < 1: alone you lose), 60% basic
+  attacks at your interval, 40% charged copies of your loadout, Stand, Hero and Servant (every 6 s, 2.2 s wind-up). A copy that is cut
+  short (any interrupt, erase, steal…; detected in `combatTick` — a charge that vanished without `landed`) is **devoured back**: gone for
+  the fight, +10% damage to it. Phase options: `seal` (a random loadout active cannot be cast: `MD.between.sealed`), `behind` (sources in
+  its snapshot ×0.6, new ones ×1.3, snapshot refreshed every 15 s), `race` (it reads 2.4%/s; you 1%/s × tier 1/1.5/2 + 12 × tier per
+  Focus; first to 100 gets +30%), `friends` (allies +50%), `echoes`. Own odds model (`MD.between.estimate`): lead × (full ÷ solo damage)
+  × interrupts / presets / race / seal factors. Reference (lvl 120, upgrades 30, no allies, Great Sage): Throne 0.92, with allies 1.35.
+- Zones (mult): The Threshold 10200 · Hall of Broken Mirrors 10350 · Archive of Endings 10900 · Graveyard of Worlds 11600 · Hollow Throne
+  11800 (boss the Devourer, 60 EP) · secret The Empty Cave 11000 (fully analyse your Reflection): Veldora's Echo, a small blue echo.
+  Reference odds: regulars 5.4 → 5 → 4.4 → 4.1 → 2.9.
+- **Raids:** The Parade of Ends (10800; nine echoed raid bosses in order — Orc Lord, DIO, Angra Mainyu, Orsted, Cell, Makima, Sukuna,
+  Father, the Voracity — each scaled from ×4 down to ×2 at the reference, full heal before each) → Parade's Memory · The Devourer
+  Unbound (11200; the Hollow / One Moment Behind / All of You) → Devour the Multiverse + the epilogue (`between:epilogue`, once) ·
+  Hunger Itself (12000; after the Unbound raid and requirement `achievementsAll`: every visible achievement plus every secret realm's,
+  not lore codes or challenges) → title Hungerless + emblem.
+- **Dungeon Inside the Stomach** (pool: every Echo, Wandering Echo, Shard Walker, World Husk): relic The Stomach's Key; F40 Imaginary
+  Space; F100 The First Slime.
+- **Skills:** Echo Step (copy: ±8% per Echo rule) · Mirror Guard (copy; status `mirrorGuard`: reflect a charged attack; evolution
+  Infinite Reflection: two, ×2) · Last Chapter (copy: +1% damage per finished realm, max 30%) · Void Hunger (absorb: heal 5% when any
+  charge is cut short) · **Veldora's Echo** (Divine Protection, copy: +10% HP, +8% damage, a stun roar once per fight below 30% HP) ·
+  Imaginary Space (status `imaginary`: 30% of your hits stored for 8 s, released armour-free) · Parade's Memory (+5% boss damage per raid
+  ever cleared, max 50%) · **Devour the Multiverse** (tag `devour`: ×12; below 25% / bosses 10% the enemy is gone; +1% to a stat of its
+  realm, `state.between.copies`, max 20). Gear: Hollow Crown (God: +10% ATK/HP/DEF/damage per Echo rule), Mirror Mail, The Stomach's Key,
+  The First Slime (+3% per unique-skill tier). Synergy Endless Appetite (Devour the Multiverse + Void Hunger).
+- Materials Void Shard, Mirror Glass, Echo Fragment; upgrades Void Tempering, Mirror Polish; research Echo Reading (+15% vs Echoes) +
+  Know Thyself (repeatable); technology Void Engine; caravan route. `state.between` (default-filled, sanitised, kept). 10 secret
+  achievements (titles The One Who Stopped It, Hungerless); emblems Cracked Mirror (realm) and Hungerless (avatars `achievement`).
 
 ## Secret realm: Honkai: Star Rail (v1.81.0)
 - Owner (Dec 7): secret realm, every arc up to Planarcadia, the most zones of any realm, all Paths, a raid per arc boss, a Divine

@@ -43,7 +43,7 @@
       MD.bus.emit('zone:changed');
       return true;
     },
-    has(modId) { return (MD.data.realms[MD.state.realm.current].modifiers || []).some(m => m.id === modId); },
+    has(modId) { return (MD.data.realms[MD.state.realm.current].modifiers || []).some(m => m.id === modId) || MD.between.echoHas(modId); }, // an Echo carries its world's rule
 
     /** KonoSuba "Fortune & Chaos": random encounter events; luck tilts them. Mutates the fresh enemy instance. */
     onSpawn(en) {

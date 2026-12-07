@@ -374,7 +374,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => !MD.combat.autoAttack() && !!document.querySelector('[data-action="attack"]')), 'auto-attack toggle: off shows the Attack button');
   await page.waitForFunction(() => MD.combat.canAttack(), null, { timeout: 5000 }).catch(() => {});
   const bh0 = await page.evaluate(() => MD.state.stats.basicHits);
-  await page.keyboard.press('a'); await page.waitForTimeout(150);
+  await page.keyboard.press('a');
+  await page.waitForFunction(b => MD.state.stats.basicHits >= b + 1 || !MD.combat.rt.fight, bh0, { timeout: 2000 }).catch(() => {});
   ok(await page.evaluate(b => MD.state.stats.basicHits >= b + 1 || !MD.combat.rt.fight, bh0), '… key A swings by hand');
   await page.click('[data-action="toggleAutoAttack"]');
   await page.waitForFunction(() => MD.combat.autoAttack() && !document.querySelector('[data-action="attack"]'), null, { timeout: 3000 }).catch(() => {});
@@ -739,6 +740,18 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); }); await page.waitForTimeout(400);
   ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').innerText; return /Death's Heir waits/.test(t) && !/Mooncocoon/.test(t); }), 'Castorice: her ??? card hints at Amphoreus (not the Grail Draft) and keeps her name secret');
   await page.screenshot({ path: path.join(out, '42d-kaleido-install.png') });
+  // ---- The Space Between (final realm): the ??? card with its own border, then the realm, an Echo, the Devourer ----
+  await page.evaluate(() => { delete MD.state.realm.unlocked.between; MD.state.flags.betweenFound = false; MD.ui.setTab('realms'); MD.ui.markDirty('*'); }); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => { const c = [...document.querySelectorAll('.panel.active .zone-card.finale')]; return c.length === 1 && /The last world/.test(c[0].textContent) && /Worlds finished: \d+ \/ 30/.test(c[0].textContent) && !/Space Between/.test(document.querySelector('.panel.active').textContent); }), 'The Space Between: a ??? card with its own border and the worlds finished, no name');
+  await page.evaluate(() => { const st = MD.state; st.realm.unlocked.between = true; MD.realms.ensureProgress('between'); MD.realms.travel('between'); st.realm.zone = 'threshold'; MD.combat.reset(true); MD.combat.spawn('echo_foolsWorld'); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(700);
+  ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').textContent; return !!document.querySelector('.panel.active .event-strip.finale') && /The Fool's World · Akashic Records/.test(t) && /The Fool's World/.test(t); }), 'The Space Between: an Echo shows the rule it carries (and that rule\'s own strip)');
+  await page.screenshot({ path: path.join(out, '42e-between-echo.png') });
+  await page.evaluate(() => { const st = MD.state; st.realm.zone = 'hollowThrone'; MD.combat.reset(true); MD.combat.spawn('devourerThrone'); MD.ui.markDirty('*'); });
+  await page.waitForTimeout(700);
+  ok(await page.evaluate(() => /its copies:/.test(document.querySelector('.panel.active').textContent) && /copies you/.test(MD.combat.rt.clog.slice(-5).map(x => x.text).join(' '))), 'The Space Between: the Devourer copies you, and the strip shows its copies');
+  await page.screenshot({ path: path.join(out, '42f-between-devourer.png') });
+  await page.evaluate(() => { MD.combat.reset(true); MD.realms.travel('jura'); MD.ui.markDirty('*'); });
   // ---- Grail Shard shop, Kaijin's Forge, Shion's Kitchen ----
   await page.evaluate(() => { MD.state.items.grailShard = 50; MD.ui.rqView = 'events'; MD.ui.setTab('raids'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(300);
@@ -802,7 +815,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '50b-fmega.png') });
   await page.evaluate(() => MD.ui.closeModal()); await page.waitForTimeout(150);
   await page.click('[data-action="denView"][data-v="kazuma"]'); await page.waitForTimeout(250);
-  await page.click('[data-action="rpsThrow"][data-v="rock"]'); await page.waitForTimeout(250);
+  await page.click('[data-action="rpsThrow"][data-v="rock"]');
+  await page.waitForFunction(() => { const g = MD.state.den.games.rps; return g.won + g.lost + g.draws === 1 && !!document.querySelector('.pk-last'); }, null, { timeout: 3000 }).catch(() => {});
   ok(await page.evaluate(() => { const g = MD.state.den.games.rps; return g.won + g.lost + g.draws === 1 && !!document.querySelector('.pk-last'); }), "Kazuma's table: a throw against Aqua via UI");
   await page.screenshot({ path: path.join(out, '50c-kazuma.png'), fullPage: true });
   await page.evaluate(() => { MD.state.items.soulChip = (MD.state.items.soulChip || 0) + 5; if (!MD.denGames.hr().points) MD.denGames.score('poker'); MD.bus.emit('den:changed'); });
@@ -1121,8 +1135,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => /made with the help of Claude/i.test(document.querySelector('.panel.active').textContent) && !!document.querySelector('.panel.active a[href$="#about-ai-use"]')), 'Settings: the AI note is shown with a link to the README section');
   await page.evaluate(() => { window._sk2 = MD.state.realm.unlocked.saiki; if (MD.state.realm.current === 'saiki') MD.realms.travel('jura'); delete MD.state.realm.unlocked.saiki; for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
   await page.click('[data-action="showCredits"]');
-  await page.waitForFunction(() => { const h = document.querySelector('#modal-root .modal h2'), t = (document.querySelector('#modal-root .modal') || {}).textContent || ''; return h && h.textContent === 'Credits' && /secret realm/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t); }, null, { timeout: 8000 }).catch(() => {});
-  ok(await page.evaluate(() => { const t = document.querySelector('#modal-root .modal').textContent; return /That Time I Got Reincarnated as a Slime/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t) && /secret realm/.test(t); }), 'Credits: lists the series and creators; an undiscovered secret realm stays unnamed');
+  await page.waitForFunction(() => { const m = [...document.querySelectorAll('#modal-root .modal')].find(x => (x.querySelector('h2') || {}).textContent === 'Credits'), t = m ? m.textContent : ''; return /secret realm/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t); }, null, { timeout: 8000 }).catch(() => {});
+  ok(await page.evaluate(() => { const m = [...document.querySelectorAll('#modal-root .modal')].find(x => (x.querySelector('h2') || {}).textContent === 'Credits'), t = m ? m.textContent : ''; return /That Time I Got Reincarnated as a Slime/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t) && /secret realm/.test(t); }), 'Credits: lists the series and creators; an undiscovered secret realm stays unnamed');
   await page.evaluate(() => { if (window._sk2) MD.state.realm.unlocked.saiki = window._sk2; MD.ui.closeModal(); });
   // Settings → About: a link to the game's GitHub (new tab)
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);

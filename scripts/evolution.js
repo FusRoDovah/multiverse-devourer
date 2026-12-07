@@ -36,6 +36,8 @@
         case 'locked': return { ok: false, text: r.text, locked: true };
         case 'item': { const n = MD.resources.itemCount(r.item); return { ok: n >= (r.value || 1), text: 'Own ' + (r.value || 1) + '× ' + MD.data.items[r.item].name, have: n }; }
         case 'zoneCleared': { const R = MD.data.realms[r.realm], z = R && R.zones.find(x => x.id === r.zone), p = st.realm.progress[r.realm], k = (p && p.zoneKills && p.zoneKills[r.zone]) || 0; return { ok: !!z && (k >= z.killsToClear || !!(p && p.bossesDefeated && p.bossesDefeated[r.zone])), text: 'Clear ' + (z ? z.name : r.zone), have: k }; }
+        case 'allRealms': { const n = MD.between.finishedCount(), t = MD.between.others().length; return { ok: MD.between.allDone(), text: 'Finish every other world (' + n + '/' + t + ' last bosses defeated)', have: n }; }
+        case 'achievementsAll': { const n = MD.between.achievementsLeft().length; return { ok: n === 0, text: n ? 'Earn every achievement (' + n + ' left)' : 'Earn every achievement' }; }
         case 'draftTitle': { const t = (st.grailWar && st.grailWar.draft && st.grailWar.draft.titles) || 0; return { ok: t >= (r.value || 1), text: 'Win the Grail Draft', have: t }; }
         case 'raid': return { ok: !!(st.raids && st.raids.cleared[r.raid]), text: 'Clear the raid ' + MD.data.raids[r.raid].name };
         case 'towerFloor': return { ok: st.tower.best >= r.value, text: 'Clear Infinite Tower floor ' + r.value, have: st.tower.best };
