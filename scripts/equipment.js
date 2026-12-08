@@ -233,9 +233,9 @@
     },
 
     /** Drops on defeat. Luck doubles every chance per 50 points (see luckRoll). */
-    rollDrops(enemyDef) {
-      const st = MD.state, luck = MD.stats.get().luck;
-      const jackpot = Math.random() < EQ.jackpotChance(luck);
+    rollDrops(enemyDef, opts) {
+      const st = MD.state, luck = MD.stats.get().luck, plain = !!(opts && opts.plain); // plain: extra rolls (Turbo Granny) — no jackpot, no Rare Finds
+      const jackpot = !plain && Math.random() < EQ.jackpotChance(luck), dropPct = 1 + MD.rareFinds.dropPct();
       if (jackpot) {
         st.stats.luckJackpots = (st.stats.luckJackpots || 0) + 1;
         MD.log('💰 JACKPOT! ' + enemyDef.name + ' explodes into loot. Aqua: "THAT\'S NOT FAIR, I\'M A GODDESS!"', 'level');
@@ -247,9 +247,10 @@
         if (got.length) MD.log('💰 Jackpot haul: ' + got.join(', ') + '.', 'loot');
         MD.bus.emit('luck:jackpot', { id: enemyDef.id });
       }
+      if (!plain) MD.rareFinds.onKill(enemyDef, jackpot);
       if (!enemyDef.drops) return;
       for (const d of enemyDef.drops) {
-        const r = EQ.luckRoll(d.chance * (jackpot ? 10 : 1), luck);
+        const r = EQ.luckRoll(d.chance * dropPct * (jackpot ? 10 : 1), luck);
         let n = r.n; if (!n) continue;
         if (jackpot && !d.ability) n *= 10;
         if (d.ability) {

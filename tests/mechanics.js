@@ -1414,6 +1414,52 @@ Math.random=()=>0.0001;EQ.rollDrops(e);Math.random=R;
 ok(MD.state.stats.luckJackpots===j0+1&&MD.resources.itemCount(aItem)-a0>=e.absorb.items[aItem][1]*10&&MD.resources.itemCount(dItem)-i0>=10,'jackpot: every drop ×10 and the best Predator haul ×10');
 ok(/Luck ×/.test(EQ.luckTip(100))||/×4/.test(EQ.luckTip(100)),'the Great Sage explains luck in the Luck tooltip');
 MD.state.stats.luckJackpots=1;ok(D.achievements.jackpot.check(MD.state)&&D.achievements.unreasonablyLucky.title&&D.achievements.universeGaveUp.title,'luck achievements and titles');}
+// ---------- Rare Finds (v1.85.0) ----------
+{const RF=MD.rareFinds,D=MD.data,R=Math.random,st=()=>MD.state.rareFinds;
+fresh();ok(D.rareFindOrder.every(id=>D.rareFinds[id]&&(D.rareFinds[id].realm==='*'||D.realms[D.rareFinds[id].realm])),'rare finds: every find has a real realm');
+const reg=r=>Object.values(D.enemies).find(e=>MD.data.realms[r].zones.some(z=>(z.pool||z.enemies||[]).some(x=>(x.enemy||x)===e.id))&&!e.boss&&!e.raid);
+MD.state.realm.current='jojo';Math.random=()=>0;RF.onKill({id:'x',name:'Test',boss:false});Math.random=R;
+ok(st().balls[2]&&RF.has('josephsLine')&&!st().balls[1]&&RF.has('truckBumper'),'rare finds: a regular kill rolls the finds of its realm (and every realm)');
+MD.combat.rt.raid={};Math.random=()=>0;MD.state.realm.current='overlord';RF.onKill({id:'x',name:'T'});Math.random=R;MD.combat.rt.raid=null;ok(!RF.has('ainzScript'),'… but not in raids');
+Math.random=()=>0;RF.onKill({id:'x',name:'T',boss:true});Math.random=R;ok(!RF.has('ainzScript'),'… or from bosses');
+fresh();Math.random=()=>0.99;MD.state.realm.current='overlord';RF.onKill({id:'x',name:'T'});Math.random=R;ok(!RF.has('ainzScript'),'… at one in ten thousand');
+// Dragon Balls
+fresh();for(let i=1;i<=7;i++)st().balls[i]=true;ok(RF.canSummon(),'Dragon Balls: seven summon Shenron');
+const xp0=MD.stats.get().xpPct;ok(RF.wish('youth')&&Math.abs(MD.stats.get().xpPct-xp0-0.15)<1e-9&&RF.ballsHeld()===0&&RF.stoneLeft()>0,'Eternal Youth: +15% XP; the balls scatter and turn to stone');
+MD.state.realm.current='dragonball';Math.random=()=>0;RF.onKill({id:'x',name:'T'});Math.random=R;ok(!st().balls[1],'… stone balls do not drop');
+st().stoneUntil=0;for(let i=1;i<=7;i++)st().balls[i]=true;ok(RF.wish('immortality')&&RF.immortal()&&!RF.wishOpen('immortality'),'Immortality: once only');
+for(let i=1;i<=7;i++)st().balls[i]=true;st().stoneUntil=0;RF.wish('moreWishes');RF.wish('moreWishes');const l0=MD.stats.get().luck;RF.wish('moreWishes');ok(RF.ballsHeld()===7&&MD.stats.get().luck===l0+1&&D.achievements.shenronNag.check(MD.state),'More Wishes: refused, the balls stay; the third time +1 luck out of pity');
+ok(RF.wish('oolong')&&MD.abilities.owned('goddessPanties'),'Oolong\'s Wish: the Luck Goddess\' Panties');
+fresh();MD.equipment.eq().owned.fourStarBall={level:1,quality:1,analysed:false};ok(RF.ballHeld(4)&&!RF.eligible('db4','dragonball'),'the Four-Star artifact counts as the four-star ball');
+fresh();st().stoneUntil=0;for(let i=1;i<=7;i++)st().balls[i]=true;MD.state.player.level=150;const a0=MD.stats.get().atk;RF.wish('stronger');ok(st().strongerPower===0.5&&MD.stats.get().atk>a0,'Make Me Stronger: half above level 100');
+// Immortality in a fight
+fresh();st().wishes.immortality=1;let en=fight('direWolf');MD.state.player.hp=1;en.atk=1e9;en.def={...en.def,interval:0.01,traits:{}};C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(MD.state.stats.deaths===0&&MD.combat.rt.fight&&MD.combat.rt.fight.immortalUsed,'Immortality: a killing blow leaves you at 1 HP');
+// Grimoire
+fresh();let q=[0.5,0];const seq=()=>q.length?q.shift():0;RF.readPage(seq);ok(RF.spellsKnown()===1&&!RF.spell('detectMimics'),'Grimoire: a page teaches a spell (never Detect Mimics first)');
+fresh();q=[0.05,0];RF.readPage(seq);ok(st().mimics===1&&RF.spellsKnown()===1,'… one page in ten is a Mimic, and you still get the spell');
+fresh();for(const id in D.uselessSpells)if(id!=='detectMimics')st().spells[id]=1;RF.readPage(()=>0.5);ok(RF.spell('detectMimics')===1&&RF.grimoireDone(),'… Detect Mimics is always last');
+const e1=MD.stats.get().essencePct;st().spells.flowerField=0;delete st().spells.flowerField;MD.stats.invalidate();ok(e1>MD.stats.get().essencePct,'… spells add their stats; the full set doubles them');
+// Truck-kun
+fresh();MD.evolution.ev().species=0;ok(!MD.prestige.canReincarnate(),'Truck-kun: normally no reincarnation before True Demon Lord…');
+st().have.truckBumper=1;st().dents=4;const c0=MD.state.prestige.count;ok(RF.soulMult()===3&&RF.isekai()!==false&&MD.state.prestige.count===c0+1&&!RF.has('truckBumper')&&st().dents===0,'… the Bumper reincarnates anyway, Souls ×(2 + 0.25 per dent), and is used up');
+st().have.truckBumper=1;MD.evolution.ev().species=3;MD.prestige.reincarnate();ok(st().dents===1,'… a normal reincarnation adds a dent');
+// Eating
+fresh();st().have.walkingMushroom=2;const h0=MD.stats.get().maxHp;RF.eat('walkingMushroom');ok(MD.stats.get().maxHp>h0&&RF.count('walkingMushroom')===1,'Walking Mushroom: +1% HP (and ATK, DEF) for good');
+st().have.coffeeJelly=1;RF.eat('coffeeJelly');ok(RF.speed()===2,'Coffee Jelly: the game runs twice as fast');
+st().have.shionBento=2;Math.random=()=>0.1;const at0=MD.stats.get().atk;RF.eat('shionBento');Math.random=R;ok(MD.stats.get().atk>at0*1.5,'Shion\'s bento: +100% ATK…');
+Math.random=()=>0.9;RF.eat('shionBento');Math.random=R;MD.state.player.hp=1000;MD.rareFinds.tick(1);ok(MD.state.player.hp<1000,'… or poison');
+// Combat finds
+fresh();st().have.ainzScript=1;en=fight('direWolf');MD.state.player.hp=1;en.atk=1e9;en.def={...en.def,interval:0.01,traits:{}};C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(MD.state.stats.deaths===0&&MD.state.stats.kills===1,'Ainz\'s Script: a lost fight becomes a win…');
+en=fight('direWolf');MD.state.player.hp=1;en.atk=1e9;en.def={...en.def,interval:0.01,traits:{}};C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(MD.state.stats.deaths===1,'… once a day');
+fresh();st().have.josephsLine=1;en=fight('direWolf');Math.random=()=>0.1;const r1=C.enemyAttack(2,'Howl');Math.random=R;ok(r1===0,'Joseph\'s Next Line: calls a special attack and dodges it');
+fresh();st().have.cidNotebook=1;st().atomic.ready=true;en=fight('direWolf');ok(en.hp<=en.maxHp*0.5+1,'Cid\'s notebook: I… AM… ATOMIC');
+fresh();st().have.finger21=1;Math.random=()=>0.01;en=fight('direWolf');Math.random=R;ok(MD.combat.rt.fight.sukuna&&RF.dmgMult()===2&&RF.takenMult()===1.25,'Sukuna\'s 21st finger: double damage, +25% taken');
+fresh();st().have.tracksuit=1;ok(RF.insightGain()===2,'Subaru\'s Tracksuit: double Insight');
+fresh();st().have.shonenJump=1;MD.stats.invalidate();ok(MD.stats.get().essencePct>=0.1,'Weekly Shōnen Jump: +10% to everything');
+fresh();st().have.goldenBall=1;const e0=MD.state.resources.essence;Math.random=()=>0.01;RF.afterKill(D.enemies.direWolf);Math.random=R;ok(st().ambushes===1&&MD.state.resources.essence>e0,'Okarun\'s Golden Ball: Turbo Granny ambushes and drops loot');
+// Saves and resets
+fresh();st().have.cidNotebook=1;st().spells.warmTea=2;const re2=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(re2.rareFinds.have.cidNotebook===1&&re2.rareFinds.spells.warmTea===2,'rare finds survive save and load');
+MD.evolution.ev().species=3;MD.prestige.reincarnate();ok(RF.has('cidNotebook')&&RF.spell('warmTea')===2,'… and reincarnation');}
 // ---------- Chainsaw Man ----------
 {fresh();const st=MD.state,C=MD.combat;st.raids.cleared.cosmicGarou=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('chainsaw')&&MD.realms.travel('chainsaw'),'Chainsaw Man opens after Garou');
 const ls=MD.stats.get().lifesteal;MD.realms.travel('jura');ok(Math.abs(ls-MD.stats.get().lifesteal-0.1)<1e-9,'Blood: +10% lifesteal in the realm');MD.realms.travel('chainsaw');

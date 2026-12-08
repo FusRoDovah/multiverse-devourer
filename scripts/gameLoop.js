@@ -30,7 +30,7 @@
       MD.ciel.tick(dt);
       MD.starrail.tick(dt); // Silver Wolf LV.999: God Mode when everything is done
       MD.grailWar.tick(dt); MD.grailWar.sealTick(); // Grail War automation research (live only)
-      MD.achievements.tick(dt); MD.codes.tickSplits(); MD.codes.tick(); MD.ascension.tick(dt); MD.rift.tick();
+      MD.rareFinds.tick(dt); MD.achievements.tick(dt); MD.codes.tickSplits(); MD.codes.tick(); MD.ascension.tick(dt); MD.rift.tick();
       if (MD.admin.god()) { const s = MD.stats.get(); MD.state.player.hp = s.maxHp; MD.state.player.mana = s.maxMana; }
       MD.state.meta.playtime += dt; MD.statistics.tick(dt);
     },
@@ -43,7 +43,7 @@
         acc = 0;
         if (sum && sum.seconds >= 60) MD.bus.emit('offline:summary', sum);
       } else {
-        acc += dt * (MD.admin ? MD.admin.speed() : 1);
+        acc += dt * (MD.admin ? MD.admin.speed() : 1) * MD.rareFinds.speed(); // Coffee Jelly: twice as fast
         let n = 0;
         while (acc >= STEP && n < MAX_STEPS) { L.simulate(STEP); acc -= STEP; n++; }
         if (n >= MAX_STEPS) acc = 0;
