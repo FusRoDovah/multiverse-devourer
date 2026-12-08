@@ -1,8 +1,10 @@
-/* scripts/nav.js — the new UI (EXPERIMENTAL: Settings → Code → "Show new UI", needs Experimental features on).
+/* scripts/nav.js — navigation: general tabs (the main UI) and the phone sidebar (both UIs).
    The 17 tabs are grouped into general tabs (MD.nav.groups). The group bar sits above the old tab row, which then shows only
    the sections of the open group; the old tab buttons stay (same data-tab), so U.setTab('dungeons') and every jump keep
-   working. On phones (≤760px) both rows give way to a sidebar that opens with ☰ or a swipe from the left edge.
-   Off: nothing here touches the page. Each group remembers its last section (state.settings.navLast). */
+   working. Settings → Legacy UI (state.settings.legacyUI) brings back the classic row of all tabs.
+   On phones (≤760px) a ☰ bar and a sidebar (☰ or a swipe from the left edge) are always there; with the general tabs
+   they replace both tab rows, in Legacy UI the classic row stays under the bar. Each group remembers its last section
+   (state.settings.navLast). */
 (function (MD) {
   'use strict';
   const NV = MD.nav = {
@@ -16,7 +18,8 @@
       { id: 'settings', icon: '⚙', name: 'Settings', tabs: ['settings', 'admin'] }
     ],
     EDGE: 24, MOBILE: '(max-width: 760px)',
-    on() { return !!(MD.state && MD.admin && MD.admin.labOn() && MD.state.settings.newUI); },
+    /** General tabs (the main UI) unless Legacy UI is on. */
+    grouped() { return !!(MD.state && !MD.state.settings.legacyUI); },
     groupOf(tab) { return NV.groups.find(g => g.tabs.indexOf(tab) >= 0) || NV.groups[0]; },
     last() { const se = MD.state.settings; if (!se.navLast || typeof se.navLast !== 'object') se.navLast = {}; return se.navLast; },
     remember(tab) { if (MD.state) NV.last()[NV.groupOf(tab).id] = tab; },
@@ -40,14 +43,14 @@
     },
     sync() {
       if (typeof document === 'undefined' || !document.getElementById('tabs')) return;
-      const on = NV.on(), tabs = document.getElementById('tabs');
-      document.body.classList.toggle('newui', on);
-      if (!on) { tabs.querySelectorAll('.nav-out').forEach(b => b.classList.remove('nav-out')); tabs.classList.remove('single'); if (NV.ready) NV.close(true); return; }
+      if (!MD.state) return;
+      const on = NV.grouped(), tabs = document.getElementById('tabs');
       NV.init();
+      document.body.classList.toggle('newui', on); document.body.classList.add('navside');
       const cur = MD.ui.tab, g = NV.groupOf(cur);
       const vis = NV.groups.map(x => ({ g: x, tabs: x.tabs.filter(NV.shown) })).filter(x => x.tabs.length);
-      tabs.querySelectorAll('button[data-tab]').forEach(b => b.classList.toggle('nav-out', g.tabs.indexOf(b.dataset.tab) < 0));
-      tabs.classList.toggle('single', g.tabs.filter(NV.shown).length < 2);
+      tabs.querySelectorAll('button[data-tab]').forEach(b => b.classList.toggle('nav-out', on && g.tabs.indexOf(b.dataset.tab) < 0));
+      tabs.classList.toggle('single', on && g.tabs.filter(NV.shown).length < 2);
       const flags = t => { const b = NV.btn(t); return { locked: b.classList.contains('locked'), badge: !!b.querySelector('.badge-dot'), tip: b.dataset.tip || '' }; };
       const gHTML = vis.map(({ g: x, tabs: ts }) => { const f = ts.map(flags), locked = f.every(y => y.locked), badge = f.some(y => y.badge);
         return '<button data-action="navGroup" data-g="' + x.id + '" class="' + (x === g ? 'active' : '') + (locked ? ' locked' : '') + '"' + (x === g ? ' aria-current="true"' : '') +
@@ -64,7 +67,7 @@
     mobile() { return !!(window.matchMedia && window.matchMedia(NV.MOBILE).matches); },
     isOpen() { const sb = document.getElementById('sidebar'); return !!sb && sb.classList.contains('open'); },
     open() {
-      if (!NV.on()) return; const sb = document.getElementById('sidebar');
+      if (!MD.state || !NV.ready) return; const sb = document.getElementById('sidebar');
       sb.style.transform = ''; sb.classList.add('open'); sb.setAttribute('aria-hidden', 'false');
       document.getElementById('nav-scrim').classList.add('open'); document.getElementById('nav-menu').setAttribute('aria-expanded', 'true');
       const a = sb.querySelector('.sb-item.active') || sb.querySelector('button'); if (a) a.focus({ preventScroll: true });
@@ -80,7 +83,7 @@
       let s = null;
       const sb = () => document.getElementById('sidebar');
       document.addEventListener('touchstart', e => {
-        if (!NV.on() || !NV.mobile() || e.touches.length !== 1) { s = null; return; }
+        if (!MD.state || !NV.ready || !NV.mobile() || e.touches.length !== 1) { s = null; return; }
         const t = e.touches[0], open = NV.isOpen(), onBar = !!(e.target.closest && e.target.closest('#mnav'));
         if (!open && !(t.clientX <= NV.EDGE || onBar)) { s = null; return; }
         s = { x: t.clientX, y: t.clientY, t: Date.now(), open, dir: null, w: sb().offsetWidth || 300 };

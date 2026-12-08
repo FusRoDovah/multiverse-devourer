@@ -14,6 +14,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const errors = [];
+  // General tabs (main UI): a section of another group is reached through its group button first, as a player would
+  const clickTab = async t => { await page.evaluate(t => { const b = document.querySelector('.tabs [data-tab="' + t + '"]'); if (b && b.offsetParent === null && document.body.classList.contains('newui')) { const g = document.querySelector('#gtabs [data-g="' + MD.nav.groupOf(t).id + '"]'); if (g) g.click(); } }, t);
+    if (await page.evaluate(t => { const b = document.querySelector('.tabs [data-tab="' + t + '"]'); return !!b && b.offsetParent !== null; }, t)) await page.click('.tabs [data-tab="' + t + '"]'); else await page.evaluate(t => MD.ui.setTab(t), t); };
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|net::/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
@@ -43,7 +46,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(owned > 2, 'abilities acquired through absorption (' + owned + ')');
 
   // Buy an upgrade through the UI
-  await page.click('.tabs [data-tab="upgrades"]');
+  await clickTab('upgrades');
   await page.waitForTimeout(300);
   const lvl0 = await page.evaluate(() => MD.resources.upgradeLevel('condensation'));
   const e0 = await page.evaluate(() => MD.state.resources.essence);
@@ -54,7 +57,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '03-upgrades.png') });
 
   // Abilities tab: equip / unequip / level
-  await page.click('.tabs [data-tab="abilities"]');
+  await clickTab('abilities');
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '04-abilities.png'), fullPage: true });
   ok(await page.evaluate(() => !document.querySelector('[data-action="abView"][data-v="stands"]') && !document.querySelector('[data-action="abView"][data-v="servants"]')), 'fresh game: no Stands/Servants subtabs yet');
@@ -87,7 +90,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 
   // ---- Phase 2: evolution ----
   await page.evaluate(() => { MD.state.resources.evoPoints += 40; MD.bus.emit('evolution:ep', { amount: 40 }); });
-  await page.click('.tabs [data-tab="evolution"]');
+  await clickTab('evolution');
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '09-evolution.png'), fullPage: true });
   const devReady = await page.evaluate(() => MD.evolution.nodeStatus('devourer', 0).state);
@@ -113,7 +116,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.evolution.species().id) === 'demonSlime', 'species evolution to Demon Slime');
   // branch: give mastery, choose Water Blade branch on the Abilities tab
   const hasWB = await page.evaluate(() => { if (!MD.abilities.owned('waterBlade')) MD.abilities.acquire('waterBlade'); MD.state.abilities.waterBlade.mastery = 200; MD.stats.invalidate(); return true; });
-  await page.click('.tabs [data-tab="abilities"]');
+  await clickTab('abilities');
   await page.waitForTimeout(300);
   await page.click('[data-action="chooseBranch"][data-id="waterBlade"][data-branch="current"]');
   await page.click('.modal footer .btn.primary');
@@ -136,7 +139,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 
   // ---- Phase 3a: gear, crafting, realms, raids ----
   await page.evaluate(() => { MD.state.sage.analysis.magicOre = 100; MD.resources.addItem('magicOre', 40); MD.state.resources.essence += 1e7; MD.equipment.discoverRecipes(); MD.ui.markDirty('inventory'); });
-  await page.click('.tabs [data-tab="inventory"]'); await page.waitForTimeout(300);
+  await clickTab('inventory'); await page.waitForTimeout(300);
   await page.click('[data-action="invView"][data-v="craft"]'); await page.waitForTimeout(300);
   ok(await page.$('.item-row .slot-ic[title="Weapon"]') !== null, 'recipes show their slot icon');
   await page.click('[data-action="invSlot"][data-v="armor"]'); await page.waitForTimeout(300);
@@ -169,13 +172,13 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(/Reforged Orc Lord/.test(await page.textContent('.modal')) && /Previous:/.test(await page.textContent('.modal')), 'reforge raid gear via UI shows new vs previous');
   await page.click('.modal footer .btn.primary'); await page.waitForTimeout(200);
   await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.frontier = 'burningRuins'; p.bossesDefeated.burningRuins = true; MD.resources.addItem('spiritCore', 1); MD.resources.addItem('warBanner', 1); MD.realms.checkUnlocks(); MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="realms"]'); await page.waitForTimeout(300);
+  await clickTab('realms'); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '12-realms.png'), fullPage: true });
   await page.click('[data-action="travelRealm"][data-id="konosuba"]');
   ok(await page.evaluate(() => MD.state.realm.current) === 'konosuba', 'travel to KonoSuba via UI');
   await page.evaluate(() => MD.realms.travel('jura'));
   await page.evaluate(() => { MD.ui.rqView = 'raids'; MD.ui.raidRealm = 'all'; });
-  await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
+  await clickTab('raids'); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '13-raids.png'), fullPage: true });
   await page.click('[data-action="enterRaid"][data-id="orcDisaster"]');
   await page.click('.modal footer .btn.primary');
@@ -189,14 +192,14 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 
   // ---- Phase 3b: research groups, duplicates, guild, Overlord ----
   await page.evaluate(() => { MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.sage.level = Math.max(8, MD.state.sage.level); MD.state.resources.research = 1e6; MD.state.sage.analysis.caveSpring = 100; MD.stats.invalidate(); MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="sage"]'); await page.waitForTimeout(300);
+  await clickTab('sage'); await page.waitForTimeout(300);
   await page.evaluate(() => { for (const id of ['cogitation1', 'cogitation2', 'mitosis']) MD.state.sage.research.done[id] = true; MD.state.sage.research.slots = []; MD.state.sage.research.queue = []; MD.ui.markDirty('sage'); }); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !document.querySelector('[data-action="resMode"]') && !document.querySelector('.ct-node') && !!document.querySelector('.panel.active .rgroup')), 'research: experimental views hidden by default, List shown');
-  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  await clickTab('settings'); await page.waitForTimeout(300);
   await page.fill('#admin-code', 'great sage lab'); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.admin.labOn() && !MD.admin.on() && !!document.querySelector('[data-action="toggleSetting"][data-key="experimental"]')), 'the lab code unlocks the experimental-features toggle');
   await page.evaluate(() => { MD.ui.rmode = 'tree'; MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="sage"]'); await page.waitForTimeout(400);
+  await clickTab('sage'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => document.querySelectorAll('.ct-node').length === Object.keys(MD.data.research).length && !!document.querySelector('.ct-hub')), 'Research (experimental): the constellation: every project is a node around Great Sage');
   await page.locator('.ct-node[data-id="bodyDouble"]').click(); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.ui.rsel === 'bodyDouble' && /Body Double/.test(document.querySelector('.metro-det').textContent)), 'clicking a constellation node shows its details');
@@ -206,7 +209,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.abilities.owned('duplicate')), 'Body Double research via UI grants Duplicate');
   await page.screenshot({ path: path.join(out, '15-research.png'), fullPage: true });
   await page.evaluate(() => { const p = MD.state.realm.progress.jura; p.zoneKills.sealedCave = 99; MD.state.resources.essence += 1e9; MD.state.player.mana = MD.stats.get().maxMana; MD.ui.markDirty('duplicates'); });
-  await page.click('.tabs [data-tab="duplicates"]'); await page.waitForTimeout(300);
+  await clickTab('duplicates'); await page.waitForTimeout(300);
   // top up mana and click in the same tick (combat may spend mana between separate steps)
   await page.waitForFunction(() => { MD.state.player.mana = MD.stats.get().maxMana; MD.ui.liveCan(document.querySelector('.panel.active')); const b = document.querySelector('[data-action="deployDup"][data-realm="jura"][data-zone="0"]'); if (!b || b.disabled) return false; b.click(); return true; }, null, { timeout: 5000 });
   ok(await page.evaluate(() => MD.state.expeditions.slots.length) === 1, 'deploy a duplicate via UI');
@@ -216,13 +219,13 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.state.expeditions.slots.length) === 0, 'recall a duplicate via UI');
   await page.evaluate(() => { MD.state.realm.unlocked.konosuba = true; MD.realms.ensureProgress('konosuba'); MD.guild.fill(); const q = MD.state.guild.quests[0]; q.progress = q.need; MD.ui.markDirty('raids'); });
   await page.evaluate(() => { MD.ui.rqView = 'quests'; });
-  await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
+  await clickTab('raids'); await page.waitForTimeout(300);
   const comp0 = await page.evaluate(() => MD.state.guild.completed);
   await page.click('[data-action="claimQuest"][data-i="0"]');
   ok(await page.evaluate(() => MD.state.guild.completed) === comp0 + 1, 'claim a guild quest via UI');
   await page.screenshot({ path: path.join(out, '17-quests.png'), fullPage: true });
   await page.evaluate(() => { MD.state.realm.unlocked.overlord = true; MD.realms.ensureProgress('overlord'); MD.ui.markDirty('realms'); });
-  await page.click('.tabs [data-tab="realms"]'); await page.waitForTimeout(300);
+  await clickTab('realms'); await page.waitForTimeout(300);
   await page.click('[data-action="travelRealm"][data-id="overlord"]');
   ok(await page.evaluate(() => MD.state.realm.current) === 'overlord', 'travel to Overlord via UI');
   await page.waitForTimeout(1500);
@@ -231,7 +234,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 
   // ---- Phase 3c: Re:Zero + White Whale ----
   await page.evaluate(() => { MD.state.realm.unlocked.rezero = true; MD.realms.ensureProgress('rezero'); MD.ui.markDirty('realms'); });
-  await page.click('.tabs [data-tab="realms"]'); await page.waitForTimeout(300);
+  await clickTab('realms'); await page.waitForTimeout(300);
   await page.click('[data-action="travelRealm"][data-id="rezero"]');
   ok(await page.evaluate(() => MD.state.realm.current) === 'rezero', 'travel to Re:Zero via UI');
   await page.evaluate(() => { MD.state.player.hp = 1e9; });
@@ -239,7 +242,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '19-rezero-combat.png') });
   await page.evaluate(() => { MD.state.realm.progress.rezero.bossesDefeated.cultCave = true; MD.resources.addItem('expeditionWrit', 1); MD.ui.markDirty('raids'); });
   await page.evaluate(() => { MD.ui.rqView = 'raids'; MD.ui.raidRealm = 'all'; });
-  await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
+  await clickTab('raids'); await page.waitForTimeout(300);
   await page.click('[data-action="enterRaid"][data-id="whiteWhale"]');
   await page.click('.modal footer .btn.primary'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => !!MD.combat.rt.raid && MD.combat.rt.raid.id === 'whiteWhale' && MD.combat.rt.fight && MD.combat.rt.fight.enemy.id === 'fogWhale'), 'enter the White Whale raid via UI');
@@ -249,7 +252,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => !MD.combat.rt.raid), 'abandon the White Whale raid via UI');
   // ---- Phase 3d: JoJo, Stand slot, DIO's Mansion ----
   await page.evaluate(() => { MD.state.realm.unlocked.jojo = true; MD.realms.ensureProgress('jojo'); MD.ui.markDirty('realms'); });
-  await page.click('.tabs [data-tab="realms"]'); await page.waitForTimeout(300);
+  await clickTab('realms'); await page.waitForTimeout(300);
   await page.click('[data-action="travelRealm"][data-id="jojo"]');
   ok(await page.evaluate(() => MD.state.realm.current) === 'jojo', 'travel to JoJo via UI');
   await page.waitForTimeout(500);
@@ -258,14 +261,14 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     return !!a && !!x && !a.querySelector('.slot.stand, .slot.hero, .slot.servant, .slot.path') && x.getBoundingClientRect().top >= a.getBoundingClientRect().bottom; }), 'Stand, Hero, Servant and Path slots sit in their own row below the ability slots');
   await page.evaluate(() => { MD.state.sage.analysis.holHorse = 99.9; MD.sage.analyze('holHorse', 10); MD.abilities.acquire('towerOfGray'); MD.ui.markDirty('*'); });
   ok(await page.evaluate(() => MD.state.stand === 'emperor' && MD.state.loadout.indexOf('emperor') < 0), 'a copied Stand goes into the Stand slot');
-  await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);
+  await clickTab('abilities'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !document.querySelector('.panel.active [data-action="equipStand"]')), 'Stands are not listed under Abilities');
   await page.click('[data-action="abView"][data-v="stands"]'); await page.waitForTimeout(300);
   await page.click('[data-action="equipStand"][data-id="towerOfGray"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.state.stand) === 'towerOfGray', 'summon a different Stand via the Stands subtab');
   await page.screenshot({ path: path.join(out, '23-stands.png'), fullPage: true });
   await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(200);
-  await page.click('.tabs [data-tab="combat"]'); await page.evaluate(() => { MD.state.player.mana = MD.stats.get().maxMana; MD.state.player.hp = MD.stats.get().maxHp; });
+  await clickTab('combat'); await page.evaluate(() => { MD.state.player.mana = MD.stats.get().maxMana; MD.state.player.hp = MD.stats.get().maxHp; });
   await page.waitForFunction(() => MD.combat.rt.phase === 'fighting', null, { timeout: 15000 });
   await page.evaluate(() => { MD.combat.rt.cooldowns = {}; MD.state.player.mana = MD.stats.get().maxMana; });
   const usesS = await page.evaluate(() => MD.state.abilities.towerOfGray.uses);
@@ -278,7 +281,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '24-jojo-combat.png') });
   await page.evaluate(() => { MD.state.realm.progress.jojo.bossesDefeated.cairo = true; MD.resources.addItem('mansionKey', 1); MD.ui.markDirty('raids'); });
   await page.evaluate(() => { MD.ui.rqView = 'raids'; MD.ui.raidRealm = 'all'; });
-  await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(300);
+  await clickTab('raids'); await page.waitForTimeout(300);
   await page.evaluate(() => { MD.state.settings.admin = true; MD.state.settings.adminGod = true; }); // survive Pet Shop's first strike
   await page.click('[data-action="enterRaid"][data-id="dioMansion"]');
   await page.click('.modal footer .btn.primary'); await page.waitForTimeout(500);
@@ -288,7 +291,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.settings.admin = false; MD.state.settings.adminGod = false; MD.realms.travel('jura'); MD.ui.applySettings(); });
   // ---- Phase 3e: dungeons ----
   await page.evaluate(() => { MD.state.realm.progress.jura.bossesDefeated.burningRuins = true; MD.state.settings.admin = true; MD.state.settings.adminGod = true; MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="dungeons"]'); await page.waitForTimeout(300);
+  await clickTab('dungeons'); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, '26-dungeons.png'), fullPage: true });
   ok(await page.evaluate(() => [...document.querySelectorAll('.secret-chip')].some(c => /F40: \?\?\?/.test(c.textContent))), 'dungeon cards show an unclaimed secret as ???');
   await page.click('[data-action="dgEnter"][data-id="labyrinth"]'); await page.waitForTimeout(300);
@@ -301,7 +304,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '28-dungeon-combat.png') });
   await page.evaluate(() => { MD.combat.rt.fight.enemy.hp = 0; });
   await page.waitForFunction(() => MD.dungeons.run() && MD.dungeons.run().floor === 2, null, { timeout: 5000 });
-  await page.click('.tabs [data-tab="dungeons"]'); await page.waitForTimeout(300);
+  await clickTab('dungeons'); await page.waitForTimeout(300);
   if (await page.$('[data-action="dgBoon"]')) { await page.click('[data-action="dgBoon"]'); await page.waitForTimeout(300); }
   // Event outcome shown on the dungeon screen (coin toss)
   await page.evaluate(() => { const r = MD.dungeons.run(); r.satchel.essence = 1000; r.event = 'gambler'; MD.bus.emit('dungeon:changed'); MD.ui.markDirty('dungeons'); });
@@ -323,7 +326,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.settings.admin = false; MD.state.settings.adminGod = false; MD.ui.applySettings(); });
   // ---- Phase 4a: Infinite Tower + research ----
   await page.evaluate(() => { MD.state.raids.cleared.destroyer = 1; MD.state.realm.unlocked.overlord = true; MD.state.settings.admin = true; MD.state.settings.adminGod = true; MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="tower"]'); await page.waitForTimeout(300);
+  await clickTab('tower'); await page.waitForTimeout(300);
   ok(await page.$('[data-action="towerStart"][data-f="1"]') !== null, 'Tower tab offers a climb');
   await page.screenshot({ path: path.join(out, '29-tower.png'), fullPage: true });
   await page.click('[data-action="towerStart"][data-f="1"]'); await page.waitForTimeout(800);
@@ -340,14 +343,14 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.tower-banner [data-action="towerLeave"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !MD.tower.active() && MD.state.tower.best >= 1), 'stop climbing via UI; record kept');
   await page.evaluate(() => { MD.state.settings.admin = false; MD.state.settings.adminGod = false; MD.state.sage.level = 12; MD.state.tower.best = 30; MD.state.dungeons.best.labyrinth = 15; MD.state.raids.cleared.orcDisaster = 1; MD.state.raids.cleared.greatTomb = 1; MD.state.raids.cleared.whiteWhale = 1; MD.ui.applySettings(); MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="sage"]'); await page.waitForTimeout(300);
+  await clickTab('sage'); await page.waitForTimeout(300);
   const sageTxt = await page.textContent('.panel.active');
   ok(sageTxt.includes('Infinite Tower') && sageTxt.includes('Tower Cartography') && sageTxt.includes('Spatial Satchel') && sageTxt.includes('Raid Logistics'), 'new research groups (Dungeons, Raids, Infinite Tower) are listed');
   await page.screenshot({ path: path.join(out, '31-research.png'), fullPage: true });
   await page.evaluate(() => MD.realms.travel('jura'));
 
   // Research tab
-  await page.click('.tabs [data-tab="sage"]');
+  await clickTab('sage');
   await page.waitForTimeout(300);
   ok((await page.textContent('.tabs [data-tab="sage"]')).includes('Research'), 'the Great Sage tab is now called Research');
   await page.click('[data-action="resMode"][data-v="map"]'); await page.waitForTimeout(400);
@@ -366,13 +369,13 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 
   // Other tabs render without errors
   for (const t of ['overview', 'inventory', 'realms', 'evolution', 'tower', 'prestige', 'settings']) {
-    await page.click('.tabs [data-tab="' + t + '"]');
+    await clickTab(t);
     await page.waitForTimeout(250);
     if (['overview', 'inventory', 'realms', 'settings'].includes(t)) await page.screenshot({ path: path.join(out, '06-' + t + '.png'), fullPage: true });
   }
 
   // Combat interactions
-  await page.click('.tabs [data-tab="combat"]');
+  await clickTab('combat');
   await page.waitForFunction(() => MD.combat.rt.phase === 'fighting' && MD.combat.rt.fight.enemy.def.atk > 0, null, { timeout: 20000 }).catch(() => {});
   const absorb0 = await page.evaluate(() => MD.state.predator.autoAbsorb);
   await page.click('[data-action="toggleAbsorb"]');
@@ -418,7 +421,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal footer .btn');
 
   // Export / import round trip through the UI
-  await page.click('.tabs [data-tab="settings"]');
+  await clickTab('settings');
   await page.waitForTimeout(250);
   await page.click('[data-action="exportSave"]');
   const exported = await page.inputValue('#export-text');
@@ -451,7 +454,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.waitForTimeout(300);
   // ---- Tensura overhaul: skill evolution, fusion, admin ----
   await page.evaluate(() => { ['senseHeat', 'feralInstinct', 'degenerate'].forEach(a => MD.abilities.acquire(a)); MD.state.abilities.senseHeat.mastery = 1200; MD.state.abilities.feralInstinct.mastery = 1200; MD.state.resources.evoPoints += 20; MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);
+  await clickTab('abilities'); await page.waitForTimeout(300);
   await page.waitForFunction(() => { const b = document.querySelector('[data-action="evolveSkill"][data-id="senseHeat"]'); if (b && b.disabled) { MD.state.resources.evoPoints += 20; MD.ui.markDirty('abilities'); } return b && !b.disabled; }, null, { timeout: 10000 }).catch(() => {});
   await page.click('[data-action="evolveSkill"][data-id="senseHeat"]'); await page.click('.modal footer .btn.primary'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.abilities.displayName('senseHeat')) === 'Magic Sense', 'evolve a passive via UI');
@@ -470,7 +473,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '21-fusion.png'), fullPage: true });
   ok(await page.evaluate(() => document.querySelector('.tabs [data-tab="admin"]').hidden), 'admin tab hidden without access');
   await page.evaluate(() => MD.ui.setTab('admin')); ok(await page.evaluate(() => MD.ui.tab) !== 'admin', 'admin tab not reachable without access');
-  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  await clickTab('settings'); await page.waitForTimeout(300);
   await page.fill('#admin-code', 'wrong'); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(200);
   ok(!(await page.evaluate(() => MD.admin.on())), 'wrong admin code refused via UI');
   await page.fill('#admin-code', 'RIMURU-TEMPEST'); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(400);
@@ -482,7 +485,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(ore1 >= ore0 + 77 && ore1 <= ore0 + 80, 'admin: give items via UI'); // combat may absorb a little ore meanwhile
   await page.click('[data-action="admin"][data-op="god"]'); ok(await page.evaluate(() => MD.admin.god()), 'admin: god mode via UI');
   await page.screenshot({ path: path.join(out, '22-admin.png'), fullPage: true });
-  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  await clickTab('settings'); await page.waitForTimeout(300);
   await page.click('[data-action="adminRevoke"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !MD.admin.on() && document.querySelector('.tabs [data-tab="admin"]').hidden && !MD.admin.god()), 'remove admin access via UI');
 
@@ -493,7 +496,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => document.body.dataset.sage === 'raphael'), 'the background turns into Raphael\'s');
   await page.screenshot({ path: path.join(out, '33-raphael-bg.png') });
   await page.evaluate(() => { MD.state.evolution.uniques.greatSage = 0; MD.state.evolution.species = Math.max(1, MD.state.evolution.species); MD.state.realm.progress.jura.bossesDefeated.wolfTerritory = true; MD.state.resources.essence += 1e9; ['spiderSilk', 'magicOre'].forEach(k => MD.resources.addItem(k, 50)); MD.bus.emit('evolution:changed', {}); MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="tempest"]'); await page.waitForTimeout(300);
+  await clickTab('tempest'); await page.waitForTimeout(300);
   await page.click('[data-action="tpBuild"][data-id="residential"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.tempest.level('residential') === 1), 'build in Tempest via UI');
   await page.click('[data-action="tpView"][data-v="allies"]'); await page.waitForTimeout(200);
@@ -541,13 +544,13 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     await page.click('[data-action="tpView"][data-v="town"]'); await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(out, '34f-town.png') });
     await page.evaluate(() => { MD.state.diplomacy.treaties = {}; MD.state.tempest.buildings.embassy = 0; MD.stats.invalidate(); MD.ui.tpView = 'allies'; MD.bus.emit('tempest:changed'); }); await page.waitForTimeout(200); }
-  await page.click('.tabs [data-tab="combat"]'); await page.waitForTimeout(500);
+  await clickTab('combat'); await page.waitForTimeout(500);
   ok(await page.$('.party-row') !== null, 'combat shows the party');
   ok(await page.evaluate(() => {
     const rows = {}; document.querySelectorAll('.actions .slot').forEach(b => { const r = b.getBoundingClientRect(); (rows[Math.round(r.top)] = rows[Math.round(r.top)] || []).push(r.height); });
     return Object.values(rows).every(h => Math.max(...h) - Math.min(...h) < 1) && Object.keys(rows).length > 0;
   }), 'ability buttons in a row all have the same height');
-  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  await clickTab('settings'); await page.waitForTimeout(300);
   await page.click('[data-action="toggleSetting"][data-key="animatedBg"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => document.getElementById('bg-canvas').style.display === 'none'), 'animated background can be turned off');
   await page.click('[data-action="toggleSetting"][data-key="animatedBg"]');
@@ -566,7 +569,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 
   // ---- Fate: Servant slot, NP, Command Seal; upgrades ×10/Max ----
   await page.evaluate(() => { MD.state.realm.unlocked.fate = true; MD.abilities.acquire('cuChulainn'); MD.state.sage.research.done.autocast = true; MD.state.autoCast.cuChulainn = false; MD.realms.travel('fate'); MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="combat"]'); await page.waitForTimeout(700);
+  await clickTab('combat'); await page.waitForTimeout(700);
   ok(await page.$('.slot.servant[data-action="releaseNP"]') !== null, 'combat shows the Servant slot');
   await page.waitForFunction(() => MD.combat.rt.phase === 'fighting', null, { timeout: 8000 });
   await page.click('[data-action="commandSeal"]'); await page.waitForTimeout(300);
@@ -575,7 +578,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.waitForFunction(() => MD.fate.canNP(), null, { timeout: 8000 });
   await page.keyboard.press('n'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.fate.np < 100), 'key N releases the Noble Phantasm');
-  await page.click('.tabs [data-tab="abilities"]'); await page.waitForTimeout(300);
+  await clickTab('abilities'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !document.querySelector('.panel.active [data-action="dismissServant"]')), 'Servants are not listed under Abilities');
   await page.click('[data-action="abView"][data-v="servants"]'); await page.waitForTimeout(300);
   ok(await page.$('.panel.active [data-action="dismissServant"]') !== null && await page.evaluate(() => /Class affinity/.test(document.querySelector('.panel.active').textContent) && /Ruler/.test(document.querySelector('.panel.active').textContent)), 'Servants subtab: contract card, class affinity incl. Ruler');
@@ -598,7 +601,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => /Skill Fusion/.test(document.querySelector('.panel.active h2').textContent)), 'Fusions subtab');
   await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(300);
   await page.evaluate(() => { MD.resources.addItem('dragonTooth', 5000); MD.state.resources.essence += 1e12; MD.ui.markDirty('upgrades'); });
-  await page.click('.tabs [data-tab="upgrades"]'); await page.waitForTimeout(400);
+  await clickTab('upgrades'); await page.waitForTimeout(400);
   await page.hover('[data-action="buyUpgradeN"][data-id="viscousStrike"][data-n="10"]');
   await page.evaluate(() => { window.__hb = document.querySelector('[data-action="buyUpgradeN"][data-id="viscousStrike"][data-n="10"]'); MD.resources.addItem('dragonTooth', 1); });
   await page.waitForTimeout(500);
@@ -621,7 +624,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => MD.realms.travel('jura'));
 
   // ---- Damaged save: download and delete from Settings ----
-  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  await clickTab('settings'); await page.waitForTimeout(300);
   ok(await page.$('[data-action="downloadCorrupt"]') === null, 'no damaged-save box when there is none');
   await page.evaluate(() => { localStorage.setItem('md_save_corrupt', '{"v":15,"t":1,"data":{BROKEN'); localStorage.setItem('md_save_corrupt_at', String(Date.now())); MD.ui.markDirty('settings'); });
   await page.waitForTimeout(400);
@@ -651,7 +654,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 
   // ---- Raphael's guidance / Ciel's operations ----
   await page.evaluate(() => { MD.state.evolution.uniques.greatSage = 0; MD.realms.travel('jura'); MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="dungeons"]'); await page.waitForTimeout(300);
+  await clickTab('dungeons'); await page.waitForTimeout(300);
   ok(await page.$('.ciel-card.locked') !== null, 'without Raphael the Dungeons tab explains what automation will do');
   await page.evaluate(() => { MD.state.evolution.uniques.greatSage = 2; MD.state.realm.progress.jura.bossesDefeated.burningRuins = true; MD.state.dungeons.best.labyrinth = Math.max(1, MD.state.dungeons.best.labyrinth || 0); MD.state.settings.adminGod = true; MD.bus.emit('evolution:changed'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
@@ -661,14 +664,14 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '44-ciel-ops.png') });
   await page.waitForFunction(() => MD.dungeons.active(), null, { timeout: 8000 });
   ok(await page.evaluate(() => MD.state.ciel.dungeon.on && MD.dungeons.run().id === 'labyrinth'), 'Ciel starts a delve when switched on');
-  await page.click('.tabs [data-tab="dungeons"]'); await page.waitForTimeout(300);
+  await clickTab('dungeons'); await page.waitForTimeout(300);
   await page.click('[data-action="cielToggle"][data-path="dungeon.on"]'); await page.waitForTimeout(200);
   await page.evaluate(() => { if (MD.dungeons.active()) MD.dungeons.giveUp(); MD.state.settings.adminGod = false; MD.state.evolution.uniques.greatSage = 0; MD.bus.emit('evolution:changed'); MD.ui.markDirty('*'); });
   ok(await page.evaluate(() => !MD.state.ciel.dungeon.on && !MD.dungeons.active()), 'switching the operation off stops it');
 
   // ---- Phase 5: achievements, titles, accessibility ----
   await page.evaluate(() => { MD.state.achievements.done.lv100 = Date.now(); MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="achievements"]');
+  await clickTab('achievements');
   ok(await page.waitForFunction(() => MD.ui.tab === 'achievements' && document.querySelector('.panel.active').textContent.includes('points'), null, { timeout: 4000 }).then(() => true, () => false), 'Achievements tab lists achievements and points');
   await page.selectOption('select[data-change="setTitle"]', 'lv100'); await page.waitForTimeout(400);
   ok((await page.textContent('#hdr-player')).includes('Calamity'), 'chosen title appears next to your name');
@@ -678,8 +681,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     return t.textContent.includes('Calamity') && tr.top >= nr.bottom - 1 && (tr.right <= br.left + 1 || tr.top >= br.bottom || tr.bottom <= br.top);
   }), 'the title sits on its own line and does not run into the HP/Mana bars');
   await page.screenshot({ path: path.join(out, '35-achievements.png'), fullPage: true });
-  await page.focus('.tabs [data-tab="achievements"]'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(200);
-  ok(await page.evaluate(() => MD.ui.tab === 'settings' && document.activeElement.dataset.tab === 'settings'), 'arrow keys move between tabs');
+  await page.focus('#gtabs [data-g="records"]'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.ui.tab === 'settings' && document.activeElement.dataset.g === 'settings'), 'arrow keys move between general tabs');
   await page.focus('[data-action="exportSave"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
   for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
   ok(await page.evaluate(() => !!document.activeElement.closest('#modal-root')), 'Tab stays inside an open dialog');
@@ -697,7 +700,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // ---- Holy Grail War Tournament ----
   await page.evaluate(() => { const z = MD.data.realms.fate.zones.find(z => z.boss === 'heracles'), p = MD.state.realm.progress.fate || (MD.state.realm.progress.fate = { frontier: MD.data.realms.fate.zones[0].id, zoneKills: {}, bossesDefeated: {}, lastZone: MD.data.realms.fate.zones[0].id }); p.bossesDefeated[z.id] = true; MD.ui.markDirty('*'); });
   await page.evaluate(() => { MD.ui.rqView = 'events'; });
-  await page.click('.tabs [data-tab="raids"]'); await page.waitForTimeout(400);
+  await clickTab('raids'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => document.querySelectorAll('.panel.active .gw-seed').length === 8 && !!document.querySelector('.panel.active .gw-prize')), 'tournament: bracket of 8 and the grand prize');
   await page.screenshot({ path: path.join(out, '42-grail-war.png') });
   await page.click('[data-action="gwEnter"]'); await page.waitForTimeout(600);
@@ -1191,22 +1194,24 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.setInputFiles('#modal-root input[type=file][data-change="pfpFile"]', pfpFile); await page.waitForTimeout(800);
   ok(await page.evaluate(() => MD.state.settings.avatar.kind === 'upload' && /^data:image\/(webp|jpeg);base64,/.test(MD.state.settings.avatar.data) && MD.state.settings.avatar.data.length < 60000 && document.querySelector('#hdr-pfp img').src.startsWith('data:image/') && !!document.querySelector('.fighter .pfp-av img')), 'Profile pictures: an uploaded picture is shrunk, saved, and shown in the header and the combat card');
   await page.evaluate(() => { MD.ui.closeModal(); MD.avatars.clearUpload(); MD.state.settings.experimental = false; MD.ui.updatePfp(); MD.ui.markDirty('*'); });
-  // New UI (experimental): general tabs over the old tab row; old tab buttons and setTab keep working
-  await page.evaluate(() => { MD.state.settings.labUnlocked = true; MD.state.settings.experimental = true; MD.state.settings.newUI = false; MD.ui.applySettings(); MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
-  ok(await page.evaluate(() => !document.body.classList.contains('newui') && !!document.querySelector('[data-action="toggleSetting"][data-key="newUI"]')), 'New UI: off by default; "Show new UI" sits under the experimental toggle');
-  await page.click('[data-action="toggleSetting"][data-key="newUI"]'); await page.waitForTimeout(250);
-  ok(await page.evaluate(() => document.body.classList.contains('newui') && document.querySelectorAll('#gtabs button').length >= 5 && document.querySelector('#gtabs button.active').dataset.g === 'settings'), 'New UI: the toggle shows the general tabs (Settings open)');
+  // General tabs (main UI) over the old tab row; Settings → Legacy UI brings back the classic row
+  await page.evaluate(() => { MD.state.settings.legacyUI = false; MD.ui.applySettings(); MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => document.body.classList.contains('newui') && document.querySelectorAll('#gtabs button').length >= 5 && document.querySelector('#gtabs button.active').dataset.g === 'settings' && !!document.querySelector('[data-action="toggleSetting"][data-key="legacyUI"]')), 'General tabs are the main UI; Settings offers Legacy UI');
   await page.evaluate(() => MD.ui.setTab('dungeons')); await page.waitForTimeout(150);
-  ok(await page.evaluate(() => { const vis = [...document.querySelectorAll('#tabs button[data-tab]')].filter(b => b.offsetParent !== null).map(b => b.dataset.tab); return document.querySelector('#gtabs button.active').dataset.g === 'world' && vis.includes('dungeons') && vis.includes('realms') && !vis.includes('abilities') && !vis.includes('combat'); }), 'New UI: setTab("dungeons") opens World and its section row only');
+  ok(await page.evaluate(() => { const vis = [...document.querySelectorAll('#tabs button[data-tab]')].filter(b => b.offsetParent !== null).map(b => b.dataset.tab); return document.querySelector('#gtabs button.active').dataset.g === 'world' && vis.includes('dungeons') && vis.includes('realms') && !vis.includes('abilities') && !vis.includes('combat'); }), 'General tabs: setTab("dungeons") opens World and its section row only');
   await page.click('#gtabs [data-g="growth"]'); await page.waitForTimeout(150);
-  ok(await page.evaluate(() => MD.nav.groupOf(MD.ui.tab).id === 'growth'), 'New UI: a general tab opens one of its sections');
+  ok(await page.evaluate(() => MD.nav.groupOf(MD.ui.tab).id === 'growth'), 'General tabs: a general tab opens one of its sections');
   await page.click('#gtabs [data-g="world"]'); await page.waitForTimeout(150);
-  ok(await page.evaluate(() => MD.ui.tab === 'dungeons'), 'New UI: a general tab reopens the section last used there');
+  ok(await page.evaluate(() => MD.ui.tab === 'dungeons'), 'General tabs: a general tab reopens the section last used there');
   await page.click('#gtabs [data-g="combat"]'); await page.waitForTimeout(150);
-  ok(await page.evaluate(() => MD.ui.tab === 'combat' && getComputedStyle(document.getElementById('tabs')).display === 'none'), 'New UI: a one-section group (Combat) hides the section row');
-  await page.evaluate(() => { MD.state.settings.newUI = false; MD.ui.applySettings(); MD.ui.markDirty('*'); }); await page.waitForTimeout(150);
-  ok(await page.evaluate(() => !document.body.classList.contains('newui') && !document.querySelector('#tabs .nav-out') && getComputedStyle(document.getElementById('gtabs')).display === 'none'), 'New UI: switching it off restores the classic tab bar');
-  await page.evaluate(() => { MD.state.settings.experimental = false; MD.ui.applySettings(); });
+  ok(await page.evaluate(() => MD.ui.tab === 'combat' && getComputedStyle(document.getElementById('tabs')).display === 'none'), 'General tabs: a one-section group (Combat) hides the section row');
+  await page.evaluate(() => MD.ui.setTab('settings')); await page.waitForTimeout(150);
+  await page.click('[data-action="toggleSetting"][data-key="legacyUI"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => MD.state.settings.legacyUI && !document.body.classList.contains('newui') && !document.querySelector('#tabs .nav-out') && getComputedStyle(document.getElementById('gtabs')).display === 'none' && getComputedStyle(document.getElementById('mnav')).display === 'none'), 'Legacy UI: the classic tab bar, no group bar (and no ☰ bar on desktop)');
+  await page.focus('.tabs [data-tab="achievements"]'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.ui.tab === 'settings' && document.activeElement.dataset.tab === 'settings'), 'Legacy UI: arrow keys move between tabs');
+  await page.evaluate(() => { MD.state.settings.legacyUI = false; MD.ui.applySettings(); MD.ui.markDirty('*'); }); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => document.body.classList.contains('newui')), 'Legacy UI off: the general tabs are back');
   // Credits dialog (Settings → About): the series of found realms, secret ones counted but not named
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => /unofficial, non-commercial fan game/.test(document.querySelector('.panel.active').textContent)), 'Settings: the fan-game disclaimer is shown');
@@ -1305,7 +1310,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 
   // ---- Phase 4b: reincarnation ----
   await page.evaluate(() => { MD.state.evolution.species = 3; MD.state.player.level = 50; MD.state.resources.prestige = 100; MD.ui.markDirty('*'); });
-  await page.click('.tabs [data-tab="prestige"]'); await page.waitForTimeout(300);
+  await clickTab('prestige'); await page.waitForTimeout(300);
   await page.click('[data-action="soulBuy"][data-id="extraSlot"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.state.prestige.tree.extraSlot === 1 && MD.state.loadout.length === MD.evolution.slotCount()), 'buy a Soul Tree node via UI');
   await page.screenshot({ path: path.join(out, '32-reincarnation.png'), fullPage: true });
@@ -1313,7 +1318,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.state.prestige.count === 0 && !!document.querySelector('.modal')), 'reincarnation refuses without the confirmation word');
   await page.fill('#reborn-word', 'reborn'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(500);
   ok(await page.evaluate(() => MD.state.prestige.count === 1 && MD.state.player.level === 1 && MD.state.evolution.species === 0 && MD.ui.tab === 'combat'), 'reincarnate via UI');
-  await page.click('.tabs [data-tab="settings"]'); await page.waitForTimeout(300);
+  await clickTab('settings'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => /Reset this slot \(slot \d\)/.test(document.querySelector('[data-action="resetGame"]').textContent)), 'the reset button says it resets this slot');
   await page.click('[data-action="resetGame"]');
   ok(await page.evaluate(() => /other save slots are not touched/i.test(document.querySelector('.modal').textContent)), '… and its dialog says the other slots stay');
@@ -1366,24 +1371,29 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   const overflow = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(overflow <= 1, 'no horizontal scroll on phone (' + overflow + 'px)');
   await mp.screenshot({ path: path.join(out, '08-mobile.png'), fullPage: true });
-  // New UI on phones: the sidebar (☰ or a swipe from the left edge) replaces both tab rows
-  await mp.evaluate(() => { MD.state.settings.labUnlocked = true; MD.state.settings.experimental = true; MD.state.settings.newUI = true; MD.ui.applySettings(); MD.ui.markDirty('*'); }); await mp.waitForTimeout(250);
-  ok(await mp.evaluate(() => getComputedStyle(document.getElementById('mnav')).display === 'flex' && getComputedStyle(document.getElementById('tabs')).display === 'none' && getComputedStyle(document.getElementById('gtabs')).display === 'none' && !MD.nav.isOpen()), 'New UI (phone): the ☰ bar replaces the tab rows');
+  // Phones: the ☰ bar and the sidebar (☰ or a swipe from the left edge) replace both tab rows
+  ok(await mp.evaluate(() => getComputedStyle(document.getElementById('mnav')).display === 'flex' && getComputedStyle(document.getElementById('tabs')).display === 'none' && getComputedStyle(document.getElementById('gtabs')).display === 'none' && !MD.nav.isOpen()), 'Phone: the ☰ bar replaces the tab rows');
   await mp.tap('#nav-menu'); await mp.waitForTimeout(350);
-  ok(await mp.evaluate(() => MD.nav.isOpen() && document.querySelectorAll('#sidebar .sb-item').length >= 8 && document.getElementById('sidebar').getBoundingClientRect().left >= -1), 'New UI (phone): ☰ opens the sidebar with every section');
+  ok(await mp.evaluate(() => MD.nav.isOpen() && document.querySelectorAll('#sidebar .sb-item').length >= 8 && document.getElementById('sidebar').getBoundingClientRect().left >= -1), 'Phone: ☰ opens the sidebar with every section');
   await mp.tap('#sidebar [data-tab="realms"]'); await mp.waitForTimeout(350);
-  ok(await mp.evaluate(() => MD.ui.tab === 'realms' && !MD.nav.isOpen() && /World/.test(document.getElementById('nav-loc').textContent)), 'New UI (phone): picking a section opens it and closes the sidebar');
+  ok(await mp.evaluate(() => MD.ui.tab === 'realms' && !MD.nav.isOpen() && /World/.test(document.getElementById('nav-loc').textContent)), 'Phone: picking a section opens it and closes the sidebar');
   const swipe = (x0, x1) => mp.evaluate(([a, b]) => { const mk = x => new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 });
     const fire = (type, x) => document.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [mk(x)], changedTouches: [mk(x)], bubbles: true }));
     fire('touchstart', a); for (let i = 1; i <= 6; i++) fire('touchmove', a + (b - a) * i / 6); fire('touchend', b); }, [x0, x1]);
   await swipe(5, 260); await mp.waitForTimeout(350);
-  ok(await mp.evaluate(() => MD.nav.isOpen()), 'New UI (phone): a swipe right from the left edge opens the sidebar');
+  ok(await mp.evaluate(() => MD.nav.isOpen()), 'Phone: a swipe right from the left edge opens the sidebar');
   await swipe(250, 20); await mp.waitForTimeout(350);
-  ok(await mp.evaluate(() => !MD.nav.isOpen()), 'New UI (phone): a swipe left closes it');
+  ok(await mp.evaluate(() => !MD.nav.isOpen()), 'Phone: a swipe left closes it');
   await swipe(150, 380); await mp.waitForTimeout(350);
-  ok(await mp.evaluate(() => !MD.nav.isOpen()), 'New UI (phone): a swipe that does not start at the edge does nothing');
-  { const ov = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(ov <= 1, 'New UI (phone): no horizontal scroll (' + ov + 'px)'); }
+  ok(await mp.evaluate(() => !MD.nav.isOpen()), 'Phone: a swipe that does not start at the edge does nothing');
+  { const ov = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(ov <= 1, 'Phone: no horizontal scroll (' + ov + 'px)'); }
   await mp.screenshot({ path: path.join(out, '09-mobile-newui.png') });
+  await mp.evaluate(() => { MD.state.settings.legacyUI = true; MD.ui.applySettings(); MD.ui.markDirty('*'); }); await mp.waitForTimeout(250);
+  ok(await mp.evaluate(() => getComputedStyle(document.getElementById('mnav')).display === 'flex' && getComputedStyle(document.getElementById('tabs')).display !== 'none'), 'Phone, Legacy UI: the classic tab row is back and the ☰ bar stays');
+  await mp.tap('#nav-menu'); await mp.waitForTimeout(350);
+  ok(await mp.evaluate(() => MD.nav.isOpen() && document.querySelectorAll('#sidebar .sb-item').length >= 8), 'Phone, Legacy UI: the sidebar still opens');
+  await mp.tap('#sidebar [data-tab="combat"]'); await mp.waitForTimeout(350);
+  { const ov = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(ov <= 1, 'Phone, Legacy UI: no horizontal scroll (' + ov + 'px)'); }
 
   ok(errors.length === 0, 'no runtime errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();
