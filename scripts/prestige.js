@@ -64,7 +64,8 @@
       const sw = P.level('swiftAscent'), hs = P.level('headStart');
       st.player.level = 1 + 5 * sw + MD.ascension.startLevels(); st.player.xp = 0; // True Dragon Form
       st.resources.essence = hs ? Math.pow(10, 3 + hs) : 0; st.resources.research = 0;
-      st.upgrades = {}; st.items = {};
+      const coin = st.items.marksmanCoin || 0; // ULTRAKILL: the Marksman Coin is kept (a keepsake, not a material)
+      st.upgrades = {}; st.items = coin > 0 ? { marksmanCoin: Math.min(1, coin) } : {};
       st.predator.level = 1; st.predator.xp = 0;
       st.sage.level = Math.min(st.sage.level, 1 + 3 * P.level('sageEcho')); st.sage.xp = 0; // Great Sage's Echo keeps some of its levels
       const R = st.sage.research, ak = Math.max(P.level('akashicRecords'), MD.ascension.keepAutomation() ? 1 : 0); // Eternal Memory

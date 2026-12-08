@@ -37,7 +37,7 @@
   };
 
   Object.assign(MD.data.items, {
-    marksmanCoin: { id: 'marksmanCoin', name: 'Marksman Coin', icon: '🪙', desc: 'A coin with a dent where a bullet bounced off it. Flip it, shoot it, and watch it find a head. Great Sage has stopped asking how. It smells of blood and gun oil, and it is not legal tender in Tempest.' },
+    marksmanCoin: { id: 'marksmanCoin', name: 'Marksman Coin', icon: '🪙', desc: 'A coin with a dent where a bullet bounced off it. Flip it, shoot it, and watch it find a head. Great Sage has stopped asking how. It smells of blood and gun oil, and it is not legal tender in Tempest. (Kept through reincarnation.)' },
     hellBlood: { id: 'hellBlood', name: 'Hellblood', icon: '🩸', desc: 'Blood from the layers of Hell, still warm. The machines down there drink it. So does your armour, now.' },
     machineScrap: { id: 'machineScrap', name: 'Machine Scrap', icon: '⚙', desc: 'Plating, servos and a little blood-powered motor that keeps twitching.' },
     hellEnergy: { id: 'hellEnergy', name: 'Hell Energy', icon: '🔥', desc: 'Raw power from the deeper layers. The Terminal accepts it as payment.' },

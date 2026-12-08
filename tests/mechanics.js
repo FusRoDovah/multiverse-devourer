@@ -2296,6 +2296,8 @@ for(const z of UK.mainLayers())st.ultrakill.pranks[z]=5;MD.stats.invalidate();MD
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.ultrakill.variants.revolver.length===3&&sv.arm==='feedbacker'&&sv.ultrakill.pranks.limbo===5,'ULTRAKILL state survives save/load');
 const bad=JSON.parse(JSON.stringify(st));bad.arm='revolver';bad.ultrakill.variants.revolver=['nope','piercer'];bad.ultrakill.variants.ghost=['x'];const sb=MD.stateSchema.sanitize(bad);ok(sb.arm===null&&sb.ultrakill.variants.revolver.join()==='piercer'&&!sb.ultrakill.variants.ghost,'… damaged data is repaired');
 ok(MD.data.codes.bloodIsFuel&&MD.data.uiThemes.bloodIsFuel&&MD.data.uiThemes.bloodIsFuel.bg==='hell','BLOOD-IS-FUEL theme code');
-MD.realms.travel('jura');}
+MD.realms.travel('jura');
+st.items.marksmanCoin=1;st.items.hellBlood=50;C.reset(true);MD.prestige.reincarnate(true);ok(MD.resources.itemCount('marksmanCoin')===1&&!MD.resources.itemCount('hellBlood'),'reincarnation keeps the Marksman Coin (materials reset)');
+MD.realms.ensureProgress('chainsaw').bossesDefeated[D.realms.chainsaw.zones.find(z=>z.boss==='reze').id]=true;MD.realms.checkUnlocks();ok(MD.realms.unlocked('ultrakill'),'… so Hell reopens as soon as Reze falls again, no D\'Arby farming');}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
