@@ -20,67 +20,70 @@
   <main id="wk-main" class="wk-main" tabindex="-1"><p class="dim">Loading…</p></main>
   <footer class="wk-foot dim">Built from the game's own data files, so it always matches the version you play (<span id="wk-ver"></span>). Fan game; see the README for credits.</footer>
 
-  <!-- The game's data, in the same order as index.html (a test keeps the two lists in sync). No game logic runs here. -->
+  <!-- No game logic runs here: core.js (helpers), the data files and the wiki itself. A test keeps the data list in sync with index.html. -->
   <script src="scripts/core.js"></script>
-  <!-- WIKI-DATA-START -->
-  <script src="data/abilities.js"></script>
-  <script src="data/enemies.js"></script>
-  <script src="data/realms.js"></script>
-  <script src="data/upgrades.js"></script>
-  <script src="data/evolution.js"></script>
-  <script src="data/equipment.js"></script>
-  <script src="data/raids.js"></script>
-  <script src="data/dungeons.js"></script>
-  <script src="data/tower.js"></script>
-  <script src="data/tempest.js"></script>
-  <script src="data/pups.js"></script>
-  <script src="data/loops.js"></script>
-  <script src="data/tech.js"></script>
-  <script src="data/fate.js"></script>
-  <script src="data/minigames.js"></script>
-  <script src="data/stands.js"></script>
-  <script src="data/den.js"></script>
-  <script src="data/herox.js"></script>
-  <script src="data/trade.js"></script>
-  <script src="data/army.js"></script>
-  <script src="data/tourism.js"></script>
-  <script src="data/labyrinth.js"></script>
-  <script src="data/federation.js"></script>
-  <script src="data/walpurgis.js"></script>
-  <script src="data/mushoku.js"></script>
-  <script src="data/dragonball.js"></script>
-  <script src="data/onepunch.js"></script>
-  <script src="data/nokotan.js"></script>
-  <script src="data/chainsaw.js"></script>
-  <script src="data/ultrakill.js"></script>
-  <script src="data/dandadan.js"></script>
-  <script src="data/youjo.js"></script>
-  <script src="data/gachiakuta.js"></script>
-  <script src="data/eminence.js"></script>
-  <script src="data/sololeveling.js"></script>
-  <script src="data/delicious.js"></script>
-  <script src="data/jujutsu.js"></script>
-  <script src="data/mashle.js"></script>
-  <script src="data/frieren.js"></script>
-  <script src="data/saiki.js"></script>
-  <script src="data/abyss.js"></script>
-  <script src="data/quartet.js"></script>
-  <script src="data/fma.js"></script>
-  <script src="data/gintama.js"></script>
-  <script src="data/shield.js"></script>
-  <script src="data/akashic.js"></script>
-  <script src="data/starrail.js"></script>
-  <script src="data/diaries.js"></script>
-  <script src="data/avatars.js"></script>
-  <script src="data/lateevolutions.js"></script>
-  <script src="data/rift.js"></script>
-  <script src="data/draft.js"></script>
-  <script src="data/melt.js"></script>
-  <script src="data/between.js"></script>
-  <script src="data/credits.js"></script>
-  <script src="data/rarefinds.js"></script>
-  <script src="data/loot.js"></script>
-  <script src="data/achievements.js"></script>
+  <!-- WIKI-DATA-START: the game's data files, in index.html's order. wiki.js loads them one by one to know which file (and so
+       which realm) each entry comes from, which keeps every secret realm's content behind the spoiler toggle. -->
+  <script>window.WIKI_DATA = [
+    'data/abilities.js',
+    'data/enemies.js',
+    'data/realms.js',
+    'data/upgrades.js',
+    'data/evolution.js',
+    'data/equipment.js',
+    'data/raids.js',
+    'data/dungeons.js',
+    'data/tower.js',
+    'data/tempest.js',
+    'data/pups.js',
+    'data/loops.js',
+    'data/tech.js',
+    'data/fate.js',
+    'data/minigames.js',
+    'data/stands.js',
+    'data/den.js',
+    'data/herox.js',
+    'data/trade.js',
+    'data/army.js',
+    'data/tourism.js',
+    'data/labyrinth.js',
+    'data/federation.js',
+    'data/walpurgis.js',
+    'data/mushoku.js',
+    'data/dragonball.js',
+    'data/onepunch.js',
+    'data/nokotan.js',
+    'data/chainsaw.js',
+    'data/ultrakill.js',
+    'data/dandadan.js',
+    'data/youjo.js',
+    'data/gachiakuta.js',
+    'data/eminence.js',
+    'data/sololeveling.js',
+    'data/delicious.js',
+    'data/jujutsu.js',
+    'data/mashle.js',
+    'data/frieren.js',
+    'data/saiki.js',
+    'data/abyss.js',
+    'data/quartet.js',
+    'data/fma.js',
+    'data/gintama.js',
+    'data/shield.js',
+    'data/akashic.js',
+    'data/starrail.js',
+    'data/diaries.js',
+    'data/avatars.js',
+    'data/lateevolutions.js',
+    'data/rift.js',
+    'data/draft.js',
+    'data/melt.js',
+    'data/between.js',
+    'data/credits.js',
+    'data/rarefinds.js',
+    'data/loot.js',
+    'data/achievements.js'
+  ];</script>
   <!-- WIKI-DATA-END -->
   <script src="scripts/wiki.js"></script>
 </body>
