@@ -35,6 +35,8 @@
     skills30: { cat: 'predator', name: 'Skill Hoarder', desc: 'Own 30 abilities.', pts: 10, check: st => Object.keys(st.abilities).length >= 30, progress: st => n(Object.keys(st.abilities).length, 30) },
     skills50: { cat: 'predator', name: 'All That Was Devoured', desc: 'Own 50 abilities.', pts: 25, title: 'Devourer of Skills', check: st => Object.keys(st.abilities).length >= 50, progress: st => n(Object.keys(st.abilities).length, 50) },
     fusion: { cat: 'predator', name: 'Synthesis', desc: 'Fuse a skill.', pts: 10, check: st => own(st, Object.keys(MD.data.skillFusions)) >= 1 },
+    fusionTen: { cat: 'predator', name: 'Master Synthesist', desc: 'Fuse 10 skills.', pts: 15, check: st => own(st, Object.keys(MD.data.skillFusions)) >= 10 },
+    fusionAll: { cat: 'predator', name: 'Grand Synthesis', desc: 'Fuse every skill fusion there is.', pts: 30, check: st => own(st, Object.keys(MD.data.skillFusions)) >= Object.keys(MD.data.skillFusions).length },
     /* Great Sage */
     full10: { cat: 'sage', name: 'Answer: Analysis Complete', desc: 'Fully analyse 10 enemies.', pts: 5, check: st => full(st) >= 10, progress: st => n(full(st), 10) },
     full50: { cat: 'sage', name: 'Encyclopaedia', desc: 'Fully analyse 50 enemies.', pts: 25, title: 'Walking Encyclopaedia', check: st => full(st) >= 50, progress: st => n(full(st), 50) },

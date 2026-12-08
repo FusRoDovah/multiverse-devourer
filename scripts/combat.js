@@ -202,6 +202,7 @@
       }
       if (opts.basic) {
         mult *= s.basicMult;
+        if (s.basicSpell) mult *= 1 + s.abilityDmgPct * Math.min(1, s.basicSpell); // Muscle Magic: fists count as spells
         if (en.def.traits.trashBeast) mult *= 0.5; // Gachiakuta: only a Vital Instrument truly hurts a Trash Beast
         if (en.def.traits.wand && MD.realms.has('muscles') && !MD.tower.active() && !has(en.statuses, 'disarmed') && N.chance(MD.data.musclesConfig.wandSnap)) { // Mashle: snap the wand
           addStatus(en.statuses, 'disarmed', MD.data.musclesConfig.disarm, 0, 0); clog('💪 You snap ' + en.name + '\'s wand in half.', 'good');
@@ -503,7 +504,7 @@
         if (sx.id === 'stun' || sx.id === 'slow' || sx.id === 'timeStop') st.stats.tempo++;
         const affEl = sx.id === 'poison' ? 'poison' : sx.id === 'burn' ? 'fire' : null;
         if (affEl && en.def.affinity[affEl] === 0) { clog(en.name + ' is immune to ' + MD.data.statuses[sx.id].name + '.', 'miss'); continue; }
-        addStatus(en.statuses, sx.id, dur, (sx.power || 0) * info.power, s.atk);
+        addStatus(en.statuses, sx.id, sx.id === 'poison' ? dur * (1 + s.poisonPct) : dur, (sx.power || 0) * info.power, s.atk); // Monarch's Toxin: longer poison
         if (sx.id === 'weaken' && en.enraged) clog(en.name + '\'s frenzy is suppressed.', 'good');
       }
       for (const sx of act.selfStatuses || []) {
@@ -678,7 +679,7 @@
         x.t -= dt; if (x.t <= 0) rt.playerStatuses.splice(i, 1);
       }
       // Player regen + aura
-      C.healPlayer((s.regen + s.regenPct * s.maxHp) * dt);
+      C.healPlayer((s.regen + s.regenPct * s.maxHp) * dt * (s.lowHpRegen ? 1 + s.lowHpRegen * Math.max(0, 1 - p.hp / s.maxHp) : 1)); // Perfect Cell: faster near death
       if (tr.aura) {
         const ae = tr.aura.element, ad = (f.adapt && f.adapt[ae]) || 0;
         p.hp -= en.atk * tr.aura.dps * dt * (1 - Math.min(0.9, (s.resist[ae] || 0) + ad));
@@ -691,7 +692,7 @@
         if (x.id === 'poison' || x.id === 'burn') {
           const el = x.id === 'burn' ? 'fire' : 'poison', aff = en.def.affinity[el];
           const web = el === 'poison' && MD.evolution.synergy('toxicWeb') && has(en.statuses, 'slow') ? 1.5 : 1;
-          C.dealEnemy(x.power * x.srcAtk * dt * (aff == null ? 1 : aff) * web, el);
+          C.dealEnemy(x.power * x.srcAtk * dt * (aff == null ? 1 : aff) * web * (el === 'poison' ? 1 + s.poisonPct : 1), el); // Monarch's Toxin
         }
         x.t -= dt; if (x.t <= 0) en.statuses.splice(i, 1);
       }
@@ -844,6 +845,7 @@
       const zi = C.zi(), z = C.zone(), prog = C.progress();
       if (rt.cal && !en.boss) rt.cal.k++;
       if (MD.realms.has('blood') && !MD.tower.active()) C.healPlayer(s.maxHp * 0.1); // Chainsaw Man: Blood
+      if (s.killHealPct) C.healPlayer(s.maxHp * s.killHealPct); // Blood Devil's Hunger
       const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult, 'combat');
       MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult * (MD.shadows.active() ? 1 + MD.data.shadowConfig.xpBonus : 1)); // Solo Leveling: the System
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }

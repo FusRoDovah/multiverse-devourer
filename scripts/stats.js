@@ -57,7 +57,9 @@
       // Keystones (v1.76.0)
       gluttonous: 0, clockwork: 0, dmgTakenPct: 0, archmage: 0, mimic: 0,
       // Nodes 3–4 rework (v1.77.0)
-      tempoRefund: 0, spellMomentum: 0, shrug: 0, livingArmour: 0, infrastructure: 0, longAbsence: 0
+      tempoRefund: 0, spellMomentum: 0, shrug: 0, livingArmour: 0, infrastructure: 0, longAbsence: 0,
+      // Later-realm fusions (v1.88.0)
+      lowHpRegen: 0, killHealPct: 0, poisonPct: 0, basicSpell: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -207,6 +209,12 @@
       // Any other stat key (newer skills): scales with power like the rest
       for (const k in p) if (PASSIVE_HANDLED.indexOf(k) < 0 && k in s && typeof s[k] === 'number') s[k] += p[k] * pw;
       if (p.manaRegenPct) manaRegenPct += p.manaRegenPct * pw; // was silently ignored before v1.60.1 (Infinite Energy Core, Semiramis, …)
+    }
+
+    // Chimera Lord (fusion): every beast species ever absorbed lives on in you
+    if (MD.abilities.owned('chimeraLord')) {
+      const bl = MD.data.abilities.chimeraLord.beastLord, n = Object.keys(st.predator.absorbed).filter(id => MD.data.enemies[id] && MD.data.enemies[id].kind === 'beast').length;
+      atkPct += Math.min(bl.atkCap, bl.atk * n); s.playerEvasion += Math.min(bl.evasionCap, bl.evasion * n);
     }
 
     // Research

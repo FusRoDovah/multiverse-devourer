@@ -2212,4 +2212,29 @@ const c1=C.canAttack(),a1=C.attack();ok(c1&&a1&&C.rt.pTimer<1e-9&&!C.canAttack()
 st.combat.autoAttack=true;C.rt.pTimer=0;for(let i=0;i<50;i++)C.fightStep(0.1,MD.stats.get(),st.player);ok(st.stats.basicHits>h0+1,'auto-attack on again: basic attacks resume');C.reset(true);
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.combat.autoAttack===true,'the switch survives save and load');}
 
+// ---- Later-realm skill fusions (v1.88.0)
+{const D=MD.data,A=MD.abilities,C=MD.combat,F=D.skillFusions,NEW=['perfectCell','bloodDevil','monarchToxin','muscleMagic','treasureDevourer','shadowDoppel','cursedKing','wrathShield','overclockedCore','livingShell','chimeraLord','endlessGluttony'];
+ok(Object.keys(F).length===21&&NEW.every(id=>F[id]&&D.abilities[id]&&D.abilities[id].source.type==='fusion'),'12 new fusions: 21 in all, each with its fused skill');
+const uses={};for(const id in F)for(const i of F[id].inputs)uses[i.id]=(uses[i.id]||0)+1;
+ok(NEW.every(id=>F[id].inputs.every(i=>D.abilities[i.id]&&!D.abilities[i.id].active&&!D.abilities[i.id].slottable&&uses[i.id]===1)),'… every ingredient is a passive used by no other fusion');
+const fuseIt=id=>{fresh();A.acquire('degenerate');for(const i of F[id].inputs){A.acquire(i.id);MD.state.abilities[i.id].mastery=1200;}MD.state.resources.evoPoints=20;const r=A.fuse(id);MD.stats.invalidate();return r;};
+ok(NEW.every(id=>fuseIt(id)&&F[id].inputs.every(i=>A.merged(i.id)===id)),'… each one fuses and merges both ingredients');
+fuseIt('perfectCell');let s=MD.stats.get();ok(s.lowHpRegen>=1.5,'Perfect Cell: faster regeneration near death');
+{C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;en.atk=0;en.timer=-1e9;const p=MD.state.player;C.rt.phase='fighting';
+ p.hp=s.maxHp*0.9;let h=p.hp;C.fightStep(0.01,MD.stats.get(),p);const hi=p.hp-h;p.hp=s.maxHp*0.1;h=p.hp;C.fightStep(0.01,MD.stats.get(),p);const lo=p.hp-h;
+ ok(lo>hi*1.5,'… regenerates much faster at 10% HP than at 90%');C.reset(true);}
+fuseIt('bloodDevil');s=MD.stats.get();{C.spawn('giantBat',1);const p=MD.state.player;p.hp=s.maxHp*0.5;C.victory();ok(s.killHealPct>=0.05&&p.hp>=s.maxHp*0.55-1e-6,'Blood Devil\'s Hunger: a victory heals 5% max HP');C.reset(true);}
+fuseIt('monarchToxin');s=MD.stats.get();{C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;en.atk=0;en.timer=-1e9;C.rt.phase='fighting';en.def=Object.assign({},en.def,{affinity:Object.assign({},en.def.affinity,{poison:1})});
+ en.statuses.push({id:'poison',t:10,max:10,power:1,srcAtk:100});let h=en.hp;C.fightStep(0.1,s,MD.state.player);const withT=h-en.hp;s.poisonPct=0;h=en.hp;C.fightStep(0.1,s,MD.state.player);const without=h-en.hp;
+ ok(withT>without*1.3,'Monarch\'s Toxin: poison deals more');C.reset(true);}
+fuseIt('muscleMagic');s=MD.stats.get();ok(s.basicSpell>=0.5,'Muscle Magic: basic attacks count part of the ability bonus');
+{C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;en.armor=0;s.crit=0;s.luck=-1e3;s.abilityDmgPct=1;s.basicSpell=1;let h=en.hp;C.hitEnemy(1,'physical',{basic:true});const a=h-en.hp;s.basicSpell=0;h=en.hp;C.hitEnemy(1,'physical',{basic:true});const b=h-en.hp;
+ ok(a>b*1.5,'… a full share makes basic attacks much stronger at +100% ability damage');C.reset(true);}
+fuseIt('chimeraLord');const a0=MD.stats.get().atk;const beasts=Object.keys(D.enemies).filter(id=>D.enemies[id].kind==='beast').slice(0,10);beasts.forEach(id=>MD.state.predator.absorbed[id]=1);MD.stats.invalidate();const aB=MD.stats.get().atk;
+ok(beasts.length===10&&MD.stats.get().atk>a0*1.05,'Chimera Lord: +ATK per beast species absorbed');
+beasts.forEach(id=>MD.state.predator.absorbed[id]=50);MD.stats.invalidate();const a1=MD.stats.get().atk;ok(Math.abs(a1-aB)<1e-9,'… counts each species once');
+fuseIt('endlessGluttony');s=MD.stats.get();ok(s.absorbHealPct>=0.2&&s.devourChance>=0.25&&s.absorbMana>=25,'Endless Gluttony: absorbing heals, refills mana and can count twice');
+fuseIt('livingShell');ok(MD.stats.get().shrug>0,'Living Shell: shrug off the first status');
+ok(D.achievements.fusionTen&&D.achievements.fusionAll,'fusion achievements');}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

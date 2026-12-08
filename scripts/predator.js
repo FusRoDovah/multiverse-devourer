@@ -49,7 +49,7 @@
       // Extra absorption counts: Analytical Devourer synergy and the Devourer capstone
       let count = 1;
       if (MD.evolution.synergy('analyticalDevourer') && MD.sage.analysis(enemyId) >= 100) count++;
-      if (s.devourChance && Math.random() < s.devourChance) count++;
+      if (s.devourChance && Math.random() < Math.min(0.75, s.devourChance)) count++;
       if (MD.evolution.beelzebuth()) count *= 2; // Beelzebuth: every absorption counts double
       st.predator.absorbed[enemyId] = (st.predator.absorbed[enemyId] || 0) + count;
       st.stats.absorbs++;
