@@ -12,11 +12,13 @@
   MD.data.statuses.erosion = { name: 'Fear Erosion', icon: '🌑', desc: 'Fear Particles eat at you: −5% damage dealt per stack (max 8). Fear resistance protects you.' };
 
   /* X's unique debuff. Fingertip Dimension adds Flattened stacks: base + 1 per `perTrust` Trust (the number one hero's power
-     is the public's belief in him). Per stack the target loses armour, deals less and takes more damage. At `max` stacks it
-     becomes two-dimensional: its wind-up is gone, it is stunned, and anything that is not a boss below `eraseBelow` HP is
-     erased; a boss takes `bossBurst` of its max HP instead. Then the stacks fall back to `after`. */
+     is the public's belief in him). Per stack the target loses armour, deals less and takes more damage. At `need` stacks
+     (10 at 0 Trust, 1 at full Trust) it becomes two-dimensional: a drawing cannot act for `paper` seconds (not CC, so
+     unstoppable enemies too; others lose their wind-up), and anything that is not a boss below `eraseBelow` HP is
+     erased; a boss takes `bossBurst` of its max HP instead. Each [a, b] pair goes from 0 Trust to full Trust. Noko Shikanoko
+     cannot be Flattened. Then the stacks fall back to `after`. */
   MD.data.flattenConfig = { base: 1, perTrust: 250, max: 10, dur: 15, armor: 0.05, dmgTaken: 0.03, dmgDealt: 0.03,
-    eraseBelow: 0.3, bossBurst: 0.06, stun: 2, after: 5 };
+    eraseBelow: [0.3, 1], bossBurst: [0.06, 0.15], need: [10, 1], paper: [2, 3], after: 5 }; // [at 0 Trust, at full Trust]
   MD.data.trustConfig = {
     max: 1000,
     perKill: 1, perFearKill: 2, perBoss: 30, perRaid: 60, perDefeat: -40,

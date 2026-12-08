@@ -792,7 +792,7 @@
       }
 
       // Enemy action
-      if (en.def.interval > 0 && en.hp > 0 && !has(en.statuses, 'stun') && !has(en.statuses, 'timeStop') && !has(en.statuses, 'calmed') && !has(en.statuses, 'frozen')) {
+      if (en.def.interval > 0 && en.hp > 0 && !has(en.statuses, 'stun') && !has(en.statuses, 'timeStop') && !has(en.statuses, 'calmed') && !has(en.statuses, 'frozen') && !has(en.statuses, 'twoDim')) {
         let speed = (has(en.statuses, 'slow') ? 1 / 1.6 : 1) * (en.speedMult || 1);
         if (en.enraged && !has(en.statuses, 'weaken')) speed *= tr.enrage.speedMult;
         if (en.charging) {
@@ -1001,19 +1001,24 @@
     },
     /** X's Flattened: stacks on the enemy (status power = stacks). */
     flatStacks(en) { const x = en && en.statuses.find(y => y.id === 'flattened'); return x ? x.power : 0; },
+    /** Stacks needed to become two-dimensional: 10 at 0 Trust, 1 at full Trust. */
+    flatNeed() { const n = MD.data.flattenConfig.need; return Math.max(1, Math.round(n[0] + (n[1] - n[0]) * MD.heroX.frac())); },
     flatten(en) {
       if (en.def.traits.crackerOnly) { clog('▱ ' + en.name + ' shrugs off being Flattened.', 'warn'); return; }
       const F = MD.data.flattenConfig, gain = F.base + Math.floor(MD.heroX.effective() / F.perTrust);
       let x = en.statuses.find(y => y.id === 'flattened');
       if (!x) { x = { id: 'flattened', t: F.dur, max: F.dur, power: 0, srcAtk: 0 }; en.statuses.push(x); }
       x.power = Math.min(F.max, x.power + gain); x.t = F.dur;
-      clog('▱ ' + en.name + ' is Flattened (' + x.power + '/' + F.max + ').', 'good');
-      if (x.power < F.max) return;
-      // Two-dimensional
-      if (!en.def.traits.unstoppable) { if (en.charging) { en.charging = null; en.timer = 0; } addStatus(en.statuses, 'stun', F.stun, 0, 0); }
-      if (!en.boss && en.hp < en.maxHp * F.eraseBelow) { clog('✦ ' + en.name + ' is folded into two dimensions — and is gone.', 'crit'); C.dealEnemy(en.hp, 'arcane', 'fingertipDimension'); }
-      else { const d = en.maxHp * F.bossBurst; clog('✦ ' + en.name + ' becomes two-dimensional: ' + MD.fmt(d) + ' damage!', 'crit'); C.dealEnemy(d, 'arcane', 'fingertipDimension'); }
-      x.power = F.after;
+      const k = MD.heroX.frac(), lerp = a => a[0] + (a[1] - a[0]) * k, need = C.flatNeed();
+      clog('▱ ' + en.name + ' is Flattened (' + x.power + '/' + need + ').', 'good');
+      if (x.power < need) return;
+      // Two-dimensional: a drawing cannot act (not CC: unstoppable enemies too)
+      if (en.charging && !en.def.traits.unstoppable) { en.charging = null; en.timer = 0; }
+      en.statuses = en.statuses.filter(y => y.id !== 'twoDim'); const pd = lerp(F.paper);
+      en.statuses.push({ id: 'twoDim', t: pd, max: pd, power: 0, srcAtk: 0 });
+      if (!en.boss && en.hp < en.maxHp * lerp(F.eraseBelow)) { clog('✦ ' + en.name + ' is folded into two dimensions — and is gone.', 'crit'); C.dealEnemy(en.hp, 'arcane', 'fingertipDimension'); }
+      else { const d = en.maxHp * lerp(F.bossBurst); clog('✦ ' + en.name + ' becomes two-dimensional: ' + MD.fmt(d) + ' damage!', 'crit'); C.dealEnemy(d, 'arcane', 'fingertipDimension'); }
+      x.power = Math.min(x.power, F.after);
       MD.state.flags.flattened = true;
       MD.bus.emit('combat:flattened', { enemy: en.id });
     },
