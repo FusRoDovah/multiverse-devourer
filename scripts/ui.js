@@ -1435,7 +1435,7 @@
       for (const sx of a.selfStatuses || []) out.push('Grants ' + MD.data.statuses[sx.id].name + ' for ' + (sx.dur * (1 + 0.5 * (info.power - 1))).toFixed(1) + 's');
     }
     if (eff.passive) {
-      const p = eff.passive;
+      const p = eff.passive, pStart = out.length;
       if (p.lifesteal) out.push('Lifesteal ' + MD.fmtPct(p.lifesteal * pw, 1) + ' of basic attack damage');
       if (p.accuracy) out.push('+' + MD.fmtPct(p.accuracy * pw, 1) + ' accuracy (cancels evasion)');
       if (p.crit) out.push('+' + MD.fmtPct(p.crit * pw, 1) + ' critical chance');
@@ -1467,6 +1467,11 @@
       if (p.resist) for (const el in p.resist) out.push(MD.fmtPct(Math.min(0.8, p.resist[el] * pw)) + ' ' + MD.data.elements[el].name + ' resistance');
       for (const k in p) if (!PASSIVE_SHOWN[k] && MOD_LABELS[k]) out.push(MOD_LABELS[k](p[k] * pw)); // newer stat keys
       if (d.servant) out.push('<span class="dim">The passive and class skill apply only while this Servant is summoned</span>');
+      // A skill with an active AND a passive: mark where the passive part starts, and when it applies (and trains mastery)
+      if (eff.active && out.length > pStart && !d.servant) {
+        const when = d.stand ? 'while the Stand is summoned' : d.hero ? 'always on; trains mastery only in the Hero slot' : d.arm ? 'always on, on your arm or not' : 'always on, slotted or not';
+        out.splice(pStart, 0, '§P<b>◈ Passive</b> <span class="dim">· ' + when + (d.hero ? '' : ' · trains mastery from every kill') + '</span>');
+      }
     }
     if (eff.branch && id === 'shadowMotion' && eff.branch.id === 'step') out.push('After a dodge: next basic attack deals 2.5×');
     for (const n of d.notes || []) out.push(n);
@@ -1993,10 +1998,10 @@
         (MD.abilities.stage(id) ? '<div class="dim" style="font-size:12px;margin-top:-4px">Evolved from ' + esc(MD.data.abilities[id].name) + '</div>' : '') +
         (a.temp ? '<div class="c-warn" style="font-size:12px;margin-top:-4px">Temporary — borrowed in the Tower, gone when the climb ends</div>' : '') +
         (merged.length ? '<div class="merged">Contains ' + merged.map(x => '<b>' + esc(MD.abilities.view(x).name) + '</b>').join(', ') + ' <span class="dim">(their effects still apply)</span></div>' : '') +
-        '<div class="tags"><span class="chip">' + esc(d.category) + '</span>' + (d.element ? '<span class="chip">' + elName(d.element) + '</span>' : '') + (d.active ? '<span class="chip">Active</span>' : d.passive ? '<span class="chip">Passive</span>' : '') +
+        '<div class="tags"><span class="chip">' + esc(d.category) + '</span>' + (d.element ? '<span class="chip">' + elName(d.element) + '</span>' : '') + (d.active && MD.abilities.effective(id) && MD.abilities.effective(id).passive ? '<span class="chip">Active</span><span class="chip">+ Passive</span>' : d.active ? '<span class="chip">Active</span>' : d.passive ? '<span class="chip">Passive</span>' : '') +
         (d.upgrade ? '<span class="chip">Lv ' + a.level + '/' + d.upgrade.maxLevel + '</span>' : '') + '</div>' +
         '<p class="desc">' + esc(d.description) + '</p>' +
-        '<ul class="fx">' + abilityEffects(id).map(x => '<li>' + x + '</li>').join('') + '</ul>' +
+        '<ul class="fx">' + abilityEffects(id).map(x => x.indexOf('§P') === 0 ? '<li class="fx-passive" data-tip="This part of the skill works without casting it. Like every working passive, it gains mastery from each kill.">' + x.slice(2) + '</li>' : '<li>' + x + '</li>').join('') + '</ul>' +
         (d.scaling || id === 'predator' || id === 'greatSage' ? '<div><div class="bar-label"><span>Mastery ' + mp.level + '/' + MD.abilities.MASTERY_MAX + '</span><b>' + (mp.next ? fmt(a.mastery) + '/' + mp.next : 'MAX') + '</b></div>' + bar('research', 'm_' + id) + '</div>' : '') +
         '<details data-dk="ab-' + id + '"><summary>Counters, restrictions &amp; evolution</summary>' +
         (d.counters.length ? '<p><b>Counters:</b> ' + esc(d.counters.join(', ')) + '</p>' : '') +

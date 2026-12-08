@@ -1128,6 +1128,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
         if (!had) delete st.abilities.seriousPunch; if (!op) delete st.realm.unlocked.onepunch; MD.ui.setTab('settings'); MD.ui.markDirty('*'); MD.ui.render(); return row ? row.textContent : ''; });
       ok(/owned · skill/.test(sp) && /per regular kill/.test(sp), 'Rare Finds: Serious Punch is listed too'); }
     ok(/\?\?\?/.test(r[0]) && !/Luck Goddess/.test(r[0]) && /Luck Goddess/.test(r[1]) && /not found/.test(r[1]) && /owned · skill/.test(r[2]), 'Rare Finds: the Luck Goddess\' Panties are listed (hidden before KonoSuba, then not found, then owned)' + (r.every(Boolean) ? '' : ' ' + JSON.stringify(r))); }
+  // A skill with an active and a passive marks where the passive part starts (and says it trains from kills)
+  { const r = await page.evaluate(() => { const st = MD.state, had = !!st.abilities.kamehameha; if (!had) st.abilities.kamehameha = { level: 1, mastery: 0, uses: 0, acquired: Date.now(), kills: 0, procs: 0, manual: 0 };
+      MD.ui.abView = 'abilities'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); MD.ui.render();
+      const card = [...document.querySelectorAll('.panel.active .card.ability')].find(c => /Father-Son/.test(c.textContent)), h = card && card.querySelector('.fx-passive'), out = [!!h && /Passive/.test(h.textContent) && /slotted or not/.test(h.textContent), !!card && /\+ Passive/.test(card.querySelector('.tags').textContent)];
+      if (!had) delete st.abilities.kamehameha; MD.ui.setTab('settings'); MD.ui.markDirty('*'); MD.ui.render(); return out; });
+    ok(r[0] && r[1], 'Ability cards: the passive part of an active skill is marked (always on, trains from kills)'); }
   // The player wiki (wiki.html): linked from Settings, every section renders, spoilers stay hidden until asked
   ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active a')].some(a => /wiki\.html$/.test(a.getAttribute('href') || ''))), 'Settings: a link to the wiki');
   { const wp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const ext = [], werr = []; wp.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) ext.push(r.url()); }); wp.on('pageerror', e => werr.push(e.message));

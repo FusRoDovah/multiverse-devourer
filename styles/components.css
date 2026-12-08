@@ -837,3 +837,5 @@ body.reduce-motion .finale { animation: none; }
 .uk-entry.open { grid-column: 1 / -1; }
 .uk-entry .uk-body p { margin: 4px 0 0; font-size: 12.5px; }
 .uk-fishlog { display: flex; gap: 6px; flex-wrap: wrap; }
+/* A skill with an active and a passive: the passive part starts under this line (abilityEffects in ui.js) */
+.ability ul.fx li.fx-passive { list-style: none; margin: 6px 0 2px -18px; padding-top: 5px; border-top: 1px dashed var(--line-2); color: var(--research); }

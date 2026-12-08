@@ -309,7 +309,7 @@
         return '<p class="wk-crumb"><a href="#abilities">Abilities</a> ›</p><h1>' + E(a.name) + ' ' + WK.rarity(a.rarity) + ' ' + WK.element(a.element) + '</h1><p class="lead">' + E(a.description || '') + '</p>' +
           WK.card('🔓 How to get it', '<p>' + WK.sourceText(id) + '</p>' + (a.raidOnly || a.dungeonOnly || a.tournamentOnly || a.draftOnly ? '<p class="dim">Exclusive: only from this source.</p>' : '')) +
           (act ? WK.card('⚡ Active', actText) : '') +
-          (pasMods && pasMods.length ? WK.card('🛡 Passive', WK.list(pasMods)) : '') +
+          (pasMods && pasMods.length ? WK.card('🛡 Passive' + (act ? ' <span class="dim">· always on, slotted or not; trains mastery from every kill</span>' : ''), WK.list(pasMods)) : '') +
           ((a.notes || []).length ? WK.card('📝 Notes', WK.list(a.notes.map(E))) : '') +
           ((a.counters || []).length ? WK.card('🗡 Good against', WK.list(a.counters.map(E))) : '') +
           ((a.synergies || []).length ? WK.card('⚯ Works well with', WK.list(a.synergies.map(WK.abilityLink))) : '') +
