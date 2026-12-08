@@ -120,6 +120,8 @@
       B.on('equipment:changed', () => U.markDirty('inventory', 'overview'));
       B.on('equipment:gained', p => { U.toast('New gear: <b>' + esc(MD.data.equipment[p.id].name) + '</b>', 'level'); U.flagTab('inventory'); });
       B.on('equipment:recipe', () => { U.markDirty('inventory'); U.flagTab('inventory'); });
+      B.on('rare:changed', () => U.markDirty('inventory', 'prestige', 'overview'));
+      B.on('rare:found', p => { U.toast('‼ Rare find: <b>' + esc(MD.data.rareFinds[p.id].name) + '</b>', 'level'); U.flagTab('inventory'); });
       B.on('realm:unlocked', p => { U.toast('New realm: <b>' + esc(MD.data.realms[p.id].name) + '</b>', 'level'); U.markDirty('realms', 'raids'); U.flagTab('realms'); });
       B.on('raid:changed', () => U.markDirty('raids', 'combat'));
       B.on('prestige:changed', () => U.markDirty('prestige', 'overview'));
@@ -282,7 +284,7 @@
         tempest: MD.tempest.unlocked() ? null : 'Opens when you evolve into a Demon Slime (Evolution tab).',
         tower: MD.tower.unlocked() || MD.rift.unlocked() ? null : 'Opens after the Mobile Fortress Destroyer raid, once you reach the Overlord realm.',
         den: MD.den.unlocked() ? null : 'Defeat Daniel J. D\'Arby in Cairo (JoJo realm): his brother\'s game room and his own poker table open.',
-        prestige: MD.evolution.ev().species >= 3 || MD.prestige.count() > 0 ? null : 'Reincarnation needs the True Demon Lord evolution.'
+        prestige: MD.evolution.ev().species >= 3 || MD.prestige.count() > 0 || MD.rareFinds.has('truckBumper') ? null : 'Reincarnation needs the True Demon Lord evolution.'
       };
     },
     liveHeader() {
@@ -961,6 +963,16 @@
     upRealm: d => { U.upRealm = d.v; U.markDirty('upgrades'); },
     rqView: d => { U.rqView = d.v; U.markDirty('raids'); },
     raidRealm: d => { U.raidRealm = d.v; U.markDirty('raids'); },
+    rfEat: d => { MD.rareFinds.eat(d.id); U.markDirty('inventory'); },
+    rfWish: d => { const out = MD.rareFinds.wish(d.id); if (out) U.modal({ title: '🐉 Shenron', html: '<p>' + esc(out) + '</p>', buttons: [{ label: 'OK', cls: 'primary' }] }); U.markDirty('inventory'); },
+    rfIsekai: () => {
+      U.modal({ title: '🚚 Get Isekai\'d?', html: '<p>Truck-kun ends this life right now, even without the True Demon Lord evolution. You gain <b>' + Math.floor(MD.prestige.preview().total * MD.rareFinds.soulMult()) + ' Souls</b> (×' + MD.rareFinds.soulMult().toFixed(2) + '). It is a reincarnation in every other way. The Bumper is used up.</p><p>Type <b>HONK</b> to confirm.</p><input class="btn" style="text-align:left;width:100%" id="honk-word" autocomplete="off"><p class="c-bad" id="honk-err" style="min-height:1.2em"></p>',
+        buttons: [{ label: 'Not yet' }, { label: 'Get Isekai\'d', cls: 'danger', onClick: m => {
+          if (m.querySelector('#honk-word').value.trim().toUpperCase() !== 'HONK') { m.querySelector('#honk-err').textContent = 'Type HONK to confirm.'; return false; }
+          if (MD.rareFinds.isekai() === false) { m.querySelector('#honk-err').textContent = 'Not possible right now.'; return false; }
+          U.setTab('combat');
+        } }] });
+    },
     invView: d => { U.inv.view = d.v; U.inv.slot = 'all'; U.markDirty('inventory'); },
     invSlot: d => { U.inv.slot = d.v; U.markDirty('inventory'); },
     invCraftable: () => { U.inv.craftable = !U.inv.craftable; U.markDirty('inventory'); },
@@ -1836,7 +1848,7 @@
         '<dt>Interval</dt><dd>' + s.interval.toFixed(2) + 's</dd><dt>Critical</dt><dd' + (s.critOverflow > 0 ? ' data-tip="' + MD.fmtPct(s.critOverflow, 1) + ' crit chance over the 75% cap became +' + (2 * s.critOverflow).toFixed(2) + ' crit damage."' : '') + '>' + MD.fmtPct(s.crit, 1) + ' ×' + (+s.critMult).toFixed(2) + (s.critOverflow > 0 ? '*' : '') + '</dd>' +
         '<dt>Accuracy</dt><dd>' + MD.fmtPct(s.accuracy, 1) + '</dd><dt>Lifesteal</dt><dd>' + MD.fmtPct(s.lifesteal, 1) + '</dd>' +
         '<dt>Regen</dt><dd>' + fmt(s.regen + s.regenPct * s.maxHp, 2) + '/s</dd><dt>Mana</dt><dd>' + fmt(s.maxMana) + ' (+' + fmt(s.manaRegen, 2) + '/s)</dd>' +
-        '<dt>Luck</dt><dd>' + fmt(s.luck || 0) + '</dd><dt>Evasion</dt><dd>' + MD.fmtPct(s.playerEvasion || 0, 1) + '</dd>' +
+        '<dt>Luck</dt><dd data-tip="' + esc(MD.equipment.luckTip(s.luck || 0)) + '">' + fmt(s.luck || 0) + '</dd><dt>Evasion</dt><dd>' + MD.fmtPct(s.playerEvasion || 0, 1) + '</dd>' +
         '</dl><p class="dim" style="margin-top:8px;font-size:12px">Essence ' + fmt(s.essenceRate, 2) + '/s passive · kill Essence +' + MD.fmtPct(s.essencePct) + ' · ' + fmt(st.resources.evoPoints) + ' EP unspent · loadout ' + st.loadout.filter(Boolean).length + '/' + st.loadout.length +
         (st.stand ? ' · Stand 「' + esc(MD.abilities.displayName(st.stand)) + '」' : '') + (st.servant ? ' · Servant ' + esc(MD.abilities.displayName(st.servant)) : '') + (st.hero ? ' · Hero ' + esc(MD.abilities.displayName(st.hero)) : '') + '</p></div>' +
         '<div class="card"><div class="card-head"><h2>Unique skills</h2></div>' +
@@ -2014,8 +2026,8 @@
       }
       if (src.type === 'raid') { const r = MD.data.raids[src.raid]; if (r && MD.data.realms[r.realm].secret && !MD.state.realm.unlocked[r.realm]) return 'Reward of a raid in a realm you have not found yet.'; return 'Reward of the raid ' + (r ? r.name : '???') + '.'; }
       if (src.type === 'dungeon') return 'Hidden somewhere deep in a dungeon.';
-      if (src.type === 'steal') return 'Only a successful Steal on a Pickpocket Thief can take it — 0.01% per steal, more with luck (KonoSuba).';
-      if (src.type === 'drop') return 'A one-in-ten-thousand drop from the monsters of ' + (MD.realms.unlocked(src.realm) ? MD.data.realms[src.realm].name : 'a realm you have not reached') + '.';
+      if (src.type === 'steal') return 'Only a successful Steal on a Pickpocket Thief can take it — ' + MD.equipment.rareText(0.0001) + ' per steal (KonoSuba).';
+      if (src.type === 'drop') return 'A one-in-ten-thousand drop (' + MD.equipment.rareText(0.0001) + ') from the monsters of ' + (MD.realms.unlocked(src.realm) ? MD.data.realms[src.realm].name : 'a realm you have not reached') + '.';
       if (src.type === 'tech') return 'Invented in the Technology workshop (Research → Technology).';
       if (src.type === 'loops') return 'Solve every Return by Death Loop with ★★★ (Raids & Quests, Re:Zero).';
       if (src.type === 'tournament') return id === MD.data.grailWarConfig.champion ? 'Granted with your first Holy Grail War title.' : 'Tournament-exclusive: win a Holy Grail War Tournament where their Master is the headliner.';
@@ -2542,6 +2554,46 @@
         (d.absorbTrait ? '<li class="c-accent">' + esc(d.absorbTrait.text) + '</li>' : '') + '</ul>' +
         '<div class="foot">' + btns + '</div></div>';
     },
+    /** Rare Finds: the Dragon Radar, Shenron, the Grimoire and every one-in-ten-thousand drop. */
+    rareView() {
+      const RF = MD.rareFinds, st = RF.st(), D = MD.data, C = D.rareFindConfig;
+      const realmName = r => r === '*' ? 'every realm' : (D.realms[r].secret && !MD.realms.unlocked(r) ? 'a realm you have not found' : D.realms[r].name);
+      const hidden = id => { const d = D.rareFinds[id]; return d.realm !== '*' && D.realms[d.realm].secret && !MD.realms.unlocked(d.realm) && !st.found[id]; };
+      // Dragon Radar
+      const balls = [1, 2, 3, 4, 5, 6, 7].map(n => { const id = 'db' + n, d = D.rareFinds[id], held = RF.ballHeld(n);
+        return '<div class="mat-tile' + (held ? '' : ' dim') + '" data-tip="' + esc(held ? d.desc : 'Somewhere in ' + realmName(d.realm) + ' — ' + MD.equipment.rareText(d.chance) + ' per regular kill' + (n === 4 ? ' (or the Four-Star artifact from the Gravity Chamber)' : '')) + '"><span class="ic">' + (held ? '🟠' : '⚪') + '</span><span class="nm">' + n + '★</span><b class="mono">' + (held ? 'found' : 'missing') + '</b></div>'; }).join('');
+      const stone = RF.stoneLeft();
+      let shenron = '';
+      if (RF.canSummon()) shenron = '<p class="c-accent" style="margin:8px 0 6px">🐉 The sky is dark. Shenron waits: <i>"Speak your wish."</i></p><div class="list">' + Object.keys(D.shenronWishes).map(w => { const x = D.shenronWishes[w], open = RF.wishOpen(w);
+        return '<div class="item-row"><div class="ic">' + x.icon + '</div><div class="body"><div class="nm">' + esc(x.name) + (x.max ? ' <span class="lv">' + RF.wishes(w) + '/' + x.max + '</span>' : '') + '</div><div class="ds">' + esc(x.text) + '</div></div>' +
+          (open ? '<button class="btn sm primary" data-action="rfWish" data-id="' + w + '">Wish</button>' : '<span class="chip weak">Granted</span>') + '</div>'; }).join('') + '</div>';
+      else if (stone > 0) shenron = '<p class="dim" style="margin-top:8px">The Dragon Balls are stone. They scatter again in <span class="mono" data-until="' + st.stoneUntil + '">' + MD.fmtTime(stone / 1000) + '</span>.</p>';
+      else shenron = '<p class="dim" style="margin-top:8px">' + RF.ballsHeld() + ' / 7 Dragon Balls. Gather all seven to summon Shenron.</p>';
+      const granted = Object.keys(D.shenronWishes).filter(w => RF.wishes(w)).map(w => D.shenronWishes[w].name + (RF.wishes(w) > 1 ? ' ×' + RF.wishes(w) : ''));
+      const radar = '<div class="card"><div class="card-head"><h2>📡 Dragon Radar</h2><span class="kicker">' + RF.ballsHeld() + ' / 7' + (st.wished ? ' · ' + st.wished + ' wish' + (st.wished === 1 ? '' : 'es') : '') + '</span></div><div class="mat-grid">' + balls + '</div>' + shenron +
+        (granted.length ? '<p class="dim" style="font-size:12.5px;margin-top:6px">Granted: ' + esc(granted.join(', ')) + '</p>' : '') + '</div>';
+      // Grimoire
+      const spells = Object.keys(D.uselessSpells).map(id => { const sp = D.uselessSpells[id], l = RF.spell(id);
+        return '<li class="' + (l ? '' : 'dim') + '">' + (l ? '<b>' + esc(sp.name) + '</b> <span class="lv">' + l + '/' + C.spellMax + '</span> — ' + esc(sp.text) + ' <span class="dim">· ' + esc(sp.note) + '</span>' : '???') + '</li>'; }).join('');
+      const grim = '<div class="card"><div class="card-head"><h2>📜 Useless Spell Grimoire</h2><span class="kicker">' + RF.spellsKnown() + ' / ' + Object.keys(D.uselessSpells).length + (RF.grimoireDone() ? ' · complete: every effect ×2' : '') + '</span></div>' +
+        '<p class="muted" style="font-size:13px">Grimoire Pages: ' + MD.equipment.rareText(D.rareFinds.grimoirePage.chance) + ' per regular kill in ' + esc(realmName('frieren')) + '. A page you know levels the spell (max ' + C.spellMax + ').' + (st.mimics ? ' Mimics survived: ' + st.mimics + '.' : '') + '</p><ul class="fx">' + spells + '</ul></div>';
+      // Everything else
+      const others = D.rareFindOrder.filter(id => D.rareFinds[id].kind === 'once' || D.rareFinds[id].kind === 'eat').map(id => { const d = D.rareFinds[id], n = RF.count(id), seen = st.found[id];
+        if (hidden(id)) return '<div class="item-row"><div class="ic">❔</div><div class="body"><div class="nm">???</div><div class="ds dim">A rare find from a realm you have not found.</div></div></div>';
+        let right = '';
+        if (d.kind === 'eat') right = n ? '<button class="btn sm primary" data-action="rfEat" data-id="' + id + '">Eat · ' + n + ' left</button>' : '<span class="chip weak">' + (st.eaten[id] ? 'eaten ' + st.eaten[id] : 'none') + '</span>';
+        else if (id === 'truckBumper') right = n ? '<span class="chip">' + (st.dents || 0) + ' dents · Souls ×' + RF.soulMult().toFixed(2) + '</span>' : '<span class="chip weak">' + (st.isekais ? 'used ' + st.isekais + '×' : 'not found') + '</span>';
+        else right = n ? '<span class="chip">owned</span>' : '<span class="chip weak">not found</span>';
+        const extra = id === 'cidNotebook' && n ? ' · next atomic in ' + (st.atomic.ready ? 'the next fight' : (C.atomicEvery - (st.atomic.kills || 0)) + ' victories') : id === 'ainzScript' && n ? (st.ainzDay === RF.today() ? ' · used today' : ' · ready today') : id === 'shonenJump' && n && new Date().getDay() === 1 ? ' · it is Monday: +30%' : '';
+        return '<div class="item-row' + (n ? ' active' : '') + '"><div class="ic">' + (seen || n ? d.icon : '❔') + '</div><div class="body"><div class="nm">' + esc(d.name) + ' <span class="dim">· ' + esc(realmName(d.realm)) + ' · ' + esc(MD.equipment.rareText(d.chance)) + '</span></div><div class="ds">' + esc(d.desc) + esc(extra) + '</div></div>' + right + '</div>'; }).join('');
+      const buffs = [];
+      if (RF.speed() > 1) buffs.push('🍮 Coffee Jelly: ×2 speed · <span class="mono" data-until="' + st.jellyUntil + '">' + MD.fmtTime((st.jellyUntil - Date.now()) / 1000) + '</span>');
+      if (st.bento.buffUntil > RF.playtime()) buffs.push('🍱 Shion\'s bento: +100% ATK · ' + MD.fmtTime(st.bento.buffUntil - RF.playtime()));
+      if (st.bento.poisonUntil > RF.playtime()) buffs.push('🍱 Poisoned by Shion\'s bento · ' + MD.fmtTime(st.bento.poisonUntil - RF.playtime()));
+      return '<div class="section-title" style="margin-top:14px"><h2>Rare Finds</h2><span class="dim">One-in-ten-thousand drops from regular monsters (not bosses or raids). Luck ×' + fmt(MD.equipment.luckMult(MD.stats.get().luck || 0), 1) + ' raises every one. Kept through every reincarnation.</span></div>' +
+        (buffs.length ? '<div class="event-strip" role="note">' + buffs.join(' · ') + '</div>' : '') +
+        '<div class="grid grid-2">' + radar + grim + '</div><div class="card" style="margin-top:12px"><div class="card-head"><h2>✨ Finds</h2><span class="kicker">' + D.rareFindOrder.filter(id => st.found[id]).length + ' / ' + D.rareFindOrder.length + ' ever found</span></div><div class="list cols-2">' + others + '</div></div>';
+    },
     /** Where each material comes from: { itemId: realmId } (enemies' absorb/drops, raid rewards, trade goods). Computed once. */
     itemHome() {
       if (PANELS.inventory._home) return PANELS.inventory._home;
@@ -2562,7 +2614,7 @@
     },
     build() {
       const st = MD.state, EQ = MD.equipment, eqs = st.equipment, view = U.inv.view;
-      const tabs = '<div class="subtabs">' + [['gear', '⚔ Gear'], ['craft', '⚒ Crafting'], ['mats', '◈ Materials']].map(t => '<button class="subtab' + (view === t[0] ? ' on' : '') + '" data-action="invView" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+      const tabs = '<div class="subtabs">' + [['gear', '⚔ Gear'], ['craft', '⚒ Crafting'], ['mats', '◈ Materials'], ['rare', '✨ Rare Finds']].map(t => '<button class="subtab' + (view === t[0] ? ' on' : '') + '" data-action="invView" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
       // Compact equipped strip (always visible)
       const strip = '<div class="equip-strip">' + Object.keys(MD.data.equipSlots).map(sl => {
         const id = eqs.equipped[sl], d = id && EQ.def(id);
@@ -2594,6 +2646,8 @@
         body = '<div class="section-title"><h2>Recipes</h2><span class="dim">' + all.length + ' known' + (unknown ? ' · ' + unknown + ' still to discover (analyse enemies, beat bosses, explore realms)' : '') + '</span></div>' + filterRow('invSlot', f, true) +
           '<div style="margin:-2px 0 10px">' + toggle(only, 'invCraftable', 'Only show what I can craft now') + '</div>' +
           '<div class="list cols-2">' + (recipes || '<p class="muted">' + (all.length ? 'No recipes match the filter.' : 'No recipes yet. Great Sage works them out from full analyses.') + '</p>') + '</div>';
+      } else if (view === 'rare') {
+        body = PANELS.inventory.rareView();
       } else {
         const have = Object.keys(MD.data.items).filter(id => id !== 'fullPotion' && MD.resources.itemCount(id) > 0), home = PANELS.inventory.itemHome();
         const keys = new Set(Object.values(MD.data.raids).map(r => r.key));
@@ -2917,7 +2971,7 @@
       const card = (title, body) => '<div class="card"><div class="card-head"><h2>' + title + '</h2></div>' + body + '</div>';
       const b = S.bestHit, en = b.enemy && D.enemies[b.enemy];
       const general = card('General', kv([['Playtime', MD.fmtTime(st.meta.playtime)], ['Started', new Date(st.meta.created).toLocaleDateString()], ['Enemies defeated', fmt(S.kills)], ['Bosses defeated', fmt(S.bossKills)],
-        ['Defeats', fmt(S.deaths)], ['Absorptions', fmt(S.absorbs)], ['Skills cast', fmt(S.spellCasts || 0)], ['Critical hits', fmt(S.crits)], ['Raids cleared', fmt(S.raidClears)],
+        ['Defeats', fmt(S.deaths)], ['Absorptions', fmt(S.absorbs)], ['Skills cast', fmt(S.spellCasts || 0)], ['Critical hits', fmt(S.crits)], ['Lucky saves', fmt(S.luckSaves || 0)], ['Jackpots', fmt(S.luckJackpots || 0)], ['Raids cleared', fmt(S.raidClears)],
         ['Essence earned', fmt(S.essenceEarned)], ['Reincarnations', fmt(st.prestige.count)], ['Souls earned', fmt(st.prestige.totalSouls || 0)],
         (st.army.done || st.tourism.visitors || st.labyrinth.adventurers || st.caravans.trips) ? ['Tempest', [st.caravans.trips ? fmt(st.caravans.trips) + ' caravan trips' : '', st.army.done ? fmt(st.army.done) + ' army missions (' + fmt(st.army.routed) + ' routed)' : '', st.tourism.visitors >= 1 ? fmt(st.tourism.visitors) + ' visitors' : '', st.labyrinth.adventurers >= 1 ? fmt(st.labyrinth.adventurers) + ' adventurers' : ''].filter(Boolean).join(' · ')] : null,
         st.dragon.count ? ['Ascensions', fmt(st.dragon.count) + ' · ' + fmt(st.dragon.totalFactors) + ' Dragon Factors'] : null]));
@@ -3714,6 +3768,7 @@
         '<div class="section-title"><h3>This life would give</h3><b class="c-accent">' + pv.total + ' Souls</b></div>' +
         '<ul class="fx">' + pv.parts.map(x => '<li>' + esc(x.label) + ': <b>' + x.n + '</b></li>').join('') + (pv.mult > 1 ? '<li>Unique skills: ×' + pv.mult.toFixed(1) + '</li>' : '') + '</ul>' +
         '<div class="grid grid-2" style="margin-top:8px"><div><div class="kicker c-good">You keep</div><ul class="fx">' + keep.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div><div><div class="kicker c-bad">You lose</div><ul class="fx">' + lose.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>' +
+        (MD.rareFinds.has('truckBumper') ? '<button class="btn danger" data-action="rfIsekai" style="margin-top:10px;margin-right:8px"' + (MD.rareFinds.canIsekai() ? '' : ' disabled') + ' data-tip="Truck-kun\'s Bumper: reincarnate now, no True Demon Lord needed. ' + (MD.rareFinds.st().dents || 0) + ' dents.">🚚 Get Isekai\'d · +' + Math.floor(pv.total * MD.rareFinds.soulMult()) + ' Souls</button>' : '') +
         (can ? '<button class="btn primary" data-action="reincarnate" style="margin-top:10px">Reincarnate · +' + pv.total + ' Souls</button>'
           : '<p class="c-warn" style="margin-top:10px">' + (MD.evolution.ev().species < 3 ? 'Become a True Demon Lord first (Evolution tab) — the Harvest Festival makes reincarnation possible.' : 'Finish your raid, dungeon run, tower climb or Holy Grail War match first.') + '</p>') + '</div>' +
         '<div class="card"><div class="card-head"><h2>Soul Tree</h2><span class="kicker">' + fmt(P.souls()) + ' Souls</span></div><p class="muted" style="font-size:13px">Permanent across every life.</p><div class="list">' + tree + '</div></div></div>';

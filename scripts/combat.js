@@ -85,6 +85,7 @@
       rt.pTimer = 0;
       rt.phase = 'fighting';
       clog((d.boss ? '★ BOSS: ' : '') + d.name + ' appears.', d.boss ? 'boss' : 'spawn');
+      MD.rareFinds.onSpawn(en); // Rare Finds: Sukuna takes over, I am atomic
       MD.bus.emit('combat:spawn', { id: d.id });
     },
     nextEncounter() {
@@ -232,7 +233,7 @@
         en.barrierUp = false;
         clog('💥 The barrier SHATTERS!', 'crit');
       }
-      const crit = N.chance(Math.min(0.95, critChance)); if (crit) { dmg *= s.critMult; if (opts.source !== 'ally') { MD.codes.onCrit(); MD.statistics.onCrit(); } }
+      const crit = N.chance(Math.min(0.95, critChance)); if (crit) { dmg *= s.critMult; if (opts.source !== 'ally') { MD.codes.onCrit(); MD.statistics.onCrit(); MD.rareFinds.onCrit(); } }
       if (myDomain) dmg *= 1 + MD.data.jujutsuConfig.domainDmg;                     // inside your own domain
       if (en.def.traits.manaReader && !rt.fight.manaReleased && opts.source && opts.source !== 'ally' && MD.data.abilities[opts.source] && MD.realms.has('manaSuppression') && !MD.tower.active()) { // Frieren: the release
         rt.fight.manaReleased = true; dmg *= MD.data.manaSuppression.release; addStatus(en.statuses, 'stun', MD.data.manaSuppression.shock, 0, 0);
@@ -242,6 +243,7 @@
       if (MD.sage.analysis(en.id) >= 100) dmg *= 1 + s.analysedBonus;
       dmg *= 1 + s.dmgPct + (rt.raid ? s.raidDmgPct : 0) + (en.boss ? s.bossDmgPct : 0);
       dmg *= 1 + 0.06 * C.insight(en.id);
+      dmg *= MD.rareFinds.dmgMult();                                         // Sukuna's Twenty-First Finger
       if (en.def.traits.standUser && !MD.state.stand) dmg *= 0.5;          // Stand Rules: only a Stand can face a Stand
       if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).deal; // Holy Grail War: class affinity / no Servant
       if (has(en.statuses, 'timeStop')) dmg *= 1.5 + s.timeStopDmg;        // stopped time: free hits
@@ -310,6 +312,7 @@
       if (MD.between.reflect(en, label, mult)) return 0; // Mirror Guard
       if (f.ballet > 0 && MD.fate.quirk('ballet')) { f.ballet--; { const L = MD.data.meltLines.ballet; clog('Crime Ballet: she pirouettes you past ' + (label || en.name + '\'s attack') + '. ' + L[Math.floor(Math.random() * L.length)], 'good'); } return 0; }
       if (!unseen && s.playerEvasion > 0 && N.chance(s.playerEvasion)) { clog('You dodge ' + (label || en.name + '\'s attack') + ' on instinct.', 'good'); MD.state.stats.tempo++; return 0; }
+      if (!unseen && MD.rareFinds.josephDodge(label, en)) return 0; // Joseph's Next Line
       const evade = !unseen && rt.playerStatuses.find(x => x.id === 'evade');
       if (evade) {
         rt.playerStatuses.splice(rt.playerStatuses.indexOf(evade), 1);
@@ -326,7 +329,7 @@
         clog('☠ ' + label + ' — instant death!', 'danger');
         p.hp = 0; return Infinity;
       }
-      let raw = en.atk * mult * (1 + en.atkStacks) * (1 - s.enemyAtkReduce) * Math.max(0.2, 1 - 0.06 * C.insight(en.id));
+      let raw = en.atk * mult * (1 + en.atkStacks) * (1 - s.enemyAtkReduce) * Math.max(0.2, 1 - 0.06 * C.insight(en.id)) * MD.rareFinds.takenMult();
       if (MD.realms.has('prepared') && MD.sage.analysis(en.id) < 50) raw *= 1.25;
       if (has(en.statuses, 'disarmed')) raw *= 0.6;
       if (dom) raw *= MD.jujutsu.domainMult(en, s);
@@ -533,13 +536,14 @@
         }
         if (!MD.equipment.owned(eq) || N.chance(0.5)) { clog('STEAL! You took ' + MD.data.equipment[eq].name + '!', 'crit'); MD.equipment.gain(eq, 'steal'); return true; }
       }
-      // A very rare blessing that only a successful Steal can take (0.01%; luck raises it like every drop: +2% of the chance per point)
-      const sr = d.traits.stealRare;
-      if (sr && N.chance(Math.min(1, sr.chance * (1 + s.luck * 0.02)))) {
+      // A very rare blessing that only a successful Steal can take (0.01%; luck doubles it every 50 points like every drop)
+      const sr = d.traits.stealRare, srRoll = sr && MD.equipment.luckRoll(sr.chance, s.luck);
+      if (srRoll && srRoll.n > 0) {
         const nm = sr.ability ? MD.data.abilities[sr.ability].name : MD.data.equipment[sr.equip].name;
         clog('✨ STEAL!!! You are holding… ' + nm + '. ' + en.name + ' turns bright red and runs.', 'crit');
         if (sr.ability) { if (!MD.abilities.owned(sr.ability)) { MD.abilities.acquire(sr.ability, 'steal'); MD.log('Legendary steal — Divine Protection: ' + nm + '!', 'level'); } else MD.abilities.gainMastery(sr.ability, 100); }
         else { const had = MD.equipment.owned(sr.equip); MD.equipment.gain(sr.equip, 'steal'); if (!had) MD.log('Legendary steal: ' + nm + '!', 'level'); }
+        if (srRoll.saved) MD.equipment.luckySaved(nm);
       }
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You steal back ' + MD.fmt(en.stolen) + ' Essence.', 'good'); en.stolen = 0; }
       const amount = d.essence * rt.fight.zoneMult * 0.5 * (b && b.id === 'pilfer' ? 2 : 1) * (MD.sage.has('stealTheory') ? 1.5 : 1);
@@ -812,6 +816,7 @@
       // Resolution — enemy death checked first
       if (en.hp <= 0 && tr.undying && !en.undyingUsed && en.killingElement !== 'steal') { en.undyingUsed = true; en.hp = 1; clog(en.name + ' refuses to die! (Undying)', 'danger'); }
       if (p.hp <= 0 && MD.admin.god()) p.hp = s.maxHp; // admin god mode
+      if (p.hp <= 0 && en.hp > 0 && MD.rareFinds.immortal() && !f.immortalUsed) { f.immortalUsed = true; p.hp = 1; clog('♾ Shenron\'s wish holds: you cannot die. Not this time.', 'good'); }
       if (p.hp <= 0 && en.hp > 0 && s.undying && !f.undyingUsed) { f.undyingUsed = true; p.hp = 1; clog('Undying: you endure the killing blow at 1 HP!', 'good'); }
       if (p.hp <= 0 && en.hp > 0 && C.reviveReady()) { rt.reviveAt = MD.state.meta.playtime; p.hp = s.maxHp * Math.min(1, s.revive); clog('💫 The Resurrection Bracelet glows — you get back up!', 'good'); MD.bus.emit('player:revived'); }
       if (p.hp <= 0 && en.hp > 0 && MD.starrail.cocoon()) { p.hp = s.maxHp * MD.data.starrailConfig.castorice.hp; clog('🦋 A Mooncocoon closes around you — Castorice will not let you die yet. You get back up at full HP.', 'good'); }
@@ -826,7 +831,10 @@
           return;
         }
         C.victory();
-      } else if (p.hp <= 0) C.defeat();
+      } else if (p.hp <= 0) {
+        if (MD.rareFinds.ainzSave()) { p.hp = 1; en.hp = 0; en.killingElement = 'plan'; C.victory(); } // Ainz's Script
+        else C.defeat();
+      }
     },
 
     victory() {
@@ -922,8 +930,9 @@
       if (!C.learning()) return;
       const cap = MD.stats.get().insightCap, cur = MD.state.insight[en.id] || 0;
       if (cur >= cap) return;
-      MD.state.insight[en.id] = cur + 1;
-      MD.log('Insight gained against ' + en.name + ' (' + (cur + 1) + '/' + cap + '): you will hit harder and take less from it.', 'sage');
+      const nx = Math.min(cap, cur + MD.rareFinds.insightGain()); // Subaru's Tracksuit: double
+      MD.state.insight[en.id] = nx;
+      MD.log('Insight gained against ' + en.name + ' (' + nx + '/' + cap + '): you will hit harder and take less from it.', 'sage');
       MD.bus.emit('insight:gained', { id: en.id });
     },
     /** A fleeing enemy got away: no rewards, but Great Sage still learned something. */
@@ -977,7 +986,7 @@
       const st = MD.state, en = rt.fight.enemy;
       st.stats.deaths++; MD.statistics.onDefeat(en); MD.codes.onDefeat(); // BEING-X, IRONMAN
       if (C.zenkaiHere() && !MD.tower.active() && st.zenkai.stacks < MD.data.zenkaiConfig.max) { st.zenkai.stacks++; st.zenkai.best = Math.max(st.zenkai.best, st.zenkai.stacks); MD.stats.invalidate(); clog('💪 Zenkai! You come back stronger (' + st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ').', 'good'); }
-      C.gainInsight(en);
+      C.gainInsight(en); MD.rareFinds.onDefeat();
       if (rt.raid) {
         MD.sage.analyze(en.id, en.def.analysisRate * MD.stats.get().defeatAnalysis * (C.learning() ? 3 : 1));
         MD.raids.fail(reason);

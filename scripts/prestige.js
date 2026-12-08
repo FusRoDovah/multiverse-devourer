@@ -47,9 +47,9 @@
     },
 
     /** force (IRONMAN): a defeat ends the life even before reincarnation is normally open. */
-    reincarnate(force) {
+    reincarnate(force, soulMult) { // soulMult: Truck-kun's Bumper
       if (force ? (MD.raids.active() || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active()) : !P.canReincarnate()) return false;
-      const st = MD.state, pr = P.st(), gain = P.preview().total, ev = st.evolution;
+      const st = MD.state, pr = P.st(), gain = Math.floor(P.preview().total * (soulMult || 1)), ev = st.evolution;
       // Souls
       st.resources.prestige += gain; pr.totalSouls += gain; pr.count++;
       pr.best.souls = Math.max(pr.best.souls || 0, gain); pr.best.level = Math.max(pr.best.level || 0, st.player.level); // Statistics: highest level
