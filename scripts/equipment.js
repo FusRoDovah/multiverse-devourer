@@ -189,7 +189,7 @@
       for (const k in c) { if (k === 'essence' || k === 'fragments' || k === 'research') MD.resources.spend(k, c[k]); else MD.resources.spendItem(k, c[k]); }
       MD.bus.emit('equipment:crafted', { id });
       let result;
-      if (r.out.equip) { EQ.gain(r.out.equip, 'craft', forge); if (forge) MD.bus.emit('forge:struck', forge); result = Object.assign({ kind: 'equip', forge }, EQ.lastResult); }
+      if (r.out.equip) { const pb = MD.loot.usePristine(id); EQ.gain(r.out.equip, 'craft', pb ? Object.assign({}, forge || {}, { bonus: ((forge && forge.bonus) || 0) + pb }) : forge); if (pb && !quiet) MD.log('✨ Pristine materials: +' + pb.toFixed(2) + ' quality.', 'loot'); if (forge) MD.bus.emit('forge:struck', forge); result = Object.assign({ kind: 'equip', forge }, EQ.lastResult); }
       else { MD.resources.addItem(r.out.item, r.out.n || 1); if (!quiet) MD.log('Crafted ' + MD.data.items[r.out.item].name + '.', 'loot'); result = { kind: 'item', id: r.out.item, n: r.out.n || 1 }; }
       MD.bus.emit('equipment:changed');
       return result;
@@ -235,7 +235,7 @@
     /** Drops on defeat. Luck doubles every chance per 50 points (see luckRoll). */
     rollDrops(enemyDef, opts) {
       const st = MD.state, luck = MD.stats.get().luck, plain = !!(opts && opts.plain); // plain: extra rolls (Turbo Granny) — no jackpot, no Rare Finds
-      const jackpot = !plain && Math.random() < EQ.jackpotChance(luck), dropPct = 1 + MD.rareFinds.dropPct();
+      const jackpot = !plain && Math.random() < EQ.jackpotChance(luck), dropPct = (1 + MD.rareFinds.dropPct()) * ((opts && opts.mult) || 1); // mult: Named Monsters
       if (jackpot) {
         st.stats.luckJackpots = (st.stats.luckJackpots || 0) + 1;
         MD.log('💰 JACKPOT! ' + enemyDef.name + ' explodes into loot. Aqua: "THAT\'S NOT FAIR, I\'M A GODDESS!"', 'level');
@@ -250,9 +250,11 @@
       if (!plain) MD.rareFinds.onKill(enemyDef, jackpot);
       if (!enemyDef.drops) return;
       for (const d of enemyDef.drops) {
-        const r = EQ.luckRoll(d.chance * dropPct * (jackpot ? 10 : 1), luck);
-        let n = r.n; if (!n) continue;
+        const base = d.chance * dropPct * (jackpot ? 10 : 1), r = EQ.luckRoll(base, luck);
+        let n = r.n;
         if (jackpot && !d.ability) n *= 10;
+        if (!d.ability) MD.loot.record(enemyDef.id, d.item || d.equip, n, EQ.luckChance(base, luck) * (jackpot ? 10 : 1)); // Loot Ledger
+        if (!n) continue;
         if (d.ability) {
           if (!MD.abilities.owned(d.ability)) { MD.abilities.acquire(d.ability, 'drop'); MD.log('‼ ' + enemyDef.name + ' dropped something impossible: ' + MD.data.abilities[d.ability].name + '!', 'level'); MD.bus.emit('ability:rareDrop', { id: d.ability }); }
         } else if (d.equip) {

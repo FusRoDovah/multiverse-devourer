@@ -1460,6 +1460,38 @@ fresh();st().have.goldenBall=1;const e0=MD.state.resources.essence;Math.random=(
 // Saves and resets
 fresh();st().have.cidNotebook=1;st().spells.warmTea=2;const re2=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(re2.rareFinds.have.cidNotebook===1&&re2.rareFinds.spells.warmTea===2,'rare finds survive save and load');
 MD.evolution.ev().species=3;MD.prestige.reincarnate();ok(RF.has('cidNotebook')&&RF.spell('warmTea')===2,'… and reincarnation');}
+// ---------- Named Monsters, chests, trophies, ledger, pristine (v1.86.0) ----------
+{const LT=MD.loot,D=MD.data,R=Math.random,st=()=>MD.state.loot;
+fresh();Math.random=()=>0.001;let en=fight('direWolf');Math.random=R;const mh=D.enemies.direWolf.hp;
+ok(en.named&&en.maxHp>=en.def.hp*2.9*(en.maxHp/en.hp)&&en.rewardMult===10&&en.name!==D.enemies.direWolf.name,'Named Monsters: a 1% spawn gets a name, ×3 HP and ×10 Essence');
+MD.combat.rt.fight.elapsed=16;ok(LT.fleeCheck(MD.combat.rt.fight)&&st().named.escaped===1&&st().named.streak===0,'… it flees after 15 seconds');
+st().named.streak=4;ok(Math.abs(LT.namedChance()-0.02)<1e-9,'… each catch in a row raises the chance (+0.25%)');
+fresh();Math.random=()=>0.001;en=fight('direWolf');Math.random=R;const ab0=MD.state.predator.absorbed.direWolf||0;LT.onVictory(en);ok(st().named.caught===1&&(MD.state.predator.absorbed.direWolf||0)>=ab0+4,'… caught: counts ×5 toward decoding');
+ok(LT.dropMult(en)===10,'… and ×10 drop chance');
+fresh();MD.combat.rt.raid={};Math.random=()=>0.001;en=fight('direWolf');Math.random=R;MD.combat.rt.raid=null;ok(!en.named,'… never in raids');
+MD.state.realm.current='dragonball';ok(/Super Saiyan/.test(LT.nameFor({def:{name:'Saibaman'}},'dragonball').name),'… realm flavour (Dragon Ball: Super Saiyan)');MD.state.realm.current='jura';
+// Chests
+fresh();ok(Math.abs(Object.values(LT.tierOdds()).reduce((a,b)=>a+b,0)-1)<1e-9&&Math.abs(LT.tierOdds().rainbow-0.01)<1e-9,'chests: tier odds add up; Rainbow 1% at 0 luck');
+MD.state.upgrades.adventurerLuck=500;MD.stats.invalidate();{const o=LT.tierOdds();ok(o.rainbow>0.3&&o.wooden>=0.1-1e-9,'… luck makes Rainbows common ('+(o.rainbow*100).toFixed(1)+'% at '+MD.stats.get().luck+' luck); Wooden never below 10%');}
+fresh();en=fight('direWolf');const e0=MD.state.resources.essence;let q=[0.9,0.5,0.5,0.5,0.5,0.5,0.5];const seq=()=>q.length?q.shift():0.5;let r=LT.openChest(D.enemies.direWolf,'wooden',seq);
+ok(r.tier==='wooden'&&MD.state.resources.essence>e0&&MD.state.resources.essence-e0<=D.enemies.direWolf.essence*3*(1+MD.stats.get().essencePct)*MD.combat.rt.fight.zoneMult+1,'Wooden chest: zone materials and 2 kills\' worth of Essence');
+const f0=MD.state.resources.fragments;q=[0.9];LT.openChest(D.enemies.direWolf,'silver',seq);ok(MD.state.resources.fragments>=f0+10,'Silver chest: Realm Fragments');
+const g0=Object.keys(MD.equipment.eq().owned).length;q=[0.9];LT.openChest(D.enemies.direWolf,'gold',seq);ok(Object.keys(MD.equipment.eq().owned).length===g0+1||MD.state.resources.fragments>f0+40,'Gold chest: craftable gear of the realm');
+const es=MD.state.resources.essence;q=[0.9];LT.openChest(D.enemies.direWolf,'rainbow',seq);ok(MD.state.resources.essence===es&&Object.keys(MD.state.rareFinds.found).length>0,'Rainbow chest: no Essence, a Rare Find roll and a treat');
+q=[0.01];LT.openChest(D.enemies.direWolf,'wooden',seq);ok(st().chests.mimics===1,'… 5% are Mimics');
+MD.state.rareFinds.spells.detectMimics=1;q=[0.01];LT.openChest(D.enemies.direWolf,'wooden',seq);ok(st().chests.mimics===1,'… not with Detect Mimics');
+// Trophies
+fresh();en=fight('direWolf');const k=LT.zoneKey('jura',MD.combat.zone().id);st().zoneKills[k]=999;const ep=MD.stats.get().essencePct;LT.countZoneKill();ok(st().trophies[k]&&Math.abs(MD.stats.get().essencePct-ep-0.005)<1e-9,'Zone Trophies: 1,000 victories in a zone give +0.5% Essence');
+for(let i=0;i<9;i++)st().trophies['x'+i]=true;MD.stats.invalidate();ok(LT.mods().luck===1,'… +1 luck every 10 trophies');
+MD.evolution.ev().species=3;MD.prestige.reincarnate();ok(st().trophies[k]&&st().zoneKills[k]===1000,'… kept through reincarnation');
+// Ledger
+fresh();Math.random=()=>0;MD.equipment.rollDrops(D.enemies.archbishopSloth);Math.random=R;{const L=st().ledger.archbishopSloth;ok(L&&L.gospelPage&&L.gospelPage[0]>=1&&L.gospelPage[1]>0,'Loot Ledger: drops got and expected per enemy');}
+ok(typeof LT.verdict()==='string'&&/Deviation|Insufficient/.test(LT.verdict()),'… with a Great Sage verdict');
+// Pristine
+fresh();MD.state.sage.analysis.direWolf=100;ok(LT.pristineFrom('direWolf',{wolfFang:3},()=>0)===1&&LT.pristine('wolfFang')===1,'Pristine Materials: a fully analysed absorb keeps some pristine');
+MD.state.sage.analysis.goblin=0;ok(LT.pristineFrom('goblin',{wolfFang:3},()=>0)===0,'… only at full analysis');
+{const rid=Object.keys(D.recipes).find(id=>D.recipes[id].out.equip&&Object.keys(MD.equipment.costOf(id)).some(c=>D.items[c]));const ci=Object.keys(MD.equipment.costOf(rid)).find(c=>D.items[c]);st().pristine[ci]=1;
+ok(LT.pristineFor(rid).length===1&&LT.usePristine(rid)===D.lootConfig.pristine.quality&&LT.pristine(ci)===0,'… crafting gear uses them: +0.03 quality each');}}
 // ---------- Chainsaw Man ----------
 {fresh();const st=MD.state,C=MD.combat;st.raids.cleared.cosmicGarou=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('chainsaw')&&MD.realms.travel('chainsaw'),'Chainsaw Man opens after Garou');
 const ls=MD.stats.get().lifesteal;MD.realms.travel('jura');ok(Math.abs(ls-MD.stats.get().lifesteal-0.1)<1e-9,'Blood: +10% lifesteal in the realm');MD.realms.travel('chainsaw');

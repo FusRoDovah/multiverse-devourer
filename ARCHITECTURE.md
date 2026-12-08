@@ -68,6 +68,7 @@ data/draft.js              draft-exclusive Servants (Grail Draft), draft rewards
 data/achievements.js       achievement definitions (checks are pure functions of state)
 data/avatars.js            profile-picture emblems: one original 16×16 pixel design per realm + the slime (experimental)
 data/rarefinds.js          Rare Finds: one-in-ten-thousand drops per realm, Shenron's wishes, Frieren's useless spells, tuning
+data/loot.js               Named Monsters (names, realm flavour), chest tiers and names, Zone Trophy, ledger and pristine tuning
 data/credits.js            fan-game disclaimer and credits: every realm's series and creators (tested against README.md)
 scripts/state.js           schema, createState(), sanitize/merge, migrations
 scripts/resources.js       resource add/spend/canAfford, rates, upgrade purchase
@@ -80,6 +81,7 @@ scripts/combat.js          real-time combat: encounters, timers, statuses, teleg
 scripts/automation.js      auto-buy upgrades, auto-synthesis (researched automation)
 scripts/realms.js          realm unlocks, travel between realms, realm modifiers (e.g. KonoSuba chaos events)
 scripts/equipment.js       gear: equip, upgrade, Great Sage analysis, Predator absorb-for-trait, crafting, drops, luck (luckRoll, jackpots)
+scripts/loot.js            state.loot (kept through every reset): Named Monsters, Treasure Chests, Zone Trophies, the Loot Ledger, Pristine Materials
 scripts/rarefinds.js       Rare Finds (state.rareFinds, kept through every reset): Dragon Balls and Shenron, the Grimoire, Truck-kun's Bumper, eaten finds and the combat hooks
 scripts/raids.js           raid flow: entry/keys, phases & waves, rewards, failure, interrupted-raid refund
 scripts/expeditions.js     Duplicate: duplicates farming cleared zones at a share of your power (live + offline)
@@ -387,7 +389,7 @@ analysis, defeats give triple analysis, and each defeat by an enemy grants **Ins
 New traits: `unseen` (charges hidden below 75% analysis unless Spirit Sight; cannot be dodged), `curse {chance, limit}`
 (stacking marks that kill at the limit; Curse Ward raises it, Curse Cleansing makes marks expire), `possession {times, hpPct}`
 (reforms in a new body unless fully analysed), `charge.erase` (wipes buffs, mana and cooldowns on hit). New statuses:
-`blind` (50% miss) and the player stat `playerEvasion` (cap 40%). `drops` may now list materials (`{ item, chance, n }`) and abilities (`{ ability, chance }`). Since v1.84.0 every drop goes through `MD.equipment.luckRoll(base, luck)`: chance × 2^(luck/50), uncapped, the whole part as extra copies, a failed roll rerolled with `luckReroll(luck)`; `rollDrops` also rolls a jackpot (`jackpotChance(luck)`: every drop ×10 and the enemy's max absorb haul ×10). `stealRare` uses `luckRoll` too. Since v1.85.0 `rollDrops` also calls `MD.rareFinds.onKill` (regular kills only: no bosses, raids, Tower or Grail War); `rollDrops(def, { plain: true })` skips jackpots and Rare Finds (Turbo Granny's extra rolls). Combat asks `MD.rareFinds` for `immortal()`, `ainzSave()`, `josephDodge()`, `dmgMult()`, `takenMult()`, `onSpawn()`, `onCrit()`, `onDefeat()` and `insightGain()`; `prestige.reincarnate(force, soulMult)` takes the Bumper's Soul multiplier; the game loop speeds up by `rareFinds.speed()` (Coffee Jelly).
+`blind` (50% miss) and the player stat `playerEvasion` (cap 40%). `drops` may now list materials (`{ item, chance, n }`) and abilities (`{ ability, chance }`). Since v1.84.0 every drop goes through `MD.equipment.luckRoll(base, luck)`: chance × 2^(luck/50), uncapped, the whole part as extra copies, a failed roll rerolled with `luckReroll(luck)`; `rollDrops` also rolls a jackpot (`jackpotChance(luck)`: every drop ×10 and the enemy's max absorb haul ×10). `stealRare` uses `luckRoll` too. Since v1.85.0 `rollDrops` also calls `MD.rareFinds.onKill` (regular kills only: no bosses, raids, Tower or Grail War); `rollDrops(def, { plain: true })` skips jackpots and Rare Finds (Turbo Granny's extra rolls). Combat asks `MD.rareFinds` for `immortal()`, `ainzSave()`, `josephDodge()`, `dmgMult()`, `takenMult()`, `onSpawn()`, `onCrit()`, `onDefeat()` and `insightGain()`; `prestige.reincarnate(force, soulMult)` takes the Bumper's Soul multiplier; the game loop speeds up by `rareFinds.speed()` (Coffee Jelly). Since v1.86.0 `combat.spawn` calls `MD.loot.onSpawn` (Named Monsters), the fight step `MD.loot.fleeCheck`, `victory` passes `{ mult }` to `rollDrops` and calls `MD.loot.onVictory` (chests, Zone Trophies); `rollDrops` records every item/gear roll in the Loot Ledger (`MD.loot.record`); `predator.absorb` asks `MD.loot.pristineFrom`; `equipment.craft` spends pristine materials as a forge-style quality bonus.
 `MD.combat.chargeVisible(en)` decides whether a charge is shown/logged and whether auto-cast reacts to it.
 
 Raids (`data/raids.js`) are ordered phases of waves, run by `raids.js` on top of the normal combat engine

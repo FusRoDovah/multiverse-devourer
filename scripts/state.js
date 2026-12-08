@@ -74,6 +74,7 @@
         deathsBy: {}, bossKills: 0, crits: 0, raidClears: 0, luckSaves: 0, luckJackpots: 0, bestHit: { dmg: 0, source: '', enemy: '', t: 0 }, realmTime: {} }, // v1.51.0 Statistics page (default-filled)
       presets: [],   // loadout presets (presets.js)
       rareFinds: { have: {}, found: {}, eaten: {}, balls: {}, stoneUntil: 0, wishes: {}, nagged: 0, spells: {}, mimics: 0, dents: 0, ainzDay: '', atomic: { kills: 0, ready: false, used: 0 }, sukuna: 0, bento: { buffUntil: 0, poisonUntil: 0 }, jellyUntil: 0, ambushes: 0 }, // v1.85.0 Rare Finds (kept through every reset)
+      loot: { named: { streak: 0, caught: 0, escaped: 0, best: 0 }, chests: { opened: 0, mimics: 0, tiers: {} }, zoneKills: {}, trophies: {}, ledger: {}, pristine: {}, pristineUsed: 0 }, // v1.86.0 (kept through every reset)
       rift: { week: -1, best: 0, bestEver: 0, runs: 0, shards: 0, totalShards: 0, bought: {}, history: [] }, // v1.53.0 Multiverse Rift
       dragon: { count: 0, factors: 0, totalFactors: 0, tree: {}, souls0: 0, lives0: 0, auto: { on: false, target: 100 }, best: {} }, // v1.52.0 True Dragon Ascension (state.ascension = Servant ascension)
       evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, ranks: {}, paths: { primary: null, secondary: null, until: 0, changes: 0, v: 0 }, branches: {}, branchOwned: {}, branchSpent: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },

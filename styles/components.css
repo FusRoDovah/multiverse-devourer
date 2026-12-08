@@ -806,3 +806,6 @@ img.px { image-rendering: pixelated; }
 @keyframes finaleTurn { to { --finale-a: 360deg; } }
 body.reduce-motion .finale { animation: none; }
 @media (prefers-reduced-motion: reduce) { .finale { animation: none; } }
+/* v1.86.0 Named Monsters: Great Sage's Magicule Sense */
+.fighter.named { border-color: rgba(255, 215, 90, .75); box-shadow: 0 0 14px rgba(255, 215, 90, .35), 0 0 0 1px rgba(255, 215, 90, .25) inset; }
+.fighter.named .who .nm { color: #ffd75a; }

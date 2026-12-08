@@ -85,6 +85,7 @@
       rt.pTimer = 0;
       rt.phase = 'fighting';
       clog((d.boss ? '★ BOSS: ' : '') + d.name + ' appears.', d.boss ? 'boss' : 'spawn');
+      MD.loot.onSpawn(en); // Named Monsters
       MD.rareFinds.onSpawn(en); // Rare Finds: Sukuna takes over, I am atomic
       MD.bus.emit('combat:spawn', { id: d.id });
     },
@@ -723,6 +724,7 @@
         if (f.elapsed >= limit && en.hp > 0) { clog('⏳ ' + tr.deadline.text, 'danger'); p.hp = 0; C.defeat(tr.deadline.text); return; }
       }
       if (tr.flee && f.elapsed >= tr.flee.after && en.hp > 0) { C.escape(); return; }
+      if (MD.loot.fleeCheck(f)) { MD.sage.analyze(en.id, en.def.analysisRate * 0.5); rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME; return; } // a Named Monster runs
       if (tr.fearAura && en.hp > 0) {
         f.fearT = (f.fearT || 0) + dt;
         if (f.fearT >= tr.fearAura.every) {
@@ -845,7 +847,8 @@
       const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult, 'combat');
       MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult * (MD.shadows.active() ? 1 + MD.data.shadowConfig.xpBonus : 1)); // Solo Leveling: the System
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
-      MD.equipment.rollDrops(d);
+      MD.equipment.rollDrops(d, { mult: MD.loot.dropMult(en) });
+      MD.loot.onVictory(en); // Named Monsters, chests, Zone Trophies
       MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en); MD.saiki.onVictory(en, rt.fight.elapsed); MD.quartet.onVictory(); MD.gintama.onVictory(); MD.diaries.onVictory(); MD.codes.onVictory(en);
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1; MD.statistics.onKill(en);
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
