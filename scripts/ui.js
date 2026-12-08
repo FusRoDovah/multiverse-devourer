@@ -965,6 +965,7 @@
     upRealm: d => { U.upRealm = d.v; U.markDirty('upgrades'); },
     rqView: d => { U.rqView = d.v; U.markDirty('raids'); },
     raidRealm: d => { U.raidRealm = d.v; U.markDirty('raids'); },
+    rfPath: d => { MD.rareFinds.setPath(d.id); U.markDirty('inventory'); },
     rfEat: d => { MD.rareFinds.eat(d.id); U.markDirty('inventory'); },
     rfWish: d => { const out = MD.rareFinds.wish(d.id); if (out) U.modal({ title: '🐉 Shenron', html: '<p>' + esc(out) + '</p>', buttons: [{ label: 'OK', cls: 'primary' }] }); U.markDirty('inventory'); },
     rfIsekai: () => {
@@ -2619,7 +2620,10 @@
       if (st.bento.poisonUntil > RF.playtime()) buffs.push('🍱 Poisoned by Shion\'s bento · ' + MD.fmtTime(st.bento.poisonUntil - RF.playtime()));
       return '<div class="section-title" style="margin-top:14px"><h2>Rare Finds</h2><span class="dim">One-in-ten-thousand drops from regular monsters (not bosses or raids). Luck ×' + fmt(MD.equipment.luckMult(MD.stats.get().luck || 0), 1) + ' raises every one. Kept through every reincarnation.</span></div>' +
         (buffs.length ? '<div class="event-strip" role="note">' + buffs.join(' · ') + '</div>' : '') +
-        '<div class="grid grid-2">' + radar + grim + '</div><div class="card" style="margin-top:12px"><div class="card-head"><h2>✨ Finds</h2><span class="kicker">' + D.rareFindOrder.filter(id => st.found[id]).length + ' / ' + D.rareFindOrder.length + ' ever found</span></div><div class="list cols-2">' + others + '</div></div>';
+        '<div class="grid grid-2">' + radar + grim + '</div>' + (RF.has('stellaronCore') ? (() => { const P = D.starrailConfig.paths, X = D.stellaronExtras, cur = MD.starrail.path(), n = RF.conqueredCount();
+          return '<div class="card" style="margin-top:12px"><div class="card-head"><h2>🌌 Stellaron Core</h2><span class="kicker">' + n + ' realm' + (n === 1 ? '' : 's') + ' conquered · +' + n + '% ATK, DEF, max HP</span></div><p class="muted" style="font-size:13px">Every Path is open to you, and the Path you walk blesses you twice. The Stellaron Hunters ambush you now and then (' + MD.fmtPct(D.stellaronConfig.ambush) + ' of victories): beat them for loot ×' + D.stellaronConfig.hunterReward + '.' + (st.hunters ? ' Hunters seen off: ' + st.hunters + '.' : '') + '</p><div class="list cols-2">' +
+            Object.keys(P).map(id => '<div class="item-row' + (id === cur ? ' active' : '') + '"><div class="ic">' + P[id].icon + '</div><div class="body"><div class="nm">' + esc(P[id].name) + ' <span class="dim">· ' + esc(P[id].aeon) + '</span></div><div class="ds">' + esc(P[id].text) + ', twice' + (X[id] ? '; ' + esc(X[id].text) : '') + '</div></div>' + (id === cur ? '<span class="chip">walking it</span>' : '<button class="btn sm" data-action="rfPath" data-id="' + id + '">Walk</button>') + '</div>').join('') + '</div></div>'; })() : '') +
+        '<div class="card" style="margin-top:12px"><div class="card-head"><h2>✨ Finds</h2><span class="kicker">' + D.rareFindOrder.filter(id => st.found[id]).length + ' / ' + D.rareFindOrder.length + ' ever found</span></div><div class="list cols-2">' + others + '</div></div>';
     },
     /** Where each material comes from: { itemId: realmId } (enemies' absorb/drops, raid rewards, trade goods). Computed once. */
     itemHome() {

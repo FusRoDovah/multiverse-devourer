@@ -13,7 +13,7 @@
     /** Weakness Break is on: in the realm (not the Tower) or anywhere with God Mode. */
     active() { return !!MD.state && ((MD.realms.has('weaknessBreak') && !MD.tower.active()) || SR.godMode()); },
     /* ---------- Paths ---------- */
-    pathOpen(id) { const p = C().paths[id]; if (!p) return false; return !!MD.state.realm.unlocked.starrail && (!p.from || !!MD.state.raids.cleared[p.from]); },
+    pathOpen(id) { const p = C().paths[id]; if (!p) return false; if (MD.state.rareFinds && MD.rareFinds.has('stellaronCore')) return true; /* the Stellaron Core opens every Path */ return !!MD.state.realm.unlocked.starrail && (!p.from || !!MD.state.raids.cleared[p.from]); },
     path() { const p = SR.st().path; return p && SR.pathOpen(p) ? p : null; },
     walk(id) {
       if (id && !SR.pathOpen(id)) return false;

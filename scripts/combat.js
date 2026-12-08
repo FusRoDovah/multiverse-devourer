@@ -349,7 +349,7 @@
       dmg *= 1 + s.dmgTakenPct;     // Chronarch keystone trade-off
       dmg *= MD.between.takenMult(en); // Echo Step; the Devourer won the analysis race
       if (f.kaleido > 0 && dmg > 0) { const soak = Math.min(f.kaleido, dmg); f.kaleido -= soak; dmg -= soak; if (f.kaleido <= 0) clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
-      p.hp -= dmg;
+      p.hp -= dmg; MD.rareFinds.onHitTaken(en, dmg); // Stellaron Core: Preservation reflects
       if (dmg > 0) { f.taken = (f.taken || 0) + dmg; MD.fate.onHitTaken(); } // damage taken this fight: Spartacus and Angra Mainyu
       if (en.def.traits.drain && dmg > 0) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
       C.adapt(el);

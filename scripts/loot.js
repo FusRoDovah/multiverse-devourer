@@ -38,12 +38,13 @@
       MD.combat.log('💨 ' + en.name + ' got away! ' + MD.evolution.uniqueName('greatSage') + ': ' + pick(MD.data.namedEscapeLines), 'miss');
       return true;
     },
-    dropMult(en) { return en && en.named ? CF().named.loot : 1; },
+    dropMult(en) { return (en && en.named ? CF().named.loot : 1) * (en && en.hunter ? MD.data.stellaronConfig.hunterReward : 1); },
 
     /* ---------- Victory ---------- */
     onVictory(en) {
       if (!MD.state.loot) return;
       const st = LT.st(), d = en.def, c = CF();
+      if (en.hunter) { MD.state.rareFinds.hunters = (MD.state.rareFinds.hunters || 0) + 1; MD.log('🌌 ' + en.name + ' retreats. "Fine. Keep it warm for us." Loot ×' + MD.data.stellaronConfig.hunterReward + '.', 'level'); }
       if (en.named) {
         st.named.caught = (st.named.caught || 0) + 1; st.named.streak = (st.named.streak || 0) + 1; st.named.best = Math.max(st.named.best || 0, st.named.streak);
         MD.state.predator.absorbed[d.id] = (MD.state.predator.absorbed[d.id] || 0) + c.named.absorb - 1; // counts ×5 toward decoding
