@@ -49,7 +49,8 @@
     blind: { name: 'Shamak', icon: '🌫', desc: 'Engulfed in darkness: half of its attacks miss.' },
     curseMark: { name: 'Curse Marks', icon: '🩸', desc: 'Mabeast curse marks. Enough of them and the curse kills you outright. Curse Ward raises the limit; Curse Cleansing makes them fade.' },
     fear: { name: 'Fear', icon: '😱', desc: 'Paralysed by terror. Cannot act.' },
-    flattened: { name: 'Flattened', icon: '▱', desc: 'X\'s Fingertip Dimension is folding it into two dimensions. Per stack: less armour, less damage dealt, more damage taken. At 10 stacks it becomes two-dimensional.' },
+    flattened: { name: 'Flattened', icon: '▱', desc: 'X\'s Fingertip Dimension is folding it into two dimensions. Per stack: less armour, less damage dealt, more damage taken. Enough stacks (10, fewer with Trust: 1 at full Trust) and it becomes two-dimensional.' },
+    twoDim: { name: 'Two-dimensional', icon: '▭', desc: 'Reduced to a drawing: cannot act. Not crowd control: even unstoppable enemies are flat while it lasts.' },
     timeStop: { name: 'Time Stop', icon: '⏱', desc: 'Frozen in stopped time: cannot act. A time-stopped enemy takes 50% more damage.' },
     domain: { name: 'Domain Expansion', icon: '🌀', desc: 'Your own domain: your attacks are sure-hit and deal 30% more; an enemy domain collapses or cannot open.' },
     doom: { name: 'Death Sentence', icon: '☠', desc: 'When this expires the target takes a large share of its max HP as damage.' }

@@ -1431,7 +1431,8 @@
       }
       if ((a.tags || []).indexOf('flatten') >= 0) { const F = MD.data.flattenConfig, g = F.base + Math.floor(MD.heroX.effective() / F.perTrust);
         out.push('▱ Flattens: +' + g + ' stack' + (g > 1 ? 's' : '') + ' per snap at your Trust (1 + 1 per ' + F.perTrust + ' Trust), up to ' + F.max + '. Per stack: −' + MD.fmtPct(F.armor) + ' armour, −' + MD.fmtPct(F.dmgDealt) + ' damage dealt, +' + MD.fmtPct(F.dmgTaken) + ' damage taken');
-        out.push('At ' + F.max + ' stacks it becomes two-dimensional: wind-up cancelled, stunned ' + F.stun + 's, erased below ' + MD.fmtPct(F.eraseBelow) + ' HP (bosses: ' + MD.fmtPct(F.bossBurst) + ' of max HP as damage)'); }
+        const k = MD.heroX.frac(), L = x => x[0] + (x[1] - x[0]) * k;
+        out.push('At ' + MD.combat.flatNeed() + ' stacks at your Trust (' + F.need[0] + ' at 0 Trust, ' + F.need[1] + ' at full Trust) it becomes two-dimensional: a drawing cannot act for ' + L(F.paper).toFixed(1) + 's (even unstoppable enemies; wind-ups of others are cancelled), erased below ' + MD.fmtPct(L(F.eraseBelow)) + ' HP (bosses: ' + MD.fmtPct(L(F.bossBurst)) + ' of max HP as damage). All three grow with Trust'); }
       for (const sx of a.selfStatuses || []) out.push('Grants ' + MD.data.statuses[sx.id].name + ' for ' + (sx.dur * (1 + 0.5 * (info.power - 1))).toFixed(1) + 's');
     }
     if (eff.passive) {

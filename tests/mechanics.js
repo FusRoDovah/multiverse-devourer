@@ -1307,11 +1307,15 @@ ok(MD.heroX.effective()===600&&MD.heroX.heroMult()>m0*1.5,'Number One\'s Wristba
 // X's Flattened
 {fresh();const C=MD.combat,st=MD.state,F=MD.data.flattenConfig;MD.abilities.acquire('fingertipDimension');st.hero='fingertipDimension';
 C.reset(true);C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;st.trust.value=0;C.flatten(en);ok(C.flatStacks(en)===1,'Flattened: 1 stack per snap at 0 Trust');
-st.trust.value=1000;C.flatten(en);ok(C.flatStacks(en)===6,'Flattened: +5 stacks per snap at 1000 Trust (X\'s power is the public\'s belief)');
+ok(C.flatNeed()===10,'… two-dimensional at 10 stacks at 0 Trust');st.trust.value=1000;ok(C.flatNeed()===1,'… at 1 stack at full Trust');
+{const h=en.hp;C.flatten(en);ok(en.hp<h&&en.hp>=h-en.maxHp*0.15-1&&en.statuses.some(x=>x.id==='twoDim')&&C.flatStacks(en)===F.after,'full Trust: one snap (+5 stacks) makes it two-dimensional, 15% burst, stacks fall back');}
+{en.statuses=[];en.statuses.push({id:'twoDim',t:3,max:3,power:0,srcAtk:0});en.charging=null;const t0=en.timer;C.rt.phase='fighting';C.fightStep(0.5,MD.stats.get(),st.player);ok(en.timer===t0,'two-dimensional: a drawing cannot act');en.statuses=[];}
+st.trust.value=0;
 const r0=Math.random;Math.random=()=>0.99;const hit=()=>{const b=en.hp;C.hitEnemy(1,'physical',{});return b-en.hp;};
-en.statuses=en.statuses.filter(x=>x.id!=='flattened');const a=hit();C.flatten(en);const b=hit();Math.random=r0;ok(b>a*1.15,'Flattened: the target takes more damage and loses armour');
-en.statuses.find(x=>x.id==='flattened').power=9;const hp0=en.hp;C.flatten(en);ok(en.hp<hp0&&C.flatStacks(en)===F.after&&en.statuses.some(x=>x.id==='stun')&&st.flags.flattened,'two-dimensional at 10 stacks: stunned, damaged, stacks fall back');
-C.reset(true);C.spawn('giantBat',1);const e2=C.rt.fight.enemy;e2.hp=e2.maxHp*0.2;e2.statuses.push({id:'flattened',t:15,max:15,power:9,srcAtk:0});C.flatten(e2);ok(e2.hp<=0,'two-dimensional: a non-boss below 30% HP is erased');}
+en.statuses=en.statuses.filter(x=>x.id!=='flattened');const a=hit();en.statuses.push({id:'flattened',t:15,max:15,power:5,srcAtk:0});const b=hit();Math.random=r0;ok(b>a*1.15,'Flattened: the target takes more damage and loses armour');
+en.statuses.find(x=>x.id==='flattened').power=9;const hp0=en.hp;C.flatten(en);ok(en.hp<hp0&&C.flatStacks(en)===F.after&&en.statuses.some(x=>x.id==='twoDim')&&!en.statuses.some(x=>x.id==='stun')&&st.flags.flattened,'two-dimensional at 10 stacks: flat (not stunned), damaged, stacks fall back');
+C.reset(true);C.spawn('giantBat',1);const e2=C.rt.fight.enemy;e2.hp=e2.maxHp*0.2;e2.statuses.push({id:'flattened',t:15,max:15,power:9,srcAtk:0});C.flatten(e2);ok(e2.hp<=0,'two-dimensional: a non-boss below 30% HP is erased');
+C.reset(true);C.spawn('giantBat',1);const e3=C.rt.fight.enemy;e3.hp=e3.maxHp*0.95;st.trust.value=1000;C.flatten(e3);ok(e3.hp<=0,'… at full Trust anything that is not a boss is erased by one snap');st.trust.value=0;}
 // ---------- Offline calibration (known gap: special effects the odds model does not see) ----------
 {fresh();const C=MD.combat,st=MD.state;C.reset(true);const est=Object.values(C.zoneRates(C.zi()).killRates).reduce((a,b)=>a+b,0);
 C.rt.cal={key:C.calibKey(),t:C.CALIB_WINDOW-0.01,k:Math.round(est*C.CALIB_WINDOW*2)};C.calibTick(0.02);
@@ -1412,6 +1416,7 @@ st.items.deerCracker=0;const no=C.estimate(N,1400,1,{boss:true});st.items.deerCr
 {C.reset(true);C.spawn('nokoShikanoko',1);const nk=C.rt.fight.enemy;nk.hp=nk.maxHp=1e12;C.rt.phase='fighting';st.items.deerCracker=5;C.offerCracker(nk);MD.abilities.acquire('seriousPunch');st.loadout[0]='seriousPunch';st.player.mana=1e9;C.rt.cooldowns={};
  const h=nk.hp,d0=st.stats.deaths;const cr=C.cast('seriousPunch',true);ok(cr&&nk.hp===h&&!nk.statuses.some(x=>x.id==='calmed')&&st.stats.deaths===d0+1&&st.flags.crackerBroken,'Serious Punch on a Calmed Noko: cracker broken, no damage to her, you die');
  MD.achievements.check(false);ok(st.achievements.done.crackerBroken,'… "You Broke Her Cracker"');}
+{C.reset(true);C.spawn('nokoShikanoko',1);const nk=C.rt.fight.enemy;C.flatten(nk);ok(!C.flatStacks(nk),'Noko: cannot be Flattened');C.reset(true);C.spawn('antlerEcho',1);const ae=C.rt.fight.enemy;C.addEnemyStatus('stun',5);ok(!ae.statuses.some(x=>x.id==='stun'),'other unstoppable enemies: no stun');C.flatten(ae);ok(C.flatStacks(ae)>0,'… but they can still be Flattened');ae.hp=ae.maxHp=1e12;MD.state.trust.value=1000;C.flatten(ae);ok(ae.statuses.some(x=>x.id==='twoDim'),'… and become two-dimensional (not CC: unstoppable does not help)');MD.state.trust.value=0;C.reset(true);}
 C.reset(true);C.spawn('deerHerd',1);const dh=C.rt.fight.enemy;st.items.deerCracker=10;ok(!C.offerCracker(dh)&&st.items.deerCracker===10,'zone deer do not eat your last 25 crackers');
 st.items.deerCracker=30;ok(C.offerCracker(dh)&&st.items.deerCracker===29,'… above the reserve they do');}
 // ---------- Serious Punch (0.01% drop in One Punch Man) ----------
@@ -1747,8 +1752,8 @@ ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st))).settings.codes.nokota
 // ---------- Challenge codes ----------
 {fresh();const st=MD.state,NC=MD.codes,C=MD.combat,N=MD.num;
 ok(NC.redeem('hardcore-slime')==='hardcore'&&!NC.on('hardcore'),'Challenges start switched off when redeemed');
-const e0=MD.stats.get().essencePct;C.reset(true);C.spawn('direWolf',1);const hp0=C.rt.fight.enemy.maxHp,o0=C.estimate(MD.data.enemies.direWolf,1);
-NC.toggle('hardcore');MD.stats.invalidate();C.spawn('direWolf',1);ok(Math.abs(C.rt.fight.enemy.maxHp/hp0-1.5)<1e-9&&Math.abs(MD.stats.get().essencePct-e0-0.25)<1e-9,'HARDCORE-SLIME: enemies +50% HP, you +25% Essence');
+const e0=MD.stats.get().essencePct;const rnd0=Math.random;Math.random=()=>0.99;C.reset(true);C.spawn('direWolf',1);const hp0=C.rt.fight.enemy.maxHp,o0=C.estimate(MD.data.enemies.direWolf,1);
+NC.toggle('hardcore');MD.stats.invalidate();C.spawn('direWolf',1);Math.random=rnd0;ok(Math.abs(C.rt.fight.enemy.maxHp/hp0-1.5)<1e-9&&Math.abs(MD.stats.get().essencePct-e0-0.25)<1e-9,'HARDCORE-SLIME: enemies +50% HP, you +25% Essence');
 ok(C.estimate(MD.data.enemies.direWolf,1).ttk>o0.ttk,'… and the odds model knows');
 C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.challenge.bosses.hardcore===1,'… bosses defeated with it on are counted');NC.toggle('hardcore');MD.stats.invalidate();
 NC.redeem('NO-PREDATOR');NC.toggle('noPredator');const ab0=st.stats.absorbs,it0=JSON.stringify(st.items);st.predator.autoAbsorb=true;
