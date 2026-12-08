@@ -2300,4 +2300,45 @@ MD.realms.travel('jura');
 st.items.marksmanCoin=1;st.items.hellBlood=50;C.reset(true);MD.prestige.reincarnate(true);ok(MD.resources.itemCount('marksmanCoin')===1&&!MD.resources.itemCount('hellBlood'),'reincarnation keeps the Marksman Coin (materials reset)');
 MD.realms.ensureProgress('chainsaw').bossesDefeated[D.realms.chainsaw.zones.find(z=>z.boss==='reze').id]=true;MD.realms.checkUnlocks();ok(MD.realms.unlocked('ultrakill'),'… so Hell reopens as soon as Reze falls again, no D\'Arby farming');}
 
+// ---------- ULTRAKILL part 2 (v1.90.0): difficulty, ULTRAKILL MUST DIE, fishing in Wrath, the Terminal ----------
+{fresh();const st=MD.state,C=MD.combat,UK=MD.ultrakill,CF=MD.data.ultrakillConfig,D=MD.data,NC=MD.codes;
+st.player.level=9999;st.items.marksmanCoin=1;MD.realms.ensureProgress('chainsaw').bossesDefeated[D.realms.chainsaw.zones.find(z=>z.boss==='reze').id]=true;MD.realms.checkUnlocks();ok(MD.realms.travel('ultrakill'),'part 2: into Hell');UK.tick(0.1);
+ok(CF.difficulties.map(d=>d.mult).join()==='0.5,0.75,1,1.25,1.5'&&UK.difficulty().id==='standard','difficulty: five steps, Standard by default');
+C.reset(true);C.spawn('filth',1);const hp1=C.rt.fight.enemy.maxHp,atk1=C.rt.fight.enemy.atk;
+ok(UK.setDifficulty('brutal')&&!UK.setDifficulty('nightmare'),'… Brutal can be picked; unknown ids are refused');C.spawn('filth',1);ok(Math.abs(C.rt.fight.enemy.maxHp/hp1-1.5)<1e-9&&Math.abs(C.rt.fight.enemy.atk/atk1-1.5)<1e-9,'Brutal: enemy HP and attack ×1.5 in Hell');
+UK.setDifficulty('harmless');C.spawn('filth',1);ok(Math.abs(C.rt.fight.enemy.maxHp/hp1-0.5)<1e-9,'Harmless: ×0.5');
+{const mr=Math.random;Math.random=()=>0.99;st.ultrakill.style=0;const win=()=>{C.spawn('filth',1);C.rt.phase='fighting';const q=C.rt.fight.enemy;q.hp=0;C.victory();return q.rewardMult;};
+UK.setDifficulty('standard');const r1=win();UK.setDifficulty('brutal');const r2=win();UK.setDifficulty('harmless');const r3=win();Math.random=mr;ok(Math.abs(r2/r1-1.5)<1e-9&&Math.abs(r3/r1-0.5)<1e-9,'… rewards scale with the difficulty (×'+r2+' / ×'+r3+')');}
+UK.setDifficulty('standard');MD.realms.travel('jura');ok(UK.enemyMult()===1&&UK.diffReward()===1,'… and it does nothing outside Hell');UK.setDifficulty('brutal');ok(UK.enemyMult()===1,'… even on Brutal');UK.setDifficulty('standard');MD.realms.travel('ultrakill');
+// ULTRAKILL MUST DIE
+ok(NC.redeem('ultrakill-must-die')==='mustDie'&&!NC.on('mustDie')&&NC.isChallenge('mustDie'),'ULTRAKILL-MUST-DIE: a challenge, starts off');NC.toggle('mustDie');
+C.spawn('filth',1);ok(UK.mustDie()&&Math.abs(C.rt.fight.enemy.maxHp/hp1-2)<1e-9,'MUST DIE: ×2 enemy HP in Hell');ok(Math.abs(UK.windupMult()-0.7)<1e-9&&Math.abs(UK.diffReward()-1.5)<1e-9,'… 30% shorter wind-ups, +50% rewards');
+UK.setDifficulty('brutal');C.spawn('filth',1);ok(Math.abs(C.rt.fight.enemy.maxHp/hp1-3)<1e-9,'… stacks with Brutal (×3)');UK.setDifficulty('standard');
+{C.spawn('gabrielJudge',1);C.rt.phase='fighting';const g=C.rt.fight.enemy;g.timer=0;g.attacks=g.def.traits.charge.every-1;g.timer=g.def.interval;C.fightStep(0.001,MD.stats.get(),st.player);
+ok(g.charging&&Math.abs(g.charging.total-g.def.traits.charge.windup*(1+MD.stats.get().windupPct)*0.7)<1e-9,'… a real charge winds up 30% faster');g.charging=null;g.hp=0;C.victory();ok(st.ultrakill.umdBosses===1&&st.challenge.bosses.mustDie===1,'… Hell bosses beaten with it on are counted');}
+MD.realms.travel('jura');C.reset(true);ok(!UK.mustDie()&&UK.windupMult()===1,'… outside Hell it does nothing');C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.challenge.bosses.mustDie===1&&st.ultrakill.umdBosses===1,'… and bosses outside Hell do not count');
+st.ultrakill.umdBosses=10;MD.achievements.check(false);ok(st.achievements.done.umdWin,'10 MUST DIE bosses: the achievement');NC.toggle('mustDie');MD.realms.travel('ultrakill');
+// fishing
+st.realm.zone='limbo';ok(!UK.canFish()&&!UK.fish(),'fishing: not in Limbo');st.realm.zone='wrath';ok(UK.canFish()&&UK.fish()&&UK.fishing()&&!UK.fish(),'… in Wrath a line goes out (one at a time)');
+UK.tick(CF.fishing.cast-0.5);ok(UK.fishing(),'… the catch takes '+CF.fishing.cast+' s');{const mr=Math.random;Math.random=()=>0;UK.tick(1);Math.random=mr;}ok(!UK.fishing()&&st.ultrakill.fishLog.funnyFish===1&&st.ultrakill.raw===1,'… then a fish is caught (weighted table)');
+ok(UK.pickFish(()=>0.9999).id==='stuffedFish'&&UK.pickFish(()=>0).id==='funnyFish','… the rarest catch sits at the end of the table');
+{const sb=MD.resources.itemCount('machineScrap');UK.fish();const f=UK.catchFish(()=>(36+24+1)/100);ok(f.id==='metalFish'&&MD.resources.itemCount('machineScrap')===sb+2&&st.ultrakill.raw===1,'… a Metal Fish gives Machine Scrap and is not edible');}
+UK.fish();st.realm.zone='lust';UK.tick(0.1);ok(!UK.fishing(),'… leaving Wrath reels the line in');st.realm.zone='wrath';
+ok(!UK.canEat(),'… a raw fish cannot be eaten');ok(UK.cook()&&st.ultrakill.raw===0&&st.ultrakill.cooked===1&&!UK.cook(),'the bonfire cooks a raw fish');
+{MD.stats.invalidate();const s=MD.stats.get();C.reset(true);st.player.hp=1;st.ultrakill.style=0;ok(UK.eat()&&Math.abs(st.player.hp-s.maxHp)<1e-6&&st.ultrakill.style>=CF.fishing.style-1e-6&&st.ultrakill.cooked===0,'eating a Cooked Fish: full heal and +'+CF.fishing.style+' style');
+st.ultrakill.cooked=2;ok(!UK.eat(),'… once every '+CF.fishing.eatCd+' s');UK.tick(CF.fishing.eatCd);MD.realms.travel('jura');ok(!UK.canEat(),'… and only in Hell');MD.realms.travel('ultrakill');}
+MD.achievements.check(false);ok(st.achievements.done.cookedFish&&!st.achievements.done.allFish,'Cooked Fish achievement');for(const f of CF.fish)st.ultrakill.fishLog[f.id]=1;MD.achievements.check(false);ok(st.achievements.done.allFish&&UK.allFish(),'every fish: Fisherman of the Styx');
+// Brutal raid flag
+UK.setDifficulty('brutal');MD.bus.emit('raid:complete',{id:'v2Rematch'});ok(st.ultrakill.flags.brutalRaid,'a Hell raid won on Brutal is remembered');UK.setDifficulty('standard');
+// the Terminal
+ok(D.ultrakillEnemies.length>=30&&D.ultrakillEnemies.every(id=>D.enemies[id])&&D.ultrakillEnemies.indexOf('sisyphusPrime')>=0,'Terminal: every enemy of Hell is listed ('+D.ultrakillEnemies.length+')');
+ok(D.ultrakillEnemies.every(id=>UK.whereFound(id).length>0),'… each one says where it is found');
+st.sage.analysis={};st.stats.killsBy={};ok(UK.entryLevel('stray')===0,'… ??? before it is met');st.stats.killsBy.stray=1;ok(UK.entryLevel('stray')===1,'… named once met');st.sage.analysis.stray=75;ok(UK.entryLevel('stray')===2,'… the full entry at 75% analysis');
+// save/load
+st.ultrakill.difficulty='violent';st.ultrakill.raw=3;st.ultrakill.fishing=2;const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.ultrakill.difficulty==='violent'&&sv.ultrakill.raw===3&&sv.ultrakill.fishLog.frog===1&&sv.ultrakill.umdBosses===10,'part 2 state survives save/load');
+const bad=JSON.parse(JSON.stringify(st));bad.ultrakill.difficulty='nightmare';bad.ultrakill.fishLog={shark:4,trout:-2};bad.ultrakill.raw=1e9;bad.ultrakill.fishing=999;const sb=MD.stateSchema.sanitize(bad);
+ok(sb.ultrakill.difficulty==='standard'&&!sb.ultrakill.fishLog.shark&&sb.ultrakill.fishLog.trout===0&&sb.ultrakill.raw===CF.fishing.cap&&sb.ultrakill.fishing===CF.fishing.cast,'… bad values are cleaned');
+const old=JSON.parse(JSON.stringify(st));for(const k of ['difficulty','umdBosses','fishLog','raw','cooked','cookedEver','eaten','fishing'])delete old.ultrakill[k];const so=MD.stateSchema.sanitize(old);ok(so.ultrakill.difficulty==='standard'&&so.ultrakill.raw===0&&typeof so.ultrakill.fishLog==='object','… and old saves get the new fields');
+MD.realms.travel('jura');C.reset(true);}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

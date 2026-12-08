@@ -36,6 +36,7 @@
     glassSlime: { code: 'GLASS-SLIME', kind: 'challenge', icon: '🍷', name: 'Glass Slime', desc: '−75% max HP. In return: +50% damage.' },
     elinium: { code: 'ELINIUM', kind: 'challenge', icon: '🔮', name: 'Elinium Everywhere', desc: 'The Elinium Type 95 rule follows you to every realm and the Tower: every ability you cast costs 1% of your max HP, and abilities deal +30% damage (no extra inside Youjo Senki).' },
     beingXTrial: { code: 'BEING-X-TRIAL', kind: 'challenge', icon: '⚖', name: 'Being X\'s Trial', desc: 'Every fight outside the Tower gets a random Tower floor rule (Giant, Swift, Brutal, Iron Hide, Regenerating, Time Limit, Magic Seal, Glass Cannon or Fog), shown on the enemy card.' },
+    mustDie: { code: 'ULTRAKILL-MUST-DIE', kind: 'challenge', icon: '💀', name: 'ULTRAKILL MUST DIE', desc: 'Only in ULTRAKILL\'s Hell (zones, raids, the Cyber Grind): enemies have double HP and attack, and their wind-ups are 30% shorter. In return: +50% Essence and XP there. Ultrakill bosses you beat with it on are counted.' },
     ironman: { code: 'IRONMAN', kind: 'challenge', icon: '⛓', name: 'Ironman', permadeath: true, desc: 'Permadeath. One defeat — anywhere: zones, raids, dungeons, the Tower, the Rift — and this save slot\'s game is deleted for good: levels, abilities, gear, achievements, everything. A new slime starts from nothing (your preferences and codes stay, Ironman stays on). Other save slots are not touched.' }
   };
   // Lore codes: phrases in CAPITALS hidden in item, ability, enemy and achievement texts. Redeeming one is permanent and earns
@@ -193,7 +194,7 @@
     onVictory(en) {
       const boss = en.boss || en.def.boss;
       if (boss && NC.challenges().length) { const c = MD.state.challenge || (MD.state.challenge = { bosses: {}, raids: {} }); if (!c.streak) c.streak = {};
-        for (const id of NC.challenges()) { c.bosses[id] = (c.bosses[id] || 0) + 1; if (en.def.raid) c.raids[id] = (c.raids[id] || 0) + 1; if (id === 'ironman') { c.streak.ironman = (c.streak.ironman || 0) + 1; c.best = c.best || {}; c.best.ironman = Math.max(c.best.ironman || 0, c.streak.ironman); } } }
+        for (const id of NC.challenges()) { if (id === 'mustDie' && !MD.ultrakill.inRealm()) continue; c.bosses[id] = (c.bosses[id] || 0) + 1; if (en.def.raid) c.raids[id] = (c.raids[id] || 0) + 1; if (id === 'ironman') { c.streak.ironman = (c.streak.ironman || 0) + 1; c.best = c.best || {}; c.best.ironman = Math.max(c.best.ironman || 0, c.streak.ironman); } } }
       if (boss && NC.on('beingX')) MD.combat.log('✝ Being X: "' + BX_WIN[Math.floor(Math.random() * BX_WIN.length)] + '"', 'info');
       if (NC.on('goodGrief') && Math.random() < 0.15) MD.combat.log('😑 ' + GRIEF[Math.floor(Math.random() * GRIEF.length)], 'info');
       if (NC.on('atomic') && MD.state.flags.atomicArmed && (en.boss || en.def.boss)) {

@@ -63,10 +63,10 @@
     spawn(enemyId, multOverride) {
       const z = C.zone(), mult = multOverride || z.mult;
       if (!enemyId) enemyId = MD.tarot.encounter() || MD.cabbage.encounter() || N.pickWeighted(C.poolFor(z)).enemy; // tarot: fated Stand users in JoJo zones; Hunt changes the mix
-      const d = MD.data.enemies[enemyId];
+      const d = MD.data.enemies[enemyId], hm = MD.codes.enemyMult() * MD.ultrakill.enemyMult();
       const en = {
         def: d, id: d.id, name: d.name, boss: !!d.boss,
-        maxHp: d.hp * mult * MD.codes.enemyMult(), hp: d.hp * mult * MD.codes.enemyMult(), atk: d.atk * mult * MD.codes.enemyMult(), armor: d.def * mult, // HARDCORE-SLIME
+        maxHp: d.hp * mult * hm, hp: d.hp * mult * hm, atk: d.atk * mult * hm, armor: d.def * mult, // HARDCORE-SLIME, Hell's difficulty and ULTRAKILL MUST DIE
         timer: d.traits.firstStrike ? d.interval : 0, attacks: 0, statuses: [], charging: null,
         enraged: false, reforms: 0, killingElement: null, barrierUp: !!d.traits.barrier, stolen: 0, stealDone: false, atkStacks: 0, rewardMult: 1
       };
@@ -799,7 +799,7 @@
             en.timer -= en.def.interval; en.attacks++;
             if (tr.charge && en.attacks % tr.charge.every === 0 && C.offerCracker(en)) { /* calmed instead */ }
             else if (tr.charge && en.attacks % tr.charge.every === 0 && MD.fool.canCharge(en)) {
-              const wind = tr.charge.windup * (1 + s.windupPct);
+              const wind = tr.charge.windup * (1 + s.windupPct) * MD.ultrakill.windupMult(); // ULTRAKILL MUST DIE: shorter wind-ups
               en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult, instantDeath: !!tr.charge.instantDeath, erase: !!tr.charge.erase, timeStop: tr.charge.timeStop || 0 };
               if (C.chargeVisible(en)) clog('⚠ ' + en.name + ' is charging ' + tr.charge.name + '!', 'danger');
               MD.bus.emit('combat:telegraph', { name: tr.charge.name });
@@ -1056,7 +1056,7 @@
       if (d.traits && d.traits.devourer) return MD.between.estimate(d); // an exact copy of you: its own model
       const s = MD.stats.get(); power = power || 1; opts = opts || {};
       const ga = !MD.combat.rt.raid && !d.raid ? MD.gintama.def() : null; // Gintama: the current arc changes zone enemies
-      const hc = MD.codes.enemyMult(), hp = d.hp * mult * hc * (ga && ga.enemyHp || 1), atk = d.atk * mult * hc * (1 - s.enemyAtkReduce) * (ga && ga.enemyAtk || 1) * (!MD.combat.rt.raid && !d.raid ? MD.diaries.enemyAtk() : 1), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
+      const hc = MD.codes.enemyMult() * MD.ultrakill.enemyMult(), hp = d.hp * mult * hc * (ga && ga.enemyHp || 1), atk = d.atk * mult * hc * (1 - s.enemyAtkReduce) * (ga && ga.enemyAtk || 1) * (!MD.combat.rt.raid && !d.raid ? MD.diaries.enemyAtk() : 1), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
       if (MD.codes.sealed()) { opts = Object.assign({}, opts, { abilities: false }); } // ONE-PUNCH: no skills
       const pRaw = s.atk * power;
       const affOf = el => { const e = s.mimic ? C.mimicElement(d.affinity, el) : el; return d.affinity[e] == null ? 1 : d.affinity[e]; }; // Perfect Mimic

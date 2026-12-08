@@ -11,7 +11,11 @@
    Boss gimmicks: V2 retreats (a win), Gabriel's swords, Geryon's overheat / Emerald Barrier / Providence orbs, the Apostle's
    teleport, Minos's and Sisyphus's DEF pierce, Sisyphus's parry and undodgeable slams.
    state.ultrakill = { style, bestRank, darbyDry, pranks:{zone:grade}, minos, variants:{w:[ids]}, mode:{w:id}, lastCast,
-   repeat, bloodSpent, flags:{} } (default-filled, kept on reincarnation). The live fight bits sit on the enemy (en.uk*). */
+   repeat, bloodSpent, flags:{}, difficulty, umdBosses, fishLog:{fish:n}, raw, cooked, cookedEver, eaten, fishing } (default-filled,
+   kept on reincarnation). The live fight bits sit on the enemy (en.uk*).
+   Part 2 (v1.90.0): difficulty in Hell (Harmless ×0.5 to Brutal ×1.5 on enemy HP/ATK and on Essence/XP), the ULTRAKILL-MUST-DIE
+   challenge (×2 HP/ATK, 30% shorter wind-ups, +50% Essence/XP, Hell only), fishing in Wrath (cast, catch, cook at the bonfire,
+   eat for a full heal and style) and the Terminal's bestiary (??? until met, full entry at 75% analysis). */
 (function (MD) {
   'use strict';
   const CF = () => MD.data.ultrakillConfig;
@@ -259,7 +263,7 @@
     },
     onInterrupt() { UK.bonus('interruption'); },
     /** Before the rewards: the meter multiplies Essence and XP. */
-    rewardStart(en) { const m = UK.rewardMult(); if (m > 1) en.rewardMult *= m; },
+    rewardStart(en) { const m = UK.rewardMult() * UK.diffReward(); if (m !== 1) en.rewardMult *= m; },
     onVictory(en, elapsed) {
       if (!UK.ready()) return;
       const st = UK.st(), c = CF(), f = UK.fight(), d = en.def, s = MD.stats.get();
@@ -275,6 +279,7 @@
       if (en.ukCoin && en.lastSource && en.lastSource !== 'ally') UK.bonus('fistful');
       if (en.killingElement === 'fire' && has(en.statuses, 'burn')) UK.bonus('fried');
       UK.add(d.boss ? c.pts.boss : c.pts.kill);
+      if (UK.mustDie() && (d.boss || en.boss)) { st.umdBosses = (st.umdBosses || 0) + 1; if (d.id === 'sisyphusPrime') st.flags.umdSisyphus = true; }
       // Achievement flags
       const fl = st.flags;
       if (d.id === 'gabrielJudge' && (f.taken || 0) <= 0) fl.noHitGabriel = true;
@@ -307,6 +312,8 @@
     tick(dt) {
       if (!UK.ready()) return;
       const st = UK.st(), rt = MD.combat.rt;
+      if (UK.eatCd > 0) UK.eatCd = Math.max(0, UK.eatCd - dt);
+      if (st.fishing > 0) { if (!UK.canFish()) { st.fishing = 0; MD.log('🎣 You reel the line in: no fishing outside Wrath.', 'info'); } else if ((st.fishing -= dt) <= 0) UK.catchFish(); }
       if (hard.length) { for (const h of hard) h.t -= dt; const n = hard.length; hard = hard.filter(h => h.t > 0); if (hard.length !== n) MD.stats.invalidate(); }
       if (st.style > 0 && rt.phase !== 'fighting') {
         const s = MD.stats.get(), k = Math.max(0, CF().decay * (1 + (s.styleDecayPct || 0)));
@@ -316,6 +323,89 @@
       const r = UK.rankIndex(); if (r !== lastRank) { lastRank = r; MD.bus.emit('ultrakill:rank', { rank: r }); }
       UK.grantStarter();
     },
+
+    /* ---------- Difficulty and ULTRAKILL MUST DIE (part 2) ---------- */
+    difficulty() { const D = CF().difficulties, id = UK.ready() ? UK.st().difficulty : 'standard'; return D.find(x => x.id === id) || D.find(x => x.id === 'standard'); },
+    setDifficulty(id) {
+      const d = CF().difficulties.find(x => x.id === id); if (!d || !UK.ready()) return false;
+      if (UK.st().difficulty === id) return true;
+      UK.st().difficulty = id;
+      MD.log('💀 Hell\'s difficulty: ' + d.name + ' (enemy HP and attack ×' + d.mult + ', rewards ×' + d.mult + '). It takes effect from the next enemy.', 'info');
+      MD.bus.emit('ultrakill:difficulty', { id });
+      return true;
+    },
+    /** The ULTRAKILL-MUST-DIE challenge counts only inside Hell. */
+    mustDie() { return UK.ready() && UK.inRealm() && MD.codes.on('mustDie'); },
+    /** Enemy HP and ATK in Hell (combat.spawn and the fight estimate). */
+    enemyMult() { if (!UK.ready() || !UK.inRealm()) return 1; return UK.difficulty().mult * (UK.mustDie() ? CF().mustDie.stats : 1); },
+    /** Wind-ups in Hell under ULTRAKILL MUST DIE. */
+    windupMult() { return UK.mustDie() ? CF().mustDie.windup : 1; },
+    /** Essence and XP in Hell: the difficulty, and +50% under MUST DIE. */
+    diffReward() { if (!UK.ready() || !UK.inRealm()) return 1; return UK.difficulty().mult * (UK.mustDie() ? 1 + CF().mustDie.reward : 1); },
+
+    /* ---------- Fishing in Wrath (part 2) ---------- */
+    canFish() { return UK.ready() && UK.inRealm() && !MD.combat.rt.raid && !MD.dungeons.active() && !!MD.combat.zone() && MD.combat.zone().id === 'wrath'; },
+    fishing() { return UK.ready() && UK.st().fishing > 0; },
+    /** Cast the line: a catch comes in after a few seconds (resolved in tick). */
+    fish() {
+      if (!UK.canFish() || UK.fishing()) return false;
+      UK.st().fishing = CF().fishing.cast;
+      MD.log('🎣 You cast a line into the Styx…', 'info');
+      MD.bus.emit('ultrakill:fish', { cast: true });
+      return true;
+    },
+    pickFish(rnd) {
+      const F = CF().fish, tot = F.reduce((a, f) => a + f.w, 0); let r = (rnd || Math.random)() * tot;
+      for (const f of F) { r -= f.w; if (r < 0) return f; }
+      return F[F.length - 1];
+    },
+    catchFish(rnd) {
+      const st = UK.st(), f = UK.pickFish(rnd), cap = CF().fishing.cap, first = !st.fishLog[f.id];
+      st.fishing = 0; st.fishLog[f.id] = (st.fishLog[f.id] || 0) + 1;
+      if (!f.inedible) st.raw = Math.min(cap, (st.raw || 0) + 1);
+      if (f.give) for (const it in f.give) MD.resources.addItem(it, f.give[it]);
+      MD.log('🎣 ' + f.icon + ' You caught: ' + f.name + '!' + (first ? ' (new)' : '') + (f.inedible ? '' : ' A bonfire would make it edible.') + (f.give ? ' (' + Object.keys(f.give).map(k => '+' + f.give[k] + ' ' + MD.data.items[k].name).join(', ') + ')' : ''), first ? 'level' : 'good');
+      MD.bus.emit('ultrakill:fish', { id: f.id });
+      return f;
+    },
+    /** The bonfire in Wrath: a raw fish becomes a cooked fish. */
+    canCook() { return UK.canFish() && UK.st().raw > 0 && UK.st().cooked < CF().fishing.cap; },
+    cook() {
+      if (!UK.canCook()) return false; const st = UK.st();
+      st.raw--; st.cooked++; st.cookedEver = (st.cookedEver || 0) + 1;
+      MD.log('🔥 You hold a fish over the bonfire. It is now a Cooked Fish.', 'good');
+      MD.bus.emit('ultrakill:fish', { cooked: true });
+      return true;
+    },
+    eatCd: 0,
+    canEat() { return UK.ready() && UK.inRealm() && UK.st().cooked > 0 && UK.eatCd <= 0 && MD.state.player.hp > 0; },
+    /** Eat a cooked fish: full heal and some style (in Hell, once a minute). */
+    eat() {
+      if (!UK.canEat()) return false; const st = UK.st(), c = CF().fishing, s = MD.stats.get();
+      st.cooked--; st.eaten = (st.eaten || 0) + 1; st.flags.cookedFish = true; UK.eatCd = c.eatCd;
+      MD.combat.healPlayer(s.maxHp * c.heal);
+      UK.add(c.style);
+      MD.log('🐟 You eat the Cooked Fish. It tastes like blood and victory. (Full heal, +' + c.style + ' style.)', 'good');
+      MD.bus.emit('ultrakill:fish', { eaten: true });
+      return true;
+    },
+    allFish() { return UK.ready() && CF().fish.every(f => (UK.st().fishLog[f.id] || 0) > 0); },
+
+    /* ---------- The Terminal's bestiary (part 2) ---------- */
+    /** 0 = never met (???), 1 = encountered, 2 = full entry (75% analysis). */
+    entryLevel(id) {
+      const a = MD.sage.analysis(id), k = MD.state.stats.killsBy[id] || 0;
+      if (a >= 75) return 2;
+      return a > 0 || k > 0 ? 1 : 0;
+    },
+    /** Where an enemy of Hell is met: its layers, or the raid it guards. */
+    whereFound(id) {
+      const out = [];
+      for (const z of MD.data.realms.ultrakill.zones) if (z.boss === id || (z.pool || []).some(p => p.enemy === id)) out.push(z.name + (z.boss === id ? ' (boss)' : ''));
+      for (const r in MD.data.raids) { const R = MD.data.raids[r]; if (R.realm === 'ultrakill' && R.phases.some(ph => ph.enemy === id)) out.push(R.name + ' (raid)'); }
+      return out;
+    },
+    bestiary() { return (MD.data.ultrakillEnemies || []).map(id => ({ id, def: MD.data.enemies[id], level: UK.entryLevel(id), kills: MD.state.stats.killsBy[id] || 0, analysis: MD.sage.analysis(id) })); },
     mods() {
       const out = {}; if (!UK.ready() || !UK.inRealm()) return out;
       if (MD.abilities.owned('bloodEngine')) out.lifesteal = 0.025; // Blood Engine: ×1.5 in Hell
@@ -330,9 +420,10 @@
     if (!UK.ready()) return; const st = UK.st();
     if (p.id === 'minosPrime' && !st.minos) { st.minos = true; MD.log('💀 "Weak." Minos Prime falls. Your arms work in every realm now, weapons switch variants anywhere, and the style meter follows you (20% of the bonus).', 'level'); MD.stats.invalidate(); }
     if (p.id === 'v2Rematch') st.flags.v2Rematch = true;
+    { const r = MD.data.raids[p.id]; if (r && r.realm === 'ultrakill' && UK.difficulty().id === 'brutal') st.flags.brutalRaid = true; }
   });
   MD.bus.on('realm:unlocked', p => { if (p.id === 'ultrakill' && MD.state.codes !== undefined) { /* nothing */ } });
-  MD.bus.on('state:loaded', () => { hard = []; lastRank = 0; });
+  MD.bus.on('state:loaded', () => { hard = []; lastRank = 0; UK.eatCd = 0; });
   // Mankind Is Dead: count the Hellblood you spend, wherever it goes
   const baseSpend = MD.resources.spendItem;
   MD.resources.spendItem = function (id, n) { const ok = baseSpend.apply(this, arguments); if (ok && id === 'hellBlood' && UK.ready()) UK.st().bloodSpent = (UK.st().bloodSpent || 0) + (n || 1); return ok; };

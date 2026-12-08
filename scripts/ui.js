@@ -104,6 +104,7 @@
       B.on('sage:level', p => { U.toast('Great Sage reached level <b>' + p.level + '</b>', 'sage'); U.markDirty('sage'); });
       B.on('predator:level', p => U.toast('Predator reached level <b>' + p.level + '</b>', 'level'));
       B.on('predator:toggle', () => U.markDirty('combat'));
+      B.on('ultrakill:fish', p => { U.markDirty('combat'); if (!p.cast) U.markDirty('abilities'); }); B.on('ultrakill:difficulty', () => U.markDirty('combat'));
       B.on('predator:absorbed', () => U.markDirty('abilities', 'overview', 'sage'));
       B.on('sage:tier', () => U.markDirty('abilities', 'sage', 'overview'));
       B.on('zone:changed', () => U.markDirty('combat', 'realms', 'overview'));
@@ -538,7 +539,18 @@
       const z = UK.inRealm() && MD.combat.zone(), pr = UK.inRealm() ? MD.data.realms.ultrakill.zones.filter(x => !x.secret || MD.combat.zoneClearedIn('ultrakill', MD.data.realms.ultrakill.zones.indexOf(x)) || UK.st().pranks[x.id] != null)
         .map(x => { const g = UK.grade(x.id); return '<span class="prank' + (g === 'P' ? ' p' : '') + (z && z.id === x.id ? ' here' : '') + '" data-tip="' + esc(x.name + (g ? ': best ' + g : ': no grade yet') + '. Grades: time, damage taken and style rank at the kill. P needs all three perfect.') + '">' + (g || '–') + '</span>'; }).join('') : '';
       return '<div class="event-strip uk-strip" role="note"><span class="uk-rank" data-k="ukRank"></span><span class="uk-meter"><i data-k="ukMeter"></i></span><span class="dim" data-k="ukMult"></span>' +
-        (UK.inRealm() ? '<span class="dim" style="font-size:12px">🩸 Blood is Fuel: no regen; basic hits heal 2%</span>' + (pr ? ' <span data-tip="P-Ranks per layer">🅿 ' + pr + '</span>' : '') : ' <span class="dim" style="font-size:12px">(' + Math.round(MD.data.ultrakillConfig.outside * 100) + '% of the bonus outside Hell)</span> <button class="btn sm ghost" data-action="ukStrip" data-tip="Hide the strip outside Hell (Settings brings it back). The bonus keeps working.">Hide</button>') + '</div>';
+        (UK.inRealm() ? '<span class="dim" style="font-size:12px">🩸 Blood is Fuel: no regen; basic hits heal 2%</span>' + (pr ? ' <span data-tip="P-Ranks per layer">🅿 ' + pr + '</span>' : '') + U.ukHellRow() : ' <span class="dim" style="font-size:12px">(' + Math.round(MD.data.ultrakillConfig.outside * 100) + '% of the bonus outside Hell)</span> <button class="btn sm ghost" data-action="ukStrip" data-tip="Hide the strip outside Hell (Settings brings it back). The bonus keeps working.">Hide</button>') + '</div>';
+    },
+    /** ULTRAKILL part 2: difficulty, the MUST DIE badge, and fishing in Wrath (inside the strip, in Hell only). */
+    ukHellRow() {
+      const UK = MD.ultrakill, C0 = MD.data.ultrakillConfig, u = UK.st(), d = UK.difficulty(), F = C0.fishing;
+      const sel = '<label class="row uk-diff" style="gap:6px" data-tip="' + esc(d.desc + ' Enemy HP and attack in Hell ×' + d.mult + '; Essence and XP here ×' + d.mult + '. Takes effect from the next enemy.') + '"><span class="dim" style="font-size:12px">Difficulty</span><select class="btn sm" data-change="ukDifficulty" aria-label="Hell difficulty">' +
+        C0.difficulties.map(x => '<option value="' + x.id + '"' + (x.id === d.id ? ' selected' : '') + '>' + esc(x.name) + ' (×' + x.mult + ')</option>').join('') + '</select></label>';
+      const umd = UK.mustDie() ? ' <span class="chip danger" data-tip="ULTRAKILL MUST DIE: enemies ×' + C0.mustDie.stats + ' HP and attack, wind-ups ' + Math.round((1 - C0.mustDie.windup) * 100) + '% shorter; +' + Math.round(C0.mustDie.reward * 100) + '% Essence and XP. Bosses beaten: ' + (u.umdBosses || 0) + '.">💀 MUST DIE</span>' : '';
+      const fish = UK.canFish() ? ' <button class="btn sm" data-action="ukFish" data-can="ukFish" data-tip="Cast a line into the Styx (' + F.cast + ' s). Fights go on around you.">🎣 <span data-k="ukFishT">Fish</span></button>' +
+        ' <button class="btn sm ghost" data-action="ukCook" data-can="ukCook" data-tip="Hold a raw fish over the bonfire.">🔥 Cook <span class="dim">(' + (u.raw || 0) + ' raw)</span></button>' : '';
+      const eat = u.cooked > 0 || UK.canFish() ? ' <button class="btn sm ghost" data-action="ukEat" data-can="ukEat" data-tip="Eat a Cooked Fish: full heal and +' + F.style + ' style. In Hell only, once every ' + F.eatCd + ' s.">🐟 Eat <span class="dim">(' + (u.cooked || 0) + ')</span></button>' : '';
+      return '<div class="row uk-hell" style="gap:6px;flex-wrap:wrap;flex-basis:100%;align-items:center">' + sel + umd + fish + eat + '</div>';
     },
     toBeContinued() {
       if (document.querySelector('.tbc')) return;
@@ -670,6 +682,9 @@
     castStand: () => !!MD.state.stand && MD.combat.canCast(MD.state.stand),
     castArm: () => !!MD.state.arm && MD.ultrakill.armUsable() && MD.combat.canCast(MD.state.arm),
     ukBuy: x => { const [w, v] = x.split('|'); return MD.ultrakill.buyStatus(w, v).ok; },
+    ukFish: () => MD.ultrakill.canFish() && !MD.ultrakill.fishing(),
+    ukCook: () => MD.ultrakill.canCook(),
+    ukEat: () => MD.ultrakill.canEat(),
     castHero: () => !!MD.heroX.slotted() && MD.combat.canCast(MD.state.hero),
     releaseNP: () => MD.fate.canNP(),
     commandSeal: () => MD.fate.canSeal(),
@@ -790,6 +805,10 @@
     ukVariant: d => { if (!MD.ultrakill.setVariant(d.id, d.v)) U.toast(MD.ultrakill.canSwitch(d.id) ? 'Variant switch on cooldown.' : 'Outside Hell your weapons stay in their last variant until you beat Minos Prime.', 'warn'); U.markDirty('abilities', 'combat'); },
     ukBuy: d => { MD.ultrakill.buy(d.id, d.v); U.markDirty('abilities', 'inventory'); },
     ukStrip: () => { MD.state.settings.ukStripHide = true; U.markDirty('combat'); },
+    ukFish: () => { MD.ultrakill.fish(); },
+    ukCook: () => { MD.ultrakill.cook(); },
+    ukEat: () => { MD.ultrakill.eat(); },
+    ukTerminal: d => { U.ukEntry = U.ukEntry === d.id ? null : d.id; U.markDirty('abilities'); },
     unequipHero: () => { MD.heroX.unequip(); U.markDirty('abilities', 'combat'); },
     equipStand: d => MD.abilities.equipStand(d.id),
     summonServant: d => MD.fate.summon(d.id),
@@ -1356,6 +1375,7 @@
     cvEscort: v => { U.caravan.escort = v; U.markDirty('tempest'); },
     kitchenSel: (v, el) => { U.kitchen.sel[+el.dataset.i] = v || null; U.markDirty('tempest'); },
     zone: v => MD.combat.selectZone(+v),
+    ukDifficulty: v => { MD.ultrakill.setDifficulty(v); U.markDirty('combat'); },
     numberFormat: v => { MD.state.settings.numberFormat = v === 'sci' ? 'sci' : 'suffix'; U.markDirty('*'); },
     autosave: v => { MD.state.settings.autosaveSec = N.clamp(+v || 30, 10, 300); },
     setTitle: v => { MD.achievements.setTitle(v || null); U.markDirty('achievements'); },
@@ -1673,6 +1693,7 @@
       if (k.ukRank) { const UK = MD.ultrakill, C0 = MD.data.ultrakillConfig, ri = UK.rankIndex(), R = C0.ranks, nx = R[ri + 1], pts = UK.points();
         if (k.ukRank._r !== ri) { k.ukRank._r = ri; k.ukRank.className = 'uk-rank r' + ri; setText(k.ukRank, R[ri].name.toUpperCase()); }
         k.ukMeter.style.width = (100 * (nx ? (pts - R[ri].pts) / (nx.pts - R[ri].pts) : 1)).toFixed(1) + '%';
+        if (k.ukFishT) setText(k.ukFishT, UK.fishing() ? 'Fishing… ' + Math.ceil(UK.st().fishing) + ' s' : 'Fish');
         setText(k.ukMult, '×' + UK.rewardMult().toFixed(2) + ' rewards · ' + Math.round(pts) + ' style' + (UK.hardShown() > 0 ? ' · 🩸 Hard Damage −' + fmt(UK.hardShown()) + ' max HP' : '')); }
       if (st.stand && k.standslot) {
         const sd = st.stand, cd = rt.cooldowns[sd] || 0, info = MD.abilities.activeInfo(sd);
@@ -2219,7 +2240,38 @@
         (arms.length ? '<div class="grid grid-cards">' + arms.map(PANELS.abilities.card).join('') + '</div>' : '') +
         '<div class="section-title"><h2>Weapons</h2><span class="dim">loadout abilities · three variants each, bought at the Terminal in Hell' + (UK.minos() ? '' : ' · outside Hell a weapon stays in its last variant until Minos Prime falls') + '</span></div>' +
         (guns.length ? '<div class="grid grid-cards">' + guns.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No weapons yet. Hell hands out a revolver; the rest you take from its machines.</p>') +
-        (lock.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + lock.length + ' remaining</span></div><div class="grid grid-cards">' + lock.map(id => PANELS.abilities.lockedCard(id)).join('') + '</div>' : '');
+        (lock.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + lock.length + ' remaining</span></div><div class="grid grid-cards">' + lock.map(id => PANELS.abilities.lockedCard(id)).join('') + '</div>' : '') +
+        PANELS.abilities.terminalHTML();
+    },
+    /** ULTRAKILL part 2: the Terminal's enemy database (??? until met, the full entry at 75% analysis) and the fishing log. */
+    terminalHTML() {
+      const UK = MD.ultrakill; if (!UK.ready() || !MD.state.realm.unlocked.ultrakill && !Object.keys(UK.st().pranks).length) return '';
+      const rows = UK.bestiary(), met = rows.filter(r => r.level > 0).length, full = rows.filter(r => r.level > 1).length, silent = MD.codes.silent();
+      const EL = MD.data.elements || {}, elName = e => (EL[e] && (EL[e].icon ? EL[e].icon + ' ' : '') + (EL[e].name || e)) || e;
+      const cell = r => {
+        const d = r.def, open = U.ukEntry === r.id;
+        if (!r.level) return '<div class="uk-entry locked"><span class="nm">???</span><span class="dim">' + (d.boss ? 'boss · ' : '') + 'not encountered</span></div>';
+        const tag = (d.raid ? 'raid ' : '') + (d.boss ? 'boss' : d.kind || '');
+        let body = '';
+        if (open) {
+          body = '<div class="uk-body"><p>' + esc(d.desc || '') + '</p><p class="dim">Found in: ' + esc(UK.whereFound(r.id).join(' · ') || 'unknown') + '</p>';
+          if (silent) body += '<p class="dim">🔇 Great Sage is silent: no readouts.</p>';
+          else if (r.level > 1) {
+            const aff = d.affinity || {}, weak = Object.keys(aff).filter(k => aff[k] > 1), res = Object.keys(aff).filter(k => aff[k] < 1);
+            body += '<p class="mono">HP ' + fmt(d.hp) + ' · ATK ' + fmt(d.atk) + ' · DEF ' + fmt(d.def) + ' · attacks every ' + d.interval + ' s · ' + esc(elName(d.element)) + '</p>' +
+              (weak.length ? '<p>Weak to: ' + weak.map(k => esc(elName(k)) + ' ×' + aff[k]).join(', ') + '</p>' : '') + (res.length ? '<p>Resists: ' + res.map(k => esc(elName(k)) + ' ×' + aff[k]).join(', ') + '</p>' : '') +
+              (d.hidden ? '<p class="sage-voice">' + esc(d.hidden) + '</p>' : '');
+          } else body += '<p class="dim">Stats, weaknesses and notes unlock at 75% analysis (now ' + Math.floor(r.analysis) + '%).</p>';
+          body += '</div>';
+        }
+        return '<button class="uk-entry' + (open ? ' open' : '') + (r.level > 1 ? ' full' : '') + '" data-action="ukTerminal" data-id="' + r.id + '"><span class="nm">' + (d.icon || '') + ' ' + esc(d.name) + '</span><span class="dim">' + esc(tag) + ' · ' + fmt(r.kills) + ' kills · ' + Math.floor(r.analysis) + '%</span>' + body + '</button>';
+      };
+      const u = UK.st(), F = MD.data.ultrakillConfig.fish, caught = F.filter(f => u.fishLog[f.id]).length;
+      const fishLog = '<div class="uk-fishlog">' + F.map(f => u.fishLog[f.id] ? '<span class="chip" data-tip="' + esc(f.desc + (f.inedible ? ' (Not edible.)' : '')) + '">' + f.icon + ' ' + esc(f.name) + ' ×' + u.fishLog[f.id] + '</span>' : '<span class="chip dim">??? </span>').join(' ') + '</div>' +
+        '<p class="dim" style="font-size:12px;margin:6px 0 0">Raw: ' + (u.raw || 0) + ' · Cooked: ' + (u.cooked || 0) + ' · Eaten: ' + (u.eaten || 0) + ' · Fish in Wrath, cook at the bonfire, eat in Hell for a full heal.</p>';
+      return '<div class="section-title"><h2>🖥 Terminal: Enemy Database</h2><span class="dim">' + met + '/' + rows.length + ' encountered · ' + full + ' full entries (75% analysis)</span></div>' +
+        '<div class="uk-terminal">' + rows.map(cell).join('') + '</div>' +
+        '<div class="section-title"><h3>🎣 Fishing Log</h3><span class="dim">' + caught + '/' + F.length + ' caught</span></div>' + fishLog;
     },
     /** A weapon's variants and the Terminal. */
     weaponHTML(id) {

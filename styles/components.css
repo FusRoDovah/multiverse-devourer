@@ -827,3 +827,13 @@ body.reduce-motion .finale { animation: none; }
 .prank { display: inline-block; min-width: 22px; text-align: center; font: 900 italic 13px/1.5 "JetBrains Mono", monospace; border-radius: 4px; padding: 0 5px; background: rgba(255, 255, 255, .06); }
 .prank.p { background: #b0101e; color: #ffe14d; }
 .variant-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+/* ULTRAKILL part 2: the Terminal's enemy database and the fishing log */
+.uk-terminal { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; font-family: "JetBrains Mono", monospace; }
+.uk-entry { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 7px 9px; border: 1px solid rgba(232, 32, 46, .35); border-radius: 6px; background: rgba(0, 0, 0, .25); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.uk-entry .nm { font-weight: 700; color: #ffd600; }
+.uk-entry.full { border-color: rgba(255, 214, 0, .5); }
+.uk-entry.locked { cursor: default; opacity: .55; border-style: dashed; }
+.uk-entry.locked .nm { color: inherit; letter-spacing: 2px; }
+.uk-entry.open { grid-column: 1 / -1; }
+.uk-entry .uk-body p { margin: 4px 0 0; font-size: 12.5px; }
+.uk-fishlog { display: flex; gap: 6px; flex-wrap: wrap; }

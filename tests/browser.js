@@ -1266,6 +1266,20 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.ui.abView = 'arsenal'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); MD.ui.render(); });
   await page.waitForTimeout(300);
   ok(await page.evaluate(() => { const p = document.querySelector('.panel.active'); return /Arm Slot/.test(p.textContent) && /Revolver/.test(p.textContent) && p.querySelectorAll('[data-action="ukVariant"]').length >= 1 && p.querySelectorAll('[data-action="ukBuy"]').length === 2; }), 'Arsenal: arms, weapons, their variants and the Terminal');
+  // ULTRAKILL part 2 (v1.90.0): the Terminal's enemy database, the difficulty select and fishing in Wrath
+  ok(await page.evaluate(() => { const p = document.querySelector('.panel.active'); return /Enemy Database/.test(p.textContent) && p.querySelectorAll('.uk-entry').length === MD.data.ultrakillEnemies.length && /Fishing Log/.test(p.textContent); }), 'Terminal: an entry per enemy of Hell and the fishing log');
+  await page.evaluate(() => { MD.state.stats.killsBy.filth = 3; MD.ui.markDirty('*'); MD.ui.render(); });
+  await page.evaluate(() => { MD.ui.ukEntry = null; document.querySelector('.uk-entry[data-id="filth"]').click(); }); await page.waitForTimeout(300);
+  { const r = await page.evaluate(() => { const e = document.querySelector('.uk-entry.open[data-id="filth"]'); return { ok: !!e && /Found in: Layer 1: Limbo/.test(e.textContent), entry: MD.ui.ukEntry, tab: MD.ui.tab, view: MD.ui.abView }; });
+    ok(r.ok, 'Terminal: a met enemy opens to its entry' + (r.ok ? '' : ' ' + JSON.stringify(r))); }
+  await page.screenshot({ path: path.join(out, '42b-ultrakill-terminal.png') });
+  await page.evaluate(() => { MD.state.realm.zone = 'wrath'; MD.ui.setTab('combat'); MD.ui.markDirty('*'); MD.ui.render(); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => { const p = document.querySelector('.panel.active'); return !!p.querySelector('select[data-change="ukDifficulty"]') && !!p.querySelector('[data-action="ukFish"]'); }), 'Wrath: the difficulty select and the Fish button');
+  await page.selectOption('select[data-change="ukDifficulty"]', 'brutal'); await page.click('[data-action="ukFish"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.ultrakill.difficulty().id === 'brutal' && MD.ultrakill.fishing() && /Fishing…/.test(document.querySelector('[data-action="ukFish"]').textContent)), 'difficulty set from the strip; the line is out');
+  await page.screenshot({ path: path.join(out, '42c-ultrakill-wrath.png') });
+  await page.evaluate(() => { MD.ultrakill.setDifficulty('standard'); MD.state.ultrakill.fishing = 0; MD.ui.abView = 'arsenal'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); MD.ui.render(); });
   await page.evaluate(() => { MD.codes.redeem('BLOOD-IS-FUEL'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.codes.uiTheme() === 'bloodIsFuel' && MD.background.mode() === 'bloodIsFuel' && !!document.querySelector('.uk-intro')), 'BLOOD-IS-FUEL: theme, Hell background and the typed intro');
