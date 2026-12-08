@@ -754,7 +754,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.ui.setTab('evolution'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
   ok(await page.evaluate(() => { const d = document.querySelector('.panel.active details[data-dk="ep-src"]'), t = d ? d.textContent : ''; return /Defeat a boss/.test(t) && !/The Devourer/.test(t) && /\?\?\? 60/.test(t); }), 'How to earn EP: bosses of secret realms you have not found are ???');
   await page.evaluate(() => { MD.ui.setTab('realms'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => { const c = [...document.querySelectorAll('.panel.active .zone-card.finale')]; return c.length === 1 && /The last world/.test(c[0].textContent) && /Worlds finished: \d+ \/ 30/.test(c[0].textContent) && !/Space Between/.test(document.querySelector('.panel.active').textContent); }), 'The Space Between: a ??? card with its own border and the worlds finished, no name');
+  ok(await page.evaluate(() => { const c = [...document.querySelectorAll('.panel.active .zone-card.finale')]; return c.length === 1 && /The last world/.test(c[0].textContent) && new RegExp('Worlds finished: \\d+ / ' + (MD.data.realmOrder.length - 1)).test(c[0].textContent) && !/Space Between/.test(document.querySelector('.panel.active').textContent); }), 'The Space Between: a ??? card with its own border and the worlds finished, no name');
   await page.evaluate(() => { const st = MD.state; st.realm.unlocked.between = true; MD.realms.ensureProgress('between'); MD.realms.travel('between'); st.realm.zone = 'threshold'; MD.combat.reset(true); MD.combat.spawn('echo_foolsWorld'); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(700);
   ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').textContent; return !!document.querySelector('.panel.active .event-strip.finale') && /The Fool's World · Akashic Records/.test(t) && /The Fool's World/.test(t); }), 'The Space Between: an Echo shows the rule it carries (and that rule\'s own strip)');
@@ -1257,6 +1257,23 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal footer .btn.danger');
   await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.state.stats.kills < 5 && Object.keys(MD.state.abilities).length === 2), 'reset starts a new game');
+
+  // ULTRAKILL (v1.89.0): the style strip, the arm slot, the Arsenal and the BLOOD-IS-FUEL theme
+  await page.evaluate(() => { const st = MD.state; st.realm.unlocked.ultrakill = true; MD.realms.travel('ultrakill'); MD.ultrakill.tick(0.1); st.ultrakill.style = 1500; MD.ui.setTab('combat'); MD.ui.markDirty('*'); MD.ui.render(); });
+  await page.waitForTimeout(600);
+  ok(await page.evaluate(() => { const p = document.querySelector('.panel.active'); return !!p.querySelector('.uk-strip') && /SSSHITSTORM/.test(p.querySelector('.uk-strip').textContent) && !!p.querySelector('.slot.arm') && /Feedbacker/.test(p.querySelector('.slot.arm').textContent); }), 'ULTRAKILL: style strip (rank shown) and the arm slot with Feedbacker');
+  await page.screenshot({ path: path.join(out, '42-ultrakill-combat.png') });
+  await page.evaluate(() => { MD.ui.abView = 'arsenal'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); MD.ui.render(); });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => { const p = document.querySelector('.panel.active'); return /Arm Slot/.test(p.textContent) && /Revolver/.test(p.textContent) && p.querySelectorAll('[data-action="ukVariant"]').length >= 1 && p.querySelectorAll('[data-action="ukBuy"]').length === 2; }), 'Arsenal: arms, weapons, their variants and the Terminal');
+  await page.evaluate(() => { MD.codes.redeem('BLOOD-IS-FUEL'); });
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.codes.uiTheme() === 'bloodIsFuel' && MD.background.mode() === 'bloodIsFuel' && !!document.querySelector('.uk-intro')), 'BLOOD-IS-FUEL: theme, Hell background and the typed intro');
+  await page.waitForTimeout(3500);
+  await page.evaluate(() => { MD.ui.setTab('combat'); MD.ui.markDirty('*'); MD.ui.render(); });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(out, '43-blood-is-fuel.png') });
+  await page.evaluate(() => { MD.codes.toggle('bloodIsFuel'); MD.realms.travel('jura'); MD.ui.markDirty('*'); });
 
   // Mobile layout
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });

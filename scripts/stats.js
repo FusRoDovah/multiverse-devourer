@@ -59,7 +59,9 @@
       // Nodes 3–4 rework (v1.77.0)
       tempoRefund: 0, spellMomentum: 0, shrug: 0, livingArmour: 0, infrastructure: 0, longAbsence: 0,
       // Later-realm fusions (v1.88.0)
-      lowHpRegen: 0, killHealPct: 0, poisonPct: 0, basicSpell: 0
+      lowHpRegen: 0, killHealPct: 0, poisonPct: 0, basicSpell: 0,
+      // ULTRAKILL (v1.89.0)
+      styleGainPct: 0, styleDecayPct: 0, hardDmgReduce: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
@@ -114,7 +116,7 @@
       else if (k in s) s[k] += v;
     }
     // Shion's Kitchen (meal) and the Grail Blessing
-    for (const src of [MD.starrail.mods(), MD.between.mods(), MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.diaries.mods(), MD.tourism.mods(), MD.labyrinth.mods(), MD.diplomacy.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods(), MD.rareFinds.mods(), MD.loot.mods()]) for (const k in src) {
+    for (const src of [MD.starrail.mods(), MD.between.mods(), MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.ultrakill.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.diaries.mods(), MD.tourism.mods(), MD.labyrinth.mods(), MD.diplomacy.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods(), MD.rareFinds.mods(), MD.loot.mods()]) for (const k in src) {
       const v = src[k];
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
       else if (k === 'manaRegenPct') manaRegenPct += v; // technology (Magic Stone Engine) and others
@@ -295,6 +297,7 @@
     s.maxHp *= Math.max(0.1, 1 + hpPct);
     s.maxHp *= MD.codes.glassHp(); // GLASS-SLIME
     { const dm = MD.ascension.mult(); s.maxHp *= dm; } // Dragon Heart (multiplicative)
+    s.maxHp = MD.ultrakill.hardApply(s.maxHp); // ULTRAKILL: Hard Damage
     s.atk *= Math.max(0.1, 1 + atkPct); s.atk *= MD.ascension.mult(); // Dragon Heart
     s.def *= 1 + defPct;
     s.maxMana *= Math.max(0.1, 1 + manaPct);

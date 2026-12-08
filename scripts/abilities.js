@@ -208,7 +208,8 @@
     effective(id) {
       const d = A.view(id); if (!d) return null;
       const list = MD.state && MD.state.abilities[id] ? MD.evolution.activeBranches(id) : [];
-      const b = list[0] || null, m = combineMods(list);
+      const wv = d.weapon && MD.state && MD.ultrakill.variantDef(id); // ULTRAKILL: the weapon's variant
+      const b = list[0] || null, m = combineMods(wv ? list.concat([wv]) : list);
       let active = null, passive = null;
       if (d.active) {
         const a = d.active;

@@ -200,6 +200,7 @@
       if (opts.basic && en.def.traits.counter && N.chance(en.def.traits.counter.chance)) { // Water God Style: parry and answer
         clog(en.name + ' parries — and counters!', 'danger'); C.enemyAttack(en.def.traits.counter.mult, 'Counter'); return 0;
       }
+      if (!MD.ultrakill.preHit(en, opts)) return 0; // ULTRAKILL: the Apostle's teleport, Geryon's Emerald Barrier
       if (opts.basic) {
         mult *= s.basicMult;
         if (s.basicSpell) mult *= 1 + s.abilityDmgPct * Math.min(1, s.basicSpell); // Muscle Magic: fists count as spells
@@ -260,10 +261,13 @@
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
       dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
       dmg *= MD.fool.dealMult(opts);
+      dmg *= MD.ultrakill.dealMult(en, opts); // ULTRAKILL: coin, Slam Storage, overheat, Last Stand
       if (opts.source === 'ally') dmg *= 1 + s.allyDmgPct;                // Commander: allies, shadows and pups                                         // Akashic Records: fists in the Fool's World
       C.dealEnemy(dmg, element, opts.source || 'basic', opts.meter);
       MD.between.onDealt(dmg, opts); // Imaginary Space stores a share
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
+      if (opts.basic) MD.ultrakill.onBasicHit(dmg); // Blood is Fuel
+      MD.ultrakill.onDealt(en, dmg); // Geryon: overheat
       const label = opts.name ? opts.name : 'You hit';
       clog(label + ' ' + en.name + ' for ' + MD.fmt(dmg, 1) + (crit ? ' (critical!)' : '') + (aff === 0 ? ' — immune' : aff > 1 ? ' — weak!' : aff < 1 ? ' — resisted' : '') + '.', crit ? 'crit' : 'hit');
       // Steam Burst synergy: water soaks, fire detonates
@@ -309,10 +313,12 @@
     enemyAttack(mult, label, instantDeath) {
       const f = rt.fight, en = f.enemy, s = MD.stats.get(), p = MD.state.player;
       const dom = MD.jujutsu.domainOn(en), sure = dom && (s.simpleDomain || 0) < 1; // Jujutsu Kaisen: a domain's attacks are sure-hit
-      const unseen = ((en.def.traits.unseen || C.standHidden(en)) && s.spiritSight < 1) || f.timeStopping || sure;
+      const hidden = ((en.def.traits.unseen || C.standHidden(en)) && s.spiritSight < 1) || f.timeStopping || sure;
+      const unseen = hidden || !!(label && en.def.traits.undodgeable); // Sisyphus Prime: slams cannot be dodged
       if (has(en.statuses, 'blind') && N.chance(0.5)) { clog(en.name + ' swings blindly and misses.', 'good'); return 0; }
       if (MD.between.reflect(en, label, mult)) return 0; // Mirror Guard
       if (f.ballet > 0 && MD.fate.quirk('ballet')) { f.ballet--; { const L = MD.data.meltLines.ballet; clog('Crime Ballet: she pirouettes you past ' + (label || en.name + '\'s attack') + '. ' + L[Math.floor(Math.random() * L.length)], 'good'); } return 0; }
+      if (!hidden && MD.ultrakill.parry(en, label, mult)) return 0; // ULTRAKILL: Feedbacker
       if (!unseen && s.playerEvasion > 0 && N.chance(s.playerEvasion)) { clog('You dodge ' + (label || en.name + '\'s attack') + ' on instinct.', 'good'); MD.state.stats.tempo++; return 0; }
       if (!unseen && MD.rareFinds.josephDodge(label, en)) return 0; // Joseph's Next Line
       const evade = !unseen && rt.playerStatuses.find(x => x.id === 'evade');
@@ -342,7 +348,7 @@
       else if (en.enraged) raw *= en.def.traits.enrage.atkMult;
       const el = en.def.element;
       const res = Math.min(0.9, (s.resist[el] || 0) + ((f.adapt && f.adapt[el]) || 0));
-      let dmg = raw * raw / (raw + s.def) * (1 - res) * N.rand(0.9, 1.1);
+      let dmg = raw * raw / (raw + s.def * MD.ultrakill.defMult(en)) * (1 - res) * N.rand(0.9, 1.1); // Primes hit through DEF
       if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).take;
       if (en.melt) dmg *= Math.max(0, 1 - MD.data.meltConfig.virus.per * en.melt); // Melt Virus: it has less left to hit with
       if (f.melted) dmg *= 1 + MD.data.meltConfig.drain.per * f.melted;
@@ -351,6 +357,7 @@
       dmg *= MD.between.takenMult(en); // Echo Step; the Devourer won the analysis race
       if (f.kaleido > 0 && dmg > 0) { const soak = Math.min(f.kaleido, dmg); f.kaleido -= soak; dmg -= soak; if (f.kaleido <= 0) clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
       p.hp -= dmg; MD.rareFinds.onHitTaken(en, dmg); // Stellaron Core: Preservation reflects
+      MD.ultrakill.onHitTaken(dmg, s); // ULTRAKILL: Hard Damage, the meter drains
       if (dmg > 0) { f.taken = (f.taken || 0) + dmg; MD.fate.onHitTaken(); } // damage taken this fight: Spartacus and Angra Mainyu
       if (en.def.traits.drain && dmg > 0) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
       C.adapt(el);
@@ -372,7 +379,7 @@
         f.erasing = false;
         rt.playerStatuses = rt.playerStatuses.filter(x => x.id === 'curseMark' || x.id === 'poison' || x.id === 'burn');
         p.mana = 0;
-        for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero])) if (id) rt.cooldowns[id] = MD.abilities.activeInfo(id).cooldown;
+        for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero, MD.state.arm])) if (id) rt.cooldowns[id] = MD.abilities.activeInfo(id).cooldown;
         MD.fate.np = 0;
         clog('🌫 The fog erases you: buffs gone, mana gone, every cooldown restarted.', 'danger');
       }
@@ -410,11 +417,12 @@
       if (disabled()) return false;
       if (MD.fool.blocks(id)) return false; // Akashic Records: the Fool's World seals magic
       if (MD.between.sealed(id)) return false; // the Devourer ate this slot for the fight
+      if (d.arm && !MD.ultrakill.armUsable()) return false; // ULTRAKILL: arms work outside Hell only after Minos Prime
       if (id === 'explosion' && MD.resources.itemCount('manatite') > 0) return true;
       return MD.state.player.mana + 1e-9 >= MD.alchemy.manaCost(id, MD.abilities.activeInfo(id).cost); // Fullmetal Alchemist: Equivalent Exchange
     },
     cast(id, manual) {
-      if (!C.canCast(id) || (MD.state.loadout.indexOf(id) < 0 && MD.state.stand !== id && MD.state.hero !== id)) return false;
+      if (!C.canCast(id) || (MD.state.loadout.indexOf(id) < 0 && MD.state.stand !== id && MD.state.hero !== id && MD.state.arm !== id)) return false;
       const info = MD.abilities.activeInfo(id), own = MD.state.abilities[id];
       if (MD.codes.castCostsHp()) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * 0.01); } // Youjo Senki (or ELINIUM): mental pollution
       if (MD.stats.get().gluttonous) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * 0.02); } // Gluttonous Form: hunger has a price
@@ -429,7 +437,9 @@
       own.uses++;
       if (manual) own.manual++;
       MD.abilities.gainMastery(id, manual ? 2 : 1); // active play: manual casts train mastery twice as fast
-      C.applyAbility(id, info, false); rt.exchange = false;
+      if (MD.ultrakill.blocksCast(id)) { MD.bus.emit('combat:cast', { id }); return true; } // Sisyphus Prime: "NICE TRY!"
+      MD.ultrakill.onCast(id); rt.ukCoinFresh = true; // ULTRAKILL: style; a fresh coin waits for the next hit
+      C.applyAbility(id, info, false); rt.exchange = false; rt.ukCoinFresh = false;
       MD.fate.onCast();
       MD.bus.emit('combat:cast', { id });
       return true;
@@ -496,7 +506,7 @@
           if (en.charging) {
             if (rt.fight.melted) { rt.fight.melted = Math.max(0, rt.fight.melted - MD.data.meltConfig.drain.cleanse); clog('You pull part of yourself back out of the Melt Virus. ' + MD.data.meltLines.take, 'good'); }
             clog(name + ' interrupted ' + en.charging.name + '!', 'good');
-            en.charging = null; en.timer = 0; C.tempoRefund();
+            en.charging = null; en.timer = 0; C.tempoRefund(); MD.ultrakill.onInterrupt();
             MD.abilities.gainMastery(id, 3);
             if (st.abilities[id]) st.abilities[id].procs++; // a borrowed draft Servant has no record
           }
@@ -585,6 +595,7 @@
       const st = MD.state, info = MD.abilities.activeInfo(id), act = Object.assign({}, info.active, { cost: info.cost }), en = rt.fight.enemy;
       if (en.def.atk === 0 && en.def.interval === 0) return false; // never waste mana on objects
       const tags = act.tags || [], predict = MD.sage.has('prediction');
+      { const u = MD.ultrakill.shouldAutoCast(id, en); if (u !== null) return u; } // ULTRAKILL: parry timing, Slam Storage, arms
       // keep mana for absorbing this target
       if (st.predator.autoAbsorb && en.def.absorb && MD.predator.eligibility(en.id, null).reasons.filter(r => r.indexOf('finished') < 0).length === 0) {
         if (st.player.mana - MD.alchemy.manaCost(id, act.cost) < MD.predator.manaCost(en.id)) return false;
@@ -679,7 +690,7 @@
         x.t -= dt; if (x.t <= 0) rt.playerStatuses.splice(i, 1);
       }
       // Player regen + aura
-      C.healPlayer((s.regen + s.regenPct * s.maxHp) * dt * (s.lowHpRegen ? 1 + s.lowHpRegen * Math.max(0, 1 - p.hp / s.maxHp) : 1)); // Perfect Cell: faster near death
+      C.healPlayer(MD.ultrakill.regenMult() * (s.regen + s.regenPct * s.maxHp) * dt * (s.lowHpRegen ? 1 + s.lowHpRegen * Math.max(0, 1 - p.hp / s.maxHp) : 1)); // Perfect Cell: faster near death
       if (tr.aura) {
         const ae = tr.aura.element, ad = (f.adapt && f.adapt[ae]) || 0;
         p.hp -= en.atk * tr.aura.dps * dt * (1 - Math.min(0.9, (s.resist[ae] || 0) + ad));
@@ -689,8 +700,8 @@
       // Enemy statuses
       for (let i = en.statuses.length - 1; i >= 0; i--) {
         const x = en.statuses[i];
-        if (x.id === 'poison' || x.id === 'burn') {
-          const el = x.id === 'burn' ? 'fire' : 'poison', aff = en.def.affinity[el];
+        if (x.id === 'poison' || x.id === 'burn' || x.id === 'bleed') {
+          const el = x.id === 'burn' ? 'fire' : x.id === 'bleed' ? 'physical' : 'poison', aff = en.def.affinity[el];
           const web = el === 'poison' && MD.evolution.synergy('toxicWeb') && has(en.statuses, 'slow') ? 1.5 : 1;
           C.dealEnemy(x.power * x.srcAtk * dt * (aff == null ? 1 : aff) * web * (el === 'poison' ? 1 + s.poisonPct : 1), el); // Monarch's Toxin
         }
@@ -751,7 +762,7 @@
 
       // Auto-cast
       if (MD.sage.has('autocast')) {
-        for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero])) {
+        for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero, MD.state.arm])) {
           if (id && MD.state.autoCast[id] && C.canCast(id) && C.shouldAutoCast(id)) C.cast(id, false);
           if (en.hp <= 0) break;
         }
@@ -765,7 +776,8 @@
       if (en.hp > 0) MD.fool.combatTick(dt); // Akashic Records: the Fool's World
       if (en.hp > 0) MD.pups.combatTick(dt, en);
       if (en.hp > 0) MD.shadows.combatTick(dt, en); // Solo Leveling: the Shadow Army
-      if (en.hp > 0) MD.between.combatTick(dt, en); // The Space Between: copied skills, the void's hunger, Veldora's roar
+      if (en.hp > 0) MD.between.combatTick(dt, en);
+      if (en.hp > 0) MD.ultrakill.combatTick(dt, en); // ULTRAKILL: swords, orbs, Last Stand, V2's retreat // The Space Between: copied skills, the void's hunger, Veldora's roar
 
       // Player basic attack
       if (!disabled() && en.hp > 0) {
@@ -775,7 +787,7 @@
       }
 
       // Enemy action
-      if (en.def.interval > 0 && en.hp > 0 && !has(en.statuses, 'stun') && !has(en.statuses, 'timeStop') && !has(en.statuses, 'calmed')) {
+      if (en.def.interval > 0 && en.hp > 0 && !has(en.statuses, 'stun') && !has(en.statuses, 'timeStop') && !has(en.statuses, 'calmed') && !has(en.statuses, 'frozen')) {
         let speed = (has(en.statuses, 'slow') ? 1 / 1.6 : 1) * (en.speedMult || 1);
         if (en.enraged && !has(en.statuses, 'weaken')) speed *= tr.enrage.speedMult;
         if (en.charging) {
@@ -846,12 +858,13 @@
       if (rt.cal && !en.boss) rt.cal.k++;
       if (MD.realms.has('blood') && !MD.tower.active()) C.healPlayer(s.maxHp * 0.1); // Chainsaw Man: Blood
       if (s.killHealPct) C.healPlayer(s.maxHp * s.killHealPct); // Blood Devil's Hunger
+      MD.ultrakill.rewardStart(en); // ULTRAKILL: the style meter multiplies Essence and XP
       const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult, 'combat');
       MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult * (MD.shadows.active() ? 1 + MD.data.shadowConfig.xpBonus : 1)); // Solo Leveling: the System
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d, { mult: MD.loot.dropMult(en) });
       MD.loot.onVictory(en); // Named Monsters, chests, Zone Trophies
-      MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en); MD.saiki.onVictory(en, rt.fight.elapsed); MD.quartet.onVictory(); MD.gintama.onVictory(); MD.diaries.onVictory(); MD.codes.onVictory(en);
+      MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en); MD.saiki.onVictory(en, rt.fight.elapsed); MD.ultrakill.onVictory(en, rt.fight.elapsed); MD.quartet.onVictory(); MD.gintama.onVictory(); MD.diaries.onVictory(); MD.codes.onVictory(en);
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1; MD.statistics.onKill(en);
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);

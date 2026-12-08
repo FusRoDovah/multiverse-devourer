@@ -36,6 +36,7 @@
     // ---- Eaten ----
     walkingMushroom: { kind: 'eat', realm: 'delicious', chance: 0.0001, icon: '🍄', name: 'Perfectly Cooked Walking Mushroom', desc: 'Senshi\'s masterpiece. Eating one: +1% ATK, DEF and max HP, for good.' },
     shionBento: { kind: 'eat', realm: 'jura', chance: 0.0001, icon: '🍱', name: 'Shion\'s Forbidden Bento', desc: 'It is purple. It is warm. It moved. Eating it: +100% ATK for 10 minutes — or poison for 30 seconds while Benimaru faints.' },
+    hellRocket: { kind: 'once', realm: 'ultrakill', chance: 0.0001, icon: '🚀', name: 'Hell-Forged Rocket', desc: 'A rocket someone forged in the fires of Violence and never fired. Loaded into your Rocket Launcher, Freezeframe lasts 4 s instead of 2, and frozen enemies take 50% more damage.' },
     coffeeJelly: { kind: 'eat', realm: 'saiki', chance: 0.0001, icon: '🍮', name: 'Coffee Jelly', desc: 'Saiki\'s one weakness. Eating it: the game runs twice as fast for 10 minutes, so he can finish everything and enjoy it.' }
   };
   D.rareFindOrder = ['db1', 'db2', 'db3', 'db4', 'db5', 'db6', 'db7', 'grimoirePage', 'truckBumper', 'goldenBall', 'shonenJump', 'josephsLine', 'ainzScript', 'cidNotebook', 'finger21', 'tracksuit', 'stellaronCore', 'walkingMushroom', 'shionBento', 'coffeeJelly'];

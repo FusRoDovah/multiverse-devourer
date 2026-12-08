@@ -2237,4 +2237,65 @@ fuseIt('endlessGluttony');s=MD.stats.get();ok(s.absorbHealPct>=0.2&&s.devourChan
 fuseIt('livingShell');ok(MD.stats.get().shrug>0,'Living Shell: shrug off the first status');
 ok(D.achievements.fusionTen&&D.achievements.fusionAll,'fusion achievements');}
 
+// ---------- ULTRAKILL (v1.89.0): the coin, Blood is Fuel, the style meter, Hard Damage, arms, weapons, P-Ranks ----------
+{fresh();const st=MD.state,C=MD.combat,UK=MD.ultrakill,CF=MD.data.ultrakillConfig,D=MD.data;
+const bossZone=(rid,b)=>D.realms[rid].zones.find(z=>z.boss===b).id,beat=(rid,b)=>{MD.realms.ensureProgress(rid).bossesDefeated[bossZone(rid,b)]=true;};
+ok(D.realms.ultrakill.secret&&D.realms.ultrakill.zones.filter(z=>!z.secret).length===8&&D.realms.ultrakill.zones.filter(z=>!z.secret).every(z=>z.pool.length===2)&&Object.values(D.raids).filter(r=>r.realm==='ultrakill').length===4,'ULTRAKILL: 8 layers with 2 enemies each, a secret zone and 4 raids');
+ok(D.realms.ultrakill.zones.find(z=>z.id==='fraud').boss==='geryon'&&MD.avatars.bossOf('ultrakill').boss==='geryon','… Geryon guards Fraud and earns the Marksman Coin emblem');
+// the coin: D'Arby, bad-luck protection
+st.player.level=9999;beat('jojo','darby');const mr=Math.random;Math.random=()=>0.999;
+for(let i=0;i<CF.coin.pity-1;i++){C.reset(true);C.spawn('darby',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();}
+ok(MD.resources.itemCount('marksmanCoin')===0&&st.ultrakill.darbyDry===CF.coin.pity-1,'Marksman Coin: no luck in '+(CF.coin.pity-1)+' D\'Arby kills…');
+C.spawn('darby',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();Math.random=mr;ok(MD.resources.itemCount('marksmanCoin')===1&&st.ultrakill.darbyDry===0,'… guaranteed on kill '+CF.coin.pity);
+MD.realms.checkUnlocks();ok(!MD.realms.unlocked('ultrakill')&&/Hell wants this coin/.test(UK.coinHint()),'the coin alone does not open Hell (Reze first) — the hint says so');
+beat('chainsaw','reze');MD.realms.checkUnlocks();ok(MD.realms.unlocked('ultrakill')&&UK.coinHint()==='','… with Reze beaten, Hell opens');
+// arriving: Feedbacker and a revolver
+ok(MD.realms.travel('ultrakill'),'travel to Hell');UK.tick(0.1);ok(MD.abilities.owned('feedbacker')&&MD.abilities.owned('revolver')&&st.arm==='feedbacker'&&UK.variants('revolver').join()==='piercer'&&UK.mode('revolver')==='piercer','Hell hands you Feedbacker (on your arm) and a revolver with its first variant');
+// Blood is Fuel
+st.player.level=30;MD.stats.invalidate();let s=MD.stats.get();st.upgrades.regenGel=50;MD.stats.invalidate();s=MD.stats.get();
+C.reset(true);C.spawn('filth',1);C.rt.phase='fighting';const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;en.def={...en.def,interval:0,traits:{}};
+st.player.hp=s.maxHp*0.5;C.rt.pTimer=-99;C.fightStep(1,s,st.player);ok(Math.abs(st.player.hp-s.maxHp*0.5)<1e-6,'Blood is Fuel: no regeneration in Hell');
+C.hitEnemy(1,'physical',{basic:true});ok(st.player.hp>=s.maxHp*0.5+s.maxHp*CF.basicHeal-1e-6,'… a basic hit that lands heals 2% max HP');
+// style meter
+st.ultrakill.style=0;const p0=UK.points();C.hitEnemy(1,'physical',{basic:true});ok(UK.points()>p0,'style: hits add points');
+st.ultrakill.lastCast='';st.ultrakill.repeat=0;let a=UK.points();UK.onCast('revolver');const g1=UK.points()-a;a=UK.points();UK.onCast('revolver');const g2=UK.points()-a;ok(Math.abs(g2-g1/2)<1e-6,'… repeating the same skill earns half');
+st.ultrakill.style=CF.ranks[7].pts;ok(UK.rank().name==='ULTRAKILL'&&Math.abs(UK.rewardMult()-2.5)<1e-9,'ULTRAKILL rank: ×2.5 rewards');
+{const mr2=Math.random;Math.random=()=>0.99;const win=sty=>{st.ultrakill.style=sty;C.spawn('filth',1);C.rt.phase='fighting';const q=C.rt.fight.enemy;q.hp=0;const e=st.resources.essence;C.victory();return [st.resources.essence-e,q.rewardMult];};
+const w1=win(CF.ranks[7].pts),w2=win(0);Math.random=mr2;ok(w1[1]===2.5&&w2[1]===1&&Math.abs(w1[0]/w2[0]-2.5)<0.01,'… the meter multiplies a win\'s Essence ('+MD.fmt(w1[0])+' vs '+MD.fmt(w2[0])+')');}
+st.ultrakill.style=1000;UK.drain(s.maxHp*0.5,s.maxHp);ok(st.ultrakill.style<1000,'… damage taken drains it');
+C.rt.phase='resting';st.ultrakill.style=1000;UK.tick(1);ok(Math.abs(st.ultrakill.style-970)<1e-6,'… and outside fights it decays 3%/s');
+// Prime Sanctum
+const ps=D.realms.ultrakill.zones.findIndex(z=>z.id==='primeSanctum');st.ultrakill.bestRank=6;ok(!MD.evolution.checkAll(D.realms.ultrakill.zones[ps].secret).ok,'Prime Sanctum: closed below ULTRAKILL');st.ultrakill.bestRank=7;ok(MD.evolution.checkAll(D.realms.ultrakill.zones[ps].secret).ok,'… open once you reached it');
+// Hard Damage
+MD.stats.invalidate();s=MD.stats.get();const hp0=s.maxHp;C.reset(true);C.spawn('filth',1);C.rt.phase='fighting';UK.onHitTaken(hp0*0.3,s);MD.stats.invalidate();ok(Math.abs(MD.stats.get().maxHp-(hp0-hp0*0.3*0.3))<1e-6,'Hard Damage: a big hit takes 30% of itself off max HP');
+UK.tick(5.1);MD.stats.invalidate();ok(Math.abs(MD.stats.get().maxHp-hp0)<1e-6,'… for 5 seconds');
+// parry
+MD.stats.invalidate();s=MD.stats.get();C.reset(true);C.spawn('stray',1);C.rt.phase='fighting';const e3=C.rt.fight.enemy;e3.hp=e3.maxHp=1e12;st.player.hp=s.maxHp*0.5;st.player.mana=1e4;
+ok(C.cast('feedbacker',true)&&C.rt.playerStatuses.some(x=>x.id==='parry'),'Feedbacker raises a parry');const hpE=e3.hp;C.enemyAttack(3,'Hell Orb');
+ok(st.player.hp>=s.maxHp*0.75-1e-6&&e3.hp<hpE&&st.abilities.feedbacker.procs===1,'… the hit is negated, reflected and heals 25%');
+e3.charging={name:'Hell Orb',t:0.5,total:1.8,mult:2.8};ok(UK.autoParry(e3)&&UK.shouldAutoCast('feedbacker',e3)===true,'auto-parry: only a visible charge inside the 0.6 s window');e3.charging={name:'Hell Orb',t:1.5,total:1.8,mult:2.8};ok(!UK.shouldAutoCast('feedbacker',e3),'… not earlier');
+// arms outside Hell
+MD.realms.travel('jura');ok(!UK.armUsable()&&!C.canCast('feedbacker'),'arms are locked outside Hell before Minos Prime');st.ultrakill.minos=true;ok(UK.armUsable()&&UK.meterOn()&&Math.abs(UK.factor()-0.2)<1e-9,'… after Minos: arms everywhere, the meter at 20%');
+st.ultrakill.style=CF.ranks[7].pts;ok(Math.abs(UK.rewardMult()-1.3)<1e-9,'… ULTRAKILL outside Hell is ×1.3');st.ultrakill.minos=false;
+// weapons and the Terminal
+MD.realms.travel('ultrakill');st.items.hellBlood=500;st.items.machineScrap=500;st.items.hellEnergy=100;
+ok(!UK.buyStatus('revolver','marksman').ok,'Terminal: the second variant needs 50 finishing blows');st.abilities.revolver.kills=50;ok(UK.buy('revolver','marksman')&&UK.variants('revolver').length===2,'… then it can be bought');
+ok(!UK.buyStatus('revolver','sharpshooter').ok,'… the third needs mastery 5');st.abilities.revolver.mastery=1e9;ok(UK.buy('revolver','sharpshooter'),'… then it can be bought too');
+ok(UK.setVariant('revolver','sharpshooter')&&MD.abilities.effective('revolver').active.hits===3,'Sharpshooter: the variant changes the shot (3 hits)');
+MD.realms.travel('jura');ok(!UK.setVariant('revolver','piercer')&&UK.mode('revolver')==='sharpshooter','outside Hell a weapon stays in its last variant');st.ultrakill.minos=true;ok(UK.setVariant('revolver','piercer'),'… until Minos Prime');st.ultrakill.minos=false;
+ok(st.ultrakill.bloodSpent>=60,'Hellblood spent is counted ('+st.ultrakill.bloodSpent+')');
+// bosses
+MD.realms.travel('ultrakill');C.reset(true);C.spawn('v2Limbo',1);C.rt.phase='fighting';let b=C.rt.fight.enemy;b.hp=b.maxHp*0.2;C.fightStep(0.01,MD.stats.get(),st.player);ok(st.realm.progress.ultrakill.bossesDefeated.limbo,'V2 retreats at 25% HP — and that counts as a win');
+C.spawn('gabrielJudge',1);C.rt.phase='fighting';b=C.rt.fight.enemy;ok(!b.barrierUp,'Gabriel: no barrier at first');b.hp=b.maxHp*0.4;UK.combatTick(0.1,b);ok(b.barrierUp,'… his swords rise below half HP');
+C.spawn('geryon',1);C.rt.phase='fighting';b=C.rt.fight.enemy;b.hp=b.maxHp=1e9;UK.onDealt(b,b.maxHp*0.3);ok(b.statuses.some(x=>x.id==='overheated')&&b.statuses.some(x=>x.id==='stun'),'Geryon overheats: stunned, ×3 damage taken');
+C.spawn('sisyphusPrime',1);C.rt.phase='fighting';ok(UK.blocksCast('revolver')&&!UK.blocksCast('revolver'),'Sisyphus Prime parries the first skill in 10 s, not the second');
+// P-Ranks
+st.ultrakill.pranks={};C.reset(true);C.spawn('filth',1);C.rt.phase='fighting';st.ultrakill.style=CF.ranks[6].pts;C.rt.fight.elapsed=2;C.rt.fight.taken=0;C.rt.fight.enemy.hp=0;C.victory();ok(UK.grade(C.zone().id)==='P','P-Rank: fast, unhurt and stylish');
+for(const z of UK.mainLayers())st.ultrakill.pranks[z]=5;MD.stats.invalidate();MD.achievements.check(false);ok(UK.pAll()&&st.achievements.done.pRankAll&&MD.avatars.earned('pRank'),'P on every layer: achievement and the P-Rank emblem');
+// save/load
+const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.ultrakill.variants.revolver.length===3&&sv.arm==='feedbacker'&&sv.ultrakill.pranks.limbo===5,'ULTRAKILL state survives save/load');
+const bad=JSON.parse(JSON.stringify(st));bad.arm='revolver';bad.ultrakill.variants.revolver=['nope','piercer'];bad.ultrakill.variants.ghost=['x'];const sb=MD.stateSchema.sanitize(bad);ok(sb.arm===null&&sb.ultrakill.variants.revolver.join()==='piercer'&&!sb.ultrakill.variants.ghost,'… damaged data is repaired');
+ok(MD.data.codes.bloodIsFuel&&MD.data.uiThemes.bloodIsFuel&&MD.data.uiThemes.bloodIsFuel.bg==='hell','BLOOD-IS-FUEL theme code');
+MD.realms.travel('jura');}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

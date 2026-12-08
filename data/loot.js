@@ -34,7 +34,7 @@
   /* Chest names per realm (flavour only). */
   D.chestNames = { jura: 'Tempest Supply Crate', konosuba: 'Cabbage Crate', overlord: 'Nazarick Treasury Box', rezero: 'Roswaal\'s Sealed Box', jojo: 'Speedwagon Foundation Case',
     fate: 'Holy Grail Reliquary', dragonball: 'Hoi-Poi Capsule', onepunch: 'Supermarket Bargain Bag', frieren: 'Totally Real Treasure Chest', delicious: 'Dungeon Lunchbox',
-    chainsaw: 'Public Safety Locker', mushoku: 'Adventurer\'s Satchel', saiki: 'Coffee Jelly Box', gintama: 'Yorozuya Delivery', between: 'Box From Nowhere' };
+    chainsaw: 'Public Safety Locker', mushoku: 'Adventurer\'s Satchel', saiki: 'Coffee Jelly Box', ultrakill: 'Terminal Supply Drop', gintama: 'Yorozuya Delivery', between: 'Box From Nowhere' };
 
   /* Great Sage on your luck (Loot Ledger), by got/expected. */
   D.ledgerLines = [

@@ -51,6 +51,7 @@
         case 'ally': return { ok: !!(st.tempest && st.tempest.allies[r.ally]), text: 'Name ' + MD.data.allies[r.ally].name + ' in Tempest' };
         case 'building': { const l = MD.tempest.level(r.id); return { ok: l >= r.value, text: MD.data.buildings[r.id].name + ' level ' + r.value + ' in Tempest', have: l }; }
         case 'realm': return { ok: !!st.realm.unlocked[r.realm], text: 'Reach ' + MD.data.realms[r.realm].name };
+        case 'ultrakillRank': { const R = MD.data.ultrakillConfig.ranks, b = st.ultrakill ? st.ultrakill.bestRank : 0; return { ok: b >= r.value, text: 'Reach the style rank ' + R[r.value].name, have: b }; }
         case 'analysis': { const a = MD.sage.analysis(r.enemy); return { ok: a >= r.value, text: r.value + '% analysis of ' + MD.data.enemies[r.enemy].name, have: Math.floor(a) }; }
       }
       return { ok: false, text: 'Unknown requirement' };

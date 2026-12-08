@@ -5,6 +5,7 @@
    Code themes (MD.codes.uiTheme(), palettes in MD.data.uiThemes) take over while on:
    SILVER-WOLF: a game HUD — flickering pixel blocks, glitch bars, scrolling "LV.999"/"GG" code, a loading bar and HUD frames.
    AHA:         a stage — a giant grinning mask tilting in a spotlight, falling confetti, "HA" floating up.
+   BLOOD-IS-FUEL: Hell — a red sky, blood rain, rising embers and style ranks slashing across; a defeat flashes red.
    PATHSTRIDER: the magic circles in the Path's colours; Elation with God Mode splits the screen: Silver Wolf left, Aha right.
    One canvas behind the app, ~30 fps, paused while the tab is hidden; a still frame with Reduce motion;
    off entirely with settings.animatedBg = false. Pure presentation: never touches game state. */
@@ -23,7 +24,9 @@
   const HA = ['HA', 'HA', 'HAHA', '哈', '哈哈', 'Ha!', 'ha ha', '♪', '★', 'HA HA HA'];
   const CONF = ['255, 79, 123', '242, 201, 76', '255, 143, 192', '255, 255, 255', '176, 38, 59'];
   // Notification glow colours by toast kind (anything else uses the current theme's line colour)
-  const FLASH = { good: '110, 231, 168', warn: '251, 191, 36', level: '255, 214, 120', sage: '79, 214, 232' };
+  const STYLE_WORDS = ['DESTRUCTIVE', 'CHAOTIC', 'BRUTAL', 'ANARCHIC', 'SUPREME', 'SSADISTIC', 'SSSHITSTORM', 'ULTRAKILL', '+ PARRY', '+ RICOSHOT', '+ DISRESPECT', '+ INTERRUPTION', '+ FRIED', '+ FISTFUL OF DOLLAR'];
+  let rain = [], slashes = [];
+  const FLASH = { hell: '232, 32, 46', good: '110, 231, 168', warn: '251, 191, 36', level: '255, 214, 120', sage: '79, 214, 232' };
   let glow = null, lastFlash = -1e9, flashes = 0;
 
   const BG = MD.background = {
@@ -36,6 +39,7 @@
       document.addEventListener('visibilitychange', () => { if (document.hidden) BG.stop(); else BG.start(); });
       MD.bus.on('evolution:changed', BG.refresh);
       MD.bus.on('state:loaded', BG.refresh);
+      MD.bus.on('combat:defeat', () => { if (MD.codes.uiTheme() === 'bloodIsFuel') BG.flash('hell'); }); // BLOOD-IS-FUEL: a defeat flashes red
       BG.resize(); BG.refresh();
     },
     /** Pick the theme from the wisdom skill tier and the settings. */
@@ -91,6 +95,7 @@
       blocks = []; bars = [];
       has = Array.from({ length: Math.round(area / 50000) + 6 }, () => ({ x: rand(0, w), y: rand(0, h), v: rand(14, 34), a: rand(0.08, 0.3), s: rand(12, 26), p: rand(0, 6.28), g: HA[Math.floor(Math.random() * HA.length)] }));
       confetti = Array.from({ length: Math.round(area / 14000) }, () => ({ x: rand(0, w), y: rand(-h, h), v: rand(30, 80), r: rand(0, 6.28), vr: rand(-3, 3), sw: rand(0, 6.28), c: CONF[Math.floor(Math.random() * CONF.length)], s: rand(3, 7) }));
+      rain = Array.from({ length: Math.round(area / 9000) }, () => ({ x: rand(0, w), y: rand(-h, h), v: rand(380, 620), l: rand(8, 22), a: rand(0.08, 0.28) })); slashes = [];
       glyphs.forEach((g, i) => { g.col = i % cols; g.x = (g.col + 0.5) * w / cols + rand(-12, 12); g.code = CODE[Math.floor(Math.random() * CODE.length)]; });
     },
     start() { if (raf || !cv || document.hidden || MD.state.settings.animatedBg === false || MD.state.settings.reduceMotion) return; last = performance.now(); raf = requestAnimationFrame(BG.loop); },
@@ -111,6 +116,7 @@
         ctx.save(); ctx.beginPath(); ctx.rect(seam, 0, w - seam, h); ctx.clip(); BG.drawAha(dt, MD.data.uiThemes.aha); ctx.restore();
         for (let y = 0; y < h; y += 6) { const off = Math.sin(y * 0.05 + t * 9) * 3 + (Math.random() < 0.04 ? (Math.random() - 0.5) * 30 : 0); ctx.fillStyle = 'rgba(' + (y % 12 ? '79, 230, 255' : '255, 79, 123') + ', 0.18)'; ctx.fillRect(seam + off - 1, y, 2, 6); }
       }
+      else if (kind === 'hell') BG.drawHell(dt, pal);
       else if (kind === 'circles') BG.drawCircles(dt, pal);
       else if (mode === 'sage') BG.drawSage(dt); else BG.drawCircles(dt, THEMES[mode]);
     },
@@ -195,6 +201,30 @@
       [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]].forEach(([x, y, sx, sy]) => { ctx.beginPath(); ctx.moveTo(x, y + L * sy); ctx.lineTo(x, y); ctx.lineTo(x + L * sx, y); ctx.stroke(); });
       // Scan lines
       ctx.fillStyle = rgba(th.glyph, 0.02); for (let y = (t * 30) % 4; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+    },
+
+    /* ---- BLOOD-IS-FUEL: Hell ---- */
+    drawHell(dt, th) {
+      const rgba = (c, a) => 'rgba(' + c + ', ' + a.toFixed(3) + ')';
+      // A red sky, brighter near the horizon, pulsing like a heartbeat
+      const beat = 0.5 + 0.5 * Math.pow(Math.abs(Math.sin(t * 1.3)), 6);
+      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, rgba(th.line, 0.03)); g.addColorStop(0.7, rgba(th.line, 0.08 + 0.04 * beat)); g.addColorStop(1, rgba(th.line, 0.2 + 0.05 * beat));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      // Blood rain
+      ctx.lineWidth = 1.2;
+      for (const r of rain) { r.y += r.v * dt; r.x -= r.v * 0.08 * dt; if (r.y > h + 20) { r.y = -20 - Math.random() * 60; r.x = Math.random() * (w + 80); }
+        ctx.strokeStyle = rgba(th.line, r.a); ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x + r.l * 0.08, r.y - r.l); ctx.stroke(); }
+      // Embers rising
+      for (const m of motes) { m.y -= m.v * 1.4 * dt; m.x += Math.sin(t * 1.7 + m.p) * 14 * dt; if (m.y < -10) { m.y = h + 10; m.x = Math.random() * w; }
+        const fl = 0.4 + 0.6 * Math.abs(Math.sin(t * 5 + m.p)); ctx.fillStyle = rgba(Math.sin(m.p) > 0.3 ? th.glyph : th.line, 0.35 * fl); ctx.fillRect(m.x, m.y, m.r * 1.6, m.r * 1.6); }
+      // Style ranks slashing across, at an angle, then fading
+      if (Math.random() < 0.012 && slashes.length < 3) slashes.push({ word: STYLE_WORDS[Math.floor(Math.random() * STYLE_WORDS.length)], x: -300, y: h * (0.15 + Math.random() * 0.7), v: 900 + Math.random() * 500, age: 0, life: 2.2, s: 28 + Math.random() * 30 });
+      slashes = slashes.filter(q => (q.age += dt) < q.life);
+      ctx.textBaseline = 'middle';
+      for (const q of slashes) { q.x = Math.min(w * 0.5, q.x + q.v * dt); const a = q.age < 0.2 ? q.age / 0.2 : Math.max(0, 1 - (q.age - 0.2) / (q.life - 0.2));
+        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(-0.12); ctx.font = 'italic 900 ' + Math.round(q.s) + 'px "JetBrains Mono", monospace';
+        ctx.fillStyle = rgba(th.line, 0.22 * a); ctx.fillText(q.word, 4, 3); ctx.fillStyle = rgba(q.word.indexOf('+') === 0 ? th.node : th.glyph, 0.2 * a); ctx.fillText(q.word, 0, 0);
+        ctx.fillStyle = rgba(th.line, 0.25 * a); ctx.fillRect(-60, q.s * 0.55, Math.min(600, q.x + 60), 3); ctx.restore(); }
     },
 
     /* ---- AHA: the stage of the Aeon of Elation ---- */

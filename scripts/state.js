@@ -39,7 +39,9 @@
       shadows: { soldiers: 0, named: {}, extracted: 0, failed: 0 },          // Solo Leveling: the Shadow Army (default-filled)
       senshi: { eaten: {}, wins: 0, meal: null, meals: 0 },                  // Delicious in Dungeon: Senshi's cooking (default-filled)
       jujutsu: { fingers: 0 },                                                // Jujutsu Kaisen: Sukuna's fingers eaten (default-filled)
-      saiki: { attention: 0, noticed: 0, quietWins: 0 },                      // Saiki K.: Keep a Low Profile (default-filled)
+      saiki: { attention: 0, noticed: 0, quietWins: 0 },
+      ultrakill: { style: 0, bestRank: 0, darbyDry: 0, pranks: {}, minos: false, variants: {}, mode: {}, lastCast: '', repeat: 0, bloodSpent: 0, flags: {} }, // ULTRAKILL (default-filled, kept)
+      arm: null,  // ULTRAKILL: the arm slot (Feedbacker / Knuckleblaster)                      // Saiki K.: Keep a Low Profile (default-filled)
       abyss: { level: 0, until: 0, ascents: 0, worst: 0, deepest: 0 },        // Made in Abyss: the strain of ascending (default-filled)
       quartet: { fullWins: 0 },                                               // Isekai Quartet: wins with all four worlds in the loadout (default-filled)
       alchemy: { exchanges: 0, stone: 0, paid: {}, pick: '', locked: {} },   // Fullmetal Alchemist: Equivalent Exchange record (default-filled)
@@ -235,6 +237,11 @@
       else { c.auto = !!c.auto; c.last = Math.max(0, +c.last || 0); c.email = typeof c.email === 'string' ? c.email.slice(0, 200) : ''; } }
     { const t = st.trust, mx = MD.data.trustConfig.max; t.value = MD.num.clamp(+t.value || 0, 0, mx); t.best = MD.num.clamp(Math.max(+t.best || 0, t.value), 0, mx); t.gained = Math.max(0, +t.gained || 0);
       if (st.hero && !(st.abilities[st.hero] && MD.data.abilities[st.hero] && MD.data.abilities[st.hero].hero)) st.hero = null; }
+    if (st.arm && !(st.abilities[st.arm] && MD.data.abilities[st.arm] && MD.data.abilities[st.arm].arm)) st.arm = null;
+    { const u = st.ultrakill, W = MD.data.ultrakillWeapons; u.style = Math.max(0, +u.style || 0); u.bestRank = MD.num.clamp(Math.floor(+u.bestRank || 0), 0, MD.data.ultrakillConfig.ranks.length - 1);
+      for (const k of ['pranks', 'variants', 'mode', 'flags']) if (!u[k] || typeof u[k] !== 'object' || Array.isArray(u[k])) u[k] = {};
+      for (const w in u.variants) { if (!W[w] || !Array.isArray(u.variants[w])) { delete u.variants[w]; continue; } u.variants[w] = u.variants[w].filter((v, i, a) => W[w].some(x => x.id === v) && a.indexOf(v) === i); }
+      for (const z in u.pranks) u.pranks[z] = MD.num.clamp(Math.floor(+u.pranks[z] || 0), 0, 5); }
     { const d = st.den, cfg = MD.data.denConfig;
       d.patience = MD.num.clamp(Math.floor(+d.patience || 0), 0, cfg.handsPerHour); d.patienceAt = Math.max(0, +d.patienceAt || 0);
       for (const k of ['hands', 'won', 'lost', 'streak', 'best', 'caught', 'matches']) d[k] = Math.max(0, Math.floor(+d[k] || 0));
@@ -284,6 +291,7 @@
     st.presets = st.presets.filter(p => p && typeof p === 'object' && Array.isArray(p.loadout)).slice(0, 5).map(p => ({ name: String(p.name || 'Preset').slice(0, 24),
       loadout: p.loadout.map(x => (typeof x === 'string' ? x : null)), stand: typeof p.stand === 'string' ? p.stand : null, hero: typeof p.hero === 'string' ? p.hero : null,
       servant: typeof p.servant === 'string' ? p.servant : null, gear: p.gear && typeof p.gear === 'object' ? p.gear : {},
+      ...('arm' in p ? { arm: typeof p.arm === 'string' && MD.data.abilities[p.arm] && MD.data.abilities[p.arm].arm ? p.arm : null } : {}),
       ...('path' in p ? { path: MD.data.starrailConfig.paths[p.path] ? p.path : null } : {}) }));
     { const b = st.stats.bestHit; if (!b || typeof b !== 'object') st.stats.bestHit = { dmg: 0, source: '', enemy: '', t: 0 }; }
     st.log = st.log.filter(e => e && typeof e.text === 'string').slice(-60);

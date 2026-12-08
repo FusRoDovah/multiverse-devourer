@@ -112,6 +112,7 @@
         const found = MD.rareFinds.rollRealm(realm, T.rareMult, rnd);
         got.push(found.length ? found.map(id => MD.data.rareFinds[id].name).join(', ') : 'no Rare Find this time');
         const treat = pick(T.treat, rnd); MD.rareFinds.gain(treat, 1); got.push(MD.data.rareFinds[treat].name);
+        if (MD.ultrakill.chestCoin(rnd)) got.push('🪙 a dented Marksman Coin');
       }
       MD.log(T.icon + ' ' + T.name + ' ' + box + '! ' + got.join(', ') + '.', tier === 'wooden' ? 'loot' : 'level');
       MD.bus.emit('loot:chest', { tier });

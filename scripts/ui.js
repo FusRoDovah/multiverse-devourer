@@ -157,7 +157,7 @@
       B.on('codes:atomic', p => U.modal({ title: '☢ I am… atomic.', html: '<p style="font-size:15px">Violet light swallows the battlefield. When it fades, <b>' + esc(p.name) + '</b> is gone — and so is everything behind it, the clouds, and some of the sky.</p><p class="dim">Shadow Garden will be talking about this for weeks.</p>', buttons: [{ label: 'Adjust the long coat', cls: 'primary' }] }));
       B.on('starrail:path', () => { if (MD.codes.on('paths')) U.applySettings(); });
       B.on('starrail:godMode', () => { if (MD.codes.on('paths')) U.applySettings(); });
-      B.on('codes:changed', () => { U.applySettings(); U.markDirty('settings', 'overview', 'combat', 'sage'); });
+      B.on('codes:changed', p => { U.applySettings(); U.markDirty('settings', 'overview', 'combat', 'sage'); if (p && p.id === 'bloodIsFuel' && MD.codes.on('bloodIsFuel')) U.hellIntro(); });
       B.on('combat:defeat', () => { if (MD.codes.on('toBeContinued')) U.toBeContinued(); });
       B.on('codes:ironman', f => { U.setTab('combat'); U.markDirty('*'); U.modal({ title: '☠ Ironman: ' + esc(f.name) + ' has fallen',
         html: '<p>One defeat. No second chances. The game in save slot ' + f.slot + ' is gone.</p><dl class="kv"><dt>Level</dt><dd>' + fmt(f.level) + '</dd><dt>Last realm</dt><dd>' + esc(f.realm || '?') + '</dd><dt>Enemies defeated</dt><dd>' + fmt(f.kills) + '</dd><dt>Bosses in this run</dt><dd>' + fmt(f.streak) + '</dd><dt>Reincarnations</dt><dd>' + fmt(f.reincarnations) + '</dd><dt>Playtime</dt><dd>' + MD.fmtTime(f.playtime) + '</dd></dl>' +
@@ -361,6 +361,7 @@
       else if ((e.key === 'a' || e.key === 'A') && !MD.combat.autoAttack()) { ACTIONS.attack(); U.render(); }
       else if ((e.key === 's' || e.key === 'S') && MD.state.stand) { ACTIONS.castStand(); U.render(); }
       else if ((e.key === 'h' || e.key === 'H') && MD.state.hero) { ACTIONS.castHero(); U.render(); }
+      else if ((e.key === 'g' || e.key === 'G') && MD.state.arm) { ACTIONS.castArm(); U.render(); }
       else if ((e.key === 'n' || e.key === 'N') && MD.fate.servant()) { ACTIONS.releaseNP(); U.render(); }
       else if ((e.key === 'w' || e.key === 'W') && MD.state.realm.unlocked.starrail) ACTIONS.srPath();
       else if ((e.key === 'p' || e.key === 'P') && MD.codes.on('photoMode')) U.photo(true);
@@ -530,11 +531,29 @@
       if (el) el.textContent = q ? n + ' match' + (n === 1 ? '' : 'es') : '';
     },
     /** TO-BE-CONTINUED: a sepia freeze-frame and the arrow (2.6 s). */
+    /** ULTRAKILL: the style meter strip (always in Hell; elsewhere after Minos Prime unless hidden in Settings). */
+    ukStrip() {
+      const UK = MD.ultrakill, st = MD.state; if (!UK.meterOn()) return '';
+      if (!UK.inRealm() && st.settings.ukStripHide) return '';
+      const z = UK.inRealm() && MD.combat.zone(), pr = UK.inRealm() ? MD.data.realms.ultrakill.zones.filter(x => !x.secret || MD.combat.zoneClearedIn('ultrakill', MD.data.realms.ultrakill.zones.indexOf(x)) || UK.st().pranks[x.id] != null)
+        .map(x => { const g = UK.grade(x.id); return '<span class="prank' + (g === 'P' ? ' p' : '') + (z && z.id === x.id ? ' here' : '') + '" data-tip="' + esc(x.name + (g ? ': best ' + g : ': no grade yet') + '. Grades: time, damage taken and style rank at the kill. P needs all three perfect.') + '">' + (g || '–') + '</span>'; }).join('') : '';
+      return '<div class="event-strip uk-strip" role="note"><span class="uk-rank" data-k="ukRank"></span><span class="uk-meter"><i data-k="ukMeter"></i></span><span class="dim" data-k="ukMult"></span>' +
+        (UK.inRealm() ? '<span class="dim" style="font-size:12px">🩸 Blood is Fuel: no regen; basic hits heal 2%</span>' + (pr ? ' <span data-tip="P-Ranks per layer">🅿 ' + pr + '</span>' : '') : ' <span class="dim" style="font-size:12px">(' + Math.round(MD.data.ultrakillConfig.outside * 100) + '% of the bonus outside Hell)</span> <button class="btn sm ghost" data-action="ukStrip" data-tip="Hide the strip outside Hell (Settings brings it back). The bonus keeps working.">Hide</button>') + '</div>';
+    },
     toBeContinued() {
       if (document.querySelector('.tbc')) return;
       const el = document.createElement('div'); el.className = 'tbc' + (MD.state.settings.reduceMotion ? ' still' : ''); el.setAttribute('aria-hidden', 'true');
       el.innerHTML = '<div class="tbc-arrow">To Be Continued <span>⇦</span></div>';
       document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+    },
+    /** BLOOD-IS-FUEL: the line types out once when the theme is switched on. */
+    hellIntro() {
+      if (document.querySelector('.uk-intro')) return;
+      const el = document.createElement('div'); el.className = 'uk-intro'; el.setAttribute('aria-hidden', 'true');
+      const txt = MD.data.ultrakillConfig.intro, out = document.createElement('div'); out.className = 'uk-intro-text'; el.appendChild(out); document.body.appendChild(el);
+      if (MD.state.settings.reduceMotion) { out.textContent = txt; setTimeout(() => el.remove(), 2200); return; }
+      let i = 0; const step = () => { if (!el.isConnected) return; i++; out.textContent = txt.slice(0, i); if (i < txt.length) setTimeout(step, txt[i - 1] === '.' ? 260 : 45); else setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 700); }, 1300); };
+      step();
     },
     /** PHOTO-MODE: hide the interface, show only the background. */
     photo(on) {
@@ -649,6 +668,8 @@
     modeSwitch: id => !(MD.combat.rt.phase === 'fighting' && (MD.combat.rt.modeCd[id] || 0) > 0),
     cast: slot => { const id = MD.state.loadout[+slot]; return id && MD.combat.canCast(id); },
     castStand: () => !!MD.state.stand && MD.combat.canCast(MD.state.stand),
+    castArm: () => !!MD.state.arm && MD.ultrakill.armUsable() && MD.combat.canCast(MD.state.arm),
+    ukBuy: x => { const [w, v] = x.split('|'); return MD.ultrakill.buyStatus(w, v).ok; },
     castHero: () => !!MD.heroX.slotted() && MD.combat.canCast(MD.state.hero),
     releaseNP: () => MD.fate.canNP(),
     commandSeal: () => MD.fate.canSeal(),
@@ -762,6 +783,13 @@
     castStand: () => { if (MD.state.stand) MD.combat.cast(MD.state.stand, true); },
     castHero: () => { if (MD.heroX.slotted()) MD.combat.cast(MD.state.hero, true); },
     equipHero: d => { MD.heroX.equip(d.id); U.markDirty('abilities', 'combat'); },
+    castArm: () => { MD.ultrakill.castArm(); },
+    equipArm: d => { MD.ultrakill.equipArm(d.id); U.markDirty('abilities', 'combat'); },
+    unequipArm: () => { MD.ultrakill.unequipArm(); U.markDirty('abilities', 'combat'); },
+    armView: () => { U.abView = 'arsenal'; U.setTab('abilities'); U.markDirty('abilities'); },
+    ukVariant: d => { if (!MD.ultrakill.setVariant(d.id, d.v)) U.toast(MD.ultrakill.canSwitch(d.id) ? 'Variant switch on cooldown.' : 'Outside Hell your weapons stay in their last variant until you beat Minos Prime.', 'warn'); U.markDirty('abilities', 'combat'); },
+    ukBuy: d => { MD.ultrakill.buy(d.id, d.v); U.markDirty('abilities', 'inventory'); },
+    ukStrip: () => { MD.state.settings.ukStripHide = true; U.markDirty('combat'); },
     unequipHero: () => { MD.heroX.unequip(); U.markDirty('abilities', 'combat'); },
     equipStand: d => MD.abilities.equipStand(d.id),
     summonServant: d => MD.fate.summon(d.id),
@@ -1459,6 +1487,14 @@
         ? wrap('<button class="slot hero empty" data-action="tab" data-tab="abilities"><span class="key">H</span><span class="nm">⭐ Hero: none</span><span class="meta">' + (hasHeroes ? 'Choose one in Abilities › Heroes' : 'Spar with heroes in the Hero Tower') + '</span></button>')
         : wrap('<button class="slot hero" data-action="castHero" data-can="castHero" data-k="heroslot" data-tip="' + esc(MD.data.abilities[hid].description) + ' Power ×' + MD.heroX.heroMult().toFixed(2) + ' from Trust (key H)"><span class="key">H</span><span class="nm">⭐ ' + esc(MD.abilities.displayName(hid)) + '</span><span class="meta" data-k="herom"></span><span class="cd" data-k="herocd"></span></button>',
           auto ? toggle(st.autoCast[hid], 'toggleAuto', 'Auto', 'data-id="' + hid + '"') : '');
+      // Arm slot (ULTRAKILL): Feedbacker or Knuckleblaster, key G. Shown once you own an arm or have found the realm.
+      const UK = MD.ultrakill, aid = st.arm, hasArms = UK.arms().some(id => MD.abilities.owned(id));
+      const armSlot = !(hasArms || st.realm.unlocked.ultrakill) ? '' : !aid
+        ? wrap('<button class="slot arm empty" data-action="armView"><span class="key">G</span><span class="nm">🤜 Arm: none</span><span class="meta">' + (hasArms ? 'Choose one in Abilities › Arsenal' : 'Handed out in Hell') + '</span></button>')
+        : !UK.armUsable()
+        ? wrap('<button class="slot arm locked" data-action="armView" data-tip="' + esc(MD.data.abilities[aid].description) + '"><span class="key">G</span><span class="nm">🔒 ' + esc(MD.abilities.displayName(aid)) + '</span><span class="meta">Earn it: beat Minos Prime</span></button>')
+        : wrap('<button class="slot arm" data-action="castArm" data-can="castArm" data-k="armslot" data-tip="' + esc(MD.data.abilities[aid].description) + ' (key G)"><span class="key">G</span><span class="nm">🤜 ' + esc(MD.abilities.displayName(aid)) + '</span><span class="meta" data-k="armm"></span><span class="cd" data-k="armcd"></span></button>',
+          auto ? toggle(st.autoCast[aid], 'toggleAuto', 'Auto', 'data-id="' + aid + '"') : '');
       // Servant slot (Fate): the button releases the Noble Phantasm at 100% NP; the control row spends a Command Seal
       const hasServants = MD.fate.owned().length > 0, vid = MD.fate.servant();
       const sealBtn = '<button class="btn sm ghost" data-action="commandSeal" data-can="commandSeal" data-k="sealbtn" data-tip="Command Seal: fill the NP gauge to 100% at once. One returns every ' + Math.round(MD.fate.sealEvery() / 60) + ' minutes.">✋ Seal</button>';
@@ -1487,6 +1523,7 @@
         (MD.fool.active() ? '<div class="event-strip" role="note">🃏 <b>The Fool\'s World</b> <span class="mono" data-k="foolState"></span> — every ' + MD.data.foolConfig.period + ' s the field is sealed for ' + MD.data.foolConfig.sealed + ' s: magic skills cannot be cast, basic attacks and physical skills +' + Math.round(100 * MD.data.foolConfig.fist) + '%, enemy casters\' spells fizzle. Bring a physical skill.</div>' : '') +
         (MD.realms.has('weaknessBreak') ? (() => { const p = MD.starrail.path(), P = MD.data.starrailConfig.paths;
           return '<div class="event-strip" role="note">✦ ' + (MD.realms.has('weaknessBreak') ? '<b>Weakness Break</b> — weak elements wear Toughness down; a break stuns and opens a +25% window · ' : '') + 'Path: ' + (p ? P[p].icon + ' <b>' + esc(P[p].name) + '</b>' : 'none') + ' (slot W)</div>'; })() : '') +
+        U.ukStrip() +
         (MD.between.inRealm() ? '<div class="event-strip finale" role="note">🔊 <b>Echoes</b> — every enemy here brings a rule from its world. <span data-k="betweenState"></span></div>' : '') +
         (MD.gintama.active() && !MD.combat.rt.raid ? '<div class="event-strip" role="note">' + MD.gintama.def().icon + ' <b>' + esc(MD.gintama.def().name) + '</b> — ' + esc(MD.gintama.def().desc) + '</div>' : '') +
         (MD.abyss.level() ? '<div class="event-strip abyss-strip" role="note">🩸 <b>Strain of ascending</b> (layer ' + MD.abyss.level() + ': ' + esc(MD.data.abyssConfig.layers[MD.abyss.level()]) + ') — −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP' + (MD.abyss.numb() ? ', no telegraphs' : '') + ' · <span class="mono" data-until="' + MD.state.abyss.until + '">' + MD.fmtTime(MD.abyss.left()) + '</span> left</div>' : '') +
@@ -1507,7 +1544,7 @@
         '<div class="actions">' + slots +
         (MD.combat.autoAttack() ? '' : wrap('<button class="slot attack" data-action="attack" data-can="attack" data-tip="A basic attack. Auto-attack is off, so you swing yourself. Key A."><span class="key">A</span><span class="nm">⚔ Attack</span><span class="meta" data-k="atkm"></span><span class="cd" data-k="atkcd"></span></button>')) +
         wrap('<button class="slot focus" data-action="focus" data-can="focus" data-tip="Great Sage concentrates on the current enemy: +' + MD.sage.FOCUS_AMOUNT + '% analysis (before bonuses). Key F."><span class="key">F</span><span class="nm">◉ Focus Analysis</span><span class="meta" data-k="focm"></span><span class="cd" data-k="foccd"></span></button>') +
-        '</div>' + (standSlot + heroSlot + servantSlot + pathSlot ? '<div class="actions actions-extra" aria-label="Stand, Hero, Servant and Path">' + standSlot + heroSlot + servantSlot + pathSlot + '</div>' : '') +
+        '</div>' + (standSlot + heroSlot + armSlot + servantSlot + pathSlot ? '<div class="actions actions-extra" aria-label="Stand, Hero, Arm, Servant and Path">' + standSlot + heroSlot + armSlot + servantSlot + pathSlot + '</div>' : '') +
         (!auto ? '<p class="dim" style="margin:8px 0 0;font-size:12.5px">Abilities are manual (click or number keys) until Great Sage researches <b>Parallel Thought: Auto-Cast</b>. Manual casts always train mastery twice as fast.</p>' : '') +
         (st.tempest.party.length ? '<div class="party-row" data-k="party"></div>' : '') +
         (st.realm.current === 'herox' ? '<div class="trust-row" data-tip="Trust is your power in this realm (−30% to +50% damage). Wins raise it; defeats cost ' + (-MD.data.trustConfig.perDefeat) + '.">🤝 Trust <b data-k="trustc"></b> / ' + MD.data.trustConfig.max + '</div>' : '') +
@@ -1627,6 +1664,16 @@
       if (k.cabbageLeft) { const left = MD.cabbage.endsAt() - Date.now(); if (left <= 0 || !MD.cabbage.active()) U.markDirty('combat'); else setText(k.cabbageLeft, MD.fmtTime(left / 1000)); }
       else if (MD.cabbage.active() && MD.cabbage.unlocked() && !MD.combat.rt.raid && U._cabbageOn !== true) { U._cabbageOn = true; U.markDirty('combat'); }
       if (!MD.cabbage.active()) U._cabbageOn = false;
+      if (st.arm && k.armslot) {
+        const ad = st.arm, cd = rt.cooldowns[ad] || 0, info = MD.abilities.activeInfo(ad);
+        setText(k.armm, (info.cost ? fmt(info.cost, 1) + ' MP · ' : '') + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
+        k.armcd.style.height = (100 * cd / info.cooldown).toFixed(0) + '%';
+        setCls(k.armslot, 'ready', cd <= 0 && p.mana >= info.cost && rt.phase === 'fighting');
+      }
+      if (k.ukRank) { const UK = MD.ultrakill, C0 = MD.data.ultrakillConfig, ri = UK.rankIndex(), R = C0.ranks, nx = R[ri + 1], pts = UK.points();
+        if (k.ukRank._r !== ri) { k.ukRank._r = ri; k.ukRank.className = 'uk-rank r' + ri; setText(k.ukRank, R[ri].name.toUpperCase()); }
+        k.ukMeter.style.width = (100 * (nx ? (pts - R[ri].pts) / (nx.pts - R[ri].pts) : 1)).toFixed(1) + '%';
+        setText(k.ukMult, '×' + UK.rewardMult().toFixed(2) + ' rewards · ' + Math.round(pts) + ' style' + (UK.hardShown() > 0 ? ' · 🩸 Hard Damage −' + fmt(UK.hardShown()) + ' max HP' : '')); }
       if (st.stand && k.standslot) {
         const sd = st.stand, cd = rt.cooldowns[sd] || 0, info = MD.abilities.activeInfo(sd);
         setText(k.standm, MD.fool.blocks(sd) ? '🃏 sealed' : fmt(info.cost, 1) + ' MP · ' + (cd > 0 ? cd.toFixed(1) + 's' : 'ready'));
@@ -1909,6 +1956,8 @@
         foot += st.servant === id ? '<button class="btn sm on" data-action="dismissServant">Contracted · dismiss</button>' : '<button class="btn sm" data-action="summonServant" data-id="' + id + '">Form a contract</button>';
         if (auto && st.servant === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto NP', 'data-id="' + id + '"');
       }
+      if (d.arm) foot += st.arm === id ? '<button class="btn sm on" data-action="unequipArm">🤜 On your arm · take off</button>' : '<button class="btn sm" data-action="equipArm" data-id="' + id + '">Put on arm (G)</button>';
+      if (d.arm && auto && st.arm === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
       if (d.slottable) {
         foot += eq ? '<button class="btn sm on" data-action="unequip" data-id="' + id + '">Equipped · remove</button>' : '<button class="btn sm" data-action="equip" data-id="' + id + '">Equip</button>';
         if (auto && eq) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
@@ -1931,7 +1980,7 @@
         (id === 'predator' || id === 'greatSage' ? '<p><b>Evolution chain:</b> ' + MD.data.uniques[id].map((t, i) => i === MD.evolution.tier(id) ? '<b class="c-accent">' + esc(t.name) + '</b>' : esc(t.name)).join(' → ') + ' <span class="dim">(Evolution tab)</span></p>' : '') +
         '<p class="dim">Used ' + fmt(a.uses) + ' times.' + (d.source.enemy ? ' Decoded from ' + esc(MD.data.enemies[d.source.enemy].name) + '.' : '') + '</p>' +
         '</details>' +
-        PANELS.abilities.branchHTML(id) + PANELS.abilities.skillEvoHTML(id) +
+        PANELS.abilities.branchHTML(id) + PANELS.abilities.weaponHTML(id) + PANELS.abilities.skillEvoHTML(id) +
         (foot ? '<div class="foot">' + foot + '</div>' : '') + '</div>';
     },
     skillEvoHTML(id) {
@@ -2041,6 +2090,7 @@
       if (src.type === 'draft') return 'Draft-exclusive: win a Grail Draft with this Servant on your team — and it must not fall (Raids › Events, after your first tournament title).';
       if (src.type === 'quest') return 'Veldora\'s questline (Unlimited Imprisonment research).';
       if (src.type === 'research') return 'Research.';
+      if (src.type === 'realm') return MD.realms.secretHidden(src.realm) ? 'Handed out in a realm you have not found yet.' : 'Handed to you on arriving in ' + MD.data.realms[src.realm].name + '.';
       if (src.type === 'fusion') return 'Skill Fusion.';
       return 'Unknown origin.';
     },
@@ -2055,7 +2105,7 @@
     },
     build() {
       const st = MD.state, order = id => -MD.data.skillClasses[MD.abilities.skillClass(id)].order;
-      const special = id => { const d = MD.data.abilities[id]; return !!(d && (d.stand || d.servant || d.hero)); };
+      const special = id => { const d = MD.data.abilities[id]; return !!(d && (d.stand || d.servant || d.hero || d.arm || d.weapon)); };
       const all = Object.keys(st.abilities).filter(id => !st.abilities[id].mergedInto && !special(id)).sort((a, b) => order(a) - order(b));
       const F = U.abf, kindOf = id => { const d = MD.abilities.view(id); return d.active ? 'active' : d.passive ? 'passive' : 'other'; };
       const q = (F.q || '').trim().toLowerCase();
@@ -2078,12 +2128,14 @@
       const standN = standAll.filter(id => MD.abilities.owned(id)).length, servN = servAll.filter(id => MD.abilities.owned(id)).length;
       const showStands = standN > 0 || !!st.realm.unlocked.jojo, showServ = servN > 0 || !!st.realm.unlocked.fate;
       const heroAll = Object.keys(AD).filter(id => AD[id].hero), heroN = heroAll.filter(id => MD.abilities.owned(id)).length, showHero = heroN > 0 || !!st.realm.unlocked.herox;
-      if ((V === 'stands' && !showStands) || (V === 'servants' && !showServ) || (V === 'heroes' && !showHero)) V = U.abView = 'abilities';
-      const tabs = '<div class="subtabs">' + [['abilities', '✦ Abilities', all.length], showStands && ['stands', '「」 Stands', standN + '/' + standAll.length], showServ && ['servants', '⚜ Servants', servN + '/' + servAll.length], showHero && ['heroes', '⭐ Heroes', heroN + '/' + heroAll.length], ['synergies', '⚯ Synergies', synFound + '/' + synAll], ['fusions', '⚗ Fusions', fuseDone + '/' + fuseAll]].filter(Boolean).map(t =>
+      const ukAll = Object.keys(AD).filter(id => AD[id].arm || AD[id].weapon), ukN = ukAll.filter(id => MD.abilities.owned(id)).length, showUk = ukN > 0 || !!st.realm.unlocked.ultrakill;
+      if ((V === 'stands' && !showStands) || (V === 'servants' && !showServ) || (V === 'heroes' && !showHero) || (V === 'arsenal' && !showUk)) V = U.abView = 'abilities';
+      const tabs = '<div class="subtabs">' + [['abilities', '✦ Abilities', all.length], showStands && ['stands', '「」 Stands', standN + '/' + standAll.length], showServ && ['servants', '⚜ Servants', servN + '/' + servAll.length], showHero && ['heroes', '⭐ Heroes', heroN + '/' + heroAll.length], showUk && ['arsenal', '🔫 Arsenal', ukN + '/' + ukAll.length], ['synergies', '⚯ Synergies', synFound + '/' + synAll], ['fusions', '⚗ Fusions', fuseDone + '/' + fuseAll]].filter(Boolean).map(t =>
         '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="abView" data-v="' + t[0] + '">' + t[1] + ' <span class="dim">' + t[2] + '</span>' + (t[0] === 'fusions' && fuseReady ? ' <span class="badge-dot" title="' + fuseReady + ' fusion(s) ready"></span>' : '') + '</button>').join('') + '</div>';
       if (V === 'stands') return tabs + PANELS.abilities.standSection(standAll);
       if (V === 'servants') return tabs + PANELS.abilities.servantSection(servAll);
       if (V === 'heroes') return tabs + PANELS.abilities.heroSection(heroAll);
+      if (V === 'arsenal') return tabs + PANELS.abilities.arsenalSection(ukAll);
       if (V === 'synergies') return tabs + PANELS.abilities.synergySection();
       if (V === 'fusions') return tabs + PANELS.abilities.fusionSection();
       return tabs + PANELS.abilities.presetsCard() + '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (MD.state.stand ? ' · Stand: 「' + esc(MD.abilities.displayName(MD.state.stand)) + '」' : '') + '</span></div><div class="loadout-row">' + lo + '</div>' +
@@ -2156,6 +2208,29 @@
         PANELS.abilities.trustHTML() +
         (own.length ? '<div class="grid grid-cards" style="margin-top:12px">' + own.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No hero powers yet. Heroes spar in the Hero Tower; the strongest wait in the raids.</p>') +
         (lock.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + lock.length + ' remaining</span></div><div class="grid grid-cards">' + lock.map(id => PANELS.abilities.lockedSpecial(id, MD.data.abilities[id].source.type === 'raid' && MD.realms.unlocked('herox'))).join('') + '</div>' : '');
+    },
+    /** ULTRAKILL: weapons (loadout abilities with variants) and arms (the arm slot, key G). */
+    arsenalSection(ids) {
+      const st = MD.state, UK = MD.ultrakill, AD = MD.data.abilities;
+      const own = ids.filter(id => MD.abilities.owned(id)), lock = ids.filter(id => !MD.abilities.owned(id));
+      const arms = own.filter(id => AD[id].arm), guns = own.filter(id => AD[id].weapon);
+      const cur = st.arm ? '<b>🤜 ' + esc(MD.abilities.displayName(st.arm)) + '</b> is on your arm (key G)' + (UK.armUsable() ? '.' : ' — locked outside Hell until you beat Minos Prime.') + ' <button class="btn sm ghost" data-action="unequipArm">Take off</button>' : 'No arm equipped — pick one below (key G uses it).';
+      return '<div class="section-title"><h2>Arm Slot</h2><span class="dim">one arm at a time, separate from the loadout</span></div><p class="muted" style="margin:0 0 10px">' + cur + '</p>' +
+        (arms.length ? '<div class="grid grid-cards">' + arms.map(PANELS.abilities.card).join('') + '</div>' : '') +
+        '<div class="section-title"><h2>Weapons</h2><span class="dim">loadout abilities · three variants each, bought at the Terminal in Hell' + (UK.minos() ? '' : ' · outside Hell a weapon stays in its last variant until Minos Prime falls') + '</span></div>' +
+        (guns.length ? '<div class="grid grid-cards">' + guns.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No weapons yet. Hell hands out a revolver; the rest you take from its machines.</p>') +
+        (lock.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + lock.length + ' remaining</span></div><div class="grid grid-cards">' + lock.map(id => PANELS.abilities.lockedCard(id)).join('') + '</div>' : '');
+    },
+    /** A weapon's variants and the Terminal. */
+    weaponHTML(id) {
+      const UK = MD.ultrakill, list = MD.data.ultrakillWeapons[id]; if (!list || !MD.abilities.owned(id)) return '';
+      const own = UK.variants(id), cur = UK.mode(id), sw = UK.canSwitch(id);
+      return '<div class="branch chosen"><div class="kicker">Variants' + (sw ? ' · switch any time (1s cooldown in combat)' : ' · locked in its last variant outside Hell') + '</div><div class="variant-row">' +
+        list.map(v => { const o = own.indexOf(v.id) >= 0;
+          if (o) return '<button class="btn sm mode' + (v.id === cur ? ' on' : '') + '" data-action="ukVariant" data-id="' + id + '" data-v="' + v.id + '" data-tip="' + esc(v.desc) + '">' + (v.id === cur ? '● ' : '') + v.icon + ' ' + esc(v.name) + '</button>';
+          const b = UK.buyStatus(id, v.id), cost = b.cost ? Object.keys(b.cost).map(k => MD.data.items[k].icon + ' ' + b.cost[k]).join(' ') : '';
+          return '<button class="btn sm" data-action="ukBuy" data-id="' + id + '" data-v="' + v.id + '" data-can="ukBuy:' + id + '|' + v.id + '" data-tip="' + esc(v.desc + (b.why.length ? ' Needs: ' + b.why.join(' · ') : '')) + '">🖥 ' + v.icon + ' ' + esc(v.name) + ' · ' + cost + '</button>'; }).join('') +
+        '</div><div class="dim" style="font-size:12px">' + esc((list.find(v => v.id === cur) || {}).desc || '') + '</div></div>';
     },
     servantSection(ids) {
       const st = MD.state, SC = MD.data.servantClasses, C = MD.data.fateConfig;
@@ -2689,7 +2764,7 @@
         const order = MD.data.realmOrder.concat(['keys', 'other']).filter(g => groups[g]);
         const tile = id => { const it = MD.data.items[id], uses = PANELS.inventory.itemUses(id);
           const pr = MD.loot.pristine(id);
-          return '<div class="mat-tile" data-tip="' + esc(it.desc + (uses ? ' · Used for: ' + uses : '') + (pr ? ' · ✨ ' + pr + ' pristine (raise crafted gear quality)' : '')) + '"><span class="ic">' + it.icon + '</span><span class="nm">' + esc(it.name) + (pr ? ' <span class="c-accent">✨' + pr + '</span>' : '') + '</span><b class="mono">×' + fmt(MD.resources.itemCount(id)) + '</b></div>'; };
+          return '<div class="mat-tile" data-tip="' + esc(it.desc + (it.id === 'marksmanCoin' && MD.ultrakill.coinHint() ? ' ' + MD.ultrakill.coinHint() : '') + (uses ? ' · Used for: ' + uses : '') + (pr ? ' · ✨ ' + pr + ' pristine (raise crafted gear quality)' : '')) + '"><span class="ic">' + it.icon + '</span><span class="nm">' + esc(it.name) + (pr ? ' <span class="c-accent">✨' + pr + '</span>' : '') + '</span><b class="mono">×' + fmt(MD.resources.itemCount(id)) + '</b></div>'; };
         const mats = order.map(g => '<div class="mat-group"><div class="kicker">' + (g === 'keys' ? '🗝 Raid keys' : g === 'other' ? 'Other' : esc(MD.data.realms[g].name)) + ' <span class="dim">' + groups[g].length + '</span></div><div class="mat-grid">' + groups[g].map(tile).join('') + '</div></div>').join('') || '<p class="muted">No materials yet. Predator collects them by absorbing.</p>';
         const potion = MD.sage.has('potion');
         body = '<div class="mat-layout" style="margin-top:14px"><div><div class="section-title"><h2>Materials</h2><span class="dim">' + have.length + ' kinds · hover a material for what it is used for</span></div>' + mats + '</div>' +
@@ -3908,6 +3983,7 @@
         toggle(se.reduceMotion, 'toggleSetting', 'Reduce motion', 'data-key="reduceMotion"') +
         toggle(se.animatedBg !== false, 'toggleSetting', 'Animated background (' + ({ sage: 'Great Sage', raphael: 'Raphael', ciel: 'Ciel' })[MD.background ? MD.background.mode() : 'sage'] + ')', 'data-key="animatedBg"') +
         toggle(se.bgFlash !== false, 'toggleSetting', 'Background lights up on notifications', 'data-key="bgFlash"') +
+        (MD.ultrakill.minos() ? toggle(se.ukStripHide !== true, 'toggleSetting', 'Style meter strip outside Hell (ULTRAKILL)', 'data-key="ukStripHide"') : '') +
         PANELS.settings.notifyRow() +
         toggle(se.handForge !== false, 'toggleSetting', 'Forge gear by hand (Kaijin\'s timing strikes)', 'data-key="handForge"') +
         (MD.supply.has() ? toggle(se.supplyAsk !== false, 'toggleSetting', 'Just-in-Time Synthesis asks before crafting missing materials', 'data-key="supplyAsk"') : '') +

@@ -96,6 +96,7 @@ Every realm is a tribute to a series. All of them belong to their creators and r
 - **Gintama** — Hideaki Sorachi
 - **The Slime Diaries** — Shiba (manga), based on Fuse's story with character designs by Mitz Vah
 - **Honkai: Star Rail** — HoYoverse (miHoYo)
+- **ULTRAKILL** — Arsi "Hakita" Patala (Hakita), published by New Blood Interactive
 - **The Space Between** — an original world made for this game (no series); the final realm
 - **Isekai Quartet** — Studio Puyukai and Kadokawa, with the works of Natsume Akatsuki, Kugane Maruyama, Tappei Nagatsuki and Carlo Zen
 
