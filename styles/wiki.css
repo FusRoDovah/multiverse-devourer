@@ -53,3 +53,4 @@ body.wiki { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5
 .wk-hidden-n { margin-top: 12px; }
 .wk-foot { text-align: center; padding: 20px; font-size: 13px; }
 @media (max-width: 640px) { .wk-head { padding: 8px 12px; } .wk-main { padding: 14px 12px; } .wk-main h1 { font-size: 22px; } }
+.wk-code { font: 600 13px "JetBrains Mono", monospace; color: var(--essence); background: var(--panel-3); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
