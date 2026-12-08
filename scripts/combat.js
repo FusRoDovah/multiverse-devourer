@@ -533,13 +533,14 @@
         }
         if (!MD.equipment.owned(eq) || N.chance(0.5)) { clog('STEAL! You took ' + MD.data.equipment[eq].name + '!', 'crit'); MD.equipment.gain(eq, 'steal'); return true; }
       }
-      // A very rare blessing that only a successful Steal can take (0.01%; luck raises it like every drop: +2% of the chance per point)
-      const sr = d.traits.stealRare;
-      if (sr && N.chance(Math.min(1, sr.chance * (1 + s.luck * 0.02)))) {
+      // A very rare blessing that only a successful Steal can take (0.01%; luck doubles it every 50 points like every drop)
+      const sr = d.traits.stealRare, srRoll = sr && MD.equipment.luckRoll(sr.chance, s.luck);
+      if (srRoll && srRoll.n > 0) {
         const nm = sr.ability ? MD.data.abilities[sr.ability].name : MD.data.equipment[sr.equip].name;
         clog('✨ STEAL!!! You are holding… ' + nm + '. ' + en.name + ' turns bright red and runs.', 'crit');
         if (sr.ability) { if (!MD.abilities.owned(sr.ability)) { MD.abilities.acquire(sr.ability, 'steal'); MD.log('Legendary steal — Divine Protection: ' + nm + '!', 'level'); } else MD.abilities.gainMastery(sr.ability, 100); }
         else { const had = MD.equipment.owned(sr.equip); MD.equipment.gain(sr.equip, 'steal'); if (!had) MD.log('Legendary steal: ' + nm + '!', 'level'); }
+        if (srRoll.saved) MD.equipment.luckySaved(nm);
       }
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You steal back ' + MD.fmt(en.stolen) + ' Essence.', 'good'); en.stolen = 0; }
       const amount = d.essence * rt.fight.zoneMult * 0.5 * (b && b.id === 'pilfer' ? 2 : 1) * (MD.sage.has('stealTheory') ? 1.5 : 1);

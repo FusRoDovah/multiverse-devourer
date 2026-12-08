@@ -385,7 +385,7 @@ analysis, defeats give triple analysis, and each defeat by an enemy grants **Ins
 New traits: `unseen` (charges hidden below 75% analysis unless Spirit Sight; cannot be dodged), `curse {chance, limit}`
 (stacking marks that kill at the limit; Curse Ward raises it, Curse Cleansing makes marks expire), `possession {times, hpPct}`
 (reforms in a new body unless fully analysed), `charge.erase` (wipes buffs, mana and cooldowns on hit). New statuses:
-`blind` (50% miss) and the player stat `playerEvasion` (cap 40%). `drops` may now list materials (`{ item, chance, n }`) and abilities (`{ ability, chance }`, luck does not apply).
+`blind` (50% miss) and the player stat `playerEvasion` (cap 40%). `drops` may now list materials (`{ item, chance, n }`) and abilities (`{ ability, chance }`). Since v1.84.0 every drop goes through `MD.equipment.luckRoll(base, luck)`: chance × 2^(luck/50), uncapped, the whole part as extra copies, a failed roll rerolled with `luckReroll(luck)`; `rollDrops` also rolls a jackpot (`jackpotChance(luck)`: every drop ×10 and the enemy's max absorb haul ×10). `stealRare` uses `luckRoll` too.
 `MD.combat.chargeVisible(en)` decides whether a charge is shown/logged and whether auto-cast reacts to it.
 
 Raids (`data/raids.js`) are ordered phases of waves, run by `raids.js` on top of the normal combat engine

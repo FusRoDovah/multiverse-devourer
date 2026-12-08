@@ -1836,7 +1836,7 @@
         '<dt>Interval</dt><dd>' + s.interval.toFixed(2) + 's</dd><dt>Critical</dt><dd' + (s.critOverflow > 0 ? ' data-tip="' + MD.fmtPct(s.critOverflow, 1) + ' crit chance over the 75% cap became +' + (2 * s.critOverflow).toFixed(2) + ' crit damage."' : '') + '>' + MD.fmtPct(s.crit, 1) + ' ×' + (+s.critMult).toFixed(2) + (s.critOverflow > 0 ? '*' : '') + '</dd>' +
         '<dt>Accuracy</dt><dd>' + MD.fmtPct(s.accuracy, 1) + '</dd><dt>Lifesteal</dt><dd>' + MD.fmtPct(s.lifesteal, 1) + '</dd>' +
         '<dt>Regen</dt><dd>' + fmt(s.regen + s.regenPct * s.maxHp, 2) + '/s</dd><dt>Mana</dt><dd>' + fmt(s.maxMana) + ' (+' + fmt(s.manaRegen, 2) + '/s)</dd>' +
-        '<dt>Luck</dt><dd>' + fmt(s.luck || 0) + '</dd><dt>Evasion</dt><dd>' + MD.fmtPct(s.playerEvasion || 0, 1) + '</dd>' +
+        '<dt>Luck</dt><dd data-tip="' + esc(MD.equipment.luckTip(s.luck || 0)) + '">' + fmt(s.luck || 0) + '</dd><dt>Evasion</dt><dd>' + MD.fmtPct(s.playerEvasion || 0, 1) + '</dd>' +
         '</dl><p class="dim" style="margin-top:8px;font-size:12px">Essence ' + fmt(s.essenceRate, 2) + '/s passive · kill Essence +' + MD.fmtPct(s.essencePct) + ' · ' + fmt(st.resources.evoPoints) + ' EP unspent · loadout ' + st.loadout.filter(Boolean).length + '/' + st.loadout.length +
         (st.stand ? ' · Stand 「' + esc(MD.abilities.displayName(st.stand)) + '」' : '') + (st.servant ? ' · Servant ' + esc(MD.abilities.displayName(st.servant)) : '') + (st.hero ? ' · Hero ' + esc(MD.abilities.displayName(st.hero)) : '') + '</p></div>' +
         '<div class="card"><div class="card-head"><h2>Unique skills</h2></div>' +
@@ -2014,8 +2014,8 @@
       }
       if (src.type === 'raid') { const r = MD.data.raids[src.raid]; if (r && MD.data.realms[r.realm].secret && !MD.state.realm.unlocked[r.realm]) return 'Reward of a raid in a realm you have not found yet.'; return 'Reward of the raid ' + (r ? r.name : '???') + '.'; }
       if (src.type === 'dungeon') return 'Hidden somewhere deep in a dungeon.';
-      if (src.type === 'steal') return 'Only a successful Steal on a Pickpocket Thief can take it — 0.01% per steal, more with luck (KonoSuba).';
-      if (src.type === 'drop') return 'A one-in-ten-thousand drop from the monsters of ' + (MD.realms.unlocked(src.realm) ? MD.data.realms[src.realm].name : 'a realm you have not reached') + '.';
+      if (src.type === 'steal') return 'Only a successful Steal on a Pickpocket Thief can take it — ' + MD.equipment.rareText(0.0001) + ' per steal (KonoSuba).';
+      if (src.type === 'drop') return 'A one-in-ten-thousand drop (' + MD.equipment.rareText(0.0001) + ') from the monsters of ' + (MD.realms.unlocked(src.realm) ? MD.data.realms[src.realm].name : 'a realm you have not reached') + '.';
       if (src.type === 'tech') return 'Invented in the Technology workshop (Research → Technology).';
       if (src.type === 'loops') return 'Solve every Return by Death Loop with ★★★ (Raids & Quests, Re:Zero).';
       if (src.type === 'tournament') return id === MD.data.grailWarConfig.champion ? 'Granted with your first Holy Grail War title.' : 'Tournament-exclusive: win a Holy Grail War Tournament where their Master is the headliner.';
@@ -2917,7 +2917,7 @@
       const card = (title, body) => '<div class="card"><div class="card-head"><h2>' + title + '</h2></div>' + body + '</div>';
       const b = S.bestHit, en = b.enemy && D.enemies[b.enemy];
       const general = card('General', kv([['Playtime', MD.fmtTime(st.meta.playtime)], ['Started', new Date(st.meta.created).toLocaleDateString()], ['Enemies defeated', fmt(S.kills)], ['Bosses defeated', fmt(S.bossKills)],
-        ['Defeats', fmt(S.deaths)], ['Absorptions', fmt(S.absorbs)], ['Skills cast', fmt(S.spellCasts || 0)], ['Critical hits', fmt(S.crits)], ['Raids cleared', fmt(S.raidClears)],
+        ['Defeats', fmt(S.deaths)], ['Absorptions', fmt(S.absorbs)], ['Skills cast', fmt(S.spellCasts || 0)], ['Critical hits', fmt(S.crits)], ['Lucky saves', fmt(S.luckSaves || 0)], ['Jackpots', fmt(S.luckJackpots || 0)], ['Raids cleared', fmt(S.raidClears)],
         ['Essence earned', fmt(S.essenceEarned)], ['Reincarnations', fmt(st.prestige.count)], ['Souls earned', fmt(st.prestige.totalSouls || 0)],
         (st.army.done || st.tourism.visitors || st.labyrinth.adventurers || st.caravans.trips) ? ['Tempest', [st.caravans.trips ? fmt(st.caravans.trips) + ' caravan trips' : '', st.army.done ? fmt(st.army.done) + ' army missions (' + fmt(st.army.routed) + ' routed)' : '', st.tourism.visitors >= 1 ? fmt(st.tourism.visitors) + ' visitors' : '', st.labyrinth.adventurers >= 1 ? fmt(st.labyrinth.adventurers) + ' adventurers' : ''].filter(Boolean).join(' · ')] : null,
         st.dragon.count ? ['Ascensions', fmt(st.dragon.count) + ' · ' + fmt(st.dragon.totalFactors) + ' Dragon Factors'] : null]));

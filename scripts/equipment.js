@@ -195,14 +195,73 @@
       return result;
     },
 
-    /** Drops on defeat. Luck raises the chance. */
+    /* Kazuma luck (v1.84.0): drops double every 50 luck, uncapped. A chance past 100% gives extra copies,
+       a failed roll can be rolled again ("…and yet it dropped anyway"), and a jackpot kill rolls every drop ×10
+       and pays the enemy's best Predator haul ×10. */
+    LUCK_DOUBLING: 50,
+    luckMult(luck) { return Math.pow(2, Math.max(0, luck || 0) / EQ.LUCK_DOUBLING); },
+    /** The chance after luck. It can go past 1: the whole part is guaranteed copies. */
+    luckChance(base, luck) { return base * EQ.luckMult(luck); },
+    /** Chance that a failed drop roll gets a second roll: 0.1% per luck point, up to 25%. */
+    luckReroll(luck) { return Math.min(0.25, Math.max(0, luck || 0) * 0.001); },
+    /** Chance that a kill is a jackpot: 1 in (2000 − 5 × luck), never better than 1 in 200. */
+    jackpotChance(luck) { return 1 / Math.max(200, 2000 - 5 * Math.max(0, luck || 0)); },
+    /** Rolls one drop. Returns { n: copies, saved: true when only the second roll gave it }. */
+    luckRoll(base, luck, rnd) {
+      rnd = rnd || Math.random;
+      const c = EQ.luckChance(base, luck); let n = Math.floor(c);
+      if (rnd() < c - n) n++;
+      if (n === 0 && rnd() < EQ.luckReroll(luck) && rnd() < c) return { n: 1, saved: true };
+      return { n, saved: false };
+    },
+    /** "0.01% → 0.16% (Luck ×16)" for the Great Sage's readouts. */
+    rareText(base) {
+      const luck = MD.stats.get().luck || 0, c = EQ.luckChance(base, luck), pct = v => (v * 100 < 0.1 ? (v * 100).toFixed(3) : v * 100 < 10 ? (v * 100).toFixed(2) : MD.fmt(v * 100, 1)) + '%';
+      return luck > 0 ? pct(base) + ' → ' + pct(c) + ' (Luck ×' + MD.fmt(EQ.luckMult(luck), 1) + ')' : pct(base);
+    },
+    luckTip(luck) {
+      return 'Great Sage: every drop chance ×' + MD.fmt(EQ.luckMult(luck), 2) + ' (it doubles every ' + EQ.LUCK_DOUBLING + ' luck, no cap; past 100% the rest becomes extra copies). ' +
+        'A failed drop rolls again ' + (EQ.luckReroll(luck) * 100).toFixed(1) + '% of the time. Jackpot kills: 1 in ' + MD.fmt(1 / EQ.jackpotChance(luck)) + '. Luck also raises crit and Steal.';
+    },
+    _lastPile: 0,
+    luckySaved(what) {
+      const st = MD.state; st.stats.luckSaves = (st.stats.luckSaves || 0) + 1;
+      const quips = ['…and yet it dropped anyway.', 'The roll failed. The universe did not care.', 'It should not have dropped. It dropped.', 'Aqua: "HOW?!"'];
+      let msg = '🍀 ' + quips[Math.floor(Math.random() * quips.length)] + ' (' + what + ')';
+      if (MD.stats.get().luck >= 100 && Math.random() < 0.34) msg += ' ' + MD.evolution.uniqueName('greatSage') + ': «Probability: irrelevant.»';
+      MD.log(msg, 'crit');
+    },
+
+    /** Drops on defeat. Luck doubles every chance per 50 points (see luckRoll). */
     rollDrops(enemyDef) {
+      const st = MD.state, luck = MD.stats.get().luck;
+      const jackpot = Math.random() < EQ.jackpotChance(luck);
+      if (jackpot) {
+        st.stats.luckJackpots = (st.stats.luckJackpots || 0) + 1;
+        MD.log('💰 JACKPOT! ' + enemyDef.name + ' explodes into loot. Aqua: "THAT\'S NOT FAIR, I\'M A GODDESS!"', 'level');
+        const ab = enemyDef.absorb && enemyDef.absorb.items, got = [], s = MD.stats.get();
+        if (ab) for (const id in ab) {
+          const n = Math.round(ab[id][1] * 10 * (1 + s.materialPct + MD.predator.levelMaterialBonus()));
+          if (n > 0 && MD.data.items[id]) { MD.resources.addItem(id, n); got.push(n + '× ' + MD.data.items[id].name); }
+        }
+        if (got.length) MD.log('💰 Jackpot haul: ' + got.join(', ') + '.', 'loot');
+        MD.bus.emit('luck:jackpot', { id: enemyDef.id });
+      }
       if (!enemyDef.drops) return;
-      const luck = MD.stats.get().luck;
-      for (const d of enemyDef.drops) if (Math.random() < Math.min(1, d.chance * (1 + luck * 0.02))) { // luck: +2% of the chance per point (rare ability drops too)
-        if (d.ability) { if (!MD.abilities.owned(d.ability)) { MD.abilities.acquire(d.ability, 'drop'); MD.log('‼ ' + enemyDef.name + ' dropped something impossible: ' + MD.data.abilities[d.ability].name + '!', 'level'); MD.bus.emit('ability:rareDrop', { id: d.ability }); } }
-        else if (d.equip) EQ.gain(d.equip, 'drop');
-        else if (d.item) { MD.resources.addItem(d.item, d.n || 1); }
+      for (const d of enemyDef.drops) {
+        const r = EQ.luckRoll(d.chance * (jackpot ? 10 : 1), luck);
+        let n = r.n; if (!n) continue;
+        if (jackpot && !d.ability) n *= 10;
+        if (d.ability) {
+          if (!MD.abilities.owned(d.ability)) { MD.abilities.acquire(d.ability, 'drop'); MD.log('‼ ' + enemyDef.name + ' dropped something impossible: ' + MD.data.abilities[d.ability].name + '!', 'level'); MD.bus.emit('ability:rareDrop', { id: d.ability }); }
+        } else if (d.equip) {
+          EQ.gain(d.equip, 'drop');
+          if (n > 1) { MD.resources.add('fragments', 2 * (n - 1)); MD.log('🍀 …and ' + (n - 1) + ' more ' + EQ.def(d.equip).name + '. Broken down into ' + 2 * (n - 1) + ' Realm Fragments.', 'loot'); }
+        } else if (d.item) {
+          MD.resources.addItem(d.item, (d.n || 1) * n);
+          if (n > 1 && !jackpot && Date.now() - EQ._lastPile > 10000) { EQ._lastPile = Date.now(); MD.log('🍀 Luck: ' + MD.data.items[d.item].name + ' ×' + MD.fmt(n) + ' from one ' + enemyDef.name + '.', 'loot'); }
+        }
+        if (r.saved) EQ.luckySaved(d.ability ? MD.data.abilities[d.ability].name : d.equip ? EQ.def(d.equip).name : MD.data.items[d.item].name);
       }
     },
     tick(dt) { acc += dt; if (acc < 1) return; acc = 0; EQ.discoverRecipes(); }
