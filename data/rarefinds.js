@@ -31,12 +31,14 @@
     finger21: { kind: 'once', realm: 'jujutsu', chance: 0.0001, icon: '☝', name: 'Sukuna\'s Twenty-First Finger', desc: 'There are only twenty. This is the twenty-first. 5% of fights, Sukuna takes over: you deal double damage and take 25% more.' },
     tracksuit: { kind: 'once', realm: 'rezero', chance: 0.0001, icon: '🧥', name: 'Subaru\'s Tracksuit', desc: 'It came with him from another world. Defeats give double Insight. Every death: "…Return by Death."' },
 
+    stellaronCore: { kind: 'once', realm: 'starrail', zone: 'hunterHideout', chance: 0.001, icon: '🌌', name: 'Stellaron Core', desc: 'A seed of disaster, the same kind the Trailblazer carries. It grows with every world you conquer, lets you walk a Path, and the Stellaron Hunters want it back.' },
+
     // ---- Eaten ----
     walkingMushroom: { kind: 'eat', realm: 'delicious', chance: 0.0001, icon: '🍄', name: 'Perfectly Cooked Walking Mushroom', desc: 'Senshi\'s masterpiece. Eating one: +1% ATK, DEF and max HP, for good.' },
     shionBento: { kind: 'eat', realm: 'jura', chance: 0.0001, icon: '🍱', name: 'Shion\'s Forbidden Bento', desc: 'It is purple. It is warm. It moved. Eating it: +100% ATK for 10 minutes — or poison for 30 seconds while Benimaru faints.' },
     coffeeJelly: { kind: 'eat', realm: 'saiki', chance: 0.0001, icon: '🍮', name: 'Coffee Jelly', desc: 'Saiki\'s one weakness. Eating it: the game runs twice as fast for 10 minutes, so he can finish everything and enjoy it.' }
   };
-  D.rareFindOrder = ['db1', 'db2', 'db3', 'db4', 'db5', 'db6', 'db7', 'grimoirePage', 'truckBumper', 'goldenBall', 'shonenJump', 'josephsLine', 'ainzScript', 'cidNotebook', 'finger21', 'tracksuit', 'walkingMushroom', 'shionBento', 'coffeeJelly'];
+  D.rareFindOrder = ['db1', 'db2', 'db3', 'db4', 'db5', 'db6', 'db7', 'grimoirePage', 'truckBumper', 'goldenBall', 'shonenJump', 'josephsLine', 'ainzScript', 'cidNotebook', 'finger21', 'tracksuit', 'stellaronCore', 'walkingMushroom', 'shionBento', 'coffeeJelly'];
 
   /* Shenron's wishes. max: how often (0 = no limit). */
   D.shenronWishes = {
@@ -74,6 +76,14 @@
     jelly: { speed: 2, sec: 600 },
     bumper: { mult: 2, perDent: 0.25, maxDents: 8 }
   };
+  /* Stellaron Core: it doubles the blessing of the Path you walk (Star Rail's nine Paths, all open with the Core), and three Paths get more. */
+  D.stellaronExtras = {
+    preservation: { reflect: 0.1, text: '10% of damage taken is reflected' },
+    hunt: { huntDmg: 0.25, text: '+25% damage to bosses and Named Monsters' },
+    elation: { aha: 0.03, text: 'now and then Aha doubles a victory\'s Essence "because it is funnier"' }
+  };
+  D.stellaronConfig = { perRealm: 0.01, ambush: 0.01, hunterHp: 4, hunterAtk: 1.5, hunterReward: 5,
+    hunters: [{ name: 'Kafka', line: 'Kafka steps out of the crowd. "Elio\'s script says you keep it. For now. Let\'s check."' }, { name: 'Silver Wolf', line: 'Silver Wolf lands next to you, still playing. "Side quest: retrieve Stellaron. Difficulty: you."' }] };
   D.chuuniLines = ['"I am the shadow that devours the shadows."', '"Lurk in the shadows, hunt the shadows."', '"This is merely a fraction of my power."', '"Now… let us begin the true Eminence."', '"Sleep. In the darkness, you will understand."'];
   D.josephLines = ['"Your next line is: \'{L}!\'"', '"Next you\'ll say: \'{L}!\'"', '"I know what comes next. {L}, right?"'];
 })(window.MD);

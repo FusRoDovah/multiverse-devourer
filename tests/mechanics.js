@@ -1492,6 +1492,18 @@ fresh();MD.state.sage.analysis.direWolf=100;ok(LT.pristineFrom('direWolf',{wolfF
 MD.state.sage.analysis.goblin=0;ok(LT.pristineFrom('goblin',{wolfFang:3},()=>0)===0,'… only at full analysis');
 {const rid=Object.keys(D.recipes).find(id=>D.recipes[id].out.equip&&Object.keys(MD.equipment.costOf(id)).some(c=>D.items[c]));const ci=Object.keys(MD.equipment.costOf(rid)).find(c=>D.items[c]);st().pristine[ci]=1;
 ok(LT.pristineFor(rid).length===1&&LT.usePristine(rid)===D.lootConfig.pristine.quality&&LT.pristine(ci)===0,'… crafting gear uses them: +0.03 quality each');}}
+// ---------- Stellaron Core (v1.87.0) ----------
+{const RF=MD.rareFinds,D=MD.data,R=Math.random,st=()=>MD.state.rareFinds;
+fresh();MD.state.realm.current='starrail';const zi=D.realms.starrail.zones.findIndex(z=>z.id==='hunterHideout');MD.state.realm.zone='hunterHideout';
+ok(D.rareFinds.stellaronCore.chance===0.001&&RF.eligible('stellaronCore','starrail')===(MD.combat.zone().id==='hunterHideout'),'Stellaron Core: only in the Stellaron Hunters\' Hideout');
+MD.state.realm.zone=D.realms.starrail.zones[0].id;ok(!RF.eligible('stellaronCore','starrail'),'… not elsewhere in Star Rail');MD.state.realm.current='jura';MD.state.realm.zone='sealedCave';
+fresh();st().have.stellaronCore=1;MD.stats.invalidate();const a0=MD.stats.get().atk;st().conquered={jura:true,konosuba:true};MD.stats.invalidate();ok(MD.stats.get().atk>a0,'… grows with every conquered realm');
+MD.state.realm.unlocked.starrail=true;ok(MD.starrail.pathOpen('elation')&&MD.starrail.pathOpen('remembrance'),'… opens every one of the nine Paths');const l0=MD.stats.get().luck;ok(RF.setPath('elation')&&MD.stats.get().luck===l0+30,'… and the Path you walk blesses you twice (Elation: +30 luck)');
+RF.setPath('abundance');ok(Math.abs(MD.stats.get().regenPct-0.012)<1e-9,'… Abundance: 1.2% regeneration');
+RF.setPath('hunt');let en=fight('direWolf');en.named=true;ok(RF.dmgMult()===1.25,'… The Hunt: +25% against Named Monsters and bosses');
+RF.setPath('preservation');en=fight('direWolf');const h0=en.hp;RF.onHitTaken(en,100);ok(en.hp===h0-10,'… Preservation reflects 10%');
+st().hunterNext=1;en=fight('direWolf');ok(en.hunter&&/Kafka/.test(en.name)&&en.rewardMult===5&&MD.loot.dropMult(en)===5,'… Seed of Disaster: Kafka ambushes, loot ×5');
+MD.loot.onVictory(en);ok(st().hunters===1,'… and is seen off');}
 // ---------- Chainsaw Man ----------
 {fresh();const st=MD.state,C=MD.combat;st.raids.cleared.cosmicGarou=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('chainsaw')&&MD.realms.travel('chainsaw'),'Chainsaw Man opens after Garou');
 const ls=MD.stats.get().lifesteal;MD.realms.travel('jura');ok(Math.abs(ls-MD.stats.get().lifesteal-0.1)<1e-9,'Blood: +10% lifesteal in the realm');MD.realms.travel('chainsaw');

@@ -119,6 +119,7 @@
     eligible(id, realm) {
       const d = RF.def(id), st = RF.st();
       if (d.realm !== '*' && d.realm !== realm) return false;
+      if (d.zone && (!MD.combat.zone() || MD.combat.zone().id !== d.zone)) return false; // Stellaron Core: the Hideout only
       if (d.kind === 'ball') return !RF.ballHeld(d.star) && RF.stoneLeft() === 0;
       if (d.kind === 'once') return !RF.has(id) && (d.reusable || !st.found[id]);
       return true;
@@ -156,8 +157,22 @@
       }
       return out;
     },
+    /* ---------- Stellaron Core ---------- */
+    /** The Core's extra for the Path you walk (Star Rail's Paths), or null. */
+    path() { if (!RF.has('stellaronCore')) return null; const p = MD.starrail.path(); return p ? (MD.data.stellaronExtras[p] || {}) : null; },
+    setPath(id) { if (!RF.has('stellaronCore') || !MD.starrail.walk(id)) return false; MD.log('🌌 The Stellaron hums along.', 'level'); MD.bus.emit('rare:changed'); return true; },
+    realmConquered(r) { const zs = MD.data.realms[r].zones; return zs.every((z, i) => z.secret || MD.combat.zoneClearedIn(r, i)); },
+    conqueredCount() { return Object.keys(RF.st().conquered || {}).length; },
+    onHitTaken(en, dmg) { const p = RF.path(); if (p && p.reflect && dmg > 0 && en.hp > 0) en.hp -= dmg * p.reflect; },
     afterKill(enemyDef) {
       const st = RF.st(), c = CF();
+      // The Stellaron remembers every world you conquered (kept for good)
+      { const r = MD.state.realm.current; if (!st.conquered[r] && RF.realmConquered(r)) { st.conquered[r] = true; if (RF.has('stellaronCore')) { MD.stats.invalidate(); MD.log('🌌 The Stellaron Core grows: ' + MD.data.realms[r].name + ' is conquered (+1% ATK, DEF and max HP).', 'level'); } } }
+      if (RF.has('stellaronCore')) {
+        const sc = MD.data.stellaronConfig, p = RF.path();
+        if (!st.hunterNext && Math.random() < sc.ambush) st.hunterNext = 1 + Math.floor(Math.random() * sc.hunters.length);
+        if (p && p.aha && Math.random() < p.aha) { const f = MD.combat.rt.fight, e = (enemyDef.essence || 0) * (f ? f.zoneMult : 1) * (1 + MD.stats.get().essencePct); if (e > 0) { MD.resources.add('essence', e, 'combat'); st.ahas = (st.ahas || 0) + 1; MD.log('🎭 Aha laughs and doubles it: +' + MD.fmt(e) + ' Essence. "Because it is funnier."', 'loot'); } }
+      }
       // Cid: count to the next atomic
       if (RF.has('cidNotebook')) { st.atomic.kills = (st.atomic.kills || 0) + 1; if (st.atomic.kills >= c.atomicEvery) { st.atomic.kills = 0; st.atomic.ready = true; } }
       // Turbo Granny wants her ball back
@@ -194,13 +209,18 @@
       const rt = MD.combat.rt, f = rt.fight, st = RF.st(), c = CF();
       if (!f) return;
       if (RF.has('finger21') && Math.random() < c.sukuna.chance) { f.sukuna = true; st.sukuna = (st.sukuna || 0) + 1; MD.combat.log('👁 Sukuna takes over. "Know your place, fool." You deal double damage — and take 25% more.', 'danger'); }
+      if (st.hunterNext && !en.boss && !en.named && !rt.raid && !MD.tower.active() && !MD.dungeons.active() && !MD.grailWar.active()) {
+        const sc = MD.data.stellaronConfig, h = sc.hunters[st.hunterNext - 1] || sc.hunters[0]; st.hunterNext = 0;
+        en.hunter = true; en.name = h.name + ' (Stellaron Hunter)'; en.maxHp *= sc.hunterHp; en.hp = en.maxHp; en.atk *= sc.hunterAtk; en.rewardMult *= sc.hunterReward;
+        MD.combat.log('🌌 ' + h.line + ' She took the place of ' + en.def.name + '.', 'boss');
+      }
       if (st.atomic.ready && RF.has('cidNotebook')) {
         st.atomic.ready = false; st.atomic.used = (st.atomic.used || 0) + 1;
         en.hp = Math.max(1, en.hp - en.maxHp * (en.boss ? c.atomicBossHit : c.atomicHit));
         MD.combat.log('☢ "I… AM… ATOMIC." ' + en.name + ' loses ' + Math.round(100 * (en.boss ? c.atomicBossHit : c.atomicHit)) + '% of its HP before it finishes appearing.', 'crit');
       }
     },
-    dmgMult() { const f = MD.combat.rt.fight; return f && f.sukuna ? CF().sukuna.dmg : 1; },
+    dmgMult() { const f = MD.combat.rt.fight, p = MD.state.rareFinds && RF.path(); return (f && f.sukuna ? CF().sukuna.dmg : 1) * (p && p.huntDmg && f && (f.enemy.boss || f.enemy.named) ? 1 + p.huntDmg : 1); },
     takenMult() { const f = MD.combat.rt.fight; return f && f.sukuna ? CF().sukuna.taken : 1; },
     onCrit() { if (MD.state.rareFinds && RF.has('cidNotebook') && Math.random() < CF().chuuniChance) { const L = D().chuuniLines; MD.combat.log('📓 ' + L[Math.floor(Math.random() * L.length)], 'crit'); } },
     insightGain() { return MD.state.rareFinds && RF.has('tracksuit') ? 2 : 1; },
@@ -227,6 +247,7 @@
       const m = st.eaten.walkingMushroom || 0; if (m) { add('atkPct', 0.01 * m); add('defPct', 0.01 * m); add('hpPct', 0.01 * m); }
       if (RF.has('shonenJump')) { const v = new Date().getDay() === 1 ? 0.3 : 0.1; for (const k of ['atkPct', 'hpPct', 'defPct', 'essencePct', 'xpPct']) add(k, v); }
       if (st.bento.buffUntil > RF.playtime()) add('atkPct', CF().bento.atkPct);
+      if (RF.has('stellaronCore')) { const n = RF.conqueredCount() * MD.data.stellaronConfig.perRealm, p = RF.path(); add('atkPct', n); add('defPct', n); add('hpPct', n); const sp = MD.starrail.path(); if (sp) { const m = MD.data.starrailConfig.paths[sp].mods; for (const k in m) add(k, m[k]); } } // the Path's blessing, twice
       return out;
     }
   };
