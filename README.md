@@ -47,7 +47,7 @@ To move a game, use **Settings → Export** in one and **Settings → Import** i
 - Settings: save, export/import, reset, number format.
 
 ## Status
-A complete idle RPG with 31 realms (nine of them secret, the last one included), raids, roguelike dungeons, the Infinite Tower and the weekly Multiverse Rift, two prestige layers (reincarnation and True Dragon Ascension), the town of Tempest, achievements, codes and three save slots. See `CHECKPOINT.md` for what is implemented and what is next, and `ARCHITECTURE.md` for how the code is organised. Privacy: [privacy.html](privacy.html).
+A complete idle RPG with 32 realms (ten of them secret, the last one included), raids, roguelike dungeons, the Infinite Tower and the weekly Multiverse Rift, two prestige layers (reincarnation and True Dragon Ascension), the town of Tempest, achievements, codes and three save slots. See `CHECKPOINT.md` for what is implemented and what is next, and `ARCHITECTURE.md` for how the code is organised. Privacy: [privacy.html](privacy.html).
 
 ## Tests (optional, need Node.js 18+)
 One-time setup in the project folder:
