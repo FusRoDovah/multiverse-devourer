@@ -876,6 +876,103 @@
       scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 5e6, growth: 1.6, maxLevel: 10 },
       counters: [], synergies: [], restrictions: [], evolutionBranches: []
     },
+    /* ---- Later-realm fusions (v1.88.0): one or both ingredients from the realms after Fate ---- */
+    perfectCell: {
+      id: 'perfectCell', name: 'Perfect Cell', rarity: 'extra', category: 'passive', element: null,
+      description: 'Namekian Regeneration and Monster Cell Body fused: a body that refuses to stay broken. It regenerates, and the closer you are to death the faster it does (×2.5 at the brink, more as the skill levels).',
+      source: { type: 'fusion' },
+      active: null, passive: { regenPct: 0.005, hpPct: 0.15, atkPct: 0.06, lowHpRegen: 1.5 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Long fights', 'Damage over time'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    bloodDevil: {
+      id: 'bloodDevil', name: 'Blood Devil\'s Hunger', rarity: 'extra', category: 'passive', element: null,
+      description: 'Leech Body and the Blood Queen\'s Thirst fused: every hit drinks, and every kill is a full meal. Big lifesteal, and each victory heals 5% of max HP.',
+      source: { type: 'fusion' },
+      active: null, passive: { lifesteal: 0.08, hpPct: 0.08, killHealPct: 0.05 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Hard hitters'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    monarchToxin: {
+      id: 'monarchToxin', name: 'Monarch\'s Toxin', rarity: 'extra', category: 'passive', element: null,
+      description: 'Kasaka\'s Venom and Fear Eater fused: the venom carries dread. Your poison deals 40% more and lasts 40% longer, and your critical hits cut deeper.',
+      source: { type: 'fusion' },
+      active: null, passive: { poisonPct: 0.4, critMult: 0.2, fearResist: 0.2, resist: { poison: 0.15 } }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Bosses with lots of HP'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    muscleMagic: {
+      id: 'muscleMagic', name: 'Muscle Magic', rarity: 'extra', category: 'passive', element: null,
+      description: 'Golem-Grade Muscles and Elastic Body fused: who needs a wand? Your basic attacks hit much harder and count half of your ability-damage bonus, like a spell would.',
+      source: { type: 'fusion' },
+      active: null, passive: { basicMult: 0.3, defPct: 0.1, basicSpell: 0.5 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Everything (with fists)'], synergies: [], restrictions: ['The spell share of basic attacks caps at 100% of your ability-damage bonus'], evolutionBranches: []
+    },
+    treasureDevourer: {
+      id: 'treasureDevourer', name: 'Treasure Devourer', rarity: 'extra', category: 'passive', element: null,
+      description: 'Treasure Sense and Chalk Gulp fused: you can smell loot, and you eat what you cannot carry. More materials, more Essence, more luck, and absorbing tops up your mana.',
+      source: { type: 'fusion' },
+      active: null, passive: { materialPct: 0.3, luck: 15, essencePct: 0.1, absorbMana: 10 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    shadowDoppel: {
+      id: 'shadowDoppel', name: 'Shadow Doppelgänger', rarity: 'extra', category: 'passive', element: null,
+      description: 'Serpoian Cloning and Possession fused: your Duplicates are not copies any more, they are you. Stronger Duplicates that bring back more loot.',
+      source: { type: 'fusion' },
+      active: null, passive: { duplicatePower: 0.25, duplicateLoot: 0.25, atkPct: 0.06 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    cursedKing: {
+      id: 'cursedKing', name: 'Cursed King\'s Aura', rarity: 'extra', category: 'passive', element: null,
+      description: 'Cursed Spirit Manipulation and the Primal Fear of Darkness fused: enemies hit weaker, wind up their big attacks more slowly, and your shadows grow stronger.',
+      source: { type: 'fusion' },
+      active: null, passive: { enemyAtkReduce: 0.08, windupPct: 0.15, shadowPowerPct: 0.15, dmgPct: 0.05 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Hard hitters', 'Telegraphed charge attacks'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    wrathShield: {
+      id: 'wrathShield', name: 'Karmic Wrath Shield', rarity: 'extra', category: 'defensive', element: null,
+      description: 'Karma Dog Shield and Defensive Shell fused: a shield that remembers every blow and returns it. A stronger shield counter, tougher hide, and curses take far longer to bite.',
+      source: { type: 'fusion' },
+      active: null, passive: { shieldCounter: 0.2, defPct: 0.12, hpPct: 0.08, curseTime: 0.5 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Hard hitters', 'Curses'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    overclockedCore: {
+      id: 'overclockedCore', name: 'Overclocked Core', rarity: 'extra', category: 'passive', element: null,
+      description: 'Automaton Core and the Infinite Energy Core fused: a machine heart running past its limits. Much more mana regen, shorter cooldowns, faster attacks.',
+      source: { type: 'fusion' },
+      active: null, passive: { manaRegenPct: 0.4, cooldownPct: 0.08, speedPct: 0.1 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    livingShell: {
+      id: 'livingShell', name: 'Living Shell', rarity: 'extra', category: 'defensive', element: null,
+      description: 'Mollusc Plating and Kusuke\'s Robot Plating fused: half armour, half animal, all shell. Large DEF and HP, and you shrug off the first harmful status of every fight.',
+      source: { type: 'fusion' },
+      active: null, passive: { defPct: 0.3, hpPct: 0.12, shrug: 1 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: ['Hard hitters', 'Stuns and fear'], synergies: [], restrictions: [], evolutionBranches: []
+    },
+    chimeraLord: {
+      id: 'chimeraLord', name: 'Chimera Lord', rarity: 'extra', category: 'passive', element: null,
+      description: 'Chimera Graft and Splitjaw Hide fused: every beast you have eaten lives on in you. +1% ATK and +0.2% evasion for each kind of beast you have absorbed (up to +30% and +6%).',
+      source: { type: 'fusion' },
+      active: null, passive: { atkPct: 0.06, hpPct: 0.08 }, slottable: false, beastLord: { atk: 0.01, atkCap: 0.3, evasion: 0.002, evasionCap: 0.06 },
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 2e7, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: ['Counts each beast species once'], evolutionBranches: []
+    },
+    endlessGluttony: {
+      id: 'endlessGluttony', name: 'Endless Gluttony', rarity: 'unique', category: 'passive', element: null,
+      description: 'Void Hunger and Black Tide Hunger fused: two hungers that ate worlds, now one. Absorbing heals you, refills mana, and often counts twice.',
+      source: { type: 'fusion' },
+      active: null, passive: { absorbHealPct: 0.2, absorbMana: 25, devourChance: 0.25, lifesteal: 0.03, materialPct: 0.2 }, slottable: false,
+      scaling: { perLevel: 0.08, perMastery: 0.03 }, upgrade: { base: 5e7, growth: 1.6, maxLevel: 10 },
+      counters: [], synergies: [], restrictions: ['The chance to absorb twice caps at 75%'], evolutionBranches: []
+    },
     /* ---- Dungeon secrets (deep floors, one time) ---- */
     spatialMotion: {
       id: 'spatialMotion', name: 'Spatial Motion', rarity: 'extra', category: 'mobility', element: null, dungeonOnly: 'labyrinth',

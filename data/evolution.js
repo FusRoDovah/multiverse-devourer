@@ -279,7 +279,20 @@
     beastKing: { ep: 6, inputs: [{ id: 'feralInstinct' }, { id: 'swarmInstinct' }] },
     nightLord: { ep: 5, inputs: [{ id: 'bloodDrain', evolved: true }, { id: 'despairAura' }] },
     fortuneEater: { ep: 4, inputs: [{ id: 'oreSynthesis' }, { id: 'freshHarvest' }] },
-    reactorCore: { ep: 6, inputs: [{ id: 'magicCircuits' }, { id: 'stormSaturation' }] }
+    reactorCore: { ep: 6, inputs: [{ id: 'magicCircuits' }, { id: 'stormSaturation' }] },
+    // Later realms (v1.88.0): every ingredient at mastery 10
+    perfectCell: { ep: 6, inputs: [{ id: 'cellRegen' }, { id: 'monsterCellBody' }] },
+    bloodDevil: { ep: 6, inputs: [{ id: 'leechBody' }, { id: 'bloodQueen' }] },
+    monarchToxin: { ep: 5, inputs: [{ id: 'kasakaVenom' }, { id: 'fearEater' }] },
+    muscleMagic: { ep: 5, inputs: [{ id: 'stoneMuscles' }, { id: 'elasticBody' }] },
+    treasureDevourer: { ep: 5, inputs: [{ id: 'treasureSense' }, { id: 'tsucchiChalk' }] },
+    shadowDoppel: { ep: 6, inputs: [{ id: 'serpoClone' }, { id: 'possession' }] },
+    cursedKing: { ep: 6, inputs: [{ id: 'curseManipulation' }, { id: 'darknessFear' }] },
+    wrathShield: { ep: 6, inputs: [{ id: 'karmaShield' }, { id: 'defensiveShell' }] },
+    overclockedCore: { ep: 6, inputs: [{ id: 'automatonCore' }, { id: 'infiniteEnergy' }] },
+    livingShell: { ep: 5, inputs: [{ id: 'molluscPlating' }, { id: 'robotPlating' }] },
+    chimeraLord: { ep: 6, inputs: [{ id: 'chimeraGraft' }, { id: 'splitjawHide' }] },
+    endlessGluttony: { ep: 8, inputs: [{ id: 'voidHunger' }, { id: 'blackTideHunger' }] }
   };
 
   /* Passive abilities whose two branches do not contradict each other: owning both applies both at once.

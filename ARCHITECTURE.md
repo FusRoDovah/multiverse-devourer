@@ -337,7 +337,7 @@ that ability into the unique skill (Gluttony ← Starved, Raphael ← Degenerate
 (`MD.data.skillEvolutions`) into one combined skill with the **same id** — `MD.abilities.view(id)` returns the definition
 overridden by the evolved form, and every reader (stats, levels, UI) goes through it. **Skill Fusion**
 (`MD.data.skillFusions`, needs Degenerate or Raphael) merges evolved/mastered passives into a new ability; ingredients get
-`mergedInto` and keep working. Main zones can have a story `gate: [req]` (checked by `MD.combat.gateOpen`); sanitize
+`mergedInto` and keep working; an ingredient belongs to one fusion only (a test checks it). Since v1.88.0 there are 21, twelve of them from the later realms, with combat hooks `lowHpRegen` (regen tick), `killHealPct` (victory), `poisonPct` (enemy poison duration and damage), `basicSpell` (basic attacks share `abilityDmgPct`) and Chimera Lord's `beastLord` (stats.js, per beast species in `predator.absorbed`). Main zones can have a story `gate: [req]` (checked by `MD.combat.gateOpen`); sanitize
 advances an old save's frontier past already-cleared zones so appended zones appear. Enemies can `grantOnDefeat` an ability
 (Ifrit → Degenerate).
 
