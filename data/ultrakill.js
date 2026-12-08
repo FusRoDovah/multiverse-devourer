@@ -33,7 +33,26 @@
     geryon: { heatPer: 0.25, stun: 5, taken: 3, orbEvery: 12, orbHeal: 0.04 },
     apostle: { every: 6 },
     sisyphus: { every: 10 },
-    intro: 'MANKIND IS DEAD. BLOOD IS FUEL. HELL IS FULL.'
+    intro: 'MANKIND IS DEAD. BLOOD IS FUEL. HELL IS FULL.',
+    // Part 2 (v1.90.0): difficulty in Hell (enemy HP and ATK; rewards scale the same way), ULTRAKILL MUST DIE, fishing in Wrath
+    difficulties: [
+      { id: 'harmless', name: 'Harmless', mult: 0.5, desc: 'For people who want to see Hell, not fight it.' },
+      { id: 'lenient', name: 'Lenient', mult: 0.75, desc: 'Hell, with the sharp corners filed off.' },
+      { id: 'standard', name: 'Standard', mult: 1, desc: 'Hell as intended.' },
+      { id: 'violent', name: 'Violent', mult: 1.25, desc: 'Hell, a little angrier.' },
+      { id: 'brutal', name: 'Brutal', mult: 1.5, desc: 'Hell, and it remembers your name.' }
+    ],
+    mustDie: { stats: 2, windup: 0.7, reward: 0.5 },   // ULTRAKILL MUST DIE: enemies here ×2 HP/ATK, 30% shorter wind-ups; +50% Essence/XP here
+    fishing: { cast: 6, heal: 1, style: 60, eatCd: 60, cap: 99 },   // a cooked fish: full heal + 60 style (in Hell, once a minute)
+    fish: [
+      { id: 'funnyFish', name: 'Funny Stupid Fish (Friend)', icon: '🐟', w: 36, desc: 'It looks at you. It does not know where it is. Neither do you, really.' },
+      { id: 'trout', name: 'Trout', icon: '🐠', w: 24, desc: 'A trout. In Hell. It seems fine with it.' },
+      { id: 'metalFish', name: 'Metal Fish', icon: '🔩', w: 14, desc: 'Bolted together from scrap. It swims on blood like everything else down here. You would break a tooth on it.', inedible: true, give: { machineScrap: 2 } },
+      { id: 'bloodFish', name: 'Bloodfish', icon: '🩸', w: 12, desc: 'Full of Hellblood. Squeeze gently.', give: { hellBlood: 3 } },
+      { id: 'dopeFish', name: 'Dope Fish', icon: '🐡', w: 9, desc: 'Big, green, buck-toothed and very pleased with itself.' },
+      { id: 'frog', name: 'A Frog (?)', icon: '🐸', w: 4, desc: 'This is not a fish. You caught it anyway. It is counted. You are not eating it.', inedible: true },
+      { id: 'stuffedFish', name: 'Stuffed Fish Trophy', icon: '🏆', w: 1, desc: 'Somebody mounted this on a plank and threw it into the Styx. It sings when you hold it.', inedible: true, give: { hellEnergy: 3 } }
+    ]
   };
 
   Object.assign(MD.data.items, {
@@ -156,7 +175,7 @@
   });
 
   const E = (o) => Object.assign({ affinity: {}, traits: {}, kind: 'undead', element: 'physical' }, o);
-  Object.assign(MD.data.enemies, {
+  const ukEnemies = {
     // Limbo
     filth: E({ id: 'filth', name: 'Filth', icon: '🧟', desc: 'The lowest husk in Hell: a body that remembers how to bite and nothing else. They come in crowds.',
       hp: 26, atk: 4.6, def: 8, interval: 1.1, xp: 4200, essence: 6800, affinity: { holy: 1.3 }, analysisRate: 10,
@@ -256,7 +275,9 @@
       hp: 44, atk: 1.9, def: 15, interval: 1.1, element: 'arcane', xp: 250000, essence: 1500000, affinity: { holy: 1.3 }, traits: { regen: 0.008, barrier: { minMult: 3 }, fearAura: { every: 6, dur: 1.2 }, charge: { name: 'Panopticon Gaze', every: 4, windup: 2.2, mult: 5.5 } }, analysisRate: 2, absorb: null, hidden: 'Barrier (×3 hit); regenerates; fear aura.' }),
     sisyphusPrime: E({ id: 'sisyphusPrime', name: 'Sisyphus Prime', kind: 'undead', icon: '🪨', raid: true, boss: true, desc: 'The king of the insurrection, free at last. "NICE TRY!" He parries the first skill you cast every 10 s, and nothing you have can dodge his slams. "BE GONE!"',
       hp: 52, atk: 2.4, def: 17, interval: 0.75, element: 'physical', xp: 420000, essence: 2600000, affinity: { holy: 1.2 }, traits: { defPierce: 0.3, primeParry: { every: 10 }, undodgeable: true, charge: { name: 'EXPLOSIVE SLAM!', every: 3, windup: 1.2, mult: 7 } }, analysisRate: 1, absorb: null, hidden: 'Parries your first skill every 10 s (bait it with a cheap one). His slams cannot be dodged, only parried or interrupted.' })
-  });
+  };
+  Object.assign(MD.data.enemies, ukEnemies);
+  MD.data.ultrakillEnemies = Object.keys(ukEnemies); // the Terminal's bestiary, in data order
 
   const LAYER = (id, name, desc, mult, pool, boss, kills) => ({ id, name, desc, mult, pool, killsToClear: kills, boss: boss || null });
   MD.data.realms.ultrakill = {

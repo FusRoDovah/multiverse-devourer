@@ -40,7 +40,7 @@
       senshi: { eaten: {}, wins: 0, meal: null, meals: 0 },                  // Delicious in Dungeon: Senshi's cooking (default-filled)
       jujutsu: { fingers: 0 },                                                // Jujutsu Kaisen: Sukuna's fingers eaten (default-filled)
       saiki: { attention: 0, noticed: 0, quietWins: 0 },
-      ultrakill: { style: 0, bestRank: 0, darbyDry: 0, pranks: {}, minos: false, variants: {}, mode: {}, lastCast: '', repeat: 0, bloodSpent: 0, flags: {} }, // ULTRAKILL (default-filled, kept)
+      ultrakill: { style: 0, bestRank: 0, darbyDry: 0, pranks: {}, minos: false, variants: {}, mode: {}, lastCast: '', repeat: 0, bloodSpent: 0, flags: {}, difficulty: 'standard', umdBosses: 0, fishLog: {}, raw: 0, cooked: 0, cookedEver: 0, eaten: 0, fishing: 0 }, // ULTRAKILL (default-filled, kept)
       arm: null,  // ULTRAKILL: the arm slot (Feedbacker / Knuckleblaster)                      // Saiki K.: Keep a Low Profile (default-filled)
       abyss: { level: 0, until: 0, ascents: 0, worst: 0, deepest: 0 },        // Made in Abyss: the strain of ascending (default-filled)
       quartet: { fullWins: 0 },                                               // Isekai Quartet: wins with all four worlds in the loadout (default-filled)
@@ -241,7 +241,13 @@
     { const u = st.ultrakill, W = MD.data.ultrakillWeapons; u.style = Math.max(0, +u.style || 0); u.bestRank = MD.num.clamp(Math.floor(+u.bestRank || 0), 0, MD.data.ultrakillConfig.ranks.length - 1);
       for (const k of ['pranks', 'variants', 'mode', 'flags']) if (!u[k] || typeof u[k] !== 'object' || Array.isArray(u[k])) u[k] = {};
       for (const w in u.variants) { if (!W[w] || !Array.isArray(u.variants[w])) { delete u.variants[w]; continue; } u.variants[w] = u.variants[w].filter((v, i, a) => W[w].some(x => x.id === v) && a.indexOf(v) === i); }
-      for (const z in u.pranks) u.pranks[z] = MD.num.clamp(Math.floor(+u.pranks[z] || 0), 0, 5); }
+      for (const z in u.pranks) u.pranks[z] = MD.num.clamp(Math.floor(+u.pranks[z] || 0), 0, 5);
+      const UC = MD.data.ultrakillConfig; if (!UC.difficulties.some(x => x.id === u.difficulty)) u.difficulty = 'standard';
+      if (!u.fishLog || typeof u.fishLog !== 'object' || Array.isArray(u.fishLog)) u.fishLog = {};
+      for (const f in u.fishLog) { if (!UC.fish.some(x => x.id === f)) delete u.fishLog[f]; else u.fishLog[f] = Math.max(0, Math.floor(+u.fishLog[f] || 0)); }
+      for (const k of ['umdBosses', 'cookedEver', 'eaten']) u[k] = Math.max(0, Math.floor(+u[k] || 0));
+      for (const k of ['raw', 'cooked']) u[k] = MD.num.clamp(Math.floor(+u[k] || 0), 0, UC.fishing.cap);
+      u.fishing = MD.num.clamp(+u.fishing || 0, 0, UC.fishing.cast); }
     { const d = st.den, cfg = MD.data.denConfig;
       d.patience = MD.num.clamp(Math.floor(+d.patience || 0), 0, cfg.handsPerHour); d.patienceAt = Math.max(0, +d.patienceAt || 0);
       for (const k of ['hands', 'won', 'lost', 'streak', 'best', 'caught', 'matches']) d[k] = Math.max(0, Math.floor(+d[k] || 0));
