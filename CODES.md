@@ -27,9 +27,10 @@ Once redeemed, a fun code appears in **Settings → Code → Your codes** with a
 | `RETRO` | 🖥 Retro Terminal | A monochrome green terminal theme. |
 | `SILVER-WOLF` | 🐺 Silver Wolf LV.999 | A hacker's interface in midnight violet and silver with cyan and magenta. The animated background becomes a game HUD: pixel blocks flicker, glitch bars tear across the screen, "LV.999", "GG" and other code scrolls down, and a loading bar never quite finishes. |
 | `AHA` | 🎭 Aha's Stage | Crimson and gold. The animated background is Aha's stage: a giant grinning mask tilts and laughs in a swaying spotlight, confetti falls and "HA" floats up. |
+| `BLOOD-IS-FUEL` | 🩸 Blood Is Fuel | An ULTRAKILL interface: black panels, blood red and warning yellow, white mono numbers. The animated background is Hell's red sky with blood rain, rising embers and style ranks ("SSSHITSTORM", "+ PARRY") slashing across. Switching it on types out "MANKIND IS DEAD. BLOOD IS FUEL. HELL IS FULL." once; a defeat flashes the screen red. |
 | `PATHSTRIDER` | ✦ Pathstrider | The interface takes the colours of one of Honkai: Star Rail's nine Paths, with turning Aeon circles in the background. Pick a Path next to the code's switch, or let it follow the Path you walk (Destruction when you walk none). Elation becomes Silver Wolf × Aha — her side left, his right — once you own Silver Wolf LV.999: God Mode. |
 
-Themes (`RETRO`, `SILVER-WOLF`, `AHA`, `PATHSTRIDER`) are one at a time: switching one on switches the others off. The animated
+Themes (`RETRO`, `SILVER-WOLF`, `AHA`, `BLOOD-IS-FUEL`, `PATHSTRIDER`) are one at a time: switching one on switches the others off. The animated
 backgrounds follow Settings → Animated background and Reduce motion (a still frame).
 
 ## Challenge modes

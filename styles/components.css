@@ -809,3 +809,21 @@ body.reduce-motion .finale { animation: none; }
 /* v1.86.0 Named Monsters: Great Sage's Magicule Sense */
 .fighter.named { border-color: rgba(255, 215, 90, .75); box-shadow: 0 0 14px rgba(255, 215, 90, .35), 0 0 0 1px rgba(255, 215, 90, .25) inset; }
 .fighter.named .who .nm { color: #ffd75a; }
+
+/* BLOOD-IS-FUEL (ULTRAKILL theme): the typed intro line */
+.uk-intro { position: fixed; inset: 0; z-index: 9000; pointer-events: none; display: grid; place-items: center; background: rgba(0, 0, 0, .72); transition: opacity .6s ease; }
+.uk-intro.out { opacity: 0; }
+.uk-intro-text { font: 800 clamp(18px, 3.4vw, 40px)/1.2 "JetBrains Mono", monospace; color: #e8202e; letter-spacing: 2px; text-align: center; padding: 0 24px; text-shadow: 0 0 18px rgba(232, 32, 46, .55); }
+.uk-intro-text::after { content: '_'; color: #ffd600; animation: uk-blink .8s steps(1) infinite; }
+@keyframes uk-blink { 50% { opacity: 0; } }
+/* ULTRAKILL: the style meter strip, the arm slot, P-Ranks and the Arsenal */
+.uk-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.uk-rank { font: 900 italic 15px/1 "JetBrains Mono", monospace; letter-spacing: 1px; color: #ffd600; min-width: 120px; }
+.uk-rank.r0, .uk-rank.r1 { color: #8fb6ff; } .uk-rank.r2, .uk-rank.r3 { color: #6ee7a8; } .uk-rank.r4, .uk-rank.r5 { color: #ffd600; } .uk-rank.r6, .uk-rank.r7 { color: #ff3b4a; text-shadow: 0 0 10px rgba(255, 59, 74, .5); }
+.uk-meter { flex: 1 1 140px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden; min-width: 120px; }
+.uk-meter i { display: block; height: 100%; background: linear-gradient(90deg, #8e0d16, #e8202e, #ffd600); transition: width .25s ease; }
+.slot.arm { border-color: rgba(232, 32, 46, .55); }
+.slot.arm.locked { opacity: .65; }
+.prank { display: inline-block; min-width: 22px; text-align: center; font: 900 italic 13px/1.5 "JetBrains Mono", monospace; border-radius: 4px; padding: 0 5px; background: rgba(255, 255, 255, .06); }
+.prank.p { background: #b0101e; color: #ffe14d; }
+.variant-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }

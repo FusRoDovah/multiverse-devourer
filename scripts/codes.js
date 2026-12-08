@@ -26,6 +26,7 @@
     // Honkai: Star Rail themes (v1.82.0): colours from MD.data.uiThemes, animated backgrounds in background.js. One theme at a time.
     silverWolf: { code: 'SILVER-WOLF', icon: '🐺', name: 'Silver Wolf LV.999', desc: 'A hacker\'s interface: midnight violet and silver with cyan and magenta glitches. The background becomes a game HUD — pixel blocks flicker, glitch bars tear across the screen, "LV.999" and "GG" scroll by.', theme: true },
     aha: { code: 'AHA', icon: '🎭', name: 'Aha\'s Stage', desc: 'Crimson, gold and a laugh you can hear. The background is Aha\'s stage: a giant grinning mask tilts in the dark, confetti falls and "HA" floats up from everywhere.', theme: true },
+    bloodIsFuel: { code: 'BLOOD-IS-FUEL', icon: '🩸', name: 'Blood Is Fuel', desc: 'An ULTRAKILL interface: black panels, blood red and warning yellow, white mono numbers. The background is Hell\'s red sky with blood rain, embers and style ranks slashing across. Switching it on types out a familiar line; a defeat flashes red.', theme: true },
     paths: { code: 'PATHSTRIDER', icon: '✦', name: 'Pathstrider', desc: 'The interface takes the colours of a Path — the one you walk, or one you pick here — with a background of turning Aeon circles in them. Elation changes once you own a certain Divine Protection.', theme: true },
     // Challenge modes: they DO change the rules. Redeemed switched off; switching on asks first. Boss wins while on are counted.
     hardcore: { code: 'HARDCORE-SLIME', kind: 'challenge', icon: '🔥', name: 'Hardcore Slime', desc: 'Every enemy has +50% HP and +50% attack — zones, raids, dungeons, the Tower. In return: +25% Essence and +25% XP.' },
@@ -80,6 +81,7 @@
     nihility: T('circles', '164, 107, 255', '120, 90, 190', '210, 190, 255', V('#07050e', '#0b0815', '#110c1f', '#160f28', '#1c1433', '#2b1f4d', '#3a2a66', '#efeafb', '#b4a9d4', '#a297c6', '#a46bff', '#5b34b0', '#d28cff')),
     remembrance: T('circles', '169, 216, 255', '214, 196, 255', '245, 250, 255', V('#070b12', '#0b111b', '#101826', '#151f30', '#1b273c', '#283a57', '#354d72', '#f1f6fd', '#b5c4d8', '#a1b2c9', '#a9d8ff', '#4f86b8', '#c9b8ff')),
     elation: T('circles', '255, 92, 138', '255, 196, 110', '255, 235, 242', V('#12060a', '#1a0a10', '#231018', '#2b1520', '#361a28', '#4e2538', '#67304a', '#fff1f5', '#ddb3c1', '#ca9fb0', '#ff5c8a', '#b0263b', '#ffc46e')),
+    bloodIsFuel: T('hell', '214, 28, 44', '255, 214, 0', '255, 255, 255', V('#070505', '#0c0808', '#120c0c', '#181010', '#201414', '#3a1416', '#5a1a1e', '#f4f1f1', '#c9b6b6', '#a89494', '#e8202e', '#8e0d16', '#ffd600')),
     // Elation once Silver Wolf LV.999 is yours: her cyan and violet meet Aha's crimson
     elation999: T('split', '79, 230, 255', '255, 79, 123', '242, 201, 76', V('#0d0712', '#140b1c', '#1c1128', '#231532', '#2c1a3e', '#43285c', '#58357a', '#f5f0fb', '#c4b6d6', '#b0a2c6', '#4fe6ff', '#b0263b', '#ff4f7b'))
   };
@@ -145,7 +147,7 @@
       return p === 'elation' && MD.starrail.godMode() ? 'elation999' : p;
     },
     /** The UI theme in use (a key of MD.data.uiThemes), or null. */
-    uiTheme() { if (!MD.state) return null; return NC.on('silverWolf') ? 'silverWolf' : NC.on('aha') ? 'aha' : NC.on('paths') ? NC.pathTheme() : null; },
+    uiTheme() { if (!MD.state) return null; return NC.on('silverWolf') ? 'silverWolf' : NC.on('aha') ? 'aha' : NC.on('bloodIsFuel') ? 'bloodIsFuel' : NC.on('paths') ? NC.pathTheme() : null; },
     isChallenge(id) { return MD.data.codes[id] && MD.data.codes[id].kind === 'challenge'; },
     challenges() { return Object.keys(MD.data.codes).filter(id => NC.isChallenge(id) && NC.on(id)); },
     /** Challenge stat changes (stats.js). */

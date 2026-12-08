@@ -19,6 +19,7 @@
     onepunch: { title: 'One-Punch Man', by: 'ONE; manga illustrated by Yusuke Murata' },
     nokotan: { title: 'My Deer Friend Nokotan', by: 'Oshioshio' },
     chainsaw: { title: 'Chainsaw Man', by: 'Tatsuki Fujimoto' },
+    ultrakill: { title: 'ULTRAKILL', by: 'Arsi "Hakita" Patala (Hakita), published by New Blood Interactive' },
     dandadan: { title: 'Dan Da Dan', by: 'Yukinobu Tatsu' },
     youjo: { title: 'The Saga of Tanya the Evil (Youjo Senki)', by: 'Carlo Zen (story), Shinobu Shinotsuki (illustrations)' },
     gachiakuta: { title: 'Gachiakuta', by: 'Kei Urana; graffiti designs by Hideyoshi Andou' },
