@@ -195,6 +195,7 @@
       const en = UK.fight() && UK.fight().enemy; if (!en) return;
       if (en.def.traits.swords) en.barrierUp = false; // Gabriel: the swords come at half HP
       const f = UK.fight(); f.ukMinRank = UK.rankIndex(); f.ukMaxRank = UK.rankIndex();
+      en.ukDiff = UK.diffReward(); // rewards follow the difficulty the enemy was spawned on (switching mid-fight changes nothing)
       UK.autoVariants(en.def);
     },
     onCast(id) {
@@ -263,7 +264,7 @@
     },
     onInterrupt() { UK.bonus('interruption'); },
     /** Before the rewards: the meter multiplies Essence and XP. */
-    rewardStart(en) { const m = UK.rewardMult() * UK.diffReward(); if (m !== 1) en.rewardMult *= m; },
+    rewardStart(en) { const m = UK.rewardMult() * (en.ukDiff != null ? en.ukDiff : UK.diffReward()); if (m !== 1) en.rewardMult *= m; },
     onVictory(en, elapsed) {
       if (!UK.ready()) return;
       const st = UK.st(), c = CF(), f = UK.fight(), d = en.def, s = MD.stats.get();
@@ -314,6 +315,7 @@
       const st = UK.st(), rt = MD.combat.rt;
       if (UK.eatCd > 0) UK.eatCd = Math.max(0, UK.eatCd - dt);
       if (st.fishing > 0) { if (!UK.canFish()) { st.fishing = 0; MD.log('🎣 You reel the line in: no fishing outside Wrath.', 'info'); } else if ((st.fishing -= dt) <= 0) UK.catchFish(); }
+      else if (st.autoFish && UK.canFish()) UK.fish(true); // Keep fishing: a new line goes out after every catch
       if (hard.length) { for (const h of hard) h.t -= dt; const n = hard.length; hard = hard.filter(h => h.t > 0); if (hard.length !== n) MD.stats.invalidate(); }
       if (st.style > 0 && rt.phase !== 'fighting') {
         const s = MD.stats.get(), k = Math.max(0, CF().decay * (1 + (s.styleDecayPct || 0)));
@@ -347,10 +349,10 @@
     canFish() { return UK.ready() && UK.inRealm() && !MD.combat.rt.raid && !MD.dungeons.active() && !!MD.combat.zone() && MD.combat.zone().id === 'wrath'; },
     fishing() { return UK.ready() && UK.st().fishing > 0; },
     /** Cast the line: a catch comes in after a few seconds (resolved in tick). */
-    fish() {
+    fish(quiet) {
       if (!UK.canFish() || UK.fishing()) return false;
       UK.st().fishing = CF().fishing.cast;
-      MD.log('🎣 You cast a line into the Styx…', 'info');
+      if (!quiet) MD.log('🎣 You cast a line into the Styx…', 'info');
       MD.bus.emit('ultrakill:fish', { cast: true });
       return true;
     },
@@ -372,8 +374,9 @@
     canCook() { return UK.canFish() && UK.st().raw > 0 && UK.st().cooked < CF().fishing.cap; },
     cook() {
       if (!UK.canCook()) return false; const st = UK.st();
-      st.raw--; st.cooked++; st.cookedEver = (st.cookedEver || 0) + 1;
-      MD.log('🔥 You hold a fish over the bonfire. It is now a Cooked Fish.', 'good');
+      const n = Math.min(st.raw, CF().fishing.cap - st.cooked);
+      st.raw -= n; st.cooked += n; st.cookedEver = (st.cookedEver || 0) + n;
+      MD.log('🔥 You hold ' + (n === 1 ? 'a fish' : n + ' fish') + ' over the bonfire. ' + (n === 1 ? 'It is now a Cooked Fish.' : 'They are now Cooked Fish.'), 'good');
       MD.bus.emit('ultrakill:fish', { cooked: true });
       return true;
     },
@@ -389,6 +392,7 @@
       MD.bus.emit('ultrakill:fish', { eaten: true });
       return true;
     },
+    toggleAutoFish() { if (!UK.ready()) return false; const st = UK.st(); st.autoFish = !st.autoFish; if (st.autoFish && !UK.fishing()) UK.fish(); MD.bus.emit('ultrakill:fish', { auto: true }); return st.autoFish; },
     allFish() { return UK.ready() && CF().fish.every(f => (UK.st().fishLog[f.id] || 0) > 0); },
 
     /* ---------- The Terminal's bestiary (part 2) ---------- */
