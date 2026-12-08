@@ -1402,8 +1402,16 @@ C.reset(true);C.spawn('nokoShikanoko',1);const en=C.rt.fight.enemy;en.boss=true;
 MD.abilities.acquire('kaioken');C.applyAbility('kaioken',MD.abilities.activeInfo('kaioken'));ok(!en.statuses.some(x=>x.id==='stun'),'Noko is unstoppable: no stun');
 en.charging={name:'x',t:5,total:5,mult:1};MD.abilities.acquire('waterBlade');MD.abilities.acquire('ultrasonic');C.applyAbility('ultrasonic',MD.abilities.activeInfo('ultrasonic'));ok(!!en.charging,'… and no interrupt');
 en.charging=null;ok(C.offerCracker(en)&&st.items.deerCracker===2&&en.statuses.some(x=>x.id==='calmed'),'a Deer Cracker calms her (boss: always offered)');
-const r0=Math.random;Math.random=()=>0.99;const b=en.hp;C.hitEnemy(1,'physical',{});const calmedDmg=b-en.hp;en.statuses=[];const b2=en.hp;C.hitEnemy(1,'physical',{});Math.random=r0;ok(Math.abs(calmedDmg/(b2-en.hp)-3)<0.05,'calmed: ×3 damage taken');
+const r0=Math.random;Math.random=()=>0.99;const b=en.hp;C.hitEnemy(1,'physical',{});const calmedDmg=b-en.hp;en.statuses=[];const b2=en.hp;C.hitEnemy(1,'physical',{});Math.random=r0;ok(calmedDmg>0&&b2===en.hp,'Noko: hurt only while Calmed; otherwise nothing hurts her');
+{const sv=en.statuses,rr=Math.random;Math.random=()=>0.99;en.statuses=[{id:'calmed',t:6,max:6,power:0,srcAtk:0}];const hb=en.hp;en.def.traits.crackerOnly=false;C.hitEnemy(1,'physical',{});const raw=hb-en.hp;en.def.traits.crackerOnly=true;en.hp=hb;C.hitEnemy(1,'physical',{});Math.random=rr;ok(Math.abs((hb-en.hp)/raw-1)<0.05&&raw>0,'… and while Calmed she takes the usual ×3 (unchanged)');en.statuses=sv;}
+for(const cc of ['stun','slow','timeStop','frozen','fear','blind','weaken','disarmed'])C.addEnemyStatus(cc,5);ok(!en.statuses.some(x=>['stun','slow','timeStop','frozen','fear','blind','weaken','disarmed'].includes(x.id)),'Noko: immune to every crowd control');
+{en.statuses=[];en.safeHp=en.hp;const h0=en.hp;en.hp=0;en.def={...en.def,interval:0};C.rt.phase='fighting';C.fightStep(0.01,MD.stats.get(),st.player);ok(C.rt.fight&&C.rt.fight.enemy===en&&en.hp>=h0-1,'… an HP drop by any other route (instant kills too) is undone');}
+
 st.items.deerCracker=0;const no=C.estimate(N,1400,1,{boss:true});st.items.deerCracker=999;const yes=C.estimate(N,1400,1,{boss:true});ok(!no.win&&no.tte<1&&yes.tte>no.tte*5,'Noko: without crackers she is hopeless; with crackers merely absurd');
+// Serious Punch on a Calmed Noko: the cracker breaks, she takes nothing, you die on the spot (no revive, no Undying)
+{C.reset(true);C.spawn('nokoShikanoko',1);const nk=C.rt.fight.enemy;nk.hp=nk.maxHp=1e12;C.rt.phase='fighting';st.items.deerCracker=5;C.offerCracker(nk);MD.abilities.acquire('seriousPunch');st.loadout[0]='seriousPunch';st.player.mana=1e9;C.rt.cooldowns={};
+ const h=nk.hp,d0=st.stats.deaths;const cr=C.cast('seriousPunch',true);ok(cr&&nk.hp===h&&!nk.statuses.some(x=>x.id==='calmed')&&st.stats.deaths===d0+1&&st.flags.crackerBroken,'Serious Punch on a Calmed Noko: cracker broken, no damage to her, you die');
+ MD.achievements.check(false);ok(st.achievements.done.crackerBroken,'… "You Broke Her Cracker"');}
 C.reset(true);C.spawn('deerHerd',1);const dh=C.rt.fight.enemy;st.items.deerCracker=10;ok(!C.offerCracker(dh)&&st.items.deerCracker===10,'zone deer do not eat your last 25 crackers');
 st.items.deerCracker=30;ok(C.offerCracker(dh)&&st.items.deerCracker===29,'… above the reserve they do');}
 // ---------- Serious Punch (0.01% drop in One Punch Man) ----------

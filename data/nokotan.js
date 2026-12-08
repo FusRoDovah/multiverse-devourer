@@ -91,10 +91,10 @@
       hidden: 'Enrages below 50%. Interrupt the combo.' },
     deerStampede: { id: 'deerStampede', name: 'Deer Stampede', kind: 'beast', icon: '🦌', raid: true, desc: 'Every deer in the prefecture came to see Nokotan.', hp: 30, atk: 3, def: 10, interval: 1.0, element: 'physical', xp: 3000, essence: 5000, affinity: {}, traits: { cracker: { dur: 3 }, charge: { name: 'Stampede', every: 3, windup: 2.0, mult: 3.6 } }, analysisRate: 9, absorb: null, hidden: 'Deer Crackers calm them.' },
     nokoShikanoko: { id: 'nokoShikanoko', name: 'Noko Shikanoko', kind: 'sapient', icon: '🦌', raid: true, boss: true,
-      desc: 'Nokotan. A deer girl. She is ridiculously, unreasonably, physics-ignoringly strong, and she just wants to play. Nothing stops her. Nothing interrupts her. Her song kills on contact. Deer Crackers are the only thing in the multiverse she cannot resist.',
+      desc: 'Nokotan. A deer girl. She is ridiculously, unreasonably, physics-ignoringly strong, and she just wants to play. Nothing stops her. Nothing interrupts her. Nothing hurts her. Her song kills on contact. Deer Crackers are the only thing in the multiverse she cannot resist — and the only time she can be hurt is while she is eating one. Do not get between Noko and her cracker.',
       hp: 480, atk: 4.8, def: 30, interval: 0.8, element: 'holy', xp: 1000000, essence: 5000000, affinity: {},
-      traits: { unstoppable: true, cracker: { dur: 6 }, regen: 0.003, possession: { times: 2, hpPct: 0.5 }, charge: { name: 'Shikanoko Nokonoko Koshitantan', every: 3, windup: 2.0, mult: 50, instantDeath: true } }, analysisRate: 1, absorb: null,
-      hidden: 'She cannot be interrupted, stunned or slowed. Her song is instant death. Carry Deer Crackers: every time she starts singing, one is offered — she eats it, stops, and takes ×3 damage for 6 seconds. She comes back twice (as a deer, then as a very big deer).' }
+      traits: { unstoppable: true, crackerOnly: true, cracker: { dur: 6 }, regen: 0.003, possession: { times: 2, hpPct: 0.5 }, charge: { name: 'Shikanoko Nokonoko Koshitantan', every: 3, windup: 2.0, mult: 50, instantDeath: true } }, analysisRate: 1, absorb: null,
+      hidden: 'She cannot be interrupted, stunned, slowed, frozen, feared, blinded or weakened, and she takes no damage at all — except while she munches a Deer Cracker. Her song is instant death. Carry Deer Crackers: every time she starts singing, one is offered — she eats it, stops, and takes ×3 damage for 6 seconds. Never Serious Punch her while she eats: it breaks the cracker, and she will not forgive you. She comes back twice (as a deer, then as a very big deer).' }
   });
 
   MD.data.realms.nokotan = {
