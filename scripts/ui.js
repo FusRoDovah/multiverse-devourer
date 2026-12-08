@@ -351,6 +351,10 @@
         return;
       }
       // Arrow keys move between tabs (WAI-ARIA tab pattern)
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.matches && e.target.matches('#gtabs [data-g]')) {
+        const gs = [...document.querySelectorAll('#gtabs [data-g]')], i = gs.indexOf(e.target), nx = gs[(i + (e.key === 'ArrowRight' ? 1 : -1) + gs.length) % gs.length].dataset.g;
+        const t = MD.nav.target(nx); if (t) U.setTab(t); const b = document.querySelector('#gtabs [data-g="' + nx + '"]'); if (b) b.focus(); e.preventDefault(); return;
+      }
       if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.matches && e.target.matches('.tabs [role="tab"]')) {
         const tabs = [...document.querySelectorAll('.tabs [role="tab"]')].filter(b => !b.hidden && b.offsetParent !== null), i = tabs.indexOf(e.target);
         const nx = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
@@ -4065,6 +4069,7 @@
         '<label class="row between"><span>Autosave every</span>' + sel('autosave', se.autosaveSec, [[15, '15 seconds'], [30, '30 seconds'], [60, '1 minute'], [120, '2 minutes']]) + '</label>' +
         toggle(se.showOffline, 'toggleSetting', 'Show “while you were away” summary', 'data-key="showOffline"') +
         toggle(se.reduceMotion, 'toggleSetting', 'Reduce motion', 'data-key="reduceMotion"') +
+        toggle(!!se.legacyUI, 'toggleSetting', 'Legacy UI (the classic row of 17 tabs instead of general tabs; the ☰ sidebar stays on phones)', 'data-key="legacyUI"') +
         toggle(se.animatedBg !== false, 'toggleSetting', 'Animated background (' + ({ sage: 'Great Sage', raphael: 'Raphael', ciel: 'Ciel' })[MD.background ? MD.background.mode() : 'sage'] + ')', 'data-key="animatedBg"') +
         toggle(se.bgFlash !== false, 'toggleSetting', 'Background lights up on notifications', 'data-key="bgFlash"') +
         (MD.ultrakill.minos() ? toggle(se.ukStripHide !== true, 'toggleSetting', 'Style meter strip outside Hell (ULTRAKILL)', 'data-key="ukStripHide"') : '') +
@@ -4085,7 +4090,6 @@
         (MD.admin.on() ? '<p class="muted">Admin access is active. The 🛠 Admin tab gives full control over this save.</p><div class="row"><button class="btn" data-action="tab" data-tab="admin">Open Admin tab</button><button class="btn danger" data-action="adminRevoke">Remove admin access</button></div>'
           : '') +
         (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views, profile pictures)', 'data-key="experimental"') : '') +
-        (se.labUnlocked && se.experimental ? toggle(!!se.newUI, 'toggleSetting', 'Show new UI (tabs grouped into general tabs; on phones a sidebar you open with ☰ or a swipe from the left edge)', 'data-key="newUI"') : '') +
         (MD.codes.count() ? '<div class="kicker" style="margin-top:6px">Your codes · ' + MD.codes.count() + ' / ' + Object.keys(MD.data.codes).length + ' found</div><div class="list code-list">' +
           Object.keys(MD.data.codes).filter(MD.codes.redeemed).map(id => { const c = MD.data.codes[id], ch = MD.codes.isChallenge(id), nb = ((MD.state.challenge || {}).bosses || {})[id] || 0;
             return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">' + (c.permadeath ? '☠ permadeath' : 'challenge') + '</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + (id === 'photoMode' && MD.codes.on(id) ? '<button class="btn sm" data-action="photoMode" style="margin-right:6px">📷 Enter (P)</button>' : '') + (id === 'paths' ? (() => { const P = MD.data.starrailConfig.paths, cur = P[se.pathTheme] ? se.pathTheme : 'follow';

@@ -41,7 +41,7 @@
 .tabs button.locked.active { color: var(--bg); opacity: 1; }
 .tabs .badge-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); margin-left: 6px; vertical-align: middle; }
 
-/* ---------- New UI (experimental, body.newui): general tabs + phone sidebar (scripts/nav.js) ---------- */
+/* ---------- Navigation (scripts/nav.js): general tabs (body.newui; off in Legacy UI) + phone sidebar (body.navside, always) ---------- */
 .gtabs, .mnav, .sidebar, .nav-scrim { display: none; }
 body.newui .gtabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 0 6px; }
 .gtabs button {
@@ -111,9 +111,9 @@ body.reduce-motion .sidebar, body.reduce-motion .nav-scrim { transition: none; }
   .brand h1 { font-size: 15px; }
   .hdr-res { gap: 10px; }
   body { font-size: 13.5px; }
-  /* New UI on phones: the sidebar replaces both tab rows */
+  /* Phones: the ☰ bar and the sidebar are always there; with the general tabs they replace both tab rows */
   body.newui .gtabs, body.newui .tabs { display: none; }
-  body.newui .mnav { display: flex; }
-  body.newui .sidebar { display: flex; }
-  body.newui .nav-scrim { display: block; }
+  body.navside .mnav { display: flex; }
+  body.navside .sidebar { display: flex; }
+  body.navside .nav-scrim { display: block; }
 }
