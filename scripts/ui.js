@@ -196,7 +196,7 @@
     },
 
     markDirty(...names) { for (const n of names) U.dirty[n] = true; },
-    flagTab(name) { if (U.tab !== name) { const b = $('.tabs [data-tab="' + name + '"]'); if (b && !b.querySelector('.badge-dot')) b.insertAdjacentHTML('beforeend', '<span class="badge-dot"></span>'); } },
+    flagTab(name) { if (U.tab !== name) { const b = $('.tabs [data-tab="' + name + '"]'); if (b && !b.querySelector('.badge-dot')) b.insertAdjacentHTML('beforeend', '<span class="badge-dot"></span>'); MD.nav.sync(); } },
 
     setTab(name) {
       if (!PANELS[name]) return;
@@ -207,6 +207,7 @@
         if (on) { const d = b.querySelector('.badge-dot'); if (d) d.remove(); }
       });
       document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === name));
+      MD.nav.remember(name); MD.nav.close(true); MD.nav.sync(); // new UI (experimental)
       U.markDirty(name);
       U.render();
     },
@@ -292,7 +293,7 @@
     },
     liveHeader() {
       { const L = U.tabLocks(), sig = JSON.stringify(L); if (U._lockSig !== sig) { U._lockSig = sig;
-        for (const t in L) { const b = document.querySelector('.tabs [data-tab="' + t + '"]'); if (!b) continue; b.classList.toggle('locked', !!L[t]); if (L[t]) b.dataset.tip = '🔒 ' + L[t]; else delete b.dataset.tip; } } }
+        for (const t in L) { const b = document.querySelector('.tabs [data-tab="' + t + '"]'); if (!b) continue; b.classList.toggle('locked', !!L[t]); if (L[t]) b.dataset.tip = '🔒 ' + L[t]; else delete b.dataset.tip; } MD.nav.sync(); } }
       const k = U.hdrKeys, st = MD.state, s = MD.stats.get(), r = MD.resources.rates(), p = st.player;
       const ttl = MD.achievements.titleText();
       const sp = MD.evolution.species().name;
@@ -351,7 +352,7 @@
       }
       // Arrow keys move between tabs (WAI-ARIA tab pattern)
       if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.matches && e.target.matches('.tabs [role="tab"]')) {
-        const tabs = [...document.querySelectorAll('.tabs [role="tab"]')].filter(b => !b.hidden), i = tabs.indexOf(e.target);
+        const tabs = [...document.querySelectorAll('.tabs [role="tab"]')].filter(b => !b.hidden && b.offsetParent !== null), i = tabs.indexOf(e.target);
         const nx = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
         nx.focus(); U.setTab(nx.dataset.tab); e.preventDefault(); return;
       }
@@ -584,6 +585,7 @@
       if (MD.background) MD.background.refresh();
       const at = document.querySelector('.tabs [data-tab="admin"]');
       if (at) at.hidden = !MD.admin.on();
+      MD.nav.sync();
       if (!MD.admin.on() && U.tab === 'admin') U.setTab('settings');
     }
   };
@@ -1236,6 +1238,9 @@
       if (MD.codes.isChallenge(d.id) && !MD.codes.on(d.id)) return U.modal({ title: c.icon + ' Start the challenge: ' + c.name + '?', html: '<p>' + esc(c.desc) + '</p><p class="dim">You can switch it off again at any time. Bosses you defeat while it is on count towards its achievement.</p>',
         buttons: [{ label: 'Not now' }, { label: 'Switch it on', cls: 'danger', onClick: () => { MD.codes.toggle(d.id); U.markDirty('settings', 'overview', 'combat'); } }] });
       MD.codes.toggle(d.id); },
+    navGroup: d => { const t = MD.nav.target(d.g); if (t) U.setTab(t); },
+    navMenu: () => { if (MD.nav.isOpen()) MD.nav.close(); else MD.nav.open(); },
+    navClose: () => MD.nav.close(),
     toggleSetting: d => { MD.state.settings[d.key] = !MD.state.settings[d.key]; U.applySettings(); U.updatePfp(); U.markDirty('settings', 'sage', 'combat'); },
     exportSave: () => {
       const str = MD.saveManager.exportString();
@@ -4080,6 +4085,7 @@
         (MD.admin.on() ? '<p class="muted">Admin access is active. The 🛠 Admin tab gives full control over this save.</p><div class="row"><button class="btn" data-action="tab" data-tab="admin">Open Admin tab</button><button class="btn danger" data-action="adminRevoke">Remove admin access</button></div>'
           : '') +
         (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views, profile pictures)', 'data-key="experimental"') : '') +
+        (se.labUnlocked && se.experimental ? toggle(!!se.newUI, 'toggleSetting', 'Show new UI (tabs grouped into general tabs; on phones a sidebar you open with ☰ or a swipe from the left edge)', 'data-key="newUI"') : '') +
         (MD.codes.count() ? '<div class="kicker" style="margin-top:6px">Your codes · ' + MD.codes.count() + ' / ' + Object.keys(MD.data.codes).length + ' found</div><div class="list code-list">' +
           Object.keys(MD.data.codes).filter(MD.codes.redeemed).map(id => { const c = MD.data.codes[id], ch = MD.codes.isChallenge(id), nb = ((MD.state.challenge || {}).bosses || {})[id] || 0;
             return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">' + (c.permadeath ? '☠ permadeath' : 'challenge') + '</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + (id === 'photoMode' && MD.codes.on(id) ? '<button class="btn sm" data-action="photoMode" style="margin-right:6px">📷 Enter (P)</button>' : '') + (id === 'paths' ? (() => { const P = MD.data.starrailConfig.paths, cur = P[se.pathTheme] ? se.pathTheme : 'follow';
