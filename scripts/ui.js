@@ -121,6 +121,8 @@
       B.on('equipment:gained', p => { U.toast('New gear: <b>' + esc(MD.data.equipment[p.id].name) + '</b>', 'level'); U.flagTab('inventory'); });
       B.on('equipment:recipe', () => { U.markDirty('inventory'); U.flagTab('inventory'); });
       B.on('rare:changed', () => U.markDirty('inventory', 'prestige', 'overview'));
+      B.on('loot:chest', p => { U.markDirty('inventory'); if (p.tier === 'rainbow' || p.tier === 'gold') U.toast(MD.data.lootConfig.chest.tiers[p.tier].icon + ' <b>' + MD.data.lootConfig.chest.tiers[p.tier].name + ' chest!</b>', 'level'); });
+      B.on('loot:trophy', () => { U.toast('🏆 <b>Zone Trophy</b>', 'level'); U.markDirty('inventory'); });
       B.on('rare:found', p => { U.toast('‼ Rare find: <b>' + esc(MD.data.rareFinds[p.id].name) + '</b>', 'level'); U.flagTab('inventory'); });
       B.on('realm:unlocked', p => { U.toast('New realm: <b>' + esc(MD.data.realms[p.id].name) + '</b>', 'level'); U.markDirty('realms', 'raids'); U.flagTab('realms'); });
       B.on('raid:changed', () => U.markDirty('raids', 'combat'));
@@ -1536,14 +1538,14 @@
       // Enemy side
       const f = rt.fight;
       if (rt.phase === 'fighting' && f) {
-        const en = f.enemy, tier = tierOf(en.id), key = en.id + '|' + en.boss + '|' + tier;
+        const en = f.enemy, tier = tierOf(en.id), key = en.id + '|' + en.boss + '|' + tier + '|' + (en.named ? en.name : '');
         if (k.ebody._key !== key) {
           k.ebody._key = key;
           k.ebody.innerHTML = '<div class="who"><div class="avatar">' + MD.codes.icon(en.def) + '</div><div><div class="nm">' + (en.boss ? '★ ' : '') + esc(en.name) + '</div><div class="sub">' + esc(en.def.kind) + ' · ' + (tier >= 1 ? 'ATK ' + approx(en.atk, tier) + ' · DEF ' + approx(en.armor, tier) : 'stats unknown') + '</div></div></div>' +
             '<div><div class="bar-label"><span>HP</span><b data-e="hp"></b></div><div class="bar hp thick"><i data-e="hpb"></i></div></div>' +
             '<div class="dim" style="font-size:12.5px" data-e="tm"></div><div data-e="tele"></div><div class="statuses" data-e="st"></div>';
           k.ebody._e = {}; k.ebody.querySelectorAll('[data-e]').forEach(n => { k.ebody._e[n.dataset.e] = n; });
-          setCls(k.efighter, 'boss', en.boss);
+          setCls(k.efighter, 'boss', en.boss); setCls(k.efighter, 'named', !!en.named); // Named Monster: Magicule Sense
           setCls(k.efighter, 'menacing', en.boss && MD.codes.on('menacing') && !st.settings.reduceMotion); // MENACING
         }
         const E = k.ebody._e;
@@ -2554,6 +2556,31 @@
         (d.absorbTrait ? '<li class="c-accent">' + esc(d.absorbTrait.text) + '</li>' : '') + '</ul>' +
         '<div class="foot">' + btns + '</div></div>';
     },
+    /** Great Sage's Loot Ledger, Named Monsters, chests, Zone Trophies and pristine materials. */
+    ledgerView() {
+      const LT = MD.loot, st = LT.st(), D = MD.data, C = D.lootConfig, sage = MD.evolution.uniqueName('greatSage');
+      const name = id => (D.items[id] || D.equipment[id] || { name: id }).name;
+      const rows = Object.keys(st.ledger).filter(e => D.enemies[e]).sort((a, b) => (MD.state.stats.killsBy[b] || 0) - (MD.state.stats.killsBy[a] || 0)).slice(0, 60).map(e => {
+        const L = st.ledger[e];
+        return '<div class="item-row"><div class="ic">' + MD.codes.icon(D.enemies[e]) + '</div><div class="body"><div class="nm">' + esc(D.enemies[e].name) + ' <span class="dim">· ' + fmt(MD.state.stats.killsBy[e] || 0) + ' defeated</span></div><div class="ds">' +
+          Object.keys(L).map(k => { const g = L[k][0], x = L[k][1], dv = x > 0 ? Math.round((g / x - 1) * 100) : 0; return esc(name(k)) + ': <b>' + fmt(g) + '</b> / ' + fmt(x, 1) + ' expected' + (x >= 1 ? ' <span class="' + (dv >= 0 ? 'c-good' : 'c-bad') + '">(' + (dv > 0 ? '+' : '') + dv + '%)</span>' : ''); }).join(' · ') + '</div></div></div>'; }).join('');
+      const t = LT.totals(), odds = LT.tierOdds(), T = C.chest.tiers;
+      const tz = LT.trophyZones(), here = tz.filter(x => x.realm === MD.state.realm.current);
+      const trophies = here.map(x => { const k = LT.zoneKey(x.realm, x.zone.id), n = st.zoneKills[k] || 0, done = !!st.trophies[k];
+        return '<li class="' + (done ? '' : 'dim') + '">' + (done ? '🏆 ' : '') + esc(x.zone.name) + ': ' + (done ? 'trophy' : n.toLocaleString('en') + ' / ' + C.trophy.kills.toLocaleString('en')) + '</li>'; }).join('');
+      const pris = Object.keys(st.pristine).filter(id => st.pristine[id] > 0 && D.items[id]).map(id => esc(D.items[id].name) + ' ×' + st.pristine[id]).join(', ');
+      return '<div class="section-title" style="margin-top:14px"><h2>' + esc(sage) + '\'s Loot Ledger</h2><span class="dim">Drops you got against the drops luck says you should have got (since v1.86.0).</span></div>' +
+        '<div class="card"><p style="margin:0">' + fmt(t.got) + ' drops · ' + fmt(t.exp, 1) + ' expected. <i>' + esc(sage) + ': ' + esc(LT.verdict()) + '</i></p></div>' +
+        '<div class="grid grid-2" style="margin-top:12px">' +
+        '<div class="card"><div class="card-head"><h2>✨ Named Monsters</h2><span class="kicker">' + MD.fmtPct(LT.namedChance(), 2) + ' of spawns</span></div><p class="muted" style="font-size:13px">A Named monster has ×' + C.named.hp + ' HP and flees after ' + C.named.flee + ' s. Catch it for ×' + C.named.loot + ' drops and Essence and ×' + C.named.absorb + ' absorption. Every catch in a row raises the chance (up to ' + MD.fmtPct(C.named.maxChance) + ' before luck).</p>' +
+          '<dl class="kv kv-2"><dt>Caught</dt><dd>' + fmt(st.named.caught || 0) + '</dd><dt>Escaped</dt><dd>' + fmt(st.named.escaped || 0) + '</dd><dt>Streak</dt><dd>' + fmt(st.named.streak || 0) + '</dd><dt>Best streak</dt><dd>' + fmt(st.named.best || 0) + '</dd></dl></div>' +
+        '<div class="card"><div class="card-head"><h2>📦 Treasure Chests</h2><span class="kicker">' + MD.fmtPct(C.chest.chance) + ' of regular victories</span></div><p class="muted" style="font-size:13px">' +
+          ['wooden', 'silver', 'gold', 'rainbow'].map(k => T[k].icon + ' ' + T[k].name + ' ' + MD.fmtPct(odds[k], 1)).join(' · ') + '. Luck lifts Silver and Gold, and Rainbow far more. ' + (MD.rareFinds.spell('detectMimics') ? 'Detect Mimics: no Mimics.' : MD.fmtPct(C.chest.mimic) + ' are Mimics.') + '</p>' +
+          '<dl class="kv kv-2"><dt>Opened</dt><dd>' + fmt(st.chests.opened || 0) + '</dd><dt>Mimics</dt><dd>' + fmt(st.chests.mimics || 0) + '</dd>' + ['wooden', 'silver', 'gold', 'rainbow'].map(k => '<dt>' + T[k].name + '</dt><dd>' + fmt(st.chests.tiers[k] || 0) + '</dd>').join('') + '</dl></div>' +
+        '<div class="card"><div class="card-head"><h2>🏆 Zone Trophies</h2><span class="kicker">' + LT.trophyCount() + ' / ' + tz.length + '</span></div><p class="muted" style="font-size:13px">' + C.trophy.kills.toLocaleString('en') + ' victories in a zone, counted across every life: +0.5% Essence and materials each, and +1 luck every ' + C.trophy.luckEvery + ' trophies.</p><ul class="fx">' + (trophies || '<li class="dim">No regular zones here.</li>') + '</ul></div>' +
+        '<div class="card"><div class="card-head"><h2>✨ Pristine Materials</h2><span class="kicker">' + fmt(st.pristineUsed || 0) + ' used</span></div><p class="muted" style="font-size:13px">Absorbing a fully analysed enemy keeps ' + MD.fmtPct(C.pristine.chance) + ' of its material stacks pristine. Crafting gear uses one of each pristine material in the recipe: +' + C.pristine.quality.toFixed(2) + ' quality each, up to +' + C.pristine.maxQuality.toFixed(2) + '.</p><p>' + (pris || '<span class="dim">None yet.</span>') + '</p></div>' +
+        '</div><div class="section-title" style="margin-top:14px"><h2>By enemy</h2><span class="dim">most defeated first</span></div><div class="list cols-2">' + (rows || '<p class="muted">Nothing recorded yet. Defeat something.</p>') + '</div>';
+    },
     /** Rare Finds: the Dragon Radar, Shenron, the Grimoire and every one-in-ten-thousand drop. */
     rareView() {
       const RF = MD.rareFinds, st = RF.st(), D = MD.data, C = D.rareFindConfig;
@@ -2614,7 +2641,7 @@
     },
     build() {
       const st = MD.state, EQ = MD.equipment, eqs = st.equipment, view = U.inv.view;
-      const tabs = '<div class="subtabs">' + [['gear', '⚔ Gear'], ['craft', '⚒ Crafting'], ['mats', '◈ Materials'], ['rare', '✨ Rare Finds']].map(t => '<button class="subtab' + (view === t[0] ? ' on' : '') + '" data-action="invView" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+      const tabs = '<div class="subtabs">' + [['gear', '⚔ Gear'], ['craft', '⚒ Crafting'], ['mats', '◈ Materials'], ['rare', '✨ Rare Finds'], ['ledger', '📒 Ledger']].map(t => '<button class="subtab' + (view === t[0] ? ' on' : '') + '" data-action="invView" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
       // Compact equipped strip (always visible)
       const strip = '<div class="equip-strip">' + Object.keys(MD.data.equipSlots).map(sl => {
         const id = eqs.equipped[sl], d = id && EQ.def(id);
@@ -2639,22 +2666,26 @@
         const recipes = known.map(id => {
           const r = MD.data.recipes[id], d = r.out.equip && EQ.def(r.out.equip), outName = d ? d.name : MD.data.items[r.out.item].name;
           const ownedNote = d && EQ.owned(r.out.equip) ? ' <span class="chip">owned · reforges quality</span>' : r.out.item ? ' <span class="dim">(have ' + MD.resources.itemCount(r.out.item) + ')</span>' : '';
+          const prN = MD.loot.pristineFor(id).length, prNote = prN ? ' <span class="chip c-accent" data-tip="Uses ' + prN + ' pristine material' + (prN > 1 ? 's' : '') + ' from this recipe.">✨ +' + Math.min(MD.data.lootConfig.pristine.maxQuality, prN * MD.data.lootConfig.pristine.quality).toFixed(2) + ' quality</span>' : '';
           const desc = d ? modText(d.mods).join(', ') : MD.data.items[r.out.item].desc;
           const ic = d ? '<div class="ic slot-ic" title="' + MD.data.equipSlots[d.slot] + '">' + SLOT_ICON[d.slot] + '</div>' : '<div class="ic slot-ic" title="Item">' + MD.data.items[r.out.item].icon + '</div>';
-          return '<div class="item-row">' + ic + '<div class="body"><div class="nm">' + (d ? '<span class="rarity-text ' + d.rarity + '">' + esc(outName) + '</span> <span class="chip">' + MD.data.equipSlots[d.slot] + ' · ' + MD.data.gearGrades[d.rarity].name + '</span>' : esc(outName) + ' <span class="chip">Item</span>') + ownedNote + '</div><div class="ds">' + esc(desc) + '</div><div class="ds">' + costText(EQ.costOf(id)) + '</div></div><button class="btn" data-action="craft2" data-id="' + id + '" data-can="craft2:' + id + '">Craft' + jitMark('craft2', id, EQ.canCraft(id)) + '</button></div>';
+          return '<div class="item-row">' + ic + '<div class="body"><div class="nm">' + (d ? '<span class="rarity-text ' + d.rarity + '">' + esc(outName) + '</span> <span class="chip">' + MD.data.equipSlots[d.slot] + ' · ' + MD.data.gearGrades[d.rarity].name + '</span>' : esc(outName) + ' <span class="chip">Item</span>') + ownedNote + prNote + '</div><div class="ds">' + esc(desc) + '</div><div class="ds">' + costText(EQ.costOf(id)) + '</div></div><button class="btn" data-action="craft2" data-id="' + id + '" data-can="craft2:' + id + '">Craft' + jitMark('craft2', id, EQ.canCraft(id)) + '</button></div>';
         }).join('');
         body = '<div class="section-title"><h2>Recipes</h2><span class="dim">' + all.length + ' known' + (unknown ? ' · ' + unknown + ' still to discover (analyse enemies, beat bosses, explore realms)' : '') + '</span></div>' + filterRow('invSlot', f, true) +
           '<div style="margin:-2px 0 10px">' + toggle(only, 'invCraftable', 'Only show what I can craft now') + '</div>' +
           '<div class="list cols-2">' + (recipes || '<p class="muted">' + (all.length ? 'No recipes match the filter.' : 'No recipes yet. Great Sage works them out from full analyses.') + '</p>') + '</div>';
       } else if (view === 'rare') {
         body = PANELS.inventory.rareView();
+      } else if (view === 'ledger') {
+        body = PANELS.inventory.ledgerView();
       } else {
         const have = Object.keys(MD.data.items).filter(id => id !== 'fullPotion' && MD.resources.itemCount(id) > 0), home = PANELS.inventory.itemHome();
         const keys = new Set(Object.values(MD.data.raids).map(r => r.key));
         const groups = {}; for (const id of have) { const g = keys.has(id) ? 'keys' : home[id] || 'other'; (groups[g] = groups[g] || []).push(id); }
         const order = MD.data.realmOrder.concat(['keys', 'other']).filter(g => groups[g]);
         const tile = id => { const it = MD.data.items[id], uses = PANELS.inventory.itemUses(id);
-          return '<div class="mat-tile" data-tip="' + esc(it.desc + (uses ? ' · Used for: ' + uses : '')) + '"><span class="ic">' + it.icon + '</span><span class="nm">' + esc(it.name) + '</span><b class="mono">×' + fmt(MD.resources.itemCount(id)) + '</b></div>'; };
+          const pr = MD.loot.pristine(id);
+          return '<div class="mat-tile" data-tip="' + esc(it.desc + (uses ? ' · Used for: ' + uses : '') + (pr ? ' · ✨ ' + pr + ' pristine (raise crafted gear quality)' : '')) + '"><span class="ic">' + it.icon + '</span><span class="nm">' + esc(it.name) + (pr ? ' <span class="c-accent">✨' + pr + '</span>' : '') + '</span><b class="mono">×' + fmt(MD.resources.itemCount(id)) + '</b></div>'; };
         const mats = order.map(g => '<div class="mat-group"><div class="kicker">' + (g === 'keys' ? '🗝 Raid keys' : g === 'other' ? 'Other' : esc(MD.data.realms[g].name)) + ' <span class="dim">' + groups[g].length + '</span></div><div class="mat-grid">' + groups[g].map(tile).join('') + '</div></div>').join('') || '<p class="muted">No materials yet. Predator collects them by absorbing.</p>';
         const potion = MD.sage.has('potion');
         body = '<div class="mat-layout" style="margin-top:14px"><div><div class="section-title"><h2>Materials</h2><span class="dim">' + have.length + ' kinds · hover a material for what it is used for</span></div>' + mats + '</div>' +

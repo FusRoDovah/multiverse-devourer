@@ -141,15 +141,20 @@
       if (!MD.state || !MD.state.rareFinds) return;
       const rt = MD.combat.rt;
       if (rt.raid || MD.tower.active() || MD.grailWar.active() || enemyDef.boss || enemyDef.raid) return;
-      const realm = MD.state.realm.current, luck = MD.stats.get().luck;
+      RF.rollRealm(MD.state.realm.current, jackpot ? 10 : 1);
+      RF.afterKill(enemyDef);
+    },
+    /** Roll every Rare Find of a realm at mult × its chance (luck on top). Returns the ids found. */
+    rollRealm(realm, mult, rnd) {
+      const luck = MD.stats.get().luck, out = [];
       for (const id of D().rareFindOrder) {
         if (!RF.eligible(id, realm)) continue;
-        const r = MD.equipment.luckRoll(RF.def(id).chance * (jackpot ? 10 : 1), luck);
+        const r = MD.equipment.luckRoll(RF.def(id).chance * (mult || 1), luck, rnd);
         if (!r.n) continue;
-        RF.gain(id, RF.def(id).kind === 'eat' || RF.def(id).kind === 'page' ? r.n : 1);
+        RF.gain(id, RF.def(id).kind === 'eat' || RF.def(id).kind === 'page' ? r.n : 1); out.push(id);
         if (r.saved) MD.equipment.luckySaved(RF.def(id).name);
       }
-      RF.afterKill(enemyDef);
+      return out;
     },
     afterKill(enemyDef) {
       const st = RF.st(), c = CF();

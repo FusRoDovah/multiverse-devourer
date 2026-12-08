@@ -57,14 +57,15 @@
       st.abilities.predator.uses++;
 
       // Materials
-      const gained = [];
+      const gained = [], gainedN = {};
       for (const id in e.absorb.items) {
         const [lo, hi] = e.absorb.items[id];
         let n = (lo + Math.floor(Math.random() * (hi - lo + 1))) * count; // Insatiable / Analytical Devourer: double absorption = double materials
         const bonus = (s.materialPct + P.levelMaterialBonus()) * n;
         n += Math.floor(bonus) + (Math.random() < bonus % 1 ? 1 : 0);
-        if (n > 0) { MD.resources.addItem(id, n); gained.push(n + '× ' + MD.data.items[id].name); }
+        if (n > 0) { MD.resources.addItem(id, n); gained.push(n + '× ' + MD.data.items[id].name); gainedN[id] = n; }
       }
+      if (MD.loot.pristineFrom(enemyId, gainedN)) gained.push('✨ pristine');
       // Predator XP
       const xp = (4 + e.xp) * (zoneMult || 1) * (st.sage.research.done.digestion ? 1.5 : 1);
       P.addXp(xp);
