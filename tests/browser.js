@@ -1360,6 +1360,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '43-blood-is-fuel.png') });
   await page.evaluate(() => { MD.codes.toggle('bloodIsFuel'); MD.realms.travel('jura'); MD.ui.markDirty('*'); });
 
+  // A dungeon secret's skill evolution (Star Platinum: The World, Cairo Underground floor 100) is not previewed on the card
+  await page.evaluate(() => { MD.abilities.acquire('starPlatinum'); MD.abilities.acquire('echoes'); MD.ui.abView = 'stands'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => { const t = document.querySelector('.panel.active').textContent; return /Echoes ACT3/.test(t) && !/Star Platinum: The World/.test(t); }), 'Abilities: secret skill evolutions stay hidden (Echoes ACT3 shown, Star Platinum: The World not)');
   // Mobile layout
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const mp = await m.newPage();
