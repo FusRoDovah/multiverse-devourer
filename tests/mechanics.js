@@ -2309,6 +2309,7 @@ ok(UK.setDifficulty('brutal')&&!UK.setDifficulty('nightmare'),'… Brutal can be
 UK.setDifficulty('harmless');C.spawn('filth',1);ok(Math.abs(C.rt.fight.enemy.maxHp/hp1-0.5)<1e-9,'Harmless: ×0.5');
 {const mr=Math.random;Math.random=()=>0.99;st.ultrakill.style=0;const win=()=>{C.spawn('filth',1);C.rt.phase='fighting';const q=C.rt.fight.enemy;q.hp=0;C.victory();return q.rewardMult;};
 UK.setDifficulty('standard');const r1=win();UK.setDifficulty('brutal');const r2=win();UK.setDifficulty('harmless');const r3=win();Math.random=mr;ok(Math.abs(r2/r1-1.5)<1e-9&&Math.abs(r3/r1-0.5)<1e-9,'… rewards scale with the difficulty (×'+r2+' / ×'+r3+')');}
+{const mr=Math.random;Math.random=()=>0.99;UK.setDifficulty('harmless');C.spawn('filth',1);C.rt.phase='fighting';const q=C.rt.fight.enemy;UK.setDifficulty('brutal');q.hp=0;C.victory();Math.random=mr;ok(Math.abs(q.ukDiff-0.5)<1e-9,'… rewards follow the difficulty the enemy was spawned on (no mid-fight switch)');}
 UK.setDifficulty('standard');MD.realms.travel('jura');ok(UK.enemyMult()===1&&UK.diffReward()===1,'… and it does nothing outside Hell');UK.setDifficulty('brutal');ok(UK.enemyMult()===1,'… even on Brutal');UK.setDifficulty('standard');MD.realms.travel('ultrakill');
 // ULTRAKILL MUST DIE
 ok(NC.redeem('ultrakill-must-die')==='mustDie'&&!NC.on('mustDie')&&NC.isChallenge('mustDie'),'ULTRAKILL-MUST-DIE: a challenge, starts off');NC.toggle('mustDie');
@@ -2325,9 +2326,12 @@ ok(UK.pickFish(()=>0.9999).id==='stuffedFish'&&UK.pickFish(()=>0).id==='funnyFis
 {const sb=MD.resources.itemCount('machineScrap');UK.fish();const f=UK.catchFish(()=>(36+24+1)/100);ok(f.id==='metalFish'&&MD.resources.itemCount('machineScrap')===sb+2&&st.ultrakill.raw===1,'… a Metal Fish gives Machine Scrap and is not edible');}
 UK.fish();st.realm.zone='lust';UK.tick(0.1);ok(!UK.fishing(),'… leaving Wrath reels the line in');st.realm.zone='wrath';
 ok(!UK.canEat(),'… a raw fish cannot be eaten');ok(UK.cook()&&st.ultrakill.raw===0&&st.ultrakill.cooked===1&&!UK.cook(),'the bonfire cooks a raw fish');
+st.ultrakill.raw=3;st.ultrakill.cooked=0;ok(UK.cook()&&st.ultrakill.cooked===3&&st.ultrakill.raw===0,'… or every raw fish at once');st.ultrakill.cooked=1;
+ok(UK.toggleAutoFish()&&UK.fishing(),'Keep fishing: a line goes out at once');{const mr=Math.random;Math.random=()=>0;UK.tick(CF.fishing.cast+0.1);UK.tick(0.01);Math.random=mr;}ok(UK.fishing()&&st.ultrakill.fishLog.funnyFish>=2,'… and again after every catch');
+st.realm.zone='lust';UK.tick(0.1);ok(!UK.fishing(),'… but not outside Wrath');st.realm.zone='wrath';UK.toggleAutoFish();st.ultrakill.fishing=0;st.ultrakill.raw=0;
 {MD.stats.invalidate();const s=MD.stats.get();C.reset(true);st.player.hp=1;st.ultrakill.style=0;ok(UK.eat()&&Math.abs(st.player.hp-s.maxHp)<1e-6&&st.ultrakill.style>=CF.fishing.style-1e-6&&st.ultrakill.cooked===0,'eating a Cooked Fish: full heal and +'+CF.fishing.style+' style');
 st.ultrakill.cooked=2;ok(!UK.eat(),'… once every '+CF.fishing.eatCd+' s');UK.tick(CF.fishing.eatCd);MD.realms.travel('jura');ok(!UK.canEat(),'… and only in Hell');MD.realms.travel('ultrakill');}
-MD.achievements.check(false);ok(st.achievements.done.cookedFish&&!st.achievements.done.allFish,'Cooked Fish achievement');for(const f of CF.fish)st.ultrakill.fishLog[f.id]=1;MD.achievements.check(false);ok(st.achievements.done.allFish&&UK.allFish(),'every fish: Fisherman of the Styx');
+MD.achievements.check(false);ok(st.achievements.done.cookedFish&&!st.achievements.done.allFish,'Cooked Fish achievement');for(const f of CF.fish)st.ultrakill.fishLog[f.id]=1;MD.achievements.check(false);ok(st.achievements.done.allFish&&UK.allFish()&&MD.avatars.earned('cookedFish'),'every fish: Fisherman of the Styx and the Cooked Fish emblem');
 // Brutal raid flag
 UK.setDifficulty('brutal');MD.bus.emit('raid:complete',{id:'v2Rematch'});ok(st.ultrakill.flags.brutalRaid,'a Hell raid won on Brutal is remembered');UK.setDifficulty('standard');
 // the Terminal

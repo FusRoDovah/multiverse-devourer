@@ -548,8 +548,9 @@
         C0.difficulties.map(x => '<option value="' + x.id + '"' + (x.id === d.id ? ' selected' : '') + '>' + esc(x.name) + ' (×' + x.mult + ')</option>').join('') + '</select></label>';
       const umd = UK.mustDie() ? ' <span class="chip danger" data-tip="ULTRAKILL MUST DIE: enemies ×' + C0.mustDie.stats + ' HP and attack, wind-ups ' + Math.round((1 - C0.mustDie.windup) * 100) + '% shorter; +' + Math.round(C0.mustDie.reward * 100) + '% Essence and XP. Bosses beaten: ' + (u.umdBosses || 0) + '.">💀 MUST DIE</span>' : '';
       const fish = UK.canFish() ? ' <button class="btn sm" data-action="ukFish" data-can="ukFish" data-tip="Cast a line into the Styx (' + F.cast + ' s). Fights go on around you.">🎣 <span data-k="ukFishT">Fish</span></button>' +
-        ' <button class="btn sm ghost" data-action="ukCook" data-can="ukCook" data-tip="Hold a raw fish over the bonfire.">🔥 Cook <span class="dim">(' + (u.raw || 0) + ' raw)</span></button>' : '';
-      const eat = u.cooked > 0 || UK.canFish() ? ' <button class="btn sm ghost" data-action="ukEat" data-can="ukEat" data-tip="Eat a Cooked Fish: full heal and +' + F.style + ' style. In Hell only, once every ' + F.eatCd + ' s.">🐟 Eat <span class="dim">(' + (u.cooked || 0) + ')</span></button>' : '';
+        ' <button class="btn sm ghost' + (u.autoFish ? ' on' : '') + '" data-action="ukAutoFish" aria-pressed="' + !!u.autoFish + '" data-tip="Cast a new line after every catch while you stay in Wrath.">🔁 Keep fishing: ' + (u.autoFish ? 'on' : 'off') + '</button>' +
+        ' <button class="btn sm ghost" data-action="ukCook" data-can="ukCook" data-tip="Hold every raw fish over the bonfire.">🔥 Cook <span class="dim">(' + (u.raw || 0) + ' raw)</span></button>' : '';
+      const eat = u.cooked > 0 || UK.canFish() ? ' <button class="btn sm ghost" data-action="ukEat" data-can="ukEat" data-tip="Eat a Cooked Fish: full heal and +' + F.style + ' style. In Hell only, once every ' + F.eatCd + ' s.">🐟 Eat <span class="dim">(' + (u.cooked || 0) + ')</span> <span class="dim" data-k="ukEatT"></span></button>' : '';
       return '<div class="row uk-hell" style="gap:6px;flex-wrap:wrap;flex-basis:100%;align-items:center">' + sel + umd + fish + eat + '</div>';
     },
     toBeContinued() {
@@ -808,6 +809,7 @@
     ukFish: () => { MD.ultrakill.fish(); },
     ukCook: () => { MD.ultrakill.cook(); },
     ukEat: () => { MD.ultrakill.eat(); },
+    ukAutoFish: () => { MD.ultrakill.toggleAutoFish(); },
     ukTerminal: d => { U.ukEntry = U.ukEntry === d.id ? null : d.id; U.markDirty('abilities'); },
     unequipHero: () => { MD.heroX.unequip(); U.markDirty('abilities', 'combat'); },
     equipStand: d => MD.abilities.equipStand(d.id),
@@ -1694,6 +1696,7 @@
         if (k.ukRank._r !== ri) { k.ukRank._r = ri; k.ukRank.className = 'uk-rank r' + ri; setText(k.ukRank, R[ri].name.toUpperCase()); }
         k.ukMeter.style.width = (100 * (nx ? (pts - R[ri].pts) / (nx.pts - R[ri].pts) : 1)).toFixed(1) + '%';
         if (k.ukFishT) setText(k.ukFishT, UK.fishing() ? 'Fishing… ' + Math.ceil(UK.st().fishing) + ' s' : 'Fish');
+        if (k.ukEatT) setText(k.ukEatT, UK.eatCd > 0 ? Math.ceil(UK.eatCd) + ' s' : '');
         setText(k.ukMult, '×' + UK.rewardMult().toFixed(2) + ' rewards · ' + Math.round(pts) + ' style' + (UK.hardShown() > 0 ? ' · 🩸 Hard Damage −' + fmt(UK.hardShown()) + ' max HP' : '')); }
       if (st.stand && k.standslot) {
         const sd = st.stand, cd = rt.cooldowns[sd] || 0, info = MD.abilities.activeInfo(sd);
@@ -2251,7 +2254,7 @@
       const cell = r => {
         const d = r.def, open = U.ukEntry === r.id;
         if (!r.level) return '<div class="uk-entry locked"><span class="nm">???</span><span class="dim">' + (d.boss ? 'boss · ' : '') + 'not encountered</span></div>';
-        const tag = (d.raid ? 'raid ' : '') + (d.boss ? 'boss' : d.kind || '');
+        const tag = d.boss ? (d.raid ? 'raid boss' : 'boss') : (d.raid ? 'raid · ' : '') + (d.kind || '');
         let body = '';
         if (open) {
           body = '<div class="uk-body"><p>' + esc(d.desc || '') + '</p><p class="dim">Found in: ' + esc(UK.whereFound(r.id).join(' · ') || 'unknown') + '</p>';
@@ -2261,10 +2264,10 @@
             body += '<p class="mono">HP ' + fmt(d.hp) + ' · ATK ' + fmt(d.atk) + ' · DEF ' + fmt(d.def) + ' · attacks every ' + d.interval + ' s · ' + esc(elName(d.element)) + '</p>' +
               (weak.length ? '<p>Weak to: ' + weak.map(k => esc(elName(k)) + ' ×' + aff[k]).join(', ') + '</p>' : '') + (res.length ? '<p>Resists: ' + res.map(k => esc(elName(k)) + ' ×' + aff[k]).join(', ') + '</p>' : '') +
               (d.hidden ? '<p class="sage-voice">' + esc(d.hidden) + '</p>' : '');
-          } else body += '<p class="dim">Stats, weaknesses and notes unlock at 75% analysis (now ' + Math.floor(r.analysis) + '%).</p>';
+          } else body += '<p class="dim">Stats, weaknesses and notes unlock at 75% analysis (now ' + Math.floor(r.analysis) + '%). Fight it, or focus Great Sage on it.</p>';
           body += '</div>';
         }
-        return '<button class="uk-entry' + (open ? ' open' : '') + (r.level > 1 ? ' full' : '') + '" data-action="ukTerminal" data-id="' + r.id + '"><span class="nm">' + (d.icon || '') + ' ' + esc(d.name) + '</span><span class="dim">' + esc(tag) + ' · ' + fmt(r.kills) + ' kills · ' + Math.floor(r.analysis) + '%</span>' + body + '</button>';
+        return '<button class="uk-entry' + (open ? ' open' : '') + (r.level > 1 ? ' full' : '') + '" data-action="ukTerminal" data-id="' + r.id + '"><span class="nm">' + (d.icon || '') + ' ' + esc(d.name) + '</span><span class="dim">' + esc(tag) + ' · ' + fmt(r.kills) + ' kills' + (silent ? '' : ' · ' + Math.floor(r.analysis) + '%') + '</span>' + body + '</button>';
       };
       const u = UK.st(), F = MD.data.ultrakillConfig.fish, caught = F.filter(f => u.fishLog[f.id]).length;
       const fishLog = '<div class="uk-fishlog">' + F.map(f => u.fishLog[f.id] ? '<span class="chip" data-tip="' + esc(f.desc + (f.inedible ? ' (Not edible.)' : '')) + '">' + f.icon + ' ' + esc(f.name) + ' ×' + u.fishLog[f.id] + '</span>' : '<span class="chip dim">??? </span>').join(' ') + '</div>' +
