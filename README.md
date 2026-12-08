@@ -35,6 +35,8 @@ No AI runs inside the game, and nothing about you or your save is ever sent to o
 
 **Offline:** download the repository and double-click `index.html`. No install, no server, no build.
 
+**Wiki:** https://fusrodovah.github.io/multiverse-devourer/wiki.html (also `wiki.html` in a download, and Settings → 📖 Wiki in game). It lists every realm, enemy, ability, item, piece of gear, raid, dungeon and achievement, with where to get it, read straight from the game's data. Secrets stay hidden unless you tick *Show spoilers*.
+
 Progress saves in your browser, separately for each address: the website and a downloaded copy do not share a save.
 To move a game, use **Settings → Export** in one and **Settings → Import** in the other.
 

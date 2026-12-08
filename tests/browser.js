@@ -1117,6 +1117,21 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     await pp.goto('file://' + path.join(__dirname, '..', 'privacy.html')); await pp.waitForTimeout(400);
     ok(await pp.evaluate(() => { const a = document.querySelector('a[href^="mailto:"]'); return !!a && a.getAttribute('href') === 'mailto:' + a.textContent && /@gmail\.com$/.test(a.textContent); }), 'Privacy page: the contact email becomes a normal mail link');
     ok(/drive\.appdata/.test(await pp.textContent('body')) && !ext.length, 'Privacy page: loads with no request to another site' + (ext.length ? ' (' + ext.join(', ') + ')' : '')); await pp.close(); }
+  // The player wiki (wiki.html): linked from Settings, every section renders, spoilers stay hidden until asked
+  ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active a')].some(a => /wiki\.html$/.test(a.getAttribute('href') || ''))), 'Settings: a link to the wiki');
+  { const wp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const ext = [], werr = []; wp.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) ext.push(r.url()); }); wp.on('pageerror', e => werr.push(e.message));
+    await wp.goto('file://' + path.join(__dirname, '..', 'wiki.html')); await wp.waitForTimeout(500);
+    const bad = [];
+    for (const h of ['#home', '#realms', '#realm/jura', '#enemies', '#enemy/direWolf', '#abilities', '#ability/waterBlade', '#items', '#item/wolfFang', '#gear', '#gear/magisteelBlade', '#raids', '#raid/orcDisaster', '#dungeons', '#dungeon/keeleDungeon', '#growth', '#achievements', '#search/wolf']) {
+      await wp.evaluate(h => { location.hash = h; }, h); await wp.waitForTimeout(80);
+      if (await wp.evaluate(() => { const t = document.getElementById('wk-main').innerText; return !document.querySelector('#wk-main h1') || /Something went wrong|undefined|NaN|\[object/.test(t); })) bad.push(h); }
+    ok(!bad.length && !werr.length && !ext.length, 'Wiki: every section renders cleanly, offline' + (bad.length ? ' (bad: ' + bad.join(', ') + ')' : '') + (werr.length ? ' ' + werr[0] : '') + (ext.length ? ' (' + ext[0] + ')' : ''));
+    await wp.evaluate(() => { location.hash = '#realm/ultrakill'; }); await wp.waitForTimeout(80);
+    const hiddenOk = await wp.evaluate(() => /Spoiler/.test(document.querySelector('#wk-main h1').textContent));
+    await wp.check('#wk-spoilers'); await wp.waitForTimeout(150);
+    ok(hiddenOk && await wp.evaluate(() => /ULTRAKILL/.test(document.querySelector('#wk-main h1').textContent) && localStorage.getItem('md-wiki-spoilers') === '1'), 'Wiki: secret realms stay hidden until Show spoilers (remembered)');
+    await wp.evaluate(() => { location.hash = '#enemy/direWolf'; }); await wp.waitForTimeout(100); await wp.screenshot({ path: path.join(out, '44-wiki-enemy.png') });
+    await wp.uncheck('#wk-spoilers'); await wp.close(); }
   // Just-in-Time Synthesis: a Technology project missing its Magisteel Alloy asks to craft it (have / used / left), then starts
   await page.evaluate(() => { for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); const st = MD.state, n = MD.data.techNodes.railgun;
     window._jit = { tech: JSON.parse(JSON.stringify(st.tech)), items: Object.assign({}, st.items), res: Object.assign({}, st.resources), inst: st.tempest.buildings.institute, rec: Object.assign({}, st.equipment.recipes), done: !!st.sage.research.done.jitSynth, ask: st.settings.supplyAsk };

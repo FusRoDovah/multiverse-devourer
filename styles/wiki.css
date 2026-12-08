@@ -1,0 +1,55 @@
+/* wiki.css — the player wiki (wiki.html). Uses the game's design tokens from main.css. */
+body.wiki { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 Inter, system-ui, sans-serif; }
+.wiki a { color: var(--accent); text-decoration: none; }
+.wiki a:hover { text-decoration: underline; }
+.wiki .dim { color: var(--dim); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.wk-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 20px; background: rgba(9, 9, 18, .94); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+.wk-brand { font: 700 18px/1.2 Cinzel, serif; color: var(--text) !important; }
+.wk-brand small { font: 500 12px Inter, sans-serif; color: var(--dim); margin-left: 4px; }
+.wk-search { flex: 1 1 260px; }
+.wk-search input { width: 100%; box-sizing: border-box; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); font: inherit; }
+.wk-search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wk-spoil { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.wk-play { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--accent-deep); font-weight: 600; }
+.wk-nav { display: flex; gap: 4px; flex-wrap: wrap; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+.wk-nav a { padding: 5px 10px; border-radius: 6px; color: var(--muted) !important; font-size: 14px; }
+.wk-nav a[aria-current="page"] { background: var(--panel-3); color: var(--text) !important; }
+.wk-main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+.wk-main h1 { font: 700 28px/1.2 Cinzel, serif; margin: 6px 0 10px; }
+.wk-main h3 { margin: 0 0 8px; font-size: 16px; }
+.wk-main .lead { color: var(--muted); font-size: 16px; margin: 0 0 16px; }
+.wk-crumb { margin: 0; font-size: 13px; color: var(--dim); }
+.wk-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 12px; }
+.wk-card p { margin: 4px 0; }
+.wk-list { margin: 0; padding-left: 20px; }
+.wk-list li { margin: 4px 0; }
+.wk-zones li { margin: 8px 0; }
+.wk-chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--panel-3); color: var(--muted); vertical-align: middle; }
+.wk-chip.warn { color: var(--warn); }
+.wk-chip[class*="r-"] { color: var(--r-common); }
+.wk-chip.r-intrinsic { color: var(--r-intrinsic); } .wk-chip.r-extra { color: var(--r-extra); } .wk-chip.r-magic { color: var(--r-magic); } .wk-chip.r-resistance { color: var(--r-resistance); }
+.wk-chip.r-stand { color: var(--r-stand); } .wk-chip.r-servant { color: var(--r-servant); } .wk-chip.r-unique { color: var(--r-unique); } .wk-chip.r-protection { color: var(--r-protection); }
+.wk-chip.r-ultimate { color: var(--r-ultimate); } .wk-chip.r-manas { color: var(--r-manas); }
+.wk-sub { display: block; font-size: 12.5px; color: var(--research); }
+.spoiler { color: var(--dim); letter-spacing: 1px; }
+.wk-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 0 0 16px; }
+.wk-stat { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.wk-stat b { font-size: 22px; color: var(--essence); }
+.wk-stat span { font-size: 13px; color: var(--muted); }
+.wk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.wk-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--text) !important; }
+.wk-tile:hover { border-color: var(--accent-deep); text-decoration: none !important; }
+.wk-tile .dim { font-size: 13px; }
+.wk-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; }
+.wk-filter { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); font: inherit; font-size: 14px; }
+.wk-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.wk-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.wk-table th { position: sticky; top: 0; text-align: left; background: var(--panel-2); color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.wk-table td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.wk-table tr:nth-child(even) td { background: rgba(255, 255, 255, .015); }
+.wk-table .num { text-align: right; font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+.wk-results { line-height: 1.9; }
+.wk-hidden-n { margin-top: 12px; }
+.wk-foot { text-align: center; padding: 20px; font-size: 13px; }
+@media (max-width: 640px) { .wk-head { padding: 8px 12px; } .wk-main { padding: 14px 12px; } .wk-main h1 { font-size: 22px; } }

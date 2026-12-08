@@ -1765,6 +1765,7 @@ ok(/Claude/.test(D.aiNote)&&/## About AI use/.test(readme)&&/No AI runs inside t
 {const html=fs.readFileSync(root+'/index.html','utf8'),css=fs.readFileSync(root+'/styles/main.css','utf8'),pv=fs.readFileSync(root+'/privacy.html','utf8');
 ok(!/googleapis|gstatic/.test(html+css)&&['cinzel','inter','jetbrains-mono'].every(f=>fs.existsSync(root+'/fonts/'+f+'.woff')&&css.includes('fonts/'+f+'.woff')),'Fonts ship with the game: no Google Fonts request');
 ok(!/<(script|link)[^>]+(src|href)="https?:/.test(html)&&!/<(script|link)[^>]+(src|href)="https?:/.test(pv),'… index.html and privacy.html load nothing from other sites');
+{const wk=fs.readFileSync(root+'/wiki.html','utf8'),dl=s=>[...s.matchAll(/<script src="(data\/[^"]+)"/g)].map(m=>m[1]).join();ok(dl(wk)===dl(html)&&/scripts\/core\.js[\s\S]*scripts\/wiki\.js/.test(wk)&&!/<(script|link)[^>]+(src|href)="https?:/.test(wk),'wiki.html loads the same data files as index.html, in order (and nothing from other sites)');}
 ok(/drive\.appdata/.test(pv)&&/md_save/.test(pv)&&/issues/.test(pv),'Privacy page: Drive permission, local storage and a contact');
 ok(/^[\w.]+@[\w.]+\.\w+$/.test(MD.CONTACT)&&/id="contact"/.test(pv)&&!/[\w.]+@gmail\.com/.test(pv+fs.readFileSync(root+'/scripts/core.js','utf8')),'Contact email: in the game and on the privacy page, never written out whole in the source (scrapers)');}
 // ---------- Hunt: Scent Tracking (v1.54.0) ----------

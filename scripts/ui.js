@@ -4049,7 +4049,7 @@
         '<div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="' + MD.REPO_URL + '" target="_blank" rel="noopener noreferrer" data-tip="Source code, changes and the project\'s history on GitHub (opens in a new tab)">View the game on GitHub ↗</a>' +
         '<a class="btn ghost" href="' + MD.REPO_URL + '/issues" target="_blank" rel="noopener noreferrer" data-tip="Found a bug or have an idea? Open an issue on GitHub.">Report a bug or idea ↗</a>' +
         '<a class="btn ghost" href="mailto:' + MD.CONTACT + '" data-tip="Questions, privacy requests or anything you would rather not post publicly: ' + MD.CONTACT + '">Email ✉</a>' +
-        '<button class="btn ghost" data-action="showCredits">Credits</button><a class="btn ghost" href="privacy.html" target="_blank" rel="noopener" data-tip="What the game stores, where, and how to delete it.">Privacy</a></div>' +
+        '<button class="btn ghost" data-action="showCredits">Credits</button><a class="btn ghost" href="privacy.html" target="_blank" rel="noopener" data-tip="What the game stores, where, and how to delete it.">Privacy</a><a class="btn ghost" href="wiki.html" target="_blank" rel="noopener" data-tip="Every realm, enemy, ability, item, piece of gear, raid and dungeon: where to get it and what it does. Spoilers stay hidden unless you ask.">📖 Wiki</a></div>' +
         '</div></div>' +
         PANELS.settings.cloud() +
         '<div class="card"><div class="card-head"><h2>Code</h2>' + (MD.admin.on() ? '<span class="chip weak">Admin active</span>' : '') + '</div>' +
