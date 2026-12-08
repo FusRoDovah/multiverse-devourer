@@ -1117,6 +1117,17 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     await pp.goto('file://' + path.join(__dirname, '..', 'privacy.html')); await pp.waitForTimeout(400);
     ok(await pp.evaluate(() => { const a = document.querySelector('a[href^="mailto:"]'); return !!a && a.getAttribute('href') === 'mailto:' + a.textContent && /@gmail\.com$/.test(a.textContent); }), 'Privacy page: the contact email becomes a normal mail link');
     ok(/drive\.appdata/.test(await pp.textContent('body')) && !ext.length, 'Privacy page: loads with no request to another site' + (ext.length ? ' (' + ext.join(', ') + ')' : '')); await pp.close(); }
+  // Rare Finds lists the Luck Goddess' Panties (a stolen skill, not an item): ??? before KonoSuba, then the entry, then "owned · skill"
+  { const r = await page.evaluate(() => { const st = MD.state, had = !!st.abilities.goddessPanties, kon = st.realm.unlocked.konosuba; delete st.realm.unlocked.konosuba; delete st.abilities.goddessPanties;
+      const a = PANELS_rf(); st.realm.unlocked.konosuba = kon || {}; const b = PANELS_rf(); st.abilities.goddessPanties = { level: 1, mastery: 0, uses: 0, acquired: Date.now(), kills: 0, procs: 0, manual: 0 }; const c = PANELS_rf();
+      if (!had) delete st.abilities.goddessPanties; if (!kon) delete st.realm.unlocked.konosuba;
+      function PANELS_rf() { MD.ui.inv.view = 'rare'; MD.ui.setTab('inventory'); MD.ui.markDirty('*'); MD.ui.render(); const row = document.querySelector('.panel.active .item-row[data-rs="goddessPanties"]'); return row ? row.textContent : ''; }
+      MD.ui.setTab('settings'); MD.ui.markDirty('*'); MD.ui.render(); return [a, b, c]; });
+    { const sp = await page.evaluate(() => { const st = MD.state, had = !!st.abilities.seriousPunch, op = st.realm.unlocked.onepunch; st.realm.unlocked.onepunch = op || {}; st.abilities.seriousPunch = st.abilities.seriousPunch || { level: 1, mastery: 0, uses: 0, acquired: Date.now(), kills: 0, procs: 0, manual: 0 };
+        MD.ui.inv.view = 'rare'; MD.ui.setTab('inventory'); MD.ui.markDirty('*'); MD.ui.render(); const row = [...document.querySelectorAll('.panel.active .item-row')].find(x => /Serious Punch/.test(x.textContent));
+        if (!had) delete st.abilities.seriousPunch; if (!op) delete st.realm.unlocked.onepunch; MD.ui.setTab('settings'); MD.ui.markDirty('*'); MD.ui.render(); return row ? row.textContent : ''; });
+      ok(/owned · skill/.test(sp) && /per regular kill/.test(sp), 'Rare Finds: Serious Punch is listed too'); }
+    ok(/\?\?\?/.test(r[0]) && !/Luck Goddess/.test(r[0]) && /Luck Goddess/.test(r[1]) && /not found/.test(r[1]) && /owned · skill/.test(r[2]), 'Rare Finds: the Luck Goddess\' Panties are listed (hidden before KonoSuba, then not found, then owned)' + (r.every(Boolean) ? '' : ' ' + JSON.stringify(r))); }
   // The player wiki (wiki.html): linked from Settings, every section renders, spoilers stay hidden until asked
   ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active a')].some(a => /wiki\.html$/.test(a.getAttribute('href') || ''))), 'Settings: a link to the wiki');
   { const wp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const ext = [], werr = []; wp.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) ext.push(r.url()); }); wp.on('pageerror', e => werr.push(e.message));
