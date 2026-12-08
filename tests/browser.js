@@ -1191,6 +1191,22 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.setInputFiles('#modal-root input[type=file][data-change="pfpFile"]', pfpFile); await page.waitForTimeout(800);
   ok(await page.evaluate(() => MD.state.settings.avatar.kind === 'upload' && /^data:image\/(webp|jpeg);base64,/.test(MD.state.settings.avatar.data) && MD.state.settings.avatar.data.length < 60000 && document.querySelector('#hdr-pfp img').src.startsWith('data:image/') && !!document.querySelector('.fighter .pfp-av img')), 'Profile pictures: an uploaded picture is shrunk, saved, and shown in the header and the combat card');
   await page.evaluate(() => { MD.ui.closeModal(); MD.avatars.clearUpload(); MD.state.settings.experimental = false; MD.ui.updatePfp(); MD.ui.markDirty('*'); });
+  // New UI (experimental): general tabs over the old tab row; old tab buttons and setTab keep working
+  await page.evaluate(() => { MD.state.settings.labUnlocked = true; MD.state.settings.experimental = true; MD.state.settings.newUI = false; MD.ui.applySettings(); MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => !document.body.classList.contains('newui') && !!document.querySelector('[data-action="toggleSetting"][data-key="newUI"]')), 'New UI: off by default; "Show new UI" sits under the experimental toggle');
+  await page.click('[data-action="toggleSetting"][data-key="newUI"]'); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => document.body.classList.contains('newui') && document.querySelectorAll('#gtabs button').length >= 5 && document.querySelector('#gtabs button.active').dataset.g === 'settings'), 'New UI: the toggle shows the general tabs (Settings open)');
+  await page.evaluate(() => MD.ui.setTab('dungeons')); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => { const vis = [...document.querySelectorAll('#tabs button[data-tab]')].filter(b => b.offsetParent !== null).map(b => b.dataset.tab); return document.querySelector('#gtabs button.active').dataset.g === 'world' && vis.includes('dungeons') && vis.includes('realms') && !vis.includes('abilities') && !vis.includes('combat'); }), 'New UI: setTab("dungeons") opens World and its section row only');
+  await page.click('#gtabs [data-g="growth"]'); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => MD.nav.groupOf(MD.ui.tab).id === 'growth'), 'New UI: a general tab opens one of its sections');
+  await page.click('#gtabs [data-g="world"]'); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => MD.ui.tab === 'dungeons'), 'New UI: a general tab reopens the section last used there');
+  await page.click('#gtabs [data-g="combat"]'); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => MD.ui.tab === 'combat' && getComputedStyle(document.getElementById('tabs')).display === 'none'), 'New UI: a one-section group (Combat) hides the section row');
+  await page.evaluate(() => { MD.state.settings.newUI = false; MD.ui.applySettings(); MD.ui.markDirty('*'); }); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => !document.body.classList.contains('newui') && !document.querySelector('#tabs .nav-out') && getComputedStyle(document.getElementById('gtabs')).display === 'none'), 'New UI: switching it off restores the classic tab bar');
+  await page.evaluate(() => { MD.state.settings.experimental = false; MD.ui.applySettings(); });
   // Credits dialog (Settings → About): the series of found realms, secret ones counted but not named
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => /unofficial, non-commercial fan game/.test(document.querySelector('.panel.active').textContent)), 'Settings: the fan-game disclaimer is shown');
@@ -1350,6 +1366,24 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   const overflow = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(overflow <= 1, 'no horizontal scroll on phone (' + overflow + 'px)');
   await mp.screenshot({ path: path.join(out, '08-mobile.png'), fullPage: true });
+  // New UI on phones: the sidebar (☰ or a swipe from the left edge) replaces both tab rows
+  await mp.evaluate(() => { MD.state.settings.labUnlocked = true; MD.state.settings.experimental = true; MD.state.settings.newUI = true; MD.ui.applySettings(); MD.ui.markDirty('*'); }); await mp.waitForTimeout(250);
+  ok(await mp.evaluate(() => getComputedStyle(document.getElementById('mnav')).display === 'flex' && getComputedStyle(document.getElementById('tabs')).display === 'none' && getComputedStyle(document.getElementById('gtabs')).display === 'none' && !MD.nav.isOpen()), 'New UI (phone): the ☰ bar replaces the tab rows');
+  await mp.tap('#nav-menu'); await mp.waitForTimeout(350);
+  ok(await mp.evaluate(() => MD.nav.isOpen() && document.querySelectorAll('#sidebar .sb-item').length >= 8 && document.getElementById('sidebar').getBoundingClientRect().left >= -1), 'New UI (phone): ☰ opens the sidebar with every section');
+  await mp.tap('#sidebar [data-tab="realms"]'); await mp.waitForTimeout(350);
+  ok(await mp.evaluate(() => MD.ui.tab === 'realms' && !MD.nav.isOpen() && /World/.test(document.getElementById('nav-loc').textContent)), 'New UI (phone): picking a section opens it and closes the sidebar');
+  const swipe = (x0, x1) => mp.evaluate(([a, b]) => { const mk = x => new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 });
+    const fire = (type, x) => document.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [mk(x)], changedTouches: [mk(x)], bubbles: true }));
+    fire('touchstart', a); for (let i = 1; i <= 6; i++) fire('touchmove', a + (b - a) * i / 6); fire('touchend', b); }, [x0, x1]);
+  await swipe(5, 260); await mp.waitForTimeout(350);
+  ok(await mp.evaluate(() => MD.nav.isOpen()), 'New UI (phone): a swipe right from the left edge opens the sidebar');
+  await swipe(250, 20); await mp.waitForTimeout(350);
+  ok(await mp.evaluate(() => !MD.nav.isOpen()), 'New UI (phone): a swipe left closes it');
+  await swipe(150, 380); await mp.waitForTimeout(350);
+  ok(await mp.evaluate(() => !MD.nav.isOpen()), 'New UI (phone): a swipe that does not start at the edge does nothing');
+  { const ov = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(ov <= 1, 'New UI (phone): no horizontal scroll (' + ov + 'px)'); }
+  await mp.screenshot({ path: path.join(out, '09-mobile-newui.png') });
 
   ok(errors.length === 0, 'no runtime errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();
