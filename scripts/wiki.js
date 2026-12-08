@@ -54,7 +54,8 @@
     /** Is a realm's content visible? (null = not tied to a realm) */
     show(realm) { return WK.spoilers || !realm || !WK.secretRealms.has(realm); },
     /** Visible = its realm is not secret, and neither is the realm of the data file it comes from (spoilers off). */
-    vis(table, id, realm) { return WK.show(realm) && WK.show(WK.originRealm(table, id)); },
+    vis(table, id, realm) { return WK.show(realm) && WK.show(WK.originRealm(table, id)) && (WK.spoilers || !WK.dsecret.has(table + '/' + id)); },
+    dsecret: new Set(), // dungeon secrets (floor 40 / floor 100 rewards): spoilers too
     /** The realm a data entry belongs to by its data file (a file that adds exactly one realm), or null. */
     originRealm(table, id) { const f = WK.origin[table] && WK.origin[table][id]; return (f && WK.fileRealm[f]) || null; },
     origin: {},
@@ -66,7 +67,9 @@
       const l = (WK.ix && WK.ix.enemyLoc[id]) || [];
       return !l.length || l.some(x => WK.show(x.realm) && (x.raid || !x.zone.secret));
     },
-    abilityVisible(id) { const a = D.abilities[id]; if (!a) return false; if (!WK.spoilers && (a.hiddenUntilOwned || a.draftHidden)) return false; return WK.vis('abilities', id, WK.abilityRealm(id)); },
+    abilityVisible(id, depth) { const a = D.abilities[id]; if (!a) return false; if (!WK.spoilers && (a.hiddenUntilOwned || a.draftHidden)) return false;
+      const fu = !WK.spoilers && a.source && a.source.type === 'fusion' && D.skillFusions[id]; // a fusion with a secret ingredient is a secret too
+      if (fu && (depth || 0) < 4 && fu.inputs.some(x => !WK.abilityVisible(x.id, (depth || 0) + 1))) return false; return WK.vis('abilities', id, WK.abilityRealm(id)); },
 
     /* ---------- conditions (unlocks, discoveries, requirements) ---------- */
     cond(c) {
@@ -123,6 +126,7 @@
       }
       for (const id in D.dungeons) {
         const d = D.dungeons[id]; push(ix.realmDungeons, d.realm, id);
+        for (const s of [d.secret, d.deep]) if (s) { if (s.equip) WK.dsecret.add('equipment/' + s.equip); if (s.ability) WK.dsecret.add('abilities/' + s.ability); }
         if (d.secret && d.secret.equip) push(ix.gearFrom, d.secret.equip, () => WK.dungeonLink(id) + ', floor ' + d.secret.floor + ' (secret)');
         if (d.deep && d.deep.equip) push(ix.gearFrom, d.deep.equip, () => WK.dungeonLink(id) + ', floor ' + d.deep.floor + ' (deep secret)');
       }
@@ -377,12 +381,12 @@
           (abil.length ? WK.card('✦ Abilities found here', WK.list(abil)) : '');
       },
       growth() {
-        const ups = Object.values(D.upgrades), groups = {};
+        let hidden = 0; const ups = Object.values(D.upgrades).filter(u => WK.vis('upgrades', u.id, u.realm) || (hidden++, false)), groups = {};
         for (const u of ups) (groups[u.group || 'other'] || (groups[u.group || 'other'] = [])).push(u);
         const upHtml = Object.keys(groups).map(g => WK.card('▲ ' + E(human(g)) + ' upgrades', WK.list(groups[g].map(u => '<b>' + E(u.name) + '</b> <span class="dim">— ' + E(u.desc || '') + '</span>' + (u.perLevel ? ' <span class="wk-sub">' + E(modText(u.perLevel).join(', ')) + ' per level</span>' : ''))))).join('');
-        const res = Object.values(D.research).map(r => '<b>' + E(r.name) + '</b> <span class="dim">(Great Sage Lv ' + (r.sage || 1) + ', ' + F(r.cost) + ' research' + (r.req && r.req.length ? ', after ' + r.req.map(x => E((D.research[x] || {}).name || x)).join(', ') : '') + ')</span><br>' + E(r.desc || ''));
+        const res = Object.values(D.research).filter(r => WK.vis('research', r.id, r.realm) || (hidden++, false)).map(r => '<b>' + E(r.name) + '</b> <span class="dim">(Great Sage Lv ' + (r.sage || 1) + ', ' + F(r.cost) + ' research' + (r.req && r.req.length ? ', after ' + r.req.map(x => E((D.research[x] || {}).name || x)).join(', ') : '') + ')</span><br>' + E(r.desc || ''));
         const sp = Object.values(D.species).map(s => '<b>' + E(s.name) + '</b> <span class="dim">(' + WK.conds(s.req).join(', ') + ')</span><br>' + E(s.desc || '') + (s.unlocks ? '<br><span class="wk-sub">' + s.unlocks.map(E).join(' · ') + '</span>' : ''));
-        return '<h1>Growth: upgrades, research, species</h1>' + upHtml + WK.card('◉ Research', WK.list(res)) + WK.card('🧬 Species evolution', WK.list(sp));
+        return '<h1>Growth: upgrades, research, species</h1>' + upHtml + WK.card('◉ Research', WK.list(res)) + WK.card('🧬 Species evolution', WK.list(sp)) + WK.hiddenCount(hidden);
       },
       achievements() {
         const cats = D.achievementCats; let hidden = 0;
@@ -407,6 +411,27 @@
           groups.filter(g => g[1].length).map(g => WK.card(g[0] + ' <span class="dim">' + g[1].length + '</span>', '<p class="wk-results">' + g[1].slice(0, 200).join(' · ') + '</p>')).join('');
       }
     },
+    /** Safety net with spoilers off: names of secret realms, hidden zones and secret-realm entries (two words or more, so common
+        words are left alone) are blanked out of any text, such as a description that mentions where something is found. */
+    terms: null,
+    secretTerms() {
+      if (WK.terms) return WK.terms;
+      const out = new Set(), keep = new Set(), T = ['enemies', 'abilities', 'items', 'equipment', 'raids', 'dungeons', 'upgrades', 'research'];
+      for (const r of WK.secretRealms) { out.add(D.realms[r].name); for (const z of D.realms[r].zones) out.add(z.name); }
+      for (const rid in D.realms) for (const z of D.realms[rid].zones) if (z.secret) out.add(z.name);
+      for (const t of T) for (const id in D[t] || {}) { const r = WK.originRealm(t, id), n = D[t][id].name; if (!n) continue; if ((r && WK.secretRealms.has(r)) || WK.dsecret.has(t + '/' + id)) { if (/\s/.test(n.trim())) out.add(n); } else keep.add(n); }
+      for (const n of keep) out.delete(n);
+      for (const rid in D.realms) if (!WK.secretRealms.has(rid)) out.delete(D.realms[rid].name);
+      const list = [...out].filter(n => n && n.length > 3).sort((a, b) => b.length - a.length);
+      WK.terms = list.length ? new RegExp(list.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
+      return WK.terms;
+    },
+    redact(root) {
+      const re = WK.secretTerms(); if (!re) return;
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+      while (walk.nextNode()) nodes.push(walk.currentNode);
+      for (const n of nodes) { re.lastIndex = 0; if (re.test(n.nodeValue)) { re.lastIndex = 0; n.nodeValue = n.nodeValue.replace(re, '???'); } }
+    },
     notFound() { return '<h1>Not found</h1><p>That page does not exist. <a href="#home">Back to the start</a>.</p>'; },
     spoilerPage() { return '<h1>🔒 Spoiler</h1><p>This page belongs to a secret. Tick <b>Show spoilers</b> at the top to read it.</p>'; },
 
@@ -425,6 +450,7 @@
       let html;
       try { html = fn ? fn(arg, f) : WK.notFound(); } catch (e) { html = '<h1>Something went wrong</h1><pre>' + E(e.message) + '</pre>'; if (window.console) console.error(e); }
       const main = $('wk-main'); main.innerHTML = html;
+      if (!WK.spoilers) WK.redact(main);
       const navKey = { realm: 'realms', enemy: 'enemies', ability: 'abilities', item: 'items', raid: 'raids', dungeon: 'dungeons' }[page] || page;
       $('wk-nav').innerHTML = WK.NAV.map(n => '<a href="#' + n[0] + '"' + (n[0] === navKey ? ' aria-current="page"' : '') + '>' + n[1] + '</a>').join('');
       const t = main.querySelector('h1'); document.title = (t ? t.textContent + ' — ' : '') + 'Multiverse Devourer Wiki';
@@ -444,7 +470,7 @@
     }
   };
   /* Load the data files one by one (wiki.html lists them in WIKI_DATA) and note which file adds which entry. */
-  const TABLES = ['realms', 'enemies', 'abilities', 'items', 'equipment', 'raids', 'dungeons', 'achievements'];
+  const TABLES = ['realms', 'enemies', 'abilities', 'items', 'equipment', 'raids', 'dungeons', 'achievements', 'upgrades', 'research'];
   WK.load = function (files, done) {
     let i = 0;
     const next = () => {

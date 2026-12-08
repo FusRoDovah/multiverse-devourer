@@ -1121,11 +1121,23 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active a')].some(a => /wiki\.html$/.test(a.getAttribute('href') || ''))), 'Settings: a link to the wiki');
   { const wp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const ext = [], werr = []; wp.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) ext.push(r.url()); }); wp.on('pageerror', e => werr.push(e.message));
     await wp.goto('file://' + path.join(__dirname, '..', 'wiki.html')); await wp.waitForSelector('#wk-main h1'); await wp.waitForTimeout(200);
-    const leaks = await wp.evaluate(async () => { const W = MD.wiki, K = { enemies: 'enemy', abilities: 'ability', items: 'item', equipment: 'gear', raids: 'raid', dungeons: 'dungeon' }, hrefs = new Set(), out = [];
-      for (const h of ['#enemies', '#abilities', '#items', '#gear', '#raids', '#dungeons', '#achievements', '#search/the']) { location.hash = h; await new Promise(r => setTimeout(r, 60)); document.querySelectorAll('#wk-main a').forEach(a => hrefs.add(a.getAttribute('href'))); }
-      for (const t in K) for (const id in MD.data[t]) { const r = W.originRealm(t, id); if (r && W.secretRealms.has(r) && hrefs.has('#' + K[t] + '/' + id)) out.push(t + '/' + id); }
+    // Crawl every page with spoilers off: no link to, and no name of, a secret realm, hidden zone, secret-realm entry or dungeon secret
+    const leaks = await wp.evaluate(async () => {
+      const W = MD.wiki, D = MD.data, K = { enemies: 'enemy', abilities: 'ability', items: 'item', equipment: 'gear', raids: 'raid', dungeons: 'dungeon' }, ids = new Set(), terms = new Set(), out = [];
+      const secret = (t, id) => { const r = W.originRealm(t, id); return (r && W.secretRealms.has(r)) || W.dsecret.has(t + '/' + id); };
+      for (const r of W.secretRealms) { ids.add('#realm/' + r); terms.add(D.realms[r].name); }
+      for (const r in D.realms) for (const z of D.realms[r].zones) if ((z.secret || W.secretRealms.has(r)) && /\s/.test(z.name)) terms.add(z.name);
+      for (const t in K) for (const id in D[t]) if (secret(t, id)) { ids.add('#' + K[t] + '/' + id); if (/\s/.test(D[t][id].name || '')) terms.add(D[t][id].name); }
+      for (const t in K) for (const id in D[t]) if (!secret(t, id)) terms.delete(D[t][id].name);
+      for (const r in D.realms) if (!W.secretRealms.has(r)) terms.delete(D.realms[r].name);
+      const pages = ['#home', '#realms', '#enemies', '#abilities', '#items', '#gear', '#raids', '#dungeons', '#growth', '#achievements', '#search/the'];
+      for (const r in D.realms) pages.push('#realm/' + r); for (const t in K) for (const id in D[t]) pages.push('#' + K[t] + '/' + id);
+      for (const h of pages) { location.hash = h; W.render(); const m = document.getElementById('wk-main');
+        if (/Spoiler/.test(m.querySelector('h1').textContent)) continue;
+        m.querySelectorAll('a').forEach(a => { if (ids.has(a.getAttribute('href'))) out.push(h + ' links ' + a.getAttribute('href')); });
+        const txt = m.innerText; for (const n of terms) if (txt.indexOf(n) >= 0) out.push(h + ' names ' + n); }
       return out; });
-    ok(!leaks.length, 'Wiki: with spoilers off, nothing from a secret realm is listed' + (leaks.length ? ' (' + leaks.slice(0, 5).join(', ') + ')' : ''));
+    ok(!leaks.length, 'Wiki: with spoilers off, no page links to or names anything secret' + (leaks.length ? ' (' + leaks.slice(0, 5).join(', ') + ')' : ''));
     const bad = [];
     for (const h of ['#home', '#realms', '#realm/jura', '#enemies', '#enemy/direWolf', '#abilities', '#ability/waterBlade', '#items', '#item/wolfFang', '#gear', '#gear/magisteelBlade', '#raids', '#raid/orcDisaster', '#dungeons', '#dungeon/keeleDungeon', '#growth', '#achievements', '#search/wolf']) {
       await wp.evaluate(h => { location.hash = h; }, h); await wp.waitForTimeout(80);
