@@ -1015,6 +1015,7 @@
     rqView: d => { U.rqView = d.v; U.markDirty('raids'); },
     raidRealm: d => { U.raidRealm = d.v; U.markDirty('raids'); },
     rfPath: d => { MD.rareFinds.setPath(d.id); U.markDirty('inventory'); },
+    rfSkill: () => { U.abView = 'abilities'; U.setTab('abilities'); U.markDirty('abilities'); },
     rfEat: d => { MD.rareFinds.eat(d.id); U.markDirty('inventory'); },
     rfWish: d => { const out = MD.rareFinds.wish(d.id); if (out) U.modal({ title: '🐉 Shenron', html: '<p>' + esc(out) + '</p>', buttons: [{ label: 'OK', cls: 'primary' }] }); U.markDirty('inventory'); },
     rfIsekai: () => {
@@ -2753,7 +2754,24 @@
         '<div class="grid grid-2">' + radar + grim + '</div>' + (RF.has('stellaronCore') ? (() => { const P = D.starrailConfig.paths, X = D.stellaronExtras, cur = MD.starrail.path(), n = RF.conqueredCount();
           return '<div class="card" style="margin-top:12px"><div class="card-head"><h2>🌌 Stellaron Core</h2><span class="kicker">' + n + ' realm' + (n === 1 ? '' : 's') + ' conquered · +' + n + '% ATK, DEF, max HP</span></div><p class="muted" style="font-size:13px">Every Path is open to you, and the Path you walk blesses you twice. The Stellaron Hunters ambush you now and then (' + MD.fmtPct(D.stellaronConfig.ambush) + ' of victories): beat them for loot ×' + D.stellaronConfig.hunterReward + '.' + (st.hunters ? ' Hunters seen off: ' + st.hunters + '.' : '') + '</p><div class="list cols-2">' +
             Object.keys(P).map(id => '<div class="item-row' + (id === cur ? ' active' : '') + '"><div class="ic">' + P[id].icon + '</div><div class="body"><div class="nm">' + esc(P[id].name) + ' <span class="dim">· ' + esc(P[id].aeon) + '</span></div><div class="ds">' + esc(P[id].text) + ', twice' + (X[id] ? '; ' + esc(X[id].text) : '') + '</div></div>' + (id === cur ? '<span class="chip">walking it</span>' : '<button class="btn sm" data-action="rfPath" data-id="' + id + '">Walk</button>') + '</div>').join('') + '</div></div>'; })() : '') +
-        '<div class="card" style="margin-top:12px"><div class="card-head"><h2>✨ Finds</h2><span class="kicker">' + D.rareFindOrder.filter(id => st.found[id]).length + ' / ' + D.rareFindOrder.length + ' ever found</span></div><div class="list cols-2">' + others + '</div></div>';
+        '<div class="card" style="margin-top:12px"><div class="card-head"><h2>✨ Finds</h2><span class="kicker">' + D.rareFindOrder.filter(id => st.found[id]).length + ' / ' + D.rareFindOrder.length + ' ever found</span></div><div class="list cols-2">' + others + PANELS.inventory.rareSkillRows() + '</div></div>';
+    },
+    /** Skills as rare as a Rare Find (0.01%): the Luck Goddess' Panties (stolen) and Serious Punch (a drop). They stay skills,
+        with their own levels; the Finds list shows them for completeness. */
+    rareSkills: [
+      { id: 'goddessPanties', icon: '🩲', realm: 'konosuba', how: 'per Steal', chance: () => MD.data.enemies.pickpocket.traits.stealRare.chance,
+        text: 'Stolen, not dropped: a successful Steal on a Pickpocket Thief (luck raises it), or a certain wish to Shenron. A Divine Protection: it lives in your Abilities, with its own levels.' },
+      { id: 'seriousPunch', icon: '👊', realm: 'onepunch', how: 'per regular kill', chance: () => { for (const e of Object.values(MD.data.enemies)) for (const d of e.drops || []) if (d.ability === 'seriousPunch') return d.chance; return 0.0001; },
+        text: 'Dropped by One Punch Man\'s regular monsters (luck raises it). 1000× ATK once every five minutes. A Unique Skill: it lives in your Abilities, with its own levels.' }
+    ],
+    rareSkillRows() {
+      return PANELS.inventory.rareSkills.map(r => {
+        const a = MD.data.abilities[r.id], own = MD.abilities.owned(r.id);
+        if (!own && !MD.realms.unlocked(r.realm)) return '<div class="item-row" data-rs="' + r.id + '"><div class="ic">❔</div><div class="body"><div class="nm">???</div><div class="ds dim">A skill as rare as a Rare Find, in a realm you have not found.</div></div></div>';
+        return '<div class="item-row' + (own ? ' active' : '') + '" data-rs="' + r.id + '"><div class="ic">' + (own ? r.icon : '❔') + '</div><div class="body"><div class="nm">' + esc(a.name) + ' <span class="dim">· ' + esc(MD.data.realms[r.realm].name) + ' · ' + esc(MD.equipment.rareText(r.chance())) + ' ' + r.how + '</span></div>' +
+          '<div class="ds">' + esc(r.text) + '</div></div>' +
+          (own ? '<button class="btn sm ghost" data-action="rfSkill" data-tip="Open it in the Abilities tab">owned · skill</button>' : '<span class="chip weak">not found</span>') + '</div>';
+      }).join('');
     },
     /** Where each material comes from: { itemId: realmId } (enemies' absorb/drops, raid rewards, trade goods). Computed once. */
     itemHome() {
