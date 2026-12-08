@@ -2024,7 +2024,7 @@
         (foot ? '<div class="foot">' + foot + '</div>' : '') + '</div>';
     },
     skillEvoHTML(id) {
-      const ev = MD.abilities.evolutionFor(id); if (!ev) return '';
+      const ev = MD.abilities.evolutionFor(id); if (!ev || ev.secretOnly) return ''; // a dungeon secret's reward stays a surprise
       const c = MD.abilities.canEvolveSkill(id);
       return '<div class="branch"><div class="kicker">Skill evolution · replaces this skill</div><div class="branch-opt"><div><b>' + esc(ev.name) + '</b> <span class="chip">' + MD.data.skillClasses[ev.rarity].name + '</span><div class="ds">' + esc(ev.description) + ' Level and mastery start over, and it can be levelled up again.</div>' +
         (c.ok ? '' : '<div class="dim" style="font-size:12px">Needs: ' + esc(c.why.join(' · ')) + '</div>') + '</div>' +
