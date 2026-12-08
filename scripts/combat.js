@@ -19,7 +19,10 @@
   }
   const has = (list, id) => list.some(x => x.id === id);
   const disabled = () => { const god = MD.starrail.godMode(), numb = god || MD.fate.quirk('numb'); return rt.playerStatuses.some(x => ((x.id === 'stun' || x.id === 'fear') && !numb) || ((x.id === 'swallowed' || x.id === 'timeStop') && !god) || x.id === 'exhausted'); }; // Meltlilith: stun and fear slide off; God Mode: no crowd control // Meltlilith: stun and fear slide off
+  // Unstoppable enemies (Nokotan) shrug off every kind of crowd control; only a Deer Cracker (Calmed) reaches them
+  const CC = { stun: 1, slow: 1, timeStop: 1, frozen: 1, fear: 1, swallowed: 1, exhausted: 1, blind: 1, disarmed: 1, weaken: 1, flattened: 1, overheated: 1 };
   function addStatus(list, id, dur, power, srcAtk) {
+    if (CC[id] && rt.fight && rt.fight.enemy && list === rt.fight.enemy.statuses && rt.fight.enemy.def.traits.unstoppable) return;
     const ex = list.find(x => x.id === id);
     if (ex) { ex.t = Math.max(ex.t, dur); ex.power = Math.max(ex.power || 0, power || 0); ex.srcAtk = Math.max(ex.srcAtk || 0, srcAtk || 0); }
     else list.push({ id, t: dur, max: dur, power: power || 0, srcAtk: srcAtk || 0 });
@@ -285,6 +288,7 @@
     },
     dealEnemy(dmg, element, source, meter) {
       const en = rt.fight.enemy;
+      if (C.crackerShield(en)) return;
       en.hp -= Math.max(0, dmg); MD.codes.meterAdd(source, meter, dmg); MD.statistics.hit(dmg, source, en); // DPS-METER, best hit
       if (dmg > 0) { en.killingElement = element; if (source) en.lastSource = source; }
     },
@@ -438,6 +442,7 @@
       if (manual) own.manual++;
       MD.abilities.gainMastery(id, manual ? 2 : 1); // active play: manual casts train mastery twice as fast
       if (MD.ultrakill.blocksCast(id)) { MD.bus.emit('combat:cast', { id }); return true; } // Sisyphus Prime: "NICE TRY!"
+      if (C.crackerBreak(id)) { MD.bus.emit('combat:cast', { id }); return true; } // Serious Punch on a Calmed Nokotan
       MD.ultrakill.onCast(id); rt.ukCoinFresh = true; // ULTRAKILL: style; a fresh coin waits for the next hit
       C.applyAbility(id, info, false); rt.exchange = false; rt.ukCoinFresh = false;
       MD.fate.onCast();
@@ -828,6 +833,8 @@
         en.killingElement = 'devour'; en.lastSource = 'predator'; en.hp = 0;
       }
 
+      // Noko Shikanoko: nothing hurts her unless she is Calmed by a Deer Cracker (catches every way HP can drop)
+      if (tr.crackerOnly) { if (has(en.statuses, 'calmed')) en.safeHp = en.hp; else if (en.safeHp != null && en.hp < en.safeHp) { en.hp = en.safeHp; C.crackerShield(en); } else en.safeHp = en.hp; }
       // Resolution — enemy death checked first
       if (en.hp <= 0 && tr.undying && !en.undyingUsed && en.killingElement !== 'steal') { en.undyingUsed = true; en.hp = 1; clog(en.name + ' refuses to die! (Undying)', 'danger'); }
       if (p.hp <= 0 && MD.admin.god()) p.hp = s.maxHp; // admin god mode
@@ -974,6 +981,24 @@
       MD.state.flags.cracker = true; MD.bus.emit('combat:cracker', { id: en.id });
       return true;
     },
+    /** Noko Shikanoko (`crackerOnly`): invincible unless Calmed. True when the damage is refused (logs now and then). */
+    crackerShield(en) {
+      if (!en || !en.def.traits.crackerOnly || has(en.statuses, 'calmed')) return false;
+      const now = rt.fight ? rt.fight.elapsed : 0;
+      if (!(en.shieldLogAt > now - 4)) { en.shieldLogAt = now; clog('🦌 ' + en.name + ' does not even notice. Nothing hurts her — unless she is busy with a Deer Cracker.', 'miss'); }
+      return true;
+    },
+    /** Serious Punch on a Calmed Nokotan: the punch shatters her Deer Cracker. She takes nothing, and she is MAD. */
+    crackerBreak(id) {
+      const en = rt.fight && rt.fight.enemy;
+      if (id !== 'seriousPunch' || !en || !en.def.traits.crackerOnly || !has(en.statuses, 'calmed')) return false;
+      en.statuses = en.statuses.filter(x => x.id !== 'calmed'); en.charging = null;
+      clog('👊 SERIOUS PUNCH — and it smashes the Deer Cracker right out of ' + en.name + '\'s hands.', 'crit');
+      clog('🦌 ' + en.name + ' stares at the crumbs. She is MAD. You do not survive the next second. (She does not have a scratch.)', 'danger');
+      MD.state.flags.crackerBroken = true;
+      MD.state.player.hp = 0; C.defeat('Noko Shikanoko (you broke her Deer Cracker)');
+      return true;
+    },
     /** X's Flattened: stacks on the enemy (status power = stacks). */
     flatStacks(en) { const x = en && en.statuses.find(y => y.id === 'flattened'); return x ? x.power : 0; },
     flatten(en) {
@@ -1091,7 +1116,8 @@
       pDps *= (1 + virus) * (1 - drained) * MD.starrail.estimateMult(d); // Weakness Break (rough)
       if (tr.charge && tr.charge.timeStop && MD.state.stand !== 'theWorld' && !counters) pDps *= 1 - tr.charge.timeStop / (d.interval * tr.charge.every + tr.charge.windup);
       const crackers = tr.cracker && tr.charge && MD.resources.itemCount('deerCracker') > ((d.boss || opts.boss || MD.combat.rt.raid) ? 0 : C.CRACKER_RESERVE);
-      if (crackers) { counters = true; pDps *= 1 + 2 * tr.cracker.dur / (d.interval * tr.charge.every); }
+      if (crackers) { counters = true; pDps *= tr.crackerOnly ? 3 * tr.cracker.dur / (d.interval * tr.charge.every + tr.cracker.dur) : 1 + 2 * tr.cracker.dur / (d.interval * tr.charge.every); }
+      else if (tr.crackerOnly) pDps = 0; // Nokotan: no Deer Crackers, no damage
       if (MD.state.realm && MD.data.realms[MD.state.realm.current].modifiers && MD.realms.has('deerLogic')) pDps *= 1 + 2 * C.DEER_LOGIC;
       if (MD.realms.has('equivalentExchange') && !MD.tower.active()) pDps *= 1.15; // Equivalent Exchange: paid casts hit harder (rough)
       if (MD.realms.has('cursedEnergy') && !MD.tower.active()) pDps *= 1 + MD.data.jujutsuConfig.blackFlash.chance * (MD.data.jujutsuConfig.blackFlash.mult - 1); // Black Flash

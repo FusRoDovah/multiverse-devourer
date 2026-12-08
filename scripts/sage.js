@@ -213,7 +213,8 @@
         if (tr.charge && tr.charge.timeStop) out.push({ k: 'warn', t: tr.charge.name + ' stops time: interrupt the wind-up, or you are frozen for ' + tr.charge.timeStop + 's.' + (MD.state.stand === 'theWorld' ? ' The World lets you move in stopped time.' : '') });
         if (e.copy) out.push({ k: 'tip', t: 'Its skill can be replicated at ' + e.copy.analysis + '% analysis: ' + MD.data.abilities[e.copy.ability].name + '.' });
         if (tr.counter) out.push({ k: 'warn', t: 'Parries ' + MD.fmtPct(tr.counter.chance) + ' of your basic attacks and answers with ×' + tr.counter.mult + '. Skills are never parried.' });
-        if (tr.unstoppable) out.push({ k: 'bad', t: 'Unstoppable: stuns, slows, time stops, interrupts and Steal do nothing. Only dodging helps' + (tr.cracker ? ' — or a Deer Cracker.' : '.') });
+        if (tr.unstoppable) out.push({ k: 'bad', t: 'Unstoppable: no crowd control works (stun, slow, time stop, freeze, fear, blind, weaken, interrupts, Steal). Only dodging helps' + (tr.cracker ? ' — or a Deer Cracker.' : '.') });
+        if (tr.crackerOnly) out.push({ k: 'bad', t: 'Invincible: takes no damage at all unless Calmed by a Deer Cracker. Do not Serious Punch her while she eats.' });
         if (tr.cracker) out.push({ k: MD.resources.itemCount('deerCracker') > 0 ? 'good' : 'warn', t: 'Offer a Deer Cracker when it winds up and it is Calmed instead (cannot act, takes ×3 damage). ' + (MD.resources.itemCount('deerCracker') > 0 ? 'You carry ' + MD.resources.itemCount('deerCracker') + '.' : 'You have none.') });
         if (tr.trashBeast) out.push({ k: 'warn', t: 'Trash Beast: your basic attacks deal half damage. Skills hit it normally.' });
         if (tr.domain) { const sd = s.simpleDomain || 0, own = MD.state.loadout.concat([MD.state.stand, MD.state.hero]).some(id => id && MD.data.abilities[id] && MD.data.abilities[id].active && (MD.data.abilities[id].active.tags || []).includes('domain'));

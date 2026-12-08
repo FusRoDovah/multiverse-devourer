@@ -214,6 +214,7 @@
     nokotan: { cat: 'secret', secret: true, realm: 'nokotan', name: 'Shikanoko Nokonoko Koshitantan', desc: 'Find the secret realm of My Deer Friend Nokotan.', pts: 15, check: st => !!st.realm.unlocked.nokotan },
     deerClub: { cat: 'raids', secret: true, realm: 'nokotan', name: 'Deer Club Founder', desc: 'Found the Deer Club (and survive Torako).', pts: 20, check: st => !!(st.achievements.raidsEver.deerClubFounding || st.raids.cleared.deerClubFounding) },
     nokoBeaten: { cat: 'secret', secret: true, realm: 'nokotan', name: 'My Deer Friend', desc: 'Defeat Nokotan. (How?)', pts: 50, title: 'Deer Friend', check: st => !!(st.achievements.raidsEver.nokotanRaid || st.raids.cleared.nokotanRaid) },
+    crackerBroken: { cat: 'secret', secret: true, realm: 'nokotan', name: 'You Broke Her Cracker', desc: 'Serious Punch Noko while she eats a Deer Cracker. She took no damage. You took all of it.', pts: 10, check: st => !!(st.flags && st.flags.crackerBroken) },
     crackerFeeder: { cat: 'secret', secret: true, realm: 'nokotan', name: 'Shika Senbei', desc: 'Calm something with a Deer Cracker.', pts: 5, check: st => !!(st.flags && st.flags.cracker) },
     seriousPunch: { cat: 'secret', secret: true, name: 'Serious Series', desc: 'Find Serious Punch (0.01%).', pts: 30, title: 'Seriously Lucky', check: st => !!st.abilities.seriousPunch },
     chainsaw: { cat: 'realms', name: 'Bread with Jam', desc: 'Reach the world of Chainsaw Man.', pts: 10, check: st => !!st.realm.unlocked.chainsaw },
