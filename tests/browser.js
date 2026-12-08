@@ -1120,7 +1120,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   // The player wiki (wiki.html): linked from Settings, every section renders, spoilers stay hidden until asked
   ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active a')].some(a => /wiki\.html$/.test(a.getAttribute('href') || ''))), 'Settings: a link to the wiki');
   { const wp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const ext = [], werr = []; wp.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) ext.push(r.url()); }); wp.on('pageerror', e => werr.push(e.message));
-    await wp.goto('file://' + path.join(__dirname, '..', 'wiki.html')); await wp.waitForTimeout(500);
+    await wp.goto('file://' + path.join(__dirname, '..', 'wiki.html')); await wp.waitForSelector('#wk-main h1'); await wp.waitForTimeout(200);
+    const leaks = await wp.evaluate(async () => { const W = MD.wiki, K = { enemies: 'enemy', abilities: 'ability', items: 'item', equipment: 'gear', raids: 'raid', dungeons: 'dungeon' }, hrefs = new Set(), out = [];
+      for (const h of ['#enemies', '#abilities', '#items', '#gear', '#raids', '#dungeons', '#achievements', '#search/the']) { location.hash = h; await new Promise(r => setTimeout(r, 60)); document.querySelectorAll('#wk-main a').forEach(a => hrefs.add(a.getAttribute('href'))); }
+      for (const t in K) for (const id in MD.data[t]) { const r = W.originRealm(t, id); if (r && W.secretRealms.has(r) && hrefs.has('#' + K[t] + '/' + id)) out.push(t + '/' + id); }
+      return out; });
+    ok(!leaks.length, 'Wiki: with spoilers off, nothing from a secret realm is listed' + (leaks.length ? ' (' + leaks.slice(0, 5).join(', ') + ')' : ''));
     const bad = [];
     for (const h of ['#home', '#realms', '#realm/jura', '#enemies', '#enemy/direWolf', '#abilities', '#ability/waterBlade', '#items', '#item/wolfFang', '#gear', '#gear/magisteelBlade', '#raids', '#raid/orcDisaster', '#dungeons', '#dungeon/keeleDungeon', '#growth', '#achievements', '#search/wolf']) {
       await wp.evaluate(h => { location.hash = h; }, h); await wp.waitForTimeout(80);

@@ -44,16 +44,29 @@
     /* ---------- names and links ---------- */
     realmName(id) { const r = D.realms[id]; return r ? r.name : id; },
     link(kind, id, label) { return '<a href="#' + kind + '/' + encodeURIComponent(id) + '">' + label + '</a>'; },
-    enemyLink(id) { const e = D.enemies[id]; if (!e) return E(id); if (!WK.show(WK.enemyRealm(id))) return '<span class="spoiler">???</span>'; return WK.link('enemy', id, (e.icon ? e.icon + ' ' : '') + E(e.name)); },
+    enemyLink(id) { const e = D.enemies[id]; if (!e) return E(id); if (!WK.enemyVisible(id)) return '<span class="spoiler">???</span>'; return WK.link('enemy', id, (e.icon ? e.icon + ' ' : '') + E(e.name)); },
     abilityLink(id) { const a = D.abilities[id]; if (!a) return E(id); if (!WK.abilityVisible(id)) return '<span class="spoiler">???</span>'; return WK.link('ability', id, E(a.name)); },
-    itemLink(id, n) { const it = D.items[id]; if (id === 'essence') return '◆ ' + (n != null ? F(n) + ' ' : '') + 'Essence'; if (!it) return (n != null ? F(n) + ' ' : '') + E(human(id)); if (!WK.show(WK.itemRealm(id))) return '<span class="spoiler">???</span>'; return WK.link('item', id, (it.icon ? it.icon + ' ' : '') + (n != null ? F(n) + '× ' : '') + E(it.name)); },
-    gearLink(id) { const q = D.equipment[id]; if (!q) return E(id); if (!WK.show(q.realm)) return '<span class="spoiler">???</span>'; return WK.link('gear', id, E(q.name)); },
-    raidLink(id) { const r = D.raids[id]; if (!r) return E(id); if (!WK.show(r.realm)) return '<span class="spoiler">???</span>'; return WK.link('raid', id, (r.icon ? r.icon + ' ' : '') + E(r.name)); },
-    dungeonLink(id) { const d = D.dungeons[id]; if (!d) return E(id); if (!WK.show(d.realm)) return '<span class="spoiler">???</span>'; return WK.link('dungeon', id, (d.icon ? d.icon + ' ' : '') + E(d.name)); },
+    itemLink(id, n) { const it = D.items[id]; if (id === 'essence') return '◆ ' + (n != null ? F(n) + ' ' : '') + 'Essence'; if (!it) return (n != null ? F(n) + ' ' : '') + E(human(id)); if (!WK.vis('items', id, WK.itemRealm(id))) return '<span class="spoiler">???</span>'; return WK.link('item', id, (it.icon ? it.icon + ' ' : '') + (n != null ? F(n) + '× ' : '') + E(it.name)); },
+    gearLink(id) { const q = D.equipment[id]; if (!q) return E(id); if (!WK.vis('equipment', id, q.realm)) return '<span class="spoiler">???</span>'; return WK.link('gear', id, E(q.name)); },
+    raidLink(id) { const r = D.raids[id]; if (!r) return E(id); if (!WK.vis('raids', id, r.realm)) return '<span class="spoiler">???</span>'; return WK.link('raid', id, (r.icon ? r.icon + ' ' : '') + E(r.name)); },
+    dungeonLink(id) { const d = D.dungeons[id]; if (!d) return E(id); if (!WK.vis('dungeons', id, d.realm)) return '<span class="spoiler">???</span>'; return WK.link('dungeon', id, (d.icon ? d.icon + ' ' : '') + E(d.name)); },
     realmLink(id) { if (!D.realms[id]) return E(id); if (!WK.show(id)) return '<span class="spoiler">a secret realm</span>'; return WK.link('realm', id, E(WK.realmName(id))); },
     /** Is a realm's content visible? (null = not tied to a realm) */
     show(realm) { return WK.spoilers || !realm || !WK.secretRealms.has(realm); },
-    abilityVisible(id) { const a = D.abilities[id]; if (!a) return false; if (!WK.spoilers && (a.hiddenUntilOwned || a.draftHidden)) return false; return WK.show(WK.abilityRealm(id)); },
+    /** Visible = its realm is not secret, and neither is the realm of the data file it comes from (spoilers off). */
+    vis(table, id, realm) { return WK.show(realm) && WK.show(WK.originRealm(table, id)); },
+    /** The realm a data entry belongs to by its data file (a file that adds exactly one realm), or null. */
+    originRealm(table, id) { const f = WK.origin[table] && WK.origin[table][id]; return (f && WK.fileRealm[f]) || null; },
+    origin: {},
+    fileRealm: {},
+    /** An enemy is a spoiler when it belongs to a secret realm (by location or data file), or only lives in hidden zones. */
+    enemyVisible(id) {
+      if (!WK.vis('enemies', id, WK.enemyRealm(id))) return false;
+      if (WK.spoilers) return true;
+      const l = (WK.ix && WK.ix.enemyLoc[id]) || [];
+      return !l.length || l.some(x => WK.show(x.realm) && (x.raid || !x.zone.secret));
+    },
+    abilityVisible(id) { const a = D.abilities[id]; if (!a) return false; if (!WK.spoilers && (a.hiddenUntilOwned || a.draftHidden)) return false; return WK.vis('abilities', id, WK.abilityRealm(id)); },
 
     /* ---------- conditions (unlocks, discoveries, requirements) ---------- */
     cond(c) {
@@ -130,7 +143,7 @@
       if (UC && UC.fish) for (const f of UC.fish) if (f.give) for (const it in f.give) push(ix.itemFrom, it, () => WK.spoilers ? 'Fishing in Wrath (' + E(f.name) + ')' : '<span class="spoiler">a secret</span>');
       WK.ix = ix;
     },
-    enemyRealm(id) { const l = WK.ix && WK.ix.enemyLoc[id]; if (l && l.length) return l[0].realm; const e = D.enemies[id]; return (e && e.echoOf && WK.enemyRealm(e.echoOf)) || null; },
+    enemyRealm(id) { const l = WK.ix && WK.ix.enemyLoc[id]; if (l && l.length) return l[0].realm; return WK.originRealm('enemies', id); },
     abilityRealm(id) {
       const a = D.abilities[id], s = a && a.source || {};
       if (s.enemy) return WK.enemyRealm(s.enemy);
@@ -138,7 +151,7 @@
       if (s.dungeon) return D.dungeons[s.dungeon] && D.dungeons[s.dungeon].realm;
       if (s.realm) return s.realm;
       const fr = WK.ix && WK.ix.abilityFrom[id]; if (fr && fr.length) return D.raids[fr[0]].realm;
-      return null;
+      return WK.originRealm('abilities', id);
     },
     itemRealm(id) {
       const from = [];
@@ -243,7 +256,7 @@
       },
       enemies(q, f) {
         let hidden = 0; const realm = f.realm || '';
-        const ids = Object.keys(D.enemies).filter(id => { const r = WK.enemyRealm(id); if (!WK.show(r)) { hidden++; return false; } return !realm || r === realm; });
+        const ids = Object.keys(D.enemies).filter(id => { const r = WK.enemyRealm(id); if (!WK.enemyVisible(id)) { hidden++; return false; } return !realm || r === realm; });
         const rows = ids.map(id => { const e = D.enemies[id], r = WK.enemyRealm(id);
           return '<tr><td>' + WK.enemyLink(id) + (e.boss ? ' <span class="wk-chip warn">boss</span>' : '') + (e.raid ? ' <span class="wk-chip">raid</span>' : '') + '</td><td>' + (r ? WK.realmLink(r) : '<span class="dim">—</span>') + '</td><td>' + WK.element(e.element) + '</td><td class="num">' + F(e.hp) + '</td><td class="num">' + F(e.atk) + '</td><td class="num">' + F(e.def) + '</td></tr>'; });
         return '<h1>Enemies</h1><p class="lead">Base stats; each zone multiplies them by its level (×) shown on the realm page.</p><div class="wk-tools">' + WK.realmFilter(realm) + ' <span class="dim">' + ids.length + ' shown</span></div>' +
@@ -251,7 +264,7 @@
       },
       enemy(id) {
         const e = D.enemies[id]; if (!e) return WK.notFound();
-        if (!WK.show(WK.enemyRealm(id))) return WK.spoilerPage();
+        if (!WK.enemyVisible(id)) return WK.spoilerPage();
         const loc = (WK.ix.enemyLoc[id] || []).filter(l => WK.show(l.realm) && (!l.zone || !l.zone.secret || WK.spoilers)).map(l => l.raid ? 'Raid ' + WK.raidLink(l.raid) + ' — ' + E(l.phase) : E(l.zone.name) + (l.boss ? ' (boss)' : '') + ' in ' + WK.realmLink(l.realm));
         const aff = e.affinity || {}, weak = Object.keys(aff).filter(k => aff[k] > 1), res = Object.keys(aff).filter(k => aff[k] < 1);
         const ab = e.absorb;
@@ -301,13 +314,13 @@
       },
       items(q, f) {
         let hidden = 0;
-        const ids = Object.keys(D.items).filter(id => { if (!WK.show(WK.itemRealm(id))) { hidden++; return false; } return true; }).sort((a, b) => D.items[a].name.localeCompare(D.items[b].name));
+        const ids = Object.keys(D.items).filter(id => { if (!WK.vis('items', id, WK.itemRealm(id))) { hidden++; return false; } return true; }).sort((a, b) => D.items[a].name.localeCompare(D.items[b].name));
         const rows = ids.map(id => '<tr><td>' + WK.itemLink(id) + '</td><td class="dim">' + E(D.items[id].desc || '') + '</td><td class="num">' + ((WK.ix.itemFrom[id] || []).length) + '</td></tr>');
         return '<h1>Items and materials</h1>' + WK.table(['Item', 'Description', 'Sources'], rows) + WK.hiddenCount(hidden);
       },
       item(id) {
         const it = D.items[id]; if (!it) return WK.notFound();
-        if (!WK.show(WK.itemRealm(id))) return WK.spoilerPage();
+        if (!WK.vis('items', id, WK.itemRealm(id))) return WK.spoilerPage();
         const rec = WK.ix.recipeFor[id];
         return '<p class="wk-crumb"><a href="#items">Items</a> ›</p><h1>' + (it.icon || '') + ' ' + E(it.name) + '</h1><p class="lead">' + E(it.desc || '') + '</p>' +
           WK.card('📦 Where to get it', WK.list(WK.ix.itemFrom[id], 'A reward from a special system or event.')) +
@@ -316,14 +329,14 @@
       },
       gear(q, f) {
         let hidden = 0; const realm = f.realm || '', slot = f.slot || '';
-        const ids = Object.keys(D.equipment).filter(id => { const g = D.equipment[id]; if (!WK.show(g.realm)) { hidden++; return false; } return (!realm || g.realm === realm) && (!slot || g.slot === slot); });
+        const ids = Object.keys(D.equipment).filter(id => { const g = D.equipment[id]; if (!WK.vis('equipment', id, g.realm)) { hidden++; return false; } return (!realm || g.realm === realm) && (!slot || g.slot === slot); });
         const ssel = '<select class="wk-filter" data-filter="slot" aria-label="Filter by slot"><option value="">All slots</option>' + ['weapon', 'armor', 'accessory', 'artifact'].map(s => '<option value="' + s + '"' + (slot === s ? ' selected' : '') + '>' + E(D.equipSlots[s]) + '</option>').join('') + '</select>';
         const rows = ids.map(id => { const g = D.equipment[id]; return '<tr><td>' + WK.gearLink(id) + '</td><td>' + E(D.equipSlots[g.slot] || g.slot) + '</td><td>' + E(human(g.rarity || '')) + '</td><td>' + (g.realm ? WK.realmLink(g.realm) : '<span class="dim">—</span>') + '</td><td class="dim">' + E(modText(g.mods).join(', ')) + '</td></tr>'; });
         return '<h1>Gear</h1><div class="wk-tools">' + WK.realmFilter(realm) + ' ' + ssel + ' <span class="dim">' + ids.length + ' shown</span></div>' + WK.table(['Gear', 'Slot', 'Grade', 'Realm', 'Stats'], rows) + WK.hiddenCount(hidden);
       },
       gearItem(id) {
         const g = D.equipment[id]; if (!g) return WK.notFound();
-        if (!WK.show(g.realm)) return WK.spoilerPage();
+        if (!WK.vis('equipment', id, g.realm)) return WK.spoilerPage();
         const rec = WK.ix.recipeFor[id], from = (WK.ix.gearFrom[id] || []).slice();
         if (!from.length) from.push({ den: 'Won in the Gamblers\' Den', steal: 'Stolen from an enemy', rift: 'The Multiverse Rift shop' }[g.source] || E(human(g.source || 'unknown')));
         return '<p class="wk-crumb"><a href="#gear">Gear</a> ›</p><h1>' + E(g.name) + ' <span class="wk-chip">' + E(D.equipSlots[g.slot] || g.slot) + '</span> <span class="wk-chip">' + E(human(g.rarity || '')) + '</span></h1><p class="lead">' + E(g.desc || '') + '</p>' +
@@ -334,13 +347,13 @@
       },
       raids() {
         let hidden = 0;
-        const rows = D.realmOrder.flatMap(rid => (WK.ix.realmRaids[rid] || [])).map(id => { const r = D.raids[id]; if (!WK.show(r.realm)) { hidden++; return ''; }
+        const rows = D.realmOrder.flatMap(rid => (WK.ix.realmRaids[rid] || [])).map(id => { const r = D.raids[id]; if (!WK.vis('raids', id, r.realm)) { hidden++; return ''; }
           return '<tr><td>' + WK.raidLink(id) + '</td><td>' + WK.realmLink(r.realm) + '</td><td>' + (r.phases || []).length + '</td><td>' + WK.itemLink(r.key) + '</td><td class="num">×' + F(r.mult) + '</td></tr>'; });
         return '<h1>Raids</h1><p class="lead">Multi-phase fights. Each one needs its key item and has rewards you cannot get anywhere else.</p>' + WK.table(['Raid', 'Realm', 'Phases', 'Key', 'Level'], rows) + WK.hiddenCount(hidden);
       },
       raid(id) {
         const r = D.raids[id]; if (!r) return WK.notFound();
-        if (!WK.show(r.realm)) return WK.spoilerPage();
+        if (!WK.vis('raids', id, r.realm)) return WK.spoilerPage();
         const ex = r.exclusive || {};
         return '<p class="wk-crumb"><a href="#raids">Raids</a> ›</p><h1>' + (r.icon || '') + ' ' + E(r.name) + '</h1><p class="lead">' + E(r.desc || '') + '</p>' +
           WK.card('🔓 Unlock', WK.list(WK.conds(r.unlock).concat(['Key: ' + WK.itemLink(r.key)]))) +
@@ -350,12 +363,12 @@
       },
       dungeons() {
         let hidden = 0;
-        const rows = Object.keys(D.dungeons).map(id => { const d = D.dungeons[id]; if (!WK.show(d.realm)) { hidden++; return ''; } return '<tr><td>' + WK.dungeonLink(id) + '</td><td>' + (d.realm ? WK.realmLink(d.realm) : '—') + '</td><td class="dim">' + E(d.desc || '') + '</td></tr>'; });
+        const rows = Object.keys(D.dungeons).map(id => { const d = D.dungeons[id]; if (!WK.vis('dungeons', id, d.realm)) { hidden++; return ''; } return '<tr><td>' + WK.dungeonLink(id) + '</td><td>' + (d.realm ? WK.realmLink(d.realm) : '—') + '</td><td class="dim">' + E(d.desc || '') + '</td></tr>'; });
         return '<h1>Dungeons</h1><p class="lead">Roguelike runs: floors get harder, boons stack up, and deep floors hide secrets.</p>' + WK.table(['Dungeon', 'Realm', 'Description'], rows) + WK.hiddenCount(hidden);
       },
       dungeon(id) {
         const d = D.dungeons[id]; if (!d) return WK.notFound();
-        if (!WK.show(d.realm)) return WK.spoilerPage();
+        if (!WK.vis('dungeons', id, d.realm)) return WK.spoilerPage();
         const sec = (s, label) => s ? '<li><b>' + label + ', floor ' + s.floor + '</b>: ' + (WK.spoilers ? (s.equip ? WK.gearLink(s.equip) : s.ability ? WK.abilityLink(s.ability) : '?') : '<span class="spoiler">???</span>') + '<br><span class="dim">' + E(s.hint || '') + '</span></li>' : '';
         const abil = Object.keys(D.abilities).filter(a => D.abilities[a].source && D.abilities[a].source.dungeon === id).map(WK.abilityLink);
         return '<p class="wk-crumb"><a href="#dungeons">Dungeons</a> ›</p><h1>' + (d.icon || '') + ' ' + E(d.name) + '</h1><p class="lead">' + E(d.desc || '') + '</p>' +
@@ -374,7 +387,7 @@
       achievements() {
         const cats = D.achievementCats; let hidden = 0;
         const by = {};
-        for (const id in D.achievements) { const a = D.achievements[id]; if (a.secret && !WK.spoilers) { hidden++; continue; } if (!WK.show(a.realm)) { hidden++; continue; } (by[a.cat] || (by[a.cat] = [])).push(a); }
+        for (const id in D.achievements) { const a = D.achievements[id]; if (a.secret && !WK.spoilers) { hidden++; continue; } if (!WK.vis('achievements', id, a.realm)) { hidden++; continue; } (by[a.cat] || (by[a.cat] = [])).push(a); }
         return '<h1>Achievements</h1>' + Object.keys(cats).filter(c => by[c]).map(c => WK.card(E(cats[c]), WK.list(by[c].map(a => '<b>' + E(a.name) + '</b> <span class="dim">· ' + a.pts + ' pts' + (a.title ? ' · title <i>' + E(a.title) + '</i>' : '') + '</span><br>' + E(a.desc || ''))))).join('') + WK.hiddenCount(hidden);
       },
       search(q) {
@@ -382,12 +395,12 @@
         const hit = (s) => s && String(s).toLowerCase().indexOf(q) >= 0;
         const groups = [
           ['Realms', Object.keys(D.realms).filter(id => WK.show(id) && (hit(D.realms[id].name) || hit(D.realms[id].desc))).map(WK.realmLink)],
-          ['Enemies', Object.keys(D.enemies).filter(id => WK.show(WK.enemyRealm(id)) && (hit(D.enemies[id].name) || hit(D.enemies[id].desc))).map(WK.enemyLink)],
+          ['Enemies', Object.keys(D.enemies).filter(id => WK.enemyVisible(id) && (hit(D.enemies[id].name) || hit(D.enemies[id].desc))).map(WK.enemyLink)],
           ['Abilities', Object.keys(D.abilities).filter(id => WK.abilityVisible(id) && (hit(D.abilities[id].name) || hit(D.abilities[id].description))).map(WK.abilityLink)],
-          ['Items', Object.keys(D.items).filter(id => WK.show(WK.itemRealm(id)) && (hit(D.items[id].name) || hit(D.items[id].desc))).map(id => WK.itemLink(id))],
-          ['Gear', Object.keys(D.equipment).filter(id => WK.show(D.equipment[id].realm) && (hit(D.equipment[id].name) || hit(D.equipment[id].desc))).map(WK.gearLink)],
-          ['Raids', Object.keys(D.raids).filter(id => WK.show(D.raids[id].realm) && (hit(D.raids[id].name) || hit(D.raids[id].desc))).map(WK.raidLink)],
-          ['Dungeons', Object.keys(D.dungeons).filter(id => WK.show(D.dungeons[id].realm) && (hit(D.dungeons[id].name) || hit(D.dungeons[id].desc))).map(WK.dungeonLink)]
+          ['Items', Object.keys(D.items).filter(id => WK.vis('items', id, WK.itemRealm(id)) && (hit(D.items[id].name) || hit(D.items[id].desc))).map(id => WK.itemLink(id))],
+          ['Gear', Object.keys(D.equipment).filter(id => WK.vis('equipment', id, D.equipment[id].realm) && (hit(D.equipment[id].name) || hit(D.equipment[id].desc))).map(WK.gearLink)],
+          ['Raids', Object.keys(D.raids).filter(id => WK.vis('raids', id, D.raids[id].realm) && (hit(D.raids[id].name) || hit(D.raids[id].desc))).map(WK.raidLink)],
+          ['Dungeons', Object.keys(D.dungeons).filter(id => WK.vis('dungeons', id, D.dungeons[id].realm) && (hit(D.dungeons[id].name) || hit(D.dungeons[id].desc))).map(WK.dungeonLink)]
         ];
         const total = groups.reduce((n, g) => n + g[1].length, 0);
         return '<h1>Search: “' + E(q) + '”</h1><p class="dim">' + total + ' result' + (total === 1 ? '' : 's') + (WK.spoilers ? '' : ' (spoilers excluded)') + '</p>' +
@@ -430,5 +443,24 @@
       WK.render();
     }
   };
-  if (typeof document !== 'undefined' && document.getElementById && document.getElementById('wk-main')) WK.init();
+  /* Load the data files one by one (wiki.html lists them in WIKI_DATA) and note which file adds which entry. */
+  const TABLES = ['realms', 'enemies', 'abilities', 'items', 'equipment', 'raids', 'dungeons', 'achievements'];
+  WK.load = function (files, done) {
+    let i = 0;
+    const next = () => {
+      if (i >= files.length) { done(); return; }
+      const f = files[i++], before = {};
+      for (const t of TABLES) before[t] = new Set(Object.keys(MD.data[t] || {}));
+      const el = document.createElement('script'); el.src = f;
+      el.onload = el.onerror = () => {
+        const added = {};
+        for (const t of TABLES) { added[t] = Object.keys(MD.data[t] || {}).filter(k => !before[t].has(k)); const o = WK.origin[t] || (WK.origin[t] = {}); for (const k of added[t]) o[k] = f; }
+        if (added.realms.length === 1) WK.fileRealm[f] = added.realms[0];
+        next();
+      };
+      document.body.appendChild(el);
+    };
+    next();
+  };
+  if (typeof document !== 'undefined' && document.getElementById && document.getElementById('wk-main')) WK.load(window.WIKI_DATA || [], WK.init);
 })(window.MD);
