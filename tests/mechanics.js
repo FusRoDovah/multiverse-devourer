@@ -1412,6 +1412,7 @@ st.items.deerCracker=0;const no=C.estimate(N,1400,1,{boss:true});st.items.deerCr
 {C.reset(true);C.spawn('nokoShikanoko',1);const nk=C.rt.fight.enemy;nk.hp=nk.maxHp=1e12;C.rt.phase='fighting';st.items.deerCracker=5;C.offerCracker(nk);MD.abilities.acquire('seriousPunch');st.loadout[0]='seriousPunch';st.player.mana=1e9;C.rt.cooldowns={};
  const h=nk.hp,d0=st.stats.deaths;const cr=C.cast('seriousPunch',true);ok(cr&&nk.hp===h&&!nk.statuses.some(x=>x.id==='calmed')&&st.stats.deaths===d0+1&&st.flags.crackerBroken,'Serious Punch on a Calmed Noko: cracker broken, no damage to her, you die');
  MD.achievements.check(false);ok(st.achievements.done.crackerBroken,'… "You Broke Her Cracker"');}
+{C.reset(true);C.spawn('nokoShikanoko',1);const nk=C.rt.fight.enemy;C.flatten(nk);ok(!C.flatStacks(nk),'Noko: cannot be Flattened');C.reset(true);C.spawn('antlerEcho',1);const ae=C.rt.fight.enemy;C.addEnemyStatus('stun',5);ok(!ae.statuses.some(x=>x.id==='stun'),'other unstoppable enemies: no stun');C.flatten(ae);ok(C.flatStacks(ae)>0,'… but they can still be Flattened');C.reset(true);}
 C.reset(true);C.spawn('deerHerd',1);const dh=C.rt.fight.enemy;st.items.deerCracker=10;ok(!C.offerCracker(dh)&&st.items.deerCracker===10,'zone deer do not eat your last 25 crackers');
 st.items.deerCracker=30;ok(C.offerCracker(dh)&&st.items.deerCracker===29,'… above the reserve they do');}
 // ---------- Serious Punch (0.01% drop in One Punch Man) ----------
@@ -1747,8 +1748,8 @@ ok(MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st))).settings.codes.nokota
 // ---------- Challenge codes ----------
 {fresh();const st=MD.state,NC=MD.codes,C=MD.combat,N=MD.num;
 ok(NC.redeem('hardcore-slime')==='hardcore'&&!NC.on('hardcore'),'Challenges start switched off when redeemed');
-const e0=MD.stats.get().essencePct;C.reset(true);C.spawn('direWolf',1);const hp0=C.rt.fight.enemy.maxHp,o0=C.estimate(MD.data.enemies.direWolf,1);
-NC.toggle('hardcore');MD.stats.invalidate();C.spawn('direWolf',1);ok(Math.abs(C.rt.fight.enemy.maxHp/hp0-1.5)<1e-9&&Math.abs(MD.stats.get().essencePct-e0-0.25)<1e-9,'HARDCORE-SLIME: enemies +50% HP, you +25% Essence');
+const e0=MD.stats.get().essencePct;const rnd0=Math.random;Math.random=()=>0.99;C.reset(true);C.spawn('direWolf',1);const hp0=C.rt.fight.enemy.maxHp,o0=C.estimate(MD.data.enemies.direWolf,1);
+NC.toggle('hardcore');MD.stats.invalidate();C.spawn('direWolf',1);Math.random=rnd0;ok(Math.abs(C.rt.fight.enemy.maxHp/hp0-1.5)<1e-9&&Math.abs(MD.stats.get().essencePct-e0-0.25)<1e-9,'HARDCORE-SLIME: enemies +50% HP, you +25% Essence');
 ok(C.estimate(MD.data.enemies.direWolf,1).ttk>o0.ttk,'… and the odds model knows');
 C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.challenge.bosses.hardcore===1,'… bosses defeated with it on are counted');NC.toggle('hardcore');MD.stats.invalidate();
 NC.redeem('NO-PREDATOR');NC.toggle('noPredator');const ab0=st.stats.absorbs,it0=JSON.stringify(st.items);st.predator.autoAbsorb=true;

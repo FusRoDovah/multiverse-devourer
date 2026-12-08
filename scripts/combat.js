@@ -20,7 +20,7 @@
   const has = (list, id) => list.some(x => x.id === id);
   const disabled = () => { const god = MD.starrail.godMode(), numb = god || MD.fate.quirk('numb'); return rt.playerStatuses.some(x => ((x.id === 'stun' || x.id === 'fear') && !numb) || ((x.id === 'swallowed' || x.id === 'timeStop') && !god) || x.id === 'exhausted'); }; // Meltlilith: stun and fear slide off; God Mode: no crowd control // Meltlilith: stun and fear slide off
   // Unstoppable enemies (Nokotan) shrug off every kind of crowd control; only a Deer Cracker (Calmed) reaches them
-  const CC = { stun: 1, slow: 1, timeStop: 1, frozen: 1, fear: 1, swallowed: 1, exhausted: 1, blind: 1, disarmed: 1, weaken: 1, flattened: 1, overheated: 1 };
+  const CC = { stun: 1, slow: 1, timeStop: 1, frozen: 1, fear: 1, swallowed: 1, exhausted: 1, blind: 1, disarmed: 1, weaken: 1, overheated: 1 };
   function addStatus(list, id, dur, power, srcAtk) {
     if (CC[id] && rt.fight && rt.fight.enemy && list === rt.fight.enemy.statuses && rt.fight.enemy.def.traits.unstoppable) return;
     const ex = list.find(x => x.id === id);
@@ -1002,6 +1002,7 @@
     /** X's Flattened: stacks on the enemy (status power = stacks). */
     flatStacks(en) { const x = en && en.statuses.find(y => y.id === 'flattened'); return x ? x.power : 0; },
     flatten(en) {
+      if (en.def.traits.crackerOnly) { clog('▱ ' + en.name + ' shrugs off being Flattened.', 'warn'); return; }
       const F = MD.data.flattenConfig, gain = F.base + Math.floor(MD.heroX.effective() / F.perTrust);
       let x = en.statuses.find(y => y.id === 'flattened');
       if (!x) { x = { id: 'flattened', t: F.dur, max: F.dur, power: 0, srcAtk: 0 }; en.statuses.push(x); }
