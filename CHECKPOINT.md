@@ -70,6 +70,15 @@ standing rules → version history → tests → feature log (newest first) → 
   objects, never characters or copies of a series' signature artwork.
 - **Done in v1.91.0 (was an idea, Dec 8): a player wiki.** A guide covering every item, skill, enemy, realm, raid, dungeon and system (where things come from, what they do, how to unlock them), to help players find their way; scope and format to be planned when it is picked up.
 - **Idea (owner, Dec 8, "for later"): TenSura realm expansion.** Grow the home realm (Jura Forest and beyond) with more of the source's arcs; scope to be planned when it is picked up.
+- **Idea (owner, Dec 8): Battery saver.** A setting that cuts phone battery use: still background and no effects (as Reduce motion),
+  the screen refresh (RENDER_MS, now 200 ms) down to ~500 ms while the fight math keeps its 100 ms tick, and optionally on by
+  itself when the browser reports a low battery (navigator.getBattery, Chrome/Android only). About an hour; helps installed and
+  browser players alike. Today's drains: the background canvas (~30 fps), the 10/s loop + 5/s render, damage numbers and bars.
+- **Idea (owner, Dec 8, discussed): installable app (PWA).** manifest.json (name, slime icons, fullscreen) + a service worker caching
+  every file (fonts included) under a cache named by MD.VERSION; on a new version a banner "ready, reload" (saves first), else the
+  next start takes it; a "Check for update" button in Settings; an offline browser test. Notes: iPhone home-screen apps keep a
+  storage separate from Safari (move the save once by Export/Import or cloud save; say so in the install hint); test Google
+  sign-in in the installed iPhone app; the left-edge swipe works reliably there. Battery: about the same as the browser.
 - ✅ **Holy Grail War Draft Mode** (owner idea, Dec 6) — done in v1.78.0 (the Grail Draft, the Avenger class, 11 draft-exclusive Servants).
 - ✅ **Grail Draft, part 2** (owner, Dec 7) — done in v1.79.0 (pool redraw, Night of Avengers, Space Ishtar, the Prisma☆Illya trio, Kaleido Liner).
 - ✅ **Meltlilith** (owner, Dec 7: "very special considering her lore") — done in v1.80.0. Hook for later: **Passionlip** (her
