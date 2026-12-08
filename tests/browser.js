@@ -1130,7 +1130,8 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
       for (const t in K) for (const id in D[t]) if (secret(t, id)) { ids.add('#' + K[t] + '/' + id); if (/\s/.test(D[t][id].name || '')) terms.add(D[t][id].name); }
       for (const t in K) for (const id in D[t]) if (!secret(t, id)) terms.delete(D[t][id].name);
       for (const r in D.realms) if (!W.secretRealms.has(r)) terms.delete(D.realms[r].name);
-      const pages = ['#home', '#realms', '#enemies', '#abilities', '#items', '#gear', '#raids', '#dungeons', '#growth', '#achievements', '#search/the'];
+      for (const id in D.codes) { const r = W.codeRealm(id); if (r && W.secretRealms.has(r)) terms.add(D.codes[id].code); }
+      const pages = ['#home', '#codes', '#realms', '#enemies', '#abilities', '#items', '#gear', '#raids', '#dungeons', '#growth', '#achievements', '#search/the'];
       for (const r in D.realms) pages.push('#realm/' + r); for (const t in K) for (const id in D[t]) pages.push('#' + K[t] + '/' + id);
       for (const h of pages) { location.hash = h; W.render(); const m = document.getElementById('wk-main');
         if (/Spoiler/.test(m.querySelector('h1').textContent)) continue;
@@ -1139,7 +1140,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
       return out; });
     ok(!leaks.length, 'Wiki: with spoilers off, no page links to or names anything secret' + (leaks.length ? ' (' + leaks.slice(0, 5).join(', ') + ')' : ''));
     const bad = [];
-    for (const h of ['#home', '#realms', '#realm/jura', '#enemies', '#enemy/direWolf', '#abilities', '#ability/waterBlade', '#items', '#item/wolfFang', '#gear', '#gear/magisteelBlade', '#raids', '#raid/orcDisaster', '#dungeons', '#dungeon/keeleDungeon', '#growth', '#achievements', '#search/wolf']) {
+    for (const h of ['#home', '#codes', '#realms', '#realm/jura', '#enemies', '#enemy/direWolf', '#abilities', '#ability/waterBlade', '#items', '#item/wolfFang', '#gear', '#gear/magisteelBlade', '#raids', '#raid/orcDisaster', '#dungeons', '#dungeon/keeleDungeon', '#growth', '#achievements', '#search/wolf']) {
       await wp.evaluate(h => { location.hash = h; }, h); await wp.waitForTimeout(80);
       if (await wp.evaluate(() => { const t = document.getElementById('wk-main').innerText; return !document.querySelector('#wk-main h1') || /Something went wrong|undefined|NaN|\[object/.test(t); })) bad.push(h); }
     ok(!bad.length && !werr.length && !ext.length, 'Wiki: every section renders cleanly, offline' + (bad.length ? ' (bad: ' + bad.join(', ') + ')' : '') + (werr.length ? ' ' + werr[0] : '') + (ext.length ? ' (' + ext[0] + ')' : ''));

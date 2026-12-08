@@ -394,6 +394,24 @@
         for (const id in D.achievements) { const a = D.achievements[id]; if (a.secret && !WK.spoilers) { hidden++; continue; } if (!WK.vis('achievements', id, a.realm)) { hidden++; continue; } (by[a.cat] || (by[a.cat] = [])).push(a); }
         return '<h1>Achievements</h1>' + Object.keys(cats).filter(c => by[c]).map(c => WK.card(E(cats[c]), WK.list(by[c].map(a => '<b>' + E(a.name) + '</b> <span class="dim">· ' + a.pts + ' pts' + (a.title ? ' · title <i>' + E(a.title) + '</i>' : '') + '</span><br>' + E(a.desc || ''))))).join('') + WK.hiddenCount(hidden);
       },
+      codes() {
+        const C = D.codes || {}, ids = Object.keys(C); let hidden = 0;
+        const vis = id => { if (WK.spoilers) return true; const r = WK.codeRealm(id); if (r && WK.secretRealms.has(r)) { hidden++; return false; } return true; };
+        const ach = c => { for (const id in D.achievements) { const a = D.achievements[id]; if (a.desc && a.desc.indexOf(c.code + ' challenge') >= 0) return a; } return null; };
+        const row = id => { const c = C[id], a = c.kind === 'challenge' && ach(c);
+          return '<tr><td><code class="wk-code">' + E(c.code) + '</code></td><td>' + (c.icon || '') + ' ' + E(c.name) + '</td><td>' + E(c.desc || '') + (c.permadeath ? ' <span class="wk-chip warn">permadeath</span>' : '') + '</td>' + (c.kind === 'challenge' ? '<td>' + (a ? '<b>' + E(a.name) + '</b><br><span class="dim">' + E(a.desc) + (a.title ? ' Title: <i>' + E(a.title) + '</i>' : '') + '</span>' : '—') + '</td>' : '') + '</tr>'; };
+        const fun = ids.filter(id => C[id].kind !== 'challenge' && !C[id].theme && vis(id)), themes = ids.filter(id => C[id].theme && vis(id)), ch = ids.filter(id => C[id].kind === 'challenge' && vis(id));
+        const L = D.loreCodes || {}, lr = {}; let lsec = 0;
+        for (const id in L) { const h = L[id].host || [], r = WK.hostRealm(h[0], h[1]) || WK.LORE_REALM[h[1]] || null; if (r && WK.secretRealms.has(r) && !WK.spoilers) lsec++; else { const n = r ? WK.realmName(r) : 'the base game'; lr[n] = (lr[n] || 0) + 1; } }
+        return '<h1>Codes</h1><p class="lead">Enter codes in <b>Settings → Code</b>. They are not case-sensitive, and spaces or underscores work in place of dashes. A wrong code does nothing. Once redeemed, a code shows up in Settings with an on/off switch and is saved with your game.</p>' +
+          WK.card('🎉 Fun codes', '<p class="dim">Cosmetic or extra information only. They never skip progress or change your stats.</p>' + WK.table(['Code', 'Name', 'Effect'], fun.map(row))) +
+          WK.card('🎨 Themes', '<p class="dim">One theme at a time: switching one on switches the others off.</p>' + WK.table(['Code', 'Name', 'Effect'], themes.map(row))) +
+          WK.card('🔥 Challenge modes', '<p class="dim">These <b>do</b> change the rules. A redeemed challenge starts switched off, and switching it on asks first. Bosses you beat while it is on are counted and earn a secret achievement with a title.</p>' + WK.table(['Code', 'Name', 'Effect', 'Achievement'], ch.map(row))) +
+          WK.card('📜 Lore codes', '<p>' + Object.keys(L).length + ' more codes are hidden in the game\'s own texts (item, skill, enemy and achievement descriptions), written in CAPITALS. Redeeming one is permanent and earns a secret achievement with a title; finding them all earns <i>Lorekeeper</i>. They are not listed anywhere: finding them is the point.</p>' +
+            '<p class="dim">Where they hide: ' + Object.keys(lr).map(n => E(n) + (lr[n] > 1 ? ' (' + lr[n] + ')' : '')).join(', ') + (lsec ? ', and ' + lsec + ' in secret realms' : '') + '.</p>') +
+          (WK.spoilers ? WK.card('🛠 Special codes', WK.table(['Code', 'Effect'], ['<tr><td><code class="wk-code">RIMURU-TEMPEST</code></td><td><b>Admin mode.</b> Adds an Admin tab for testing: resources, items, abilities, gear, realms and more. It skips progress, so use it on a copy of your save.</td></tr>', '<tr><td><code class="wk-code">GREAT-SAGE-LAB</code></td><td><b>Experimental features.</b> A switch in Settings → Code that shows work-in-progress features.</td></tr>'])) : '') +
+          WK.hiddenCount(hidden + (WK.spoilers ? 0 : 2));
+      },
       search(q) {
         q = (q || '').trim().toLowerCase(); if (q.length < 2) return '<h1>Search</h1><p class="dim">Type at least two letters.</p>';
         const hit = (s) => s && String(s).toLowerCase().indexOf(q) >= 0;
@@ -432,11 +450,30 @@
       while (walk.nextNode()) nodes.push(walk.currentNode);
       for (const n of nodes) { re.lastIndex = 0; if (re.test(n.nodeValue)) { re.lastIndex = 0; n.nodeValue = n.nodeValue.replace(re, '???'); } }
     },
+    /** The realm an entry of any table belongs to, as best the data says. */
+    hostRealm(t, id) {
+      const x = (D[t] || {})[id] || {};
+      if (t === 'enemies') return WK.enemyRealm(id);
+      if (t === 'abilities') return WK.abilityRealm(id);
+      if (x.realm) return x.realm;
+      if (t === 'items') { for (const eid in D.enemies) { const e = D.enemies[eid]; if (e.absorb && e.absorb.items && e.absorb.items[id]) { const r = WK.enemyRealm(eid); if (r) return r; } } }
+      return WK.originRealm(t, id);
+    },
+    /** Lore code hosts the data does not tie to a realm (a quest skill, an achievement, a Grail item). */
+    LORE_REALM: { luckyThief: 'konosuba', stormBlessing: 'jura', witchBlessing: 'rezero', grailShard: 'fate' },
+    /** The realm a code belongs to (a theme or challenge of a secret realm is a spoiler). */
+    CODE_REALM: { silverWolf: 'starrail', aha: 'starrail', paths: 'starrail', bloodIsFuel: 'ultrakill', mustDie: 'ultrakill', goodGrief: 'saiki', nokotan: 'nokotan' },
+    codeRealm(id) {
+      if (WK.CODE_REALM[id]) return WK.CODE_REALM[id];
+      const c = D.codes[id], t = (c.code + ' ' + c.name + ' ' + c.desc).toLowerCase();
+      for (const r of WK.secretRealms) if (t.indexOf(D.realms[r].name.toLowerCase()) >= 0 || t.indexOf(r.toLowerCase()) >= 0) return r;
+      return null;
+    },
     notFound() { return '<h1>Not found</h1><p>That page does not exist. <a href="#home">Back to the start</a>.</p>'; },
     spoilerPage() { return '<h1>🔒 Spoiler</h1><p>This page belongs to a secret. Tick <b>Show spoilers</b> at the top to read it.</p>'; },
 
     /* ---------- routing ---------- */
-    NAV: [['home', '🏠 Start'], ['realms', '🌐 Realms'], ['enemies', '👹 Enemies'], ['abilities', '✦ Abilities'], ['items', '📦 Items'], ['gear', '🛡 Gear'], ['raids', '⚔ Raids'], ['dungeons', '🕳 Dungeons'], ['growth', '▲ Growth'], ['achievements', '🏆 Achievements']],
+    NAV: [['home', '🏠 Start'], ['codes', '🔑 Codes'], ['realms', '🌐 Realms'], ['enemies', '👹 Enemies'], ['abilities', '✦ Abilities'], ['items', '📦 Items'], ['gear', '🛡 Gear'], ['raids', '⚔ Raids'], ['dungeons', '🕳 Dungeons'], ['growth', '▲ Growth'], ['achievements', '🏆 Achievements']],
     filters: {},
     route() {
       const h = decodeURIComponent((location.hash || '#home').slice(1)), i = h.indexOf('/');
@@ -488,5 +525,6 @@
     };
     next();
   };
-  if (typeof document !== 'undefined' && document.getElementById && document.getElementById('wk-main')) WK.load(window.WIKI_DATA || [], WK.init);
+  // scripts/codes.js holds the code list (MD.data.codes, MD.data.loreCodes, hashes only); its logic only runs when called
+  if (typeof document !== 'undefined' && document.getElementById && document.getElementById('wk-main')) WK.load((window.WIKI_DATA || []).concat(['scripts/codes.js']), WK.init);
 })(window.MD);
