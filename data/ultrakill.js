@@ -84,7 +84,7 @@
     styleSense: base({ id: 'styleSense', name: 'Style Sense', rarity: 'extra', category: 'passive', element: null,
       description: 'Mindflayers dance while they kill. Predator kept the rhythm: +25% style points, and the meter drains half as fast.',
       source: { type: 'absorb', enemy: 'mindflayer' }, active: null, passive: { styleGainPct: 0.25, styleDecayPct: -0.5 }, slottable: false, upgrade: UP(4e11) }),
-    judgement: base({ id: 'judgement', name: 'Judgement', rarity: 'unique', category: 'magical', element: 'holy',
+    ukJudgement: base({ id: 'ukJudgement', name: 'Judgement', rarity: 'unique', category: 'magical', element: 'holy',
       description: 'Gabriel\'s sentence on the guilty: a spear of light that does not care how thick your armour is. "THY END IS NOW."',
       source: { type: 'copy', enemy: 'gabrielJudge' }, active: { kind: 'damage', cost: 30, cooldown: 14, mult: 6, pierce: 0.3, element: 'holy', statuses: [], tags: ['burst'] },
       passive: null, slottable: true, upgrade: UP(8e11), counters: ['Armoured enemies'] }),
@@ -202,7 +202,7 @@
       absorb: { mana: 110, conditions: [{ type: 'analysis', value: 75 }], grants: [{ ability: 'railcannon', req: 12 }], items: { hellEnergy: [1, 1] } }, hidden: 'Parry the beam back into its face.' }),
     gabrielJudge: E({ id: 'gabrielJudge', name: 'Gabriel, Judge of Hell', kind: 'spirit', icon: '👼', boss: true, desc: 'Boss. The Council\'s judge, sent to stop the machine that threatens Heaven\'s order. "THY END IS NOW." At half HP he summons his swords.',
       hp: 30, atk: 2.1, def: 14, interval: 0.9, element: 'holy', xp: 150000, essence: 900000, affinity: { holy: 0.5, arcane: 1.2 }, traits: { barrier: { minMult: 2 }, swords: { below: 0.5 }, enrage: { below: 0.5, atkMult: 1.4, speedMult: 1.25 }, charge: { name: 'Judgement', every: 4, windup: 2.0, mult: 5.5 } }, analysisRate: 5,
-      absorb: NEVER('An angel. Great Sage copies his Judgement instead.'), copy: { ability: 'judgement', analysis: 100 }, drops: [{ item: 'holyFragment', chance: 1, n: 3 }], hidden: 'At 50% HP: a sword barrier (a hit of 2× ATK breaks it) and he enrages. Interrupt or parry Judgement.' }),
+      absorb: NEVER('An angel. Great Sage copies his Judgement instead.'), copy: { ability: 'ukJudgement', analysis: 100 }, drops: [{ item: 'holyFragment', chance: 1, n: 3 }], hidden: 'At 50% HP: a sword barrier (a hit of 2× ATK breaks it) and he enrages. Interrupt or parry Judgement.' }),
     // Greed
     drone: E({ id: 'drone', name: 'Drone', kind: 'construct', icon: '🛸', desc: 'A flying eye with guns. It explodes when it dies, usually near you.',
       hp: 20, atk: 3.6, def: 9, interval: 0.9, element: 'lightning', xp: 4600, essence: 7400, affinity: { lightning: 1.3, water: 1.2 }, traits: { evasion: 0.18 }, analysisRate: 10,
@@ -402,7 +402,8 @@
   // Cross-realm synergy and a skill evolution (the later-realm wiring)
   MD.data.synergies.bloodIsFuel = { name: 'Blood Is Fuel', pair: ['bloodEngine', 'leechBody'], need: 6,
     desc: 'A Blood Engine and a leech\'s thirst: +4% lifesteal and +6% damage.', mods: { lifesteal: 0.04, dmgPct: 0.06 } };
-  MD.data.skillEvolutions.judgement = { name: 'Judgement: Sword of the Council', rarity: 'unique', ep: 5,
+  // id ukJudgement: 'judgement' is the Stand from the Gamblers' Den (Cameo)
+  MD.data.skillEvolutions.ukJudgement = { name: 'Judgement: Sword of the Council', rarity: 'unique', ep: 5,
     description: 'Gabriel\'s full sentence, the one he gives to Heaven\'s enemies: a storm of light-swords and then the spear. ×9 holy, half the armour ignored.',
     active: { kind: 'damage', cost: 34, cooldown: 14, mult: 3, hits: 3, pierce: 0.5, element: 'holy', statuses: [], tags: ['burst'] },
     passive: { dmgPct: 0.05 }, scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 2e12, growth: 1.6, maxLevel: 10 } };

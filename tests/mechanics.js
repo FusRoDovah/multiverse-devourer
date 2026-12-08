@@ -637,6 +637,18 @@ fresh();MD.abilities.acquire('steal');MD.state.loadout[0]='steal';en=fight('pick
 MD.state.upgrades.adventurerLuck=500;MD.stats.invalidate();en=fight('pickpocket');{const lk=MD.stats.get().luck;Math.random=()=>MD.equipment.luckChance(0.0001,lk)*0.99;C.trySteal(en,MD.stats.get());Math.random=R0;ok(MD.abilities.owned('goddessPanties'),'… more luck, more chance ('+lk+' luck)');MD.state.abilities={...MD.state.abilities};delete MD.state.abilities.goddessPanties;}
 {const old=JSON.parse(JSON.stringify(MD.state));old.version=28;old.equipment.owned.goddessPanties={level:3,quality:1.1,analysed:false};old.equipment.equipped.accessory='goddessPanties';
  const mig=MD.stateSchema.sanitize(old);ok(!mig.equipment.owned.goddessPanties&&mig.equipment.equipped.accessory!=='goddessPanties'&&!!mig.abilities.goddessPanties,'old saves: the panties turn from gear into the Divine Protection (save v29)');}
+// Judgement: the Stand (Cameo, Gamblers' Den) and ULTRAKILL's (Gabriel) have their own ids (save v30)
+ok(MD.data.abilities.judgement.stand&&MD.data.abilities.judgement.source.doll==='cameo'&&MD.data.abilities.ukJudgement&&MD.data.enemies.gabrielJudge.copy.ability==='ukJudgement'&&MD.data.skillEvolutions.ukJudgement&&!MD.data.skillEvolutions.judgement,'Judgement: the Den Stand keeps its id; ULTRAKILL\'s is ukJudgement');
+{const rec={level:4,mastery:9,uses:3,acquired:1,kills:0,procs:0,manual:0,stage:1},mk=(cameo,gab)=>{const o=JSON.parse(JSON.stringify(MD.state));o.version=29;o.abilities.judgement=Object.assign({},rec);delete o.abilities.ukJudgement;o.den.dolls={};if(cameo)o.den.dolls.cameo=true;o.sage.analysis.gabrielJudge=gab?100:0;o.loadout=['judgement'].concat(o.loadout.slice(1));return MD.stateSchema.sanitize(o);};
+ const c=mk(true,false),g=mk(false,true),b=mk(true,true);
+ ok(c.abilities.judgement&&!c.abilities.judgement.stage&&!c.abilities.ukJudgement&&c.loadout[0]===null,'… old save, Cameo freed: the Stand comes back (no evolution, out of the loadout)');
+ ok(!g.abilities.judgement&&g.abilities.ukJudgement&&g.abilities.ukJudgement.level===4&&g.abilities.ukJudgement.stage===1&&g.loadout[0]==='ukJudgement','… Gabriel analysed: it becomes ULTRAKILL\'s Judgement, levels, evolution and slot kept');
+ ok(b.abilities.judgement&&b.abilities.ukJudgement,'… both: both');}
+// No data file may overwrite another's entry (two things with one id: the Judgement slip-up)
+{const ctx={console,Math,Date,JSON};ctx.window=ctx;vm.createContext(ctx);const over=[],T=['abilities','enemies','items','equipment','raids','dungeons','achievements','statuses','recipes','upgrades','research','synergies','skillEvolutions','skillFusions','realms'];
+ for(const f of ['scripts/core.js'].concat([...html.matchAll(/<script src="(data\/[^"]+)"/g)].map(m=>m[1]))){const snap={};for(const t of T){snap[t]={};const o=ctx.MD&&ctx.MD.data&&ctx.MD.data[t];if(o)for(const k in o)snap[t][k]=o[k];}
+  vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});for(const t of T){const o=ctx.MD.data[t];if(o)for(const k in snap[t])if(o[k]!==snap[t][k])over.push(t+'.'+k+' by '+f);}}
+ ok(!over.length,'no data file overwrites an id another one defined'+(over.length?' ('+over.join(', ')+')':''));}
 // Synergies with stat effects, new fusions
 fresh();for(const id of ['lightOfSaber','blackLightning'])MD.abilities.acquire(id);MD.state.evolution.synergies.crimsonThunder=true;MD.stats.invalidate();ok(MD.stats.get().tieredDmgPct>=0.15,'Crimson Thunder synergy applies its bonus');
 ok(['adamantBody','beastKing','nightLord','fortuneEater','reactorCore'].every(f=>MD.data.skillFusions[f]&&MD.data.abilities[f]),'five new cross-realm fusions');

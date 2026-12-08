@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 29;
+  const SAVE_VERSION = 30;
 
   function createState() {
     const now = Date.now();
@@ -401,6 +401,14 @@
     // v22 → v23: the Walpurgis Banquet — filled by defaults.
     22() {},
     // v23 → v24: Servant ascension — filled by defaults.
+    29(st) { // v29 → v30: ULTRAKILL's Judgement shared the id 'judgement' with the Stand Judgement (Cameo, Gamblers' Den) and replaced it.
+      // It is 'ukJudgement' now. A save keeps the Stand if Cameo was freed, and gets ULTRAKILL's if Gabriel was fully analysed (both: both).
+      const ab = st.abilities || {}, a = ab.judgement; if (!a) return;
+      const cameo = !!(st.den && st.den.dolls && st.den.dolls.cameo), gabriel = ((st.sage && st.sage.analysis && st.sage.analysis.gabrielJudge) || 0) >= 100;
+      if (gabriel && !ab.ukJudgement) ab.ukJudgement = Object.assign({}, a);
+      if (gabriel && !cameo) delete ab.judgement; else delete a.stage; // the Stand has no skill evolution
+      if (Array.isArray(st.loadout)) st.loadout = st.loadout.map(x => x === 'judgement' ? (ab.ukJudgement ? 'ukJudgement' : null) : x);
+    },
     28(st) { // v28 → v29: the Luck Goddess' Panties became a Divine Protection (an ability) — same name, same source
       const eq = st.equipment;
       if (eq && eq.owned && eq.owned.goddessPanties) {
