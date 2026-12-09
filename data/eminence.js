@@ -162,8 +162,8 @@
       desc: 'Dungeon secret (The Cult\'s Laboratories, floor 100). Black slime shaped into a blade by sheer chuunibyou. It is a sword, a whip, and a statement.', mods: { atkPct: 0.55, crit: 0.08, critMult: 0.5, abilityDmgPct: 0.1 } }
   });
   Object.assign(MD.data.recipes, {
-    sanctuaryKey: { out: { item: 'sanctuaryKey' }, cost: { cultInsignia: 20, slimeGel: 12, essence: 1.5e14 }, discover: [{ type: 'boss', enemy: 'mordred' }] },
-    roundsSummons: { out: { item: 'roundsSummons' }, cost: { diablosDrop: 20, cultInsignia: 14, essence: 3e14 }, discover: [{ type: 'raid', raid: 'sanctuary' }] },
+    sanctuaryKey: { out: { item: 'sanctuaryKey' }, cost: { cultInsignia: 20, slimeGel: 12, essence: 2e12 }, discover: [{ type: 'boss', enemy: 'mordred' }] },
+    roundsSummons: { out: { item: 'roundsSummons' }, cost: { diablosDrop: 20, cultInsignia: 14, essence: 4e12 }, discover: [{ type: 'raid', raid: 'sanctuary' }] },
     slimeBodysuit: { out: { equip: 'slimeBodysuit' }, cost: { slimeGel: 18, cultInsignia: 6, essence: 8e13 }, discover: [{ type: 'realm', realm: 'eminence' }] },
     seventhShadowRing: { out: { equip: 'seventhShadowRing' }, cost: { mitsugoshiNote: 16, diablosDrop: 6, essence: 1e14 }, discover: [{ type: 'analysis', enemy: 'secondChild', value: 100 }] }
   });

@@ -157,6 +157,7 @@ merged change — minor for content, patch for fixes — and add a line here (a 
 - **v1.94.0** (2026-12-08) — **New UI (experimental)** (owner). Settings → Code → "Show new UI" (shown once Experimental features are on; `state.settings.newUI`). scripts/nav.js groups the 17 tabs into 7 general tabs (`MD.nav.groups`: Combat · Character · Growth · World · Nation · Records · Settings). The group bar sits above the old tab row, which then shows only that group's sections (hidden for one-section groups); each group reopens its last section (`settings.navLast`); locks and badge dots roll up to the group. The old tab buttons stay, so `U.setTab` and all jumps work unchanged. On phones (≤760px) a ☰ bar (location + ⚔ Combat) replaces both rows, and a sidebar with every section opens with ☰ or a swipe right from the left edge (24px) or on the bar, closes with a swipe left, the backdrop or Esc. Off: the page is exactly as before. Browser tests cover both layouts.
 - **v1.95.0** (2026-12-08) — **General tabs are the main UI; Legacy UI toggle** (owner). The v1.94.0 experimental UI is now the default for everyone (the "Show new UI" switch is gone). Settings → Preferences → "Legacy UI" (`state.settings.legacyUI`, off by default) brings back the classic row of 17 tabs. The phone ☰ bar and swipe sidebar are always there: with the general tabs they replace both tab rows, in Legacy UI the classic tab row stays under the bar. Arrow keys move between general tabs (and between tabs in Legacy UI). Browser tests reach other groups' tabs through their group button (`clickTab`), and cover both UIs on desktop and phone.
 - **v1.95.1** (2026-12-08) — **Secret skill evolution no longer previewed** (owner). Star Platinum's card showed its evolution "Star Platinum: The World" (the Cairo Underground floor 100 secret, `secretOnly`). Ability cards now leave out evolutions that only a dungeon secret grants; normal and Stand Arrow evolutions are still shown. Browser test added.
+- **v1.95.2** (2026-12-09) — **Balance pass: raid keys you can actually craft** (owner asked for a full pass). A bot played a fresh save through every realm (44.4 h to Akashic on v1.95.1, 31.5 h after). The stalls were raid keys, not fights: from Chainsaw Man on, gate keys cost 8–37,000 hours of Essence income (only chests gave them), and Auto-Upgrade spent every Essence each second so even cheap keys waited hours. 53 key recipes repriced to ≈0.75 h (first raid) / ≈1.5 h (gate raid) of income at that point; `MD.automation.keyReserve()` keeps Auto-Upgrade from spending a pending first-clear key's Essence once its materials are in hand. See the feature log.
 - **v1.92.2** (2026-12-08) — **Judgement fix** (owner). ULTRAKILL's Judgement (copied from Gabriel) used the id `judgement`, the same as the Stand Judgement from the Gamblers' Den (Cameo), and replaced it: freeing Cameo gave Gabriel's skill without ever entering Hell. ULTRAKILL's is `ukJudgement` now (its evolution too). Save v30 migration: a save keeps the Stand if Cameo was freed and gets ULTRAKILL's if Gabriel was fully analysed (both: both; levels, evolution and slot go with ULTRAKILL's). A new test fails if any data file overwrites an id another file defined.
 - **v1.92.1** (2026-12-08) — **Rare skills in Rare Finds** (owner). The Finds list also shows the two skills that are as rare as a Rare Find: the Luck Goddess' Panties (0.01% per Steal on a Pickpocket Thief, or Shenron) and Serious Punch (0.01% per regular kill in One Punch Man), with their odds (luck included) and found state; ??? until their realm is found. They stay skills with their own levels (nothing migrates); "owned · skill" opens the Abilities tab. They do not count toward the Finds total.
 - **v1.92.0** (2026-12-08) — **Wiki: Codes page** (owner). Fun codes, themes and challenge modes with their achievements (read from scripts/codes.js), the lore codes explained without giving any away (how many, and which realms' texts hide them), and the admin/lab codes behind spoilers. Codes of secret realms (their themes, ULTRAKILL-MUST-DIE, NOKOTAN, GOOD-GRIEF) stay hidden with spoilers off; the spoiler crawl test covers the page.
@@ -285,6 +286,27 @@ merged change — minor for content, patch for fixes — and add a line here (a 
   Put future work-in-progress features behind `MD.admin.labOn()` too.
 
 # Feature log (newest first)
+
+## Balance pass 2026-12-09 (v1.95.2)
+Full log, charts, the measuring scripts and save export codes for every realm: the project folder `balance-passes/2026-12-09.md`
+(every balance pass is logged there). Measured on v1.95.1:
+- **Method:** a bot (tests/sim.js plus hourly snapshots, never enters secret realms on the main run) from a fresh save; a
+  required-power curve (scale a fixed build's ATK/DEF/HP/regen until Great Sage's odds are even) for every enemy, boss and raid
+  phase of all 32 realms; a per-hour "what blocks the next realm" check (raid unlocked / fight / key Essence / materials).
+- **Raid keys:** key prices grew ≈×3 per realm while income grew ≈×1.7; gate keys cost 0.7 h of income at Fate, 8 h at Chainsaw
+  Man, 37,000 h at Shield Hero. Repriced 53 keys (One Punch Man on, Mushoku/Dragon Ball gate keys, Nokotan, Ultrakill, Quartet,
+  Mashle, Saiki, Gintama, Star Rail, The Space Between) to ≈0.75 h / ≈1.5 h at the bot's income there; materials unchanged.
+  Test: no raid key above 2e14 Essence.
+- **Key reserve:** Auto-Upgrade bought the cheapest upgrade every second, so Essence never reached a key's price.
+  `MD.automation.keyReserve()` (Automated Quartermaster on, raid never cleared, recipe known, other materials in hand → the
+  cheapest such key's Essence) is left alone by Auto-Upgrade. Tests added.
+- **Result:** Akashic opens at 31.5 game hours instead of 44.4 (single runs; chest luck moves a realm by an hour or two). Longest
+  waits left are rare materials (Demon Soul, Dark Matter, Grail Shard).
+- **Open, not changed (owner decisions):** % regen stacks to ≈13% max HP/s by hour 5 (Ultraspeed + Infinite Regeneration,
+  Iron Hide) — the bot never died after hour 6; zone bosses weaker than their zone's regulars in 8 realms; late skill upgrade
+  prices (5e14…3e21) unreachable, same pattern as the old keys; the Devourer's odds stay ≈0.94 however strong you are (it copies
+  you), so the bot never challenges it; secret realms are mechanic-heavy and only roughly measured (an end-game character clears
+  all nine in ≈4 h).
 
 ## The final realm: The Space Between (v1.83.0)
 - Owner (Dec 7): an original final realm ("number 2"): the void between the visited worlds; the threat is you from a world where nobody

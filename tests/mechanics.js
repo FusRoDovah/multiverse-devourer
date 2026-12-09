@@ -2371,4 +2371,26 @@ ok(sb.ultrakill.difficulty==='standard'&&!sb.ultrakill.fishLog.shark&&sb.ultraki
 const old=JSON.parse(JSON.stringify(st));for(const k of ['difficulty','umdBosses','fishLog','raw','cooked','cookedEver','eaten','fishing'])delete old.ultrakill[k];const so=MD.stateSchema.sanitize(old);ok(so.ultrakill.difficulty==='standard'&&so.ultrakill.raw===0&&typeof so.ultrakill.fishLog==='object','… and old saves get the new fields');
 MD.realms.travel('jura');C.reset(true);}
 
+// Balance pass 2026-12-09 (v1.95.2): Auto-Upgrade saves up for a pending raid key; late raid keys are craftable
+console.log('Balance pass: raid-key reserve and key prices');
+{MD.newGame();const st=MD.state,EQ=MD.equipment,A=MD.automation;
+st.sage.research.done.autoBuy=true;st.sage.research.done.autoKeys=true;st.automation.autoKeys=true;
+const rid='destroyer',r=MD.data.raids[rid],rec=Object.keys(MD.data.recipes).find(k=>MD.data.recipes[k].out.item===r.key),c=MD.data.recipes[rec].cost;
+for(const u of (r.unlock||[]))if(u.type==='boss')MD.realms.ensureProgress('konosuba');
+const unl=MD.raids.unlocked;MD.raids.unlocked=id=>id===rid||unl(id);const known=EQ.recipeKnown;EQ.recipeKnown=id=>id===rec||known(id);
+ok(A.keyReserve()===0,'no reserve while the key\'s materials are missing');
+for(const k in c)if(k!=='essence')MD.resources.addItem(k,c[k]);
+ok(A.keyReserve()===c.essence,'reserve = the key\'s Essence once its materials are in hand ('+MD.fmt(c.essence)+')');
+st.automation.autoBuy.condensation=true;st.resources.essence=c.essence*0.9;const lv=st.upgrades.condensation||0;A.run();
+ok((st.upgrades.condensation||0)===lv&&st.resources.essence===c.essence*0.9,'Auto-Upgrade does not spend into the reserve');
+st.resources.essence=c.essence*1.5;A.run();
+ok(MD.resources.itemCount(r.key)===1,'Automated Quartermaster crafts the key once affordable');
+ok(A.keyReserve()===0,'no reserve once a key is held');
+st.automation.autoKeys=false;MD.resources.spendItem(r.key,1);ok(A.keyReserve()===0,'no reserve with the Quartermaster switched off');
+st.automation.autoKeys=true;st.raids.cleared[rid]=1;ok(A.keyReserve()===0,'no reserve for a raid already cleared');
+MD.raids.unlocked=unl;EQ.recipeKnown=known;
+// late raid keys stay craftable: the balance-pass bot earns ~1e14 Essence per hour at the last main realm (v1.95.1 asked up to 2.4e18)
+let worst=0,wid='';for(const k in MD.data.raids){const R=MD.data.raids[k];const rc=Object.keys(MD.data.recipes).find(x=>MD.data.recipes[x].out.item===R.key);const e=rc?MD.data.recipes[rc].cost.essence||0:0;if(e>worst){worst=e;wid=k;}}
+ok(worst<=2e14,'no raid key costs more than 2e14 Essence (dearest: '+wid+' '+MD.fmt(worst)+')');}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

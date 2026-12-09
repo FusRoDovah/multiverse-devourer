@@ -321,12 +321,12 @@
   });
   Object.assign(MD.data.recipes, {
     astralTicket: { out: { item: 'astralTicket' }, cost: { academyNotes: 20, gemCatalyst: 2, essence: 2e18 }, discover: [{ type: 'boss', enemy: 'jatice' }] },
-    hertaPass: { out: { item: 'hertaPass' }, cost: { antimatterShard: 24, essence: 2.5e18 }, discover: [{ type: 'zoneCleared', realm: 'starrail', zone: 'hertaStorage' }] },
-    belobogWrit: { out: { item: 'belobogWrit' }, cost: { geomarrow: 24, antimatterShard: 6, essence: 3e18 }, discover: [{ type: 'raid', raid: 'antimatterLegion' }] },
-    jadeTalisman: { out: { item: 'jadeTalisman' }, cost: { geomarrow: 18, antimatterShard: 12, essence: 3.5e18 }, discover: [{ type: 'raid', raid: 'motherOfDeception' }] },
-    dreamTicket: { out: { item: 'dreamTicket' }, cost: { dreamflux: 24, geomarrow: 6, essence: 4e18 }, discover: [{ type: 'raid', raid: 'ambrosialArbor' }] },
-    titanKeystone: { out: { item: 'titanKeystone' }, cost: { coreflame: 24, dreamflux: 6, essence: 4.5e18 }, discover: [{ type: 'raid', raid: 'harmoniousChoir' }] },
-    starfrosterCake: { out: { item: 'starfrosterCake' }, cost: { pixcoin: 24, coreflame: 8, essence: 5e18 }, discover: [{ type: 'raid', raid: 'irontomb' }] },
+    hertaPass: { out: { item: 'hertaPass' }, cost: { antimatterShard: 24, essence: 6e13 }, discover: [{ type: 'zoneCleared', realm: 'starrail', zone: 'hertaStorage' }] },
+    belobogWrit: { out: { item: 'belobogWrit' }, cost: { geomarrow: 24, antimatterShard: 6, essence: 8e13 }, discover: [{ type: 'raid', raid: 'antimatterLegion' }] },
+    jadeTalisman: { out: { item: 'jadeTalisman' }, cost: { geomarrow: 18, antimatterShard: 12, essence: 8e13 }, discover: [{ type: 'raid', raid: 'motherOfDeception' }] },
+    dreamTicket: { out: { item: 'dreamTicket' }, cost: { dreamflux: 24, geomarrow: 6, essence: 1e14 }, discover: [{ type: 'raid', raid: 'ambrosialArbor' }] },
+    titanKeystone: { out: { item: 'titanKeystone' }, cost: { coreflame: 24, dreamflux: 6, essence: 1e14 }, discover: [{ type: 'raid', raid: 'harmoniousChoir' }] },
+    starfrosterCake: { out: { item: 'starfrosterCake' }, cost: { pixcoin: 24, coreflame: 8, essence: 1.2e14 }, discover: [{ type: 'raid', raid: 'irontomb' }] },
     trailblazerCoat: { out: { equip: 'trailblazerCoat' }, cost: { geomarrow: 20, antimatterShard: 8, essence: 2.5e18 }, discover: [{ type: 'realm', realm: 'starrail' }] },
     expressBadge: { out: { equip: 'expressBadge' }, cost: { dreamflux: 12, pixcoin: 8, essence: 4e18 }, discover: [{ type: 'raid', raid: 'harmoniousChoir' }] }
   });

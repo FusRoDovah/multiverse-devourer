@@ -164,8 +164,8 @@
       desc: 'Dungeon secret (The Dungeon Depths, floor 100). An elf\'s staff of living wood. It grows when she is happy and when you cast.', mods: { atkPct: 0.4, abilityDmgPct: 0.25, manaPct: 0.25, tieredDmgPct: 0.1 } }
   });
   Object.assign(MD.data.recipes, {
-    rescuePlan: { out: { item: 'rescuePlan' }, cost: { dragonMeat: 12, mandrakeRoot: 20, essence: 1.5e15 }, discover: [{ type: 'boss', enemy: 'redDragon' }] },
-    lionsBook: { out: { item: 'lionsBook' }, cost: { dragonMeat: 16, armorShell: 20, essence: 3e15 }, discover: [{ type: 'raid', raid: 'falinChimera' }] },
+    rescuePlan: { out: { item: 'rescuePlan' }, cost: { dragonMeat: 12, mandrakeRoot: 20, essence: 4e12 }, discover: [{ type: 'boss', enemy: 'redDragon' }] },
+    lionsBook: { out: { item: 'lionsBook' }, cost: { dragonMeat: 16, armorShell: 20, essence: 8e12 }, discover: [{ type: 'raid', raid: 'falinChimera' }] },
     adventurerPack: { out: { equip: 'adventurerPack' }, cost: { monsterMeat: 24, armorShell: 6, essence: 8e14 }, discover: [{ type: 'realm', realm: 'delicious' }] },
     monsterBestiary: { out: { equip: 'monsterBestiary' }, cost: { mandrakeRoot: 16, monsterMeat: 12, essence: 1e15 }, discover: [{ type: 'analysis', enemy: 'basilisk', value: 100 }] }
   });

@@ -154,8 +154,8 @@
       desc: 'Dungeon secret (The Rhine Trenches, floor 100). The Empire\'s highest military honour. Its bearer will never be allowed a quiet desk job again.', mods: { atkPct: 0.35, critMult: 0.4, dmgPct: 0.15, luck: 15 } }
   });
   Object.assign(MD.data.recipes, {
-    nordenOrders: { out: { item: 'nordenOrders' }, cost: { orbShard: 20, medal: 6, essence: 1.5e13 }, discover: [{ type: 'boss', enemy: 'marySue' }] },
-    divineSummons: { out: { item: 'divineSummons' }, cost: { orbShard: 28, medal: 10, essence: 3e13 }, discover: [{ type: 'raid', raid: 'norden' }] },
+    nordenOrders: { out: { item: 'nordenOrders' }, cost: { orbShard: 20, medal: 6, essence: 5e11 }, discover: [{ type: 'boss', enemy: 'marySue' }] },
+    divineSummons: { out: { item: 'divineSummons' }, cost: { orbShard: 28, medal: 10, essence: 1e12 }, discover: [{ type: 'raid', raid: 'norden' }] },
     mageUniform: { out: { equip: 'mageUniform' }, cost: { medal: 8, manaBullet: 20, essence: 8e12 }, discover: [{ type: 'realm', realm: 'youjo' }] },
     officerCoffee: { out: { equip: 'officerCoffee' }, cost: { medal: 6, orbShard: 6, essence: 1e13 }, discover: [{ type: 'analysis', enemy: 'dacianSoldier', value: 100 }] }
   });

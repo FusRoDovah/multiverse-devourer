@@ -210,9 +210,9 @@
       desc: 'Dungeon secret (Inside the Stomach, floor 100). A small blue slime. It says nothing at all, and does a lot: +3% ATK, HP, DEF and damage for every unique-skill evolution you have reached (Great Sage and Predator).', mods: { regenPct: 0.003 } }
   });
   Object.assign(MD.data.recipes, {
-    paradeBanner: { out: { item: 'paradeBanner' }, cost: { echoFragment: 24, voidShard: 8, essence: 8e18 }, discover: [{ type: 'zoneCleared', realm: 'between', zone: 'graveyardOfWorlds' }] },
-    hollowKey: { out: { item: 'hollowKey' }, cost: { voidShard: 24, mirrorGlass: 12, essence: 1e19 }, discover: [{ type: 'raid', raid: 'paradeOfEnds' }] },
-    lastBite: { out: { item: 'lastBite' }, cost: { voidShard: 30, echoFragment: 30, mirrorGlass: 10, essence: 1.5e19 }, discover: [{ type: 'raid', raid: 'devourerUnbound' }] },
+    paradeBanner: { out: { item: 'paradeBanner' }, cost: { echoFragment: 24, voidShard: 8, essence: 8e13 }, discover: [{ type: 'zoneCleared', realm: 'between', zone: 'graveyardOfWorlds' }] },
+    hollowKey: { out: { item: 'hollowKey' }, cost: { voidShard: 24, mirrorGlass: 12, essence: 1e14 }, discover: [{ type: 'raid', raid: 'paradeOfEnds' }] },
+    lastBite: { out: { item: 'lastBite' }, cost: { voidShard: 30, echoFragment: 30, mirrorGlass: 10, essence: 1.5e14 }, discover: [{ type: 'raid', raid: 'devourerUnbound' }] },
     hollowCrown: { out: { equip: 'hollowCrown' }, cost: { voidShard: 40, mirrorGlass: 20, echoFragment: 20, essence: 1.2e19 }, discover: [{ type: 'boss', enemy: 'devourerThrone' }] },
     mirrorMail: { out: { equip: 'mirrorMail' }, cost: { mirrorGlass: 24, voidShard: 6, essence: 7e18 }, discover: [{ type: 'realm', realm: 'between' }] }
   });

@@ -169,8 +169,8 @@
       desc: 'Dungeon secret (The Final Maelstrom, floor 100). Lyza the Annihilator\'s pickaxe: everything it strikes explodes. Riko cannot lift it yet. You can.', mods: { atkPct: 0.6, basicPct: 0.25, critMult: 0.3, bossDmgPct: 0.15 } }
   });
   Object.assign(MD.data.recipes, {
-    idofrontToken: { out: { item: 'idofrontToken' }, cost: { relicShard: 24, eternalFortune: 4, essence: 6e16 }, discover: [{ type: 'boss', enemy: 'orbedPiercer' }] },
-    ilbluValue: { out: { item: 'ilbluValue' }, cost: { narehateIchor: 12, eternalFortune: 12, essence: 1.2e17 }, discover: [{ type: 'raid', raid: 'idofront' }] },
+    idofrontToken: { out: { item: 'idofrontToken' }, cost: { relicShard: 24, eternalFortune: 4, essence: 3e13 }, discover: [{ type: 'boss', enemy: 'orbedPiercer' }] },
+    ilbluValue: { out: { item: 'ilbluValue' }, cost: { narehateIchor: 12, eternalFortune: 12, essence: 6e13 }, discover: [{ type: 'raid', raid: 'idofront' }] },
     raiderHarness: { out: { equip: 'raiderHarness' }, cost: { relicShard: 20, narehateIchor: 2, essence: 3e16 }, discover: [{ type: 'realm', realm: 'abyss' }] },
     moonWhistle: { out: { equip: 'moonWhistle' }, cost: { relicShard: 12, eternalFortune: 6, essence: 4e16 }, discover: [{ type: 'boss', enemy: 'orbedPiercer' }] }
   });

@@ -152,8 +152,8 @@
       desc: 'Dungeon secret (The Golden Ball Hunt, floor 100). Both of them. They glow. They hum. Okarun would like them back, but they are incredibly powerful and you are not giving them up.', mods: { atkPct: 0.35, hpPct: 0.35, luck: 30, speedPct: 0.1 } }
   });
   Object.assign(MD.data.recipes, {
-    tunnelMap: { out: { item: 'tunnelMap' }, cost: { yokaiTalisman: 18, acroHair: 6, essence: 4e12 }, discover: [{ type: 'boss', enemy: 'evilEyeJiji' }] },
-    kaijuSignal: { out: { item: 'kaijuSignal' }, cost: { serpoTech: 20, goldenBall: 2, essence: 8e12 }, discover: [{ type: 'raid', raid: 'turboGranny' }] },
+    tunnelMap: { out: { item: 'tunnelMap' }, cost: { yokaiTalisman: 18, acroHair: 6, essence: 3e11 }, discover: [{ type: 'boss', enemy: 'evilEyeJiji' }] },
+    kaijuSignal: { out: { item: 'kaijuSignal' }, cost: { serpoTech: 20, goldenBall: 2, essence: 6e11 }, discover: [{ type: 'raid', raid: 'turboGranny' }] },
     occultJacket: { out: { equip: 'occultJacket' }, cost: { yokaiTalisman: 12, serpoTech: 6, essence: 2e12 }, discover: [{ type: 'realm', realm: 'dandadan' }] },
     silkyComb: { out: { equip: 'silkyComb' }, cost: { acroHair: 10, yokaiTalisman: 4, essence: 2.5e12 }, discover: [{ type: 'analysis', enemy: 'acroSilky', value: 100 }] }
   });

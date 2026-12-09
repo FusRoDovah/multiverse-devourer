@@ -184,7 +184,7 @@
   });
   Object.assign(MD.data.recipes, {
     calamityCompass: { out: { item: 'calamityCompass' }, cost: { magicStone: 14, swordScroll: 4, essence: 4e9 }, discover: [{ type: 'boss', enemy: 'badigadi' }] },
-    dragonGodSummons: { out: { item: 'dragonGodSummons' }, cost: { magicStone: 18, wyrmScale: 8, essence: 8e9 }, discover: [{ type: 'raid', raid: 'displacement' }] },
+    dragonGodSummons: { out: { item: 'dragonGodSummons' }, cost: { magicStone: 18, wyrmScale: 8, essence: 6e9 }, discover: [{ type: 'raid', raid: 'displacement' }] },
     migurdPendant: { out: { equip: 'migurdPendant' }, cost: { magicStone: 10, treantHeart: 3, essence: 2.5e9 }, discover: [{ type: 'realm', realm: 'mushoku' }] },
     wyrmscaleMail: { out: { equip: 'wyrmscaleMail' }, cost: { wyrmScale: 10, magicStone: 6, essence: 4e9 }, discover: [{ type: 'analysis', enemy: 'redWyrm', value: 100 }] }
   });

@@ -162,8 +162,8 @@
   });
   Object.assign(MD.data.recipes, {
     deerCracker: { out: { item: 'deerCracker', n: 5 }, cost: { hipokute: 10, cabbageHeart: 2, essence: 1e10 }, discover: [{ type: 'raid', raid: 'borosShip' }] },
-    deerClubForm: { out: { item: 'deerClubForm' }, cost: { chalkDust: 14, deerCracker: 10, essence: 2e11 }, discover: [{ type: 'boss', enemy: 'torako' }] },
-    nokoInvitation: { out: { item: 'nokoInvitation' }, cost: { banana: 12, deerCracker: 20, essence: 5e11 }, discover: [{ type: 'raid', raid: 'deerClubFounding' }] },
+    deerClubForm: { out: { item: 'deerClubForm' }, cost: { chalkDust: 14, deerCracker: 10, essence: 4e10 }, discover: [{ type: 'boss', enemy: 'torako' }] },
+    nokoInvitation: { out: { item: 'nokoInvitation' }, cost: { banana: 12, deerCracker: 20, essence: 8e10 }, discover: [{ type: 'raid', raid: 'deerClubFounding' }] },
     deerClubBadge: { out: { equip: 'deerClubBadge' }, cost: { deerCracker: 10, chalkDust: 8, essence: 1e11 }, discover: [{ type: 'realm', realm: 'nokotan' }] },
     hinoUniform: { out: { equip: 'hinoUniform' }, cost: { chalkDust: 12, banana: 6, essence: 1.5e11 }, discover: [{ type: 'analysis', enemy: 'tanuki', value: 100 }] }
   });

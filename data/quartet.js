@@ -168,8 +168,8 @@
   });
   Object.assign(MD.data.recipes, {
     redButton: { out: { item: 'redButton' }, cost: { toadHide: 10, boneDust: 10, mabeastHorn: 10, medal: 4, essence: 1e13 }, discover: [{ type: 'boss', enemy: 'marySue' }] },
-    fieldDayProgramme: { out: { item: 'fieldDayProgramme' }, cost: { goldStar: 20, cafeteriaTicket: 4, essence: 2e13 }, discover: [{ type: 'boss', enemy: 'festivalDestroyer' }] },
-    detentionSlip: { out: { item: 'detentionSlip' }, cost: { goldStar: 24, destroyerScrap: 10, essence: 3.5e13 }, discover: [{ type: 'raid', raid: 'fieldDay' }] },
+    fieldDayProgramme: { out: { item: 'fieldDayProgramme' }, cost: { goldStar: 20, cafeteriaTicket: 4, essence: 5e11 }, discover: [{ type: 'boss', enemy: 'festivalDestroyer' }] },
+    detentionSlip: { out: { item: 'detentionSlip' }, cost: { goldStar: 24, destroyerScrap: 10, essence: 8e11 }, discover: [{ type: 'raid', raid: 'fieldDay' }] },
     schoolBlazer: { out: { equip: 'schoolBlazer' }, cost: { goldStar: 16, cafeteriaTicket: 2, essence: 1e13 }, discover: [{ type: 'realm', realm: 'quartet' }] },
     cafeteriaBento: { out: { equip: 'cafeteriaBento' }, cost: { cafeteriaTicket: 8, goldStar: 6, essence: 1.2e13 }, discover: [{ type: 'analysis', enemy: 'aquaQ', value: 100 }] }
   });

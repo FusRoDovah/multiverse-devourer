@@ -168,8 +168,8 @@
   });
   Object.assign(MD.data.recipes, {
     coffeeJelly: { out: { item: 'coffeeJelly', n: 3 }, cost: { goldenShard: 2, monsterMeat: 4, essence: 1e16 }, discover: [{ type: 'boss', enemy: 'aura' }] },
-    reunionLetter: { out: { item: 'reunionLetter' }, cost: { reunionBadge: 16, limiterShard: 10, essence: 6e16 }, discover: [{ type: 'boss', enemy: 'kusuke' }] },
-    fujiForecast: { out: { item: 'fujiForecast' }, cost: { limiterShard: 20, coffeeJelly: 6, essence: 1.2e17 }, discover: [{ type: 'raid', raid: 'darkReunion' }] },
+    reunionLetter: { out: { item: 'reunionLetter' }, cost: { reunionBadge: 16, limiterShard: 10, essence: 1.2e13 }, discover: [{ type: 'boss', enemy: 'kusuke' }] },
+    fujiForecast: { out: { item: 'fujiForecast' }, cost: { limiterShard: 20, coffeeJelly: 6, essence: 2.5e13 }, discover: [{ type: 'raid', raid: 'darkReunion' }] },
     pkUniform: { out: { equip: 'pkUniform' }, cost: { festivalTicket: 20, limiterShard: 4, essence: 3e16 }, discover: [{ type: 'realm', realm: 'saiki' }] },
     festivalHappi: { out: { equip: 'festivalHappi' }, cost: { festivalTicket: 24, reunionBadge: 6, essence: 3e16 }, discover: [{ type: 'analysis', enemy: 'nendou', value: 100 }] }
   });

@@ -180,8 +180,8 @@
   });
   Object.assign(MD.data.recipes, {
     strawberryMilk: { out: { item: 'strawberryMilk', n: 3 }, cost: { automailPart: 2, monsterMeat: 4, essence: 3e17 }, discover: [{ type: 'boss', enemy: 'lust' }] },
-    benizakuraChart: { out: { item: 'benizakuraChart' }, cost: { jumpIssue: 24, yatoUmbrellaShard: 4, essence: 4e17 }, discover: [{ type: 'boss', enemy: 'housen' }] },
-    finalArcScript: { out: { item: 'finalArcScript' }, cost: { mayonnaise: 14, yatoUmbrellaShard: 12, essence: 8e17 }, discover: [{ type: 'raid', raid: 'kiheitai' }] },
+    benizakuraChart: { out: { item: 'benizakuraChart' }, cost: { jumpIssue: 24, yatoUmbrellaShard: 4, essence: 5e13 }, discover: [{ type: 'boss', enemy: 'housen' }] },
+    finalArcScript: { out: { item: 'finalArcScript' }, cost: { mayonnaise: 14, yatoUmbrellaShard: 12, essence: 1e14 }, discover: [{ type: 'raid', raid: 'kiheitai' }] },
     yorozuyaKimono: { out: { equip: 'yorozuyaKimono' }, cost: { jumpIssue: 20, mayonnaise: 2, essence: 2e17 }, discover: [{ type: 'realm', realm: 'gintama' }] },
     shinsengumiBadge: { out: { equip: 'shinsengumiBadge' }, cost: { mayonnaise: 10, jumpIssue: 6, essence: 2.5e17 }, discover: [{ type: 'analysis', enemy: 'hijikataQ', value: 100 }] }
   });
