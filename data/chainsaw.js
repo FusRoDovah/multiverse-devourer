@@ -161,8 +161,8 @@
       desc: 'Dungeon secret (The Eternity Hotel, floor 100). A small orange devil dog with a chainsaw on his head. In exchange for your dream, he will be your heart.', mods: { atkPct: 0.35, hpPct: 0.35, regenPct: 0.005, lifesteal: 0.05 } }
   });
   Object.assign(MD.data.recipes, {
-    gunFlesh: { out: { item: 'gunFlesh' }, cost: { devilFlesh: 18, fiendHorn: 6, essence: 8e11 }, discover: [{ type: 'boss', enemy: 'reze' }] },
-    makimaLeash: { out: { item: 'makimaLeash' }, cost: { devilFlesh: 24, cursedNail: 8, essence: 1.5e12 }, discover: [{ type: 'raid', raid: 'gunDevil' }] },
+    gunFlesh: { out: { item: 'gunFlesh' }, cost: { devilFlesh: 18, fiendHorn: 6, essence: 1.5e11 }, discover: [{ type: 'boss', enemy: 'reze' }] },
+    makimaLeash: { out: { item: 'makimaLeash' }, cost: { devilFlesh: 24, cursedNail: 8, essence: 2.5e11 }, discover: [{ type: 'raid', raid: 'gunDevil' }] },
     devilHunterCoat: { out: { equip: 'devilHunterCoat' }, cost: { devilFlesh: 12, fiendHorn: 6, essence: 4e11 }, discover: [{ type: 'realm', realm: 'chainsaw' }] },
     jamBread: { out: { equip: 'jamBread' }, cost: { bloodVial: 6, devilFlesh: 6, essence: 3e11 }, discover: [{ type: 'analysis', enemy: 'zombieDevilHorde', value: 100 }] }
   });

@@ -156,8 +156,8 @@
       desc: 'Dungeon secret (The Trash Mountain, floor 100). Boots from the Watchman Series. You never have to stop moving again.', mods: { speedPct: 0.25, playerEvasion: 0.08, hpPct: 0.35, defPct: 0.2 } }
   });
   Object.assign(MD.data.recipes, {
-    raiderIntel: { out: { item: 'raiderIntel' }, cost: { trashCore: 18, scrapMetal: 20, essence: 6e13 }, discover: [{ type: 'boss', enemy: 'jabber' }] },
-    zodylMap: { out: { item: 'zodylMap' }, cost: { animaShard: 24, trashCore: 12, essence: 1.2e14 }, discover: [{ type: 'raid', raid: 'artificialBeast' }] },
+    raiderIntel: { out: { item: 'raiderIntel' }, cost: { trashCore: 18, scrapMetal: 20, essence: 1e12 }, discover: [{ type: 'boss', enemy: 'jabber' }] },
+    zodylMap: { out: { item: 'zodylMap' }, cost: { animaShard: 24, trashCore: 12, essence: 2e12 }, discover: [{ type: 'raid', raid: 'artificialBeast' }] },
     cleanerUniform: { out: { equip: 'cleanerUniform' }, cost: { scrapMetal: 20, trashCore: 6, essence: 3e13 }, discover: [{ type: 'realm', realm: 'gachiakuta' }] },
     jinkiCharm: { out: { equip: 'jinkiCharm' }, cost: { animaShard: 12, scrapMetal: 8, essence: 4e13 }, discover: [{ type: 'analysis', enemy: 'trashHound', value: 100 }] }
   });

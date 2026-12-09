@@ -164,8 +164,8 @@
       desc: 'Dungeon secret (The Culling Game, floor 100). A living barrier that seals anything for long enough. The strongest sorcerer sat in it; now it sits with you.', mods: { simpleDomain: 0.5, enemyAtkReduce: 0.08, hpPct: 0.25, bossDmgPct: 0.1 } }
   });
   Object.assign(MD.data.recipes, {
-    curseLure: { out: { item: 'curseLure' }, cost: { curseCore: 14, cursedResidue: 24, essence: 4e15 }, discover: [{ type: 'boss', enemy: 'mahito' }] },
-    shibuyaVeil: { out: { item: 'shibuyaVeil' }, cost: { curseCore: 20, cursedToolShard: 20, essence: 8e15 }, discover: [{ type: 'raid', raid: 'disasterCurses' }] },
+    curseLure: { out: { item: 'curseLure' }, cost: { curseCore: 14, cursedResidue: 24, essence: 8e12 }, discover: [{ type: 'boss', enemy: 'mahito' }] },
+    shibuyaVeil: { out: { item: 'shibuyaVeil' }, cost: { curseCore: 20, cursedToolShard: 20, essence: 1.5e13 }, discover: [{ type: 'raid', raid: 'disasterCurses' }] },
     jujutsuUniform: { out: { equip: 'jujutsuUniform' }, cost: { cursedResidue: 24, cursedToolShard: 6, essence: 2e15 }, discover: [{ type: 'realm', realm: 'jujutsu' }] },
     cursedToolBlade: { out: { equip: 'cursedToolBlade' }, cost: { cursedToolShard: 16, curseCore: 6, essence: 3e15 }, discover: [{ type: 'analysis', enemy: 'cursedCorpse', value: 100 }] }
   });

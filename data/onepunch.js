@@ -163,8 +163,8 @@
       desc: 'Dungeon relic (Monster Association Lair). Dr. Kuseno builds them in batches. This one is still warm.', mods: { atkPct: 0.2, speedPct: 0.08, resist: { fire: 0.2 } } }
   });
   Object.assign(MD.data.recipes, {
-    borosSignal: { out: { item: 'borosSignal' }, cost: { monsterCell: 16, heroBadge: 6, essence: 5e10 }, discover: [{ type: 'boss', enemy: 'orochi' }] },
-    garouBounty: { out: { item: 'garouBounty' }, cost: { heroBadge: 12, darkMatter: 6, essence: 1e11 }, discover: [{ type: 'raid', raid: 'borosShip' }] },
+    borosSignal: { out: { item: 'borosSignal' }, cost: { monsterCell: 16, heroBadge: 6, essence: 2e10 }, discover: [{ type: 'boss', enemy: 'orochi' }] },
+    garouBounty: { out: { item: 'garouBounty' }, cost: { heroBadge: 12, darkMatter: 6, essence: 4e10 }, discover: [{ type: 'raid', raid: 'borosShip' }] },
     silverFangGi: { out: { equip: 'silverFangGi' }, cost: { heroBadge: 8, seafolkScale: 8, essence: 3e10 }, discover: [{ type: 'analysis', enemy: 'monsterCadre', value: 100 }] },
     heroLicenseCard: { out: { equip: 'heroLicenseCard' }, cost: { heroBadge: 10, monsterCell: 4, essence: 2e10 }, discover: [{ type: 'realm', realm: 'onepunch' }] }
   });

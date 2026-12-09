@@ -163,8 +163,8 @@
       desc: 'Dungeon secret (The Northern Ruins, floor 100). The founder of human magic left notes for her apprentice. They are mostly about taking your time.', mods: { abilityDmgPct: 0.3, manaCostPct: 0.1, analysisPct: 0.3, tieredDmgPct: 0.1 } }
   });
   Object.assign(MD.data.recipes, {
-    qualSeal: { out: { item: 'qualSeal' }, cost: { grimoirePage: 24, mageCrest: 4, essence: 2e16 }, discover: [{ type: 'boss', enemy: 'aura' }] },
-    spiegelMirror: { out: { item: 'spiegelMirror' }, cost: { mageCrest: 12, goldenShard: 12, essence: 4e16 }, discover: [{ type: 'raid', raid: 'qual' }] },
+    qualSeal: { out: { item: 'qualSeal' }, cost: { grimoirePage: 24, mageCrest: 4, essence: 1.2e13 }, discover: [{ type: 'boss', enemy: 'aura' }] },
+    spiegelMirror: { out: { item: 'spiegelMirror' }, cost: { mageCrest: 12, goldenShard: 12, essence: 2.5e13 }, discover: [{ type: 'raid', raid: 'qual' }] },
     travelCloak: { out: { equip: 'travelCloak' }, cost: { grimoirePage: 20, mageCrest: 2, essence: 1e16 }, discover: [{ type: 'realm', realm: 'frieren' }] },
     mageStaff: { out: { equip: 'mageStaff' }, cost: { mageCrest: 6, grimoirePage: 12, essence: 1.2e16 }, discover: [{ type: 'analysis', enemy: 'ubel', value: 100 }] }
   });

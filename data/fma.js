@@ -175,8 +175,8 @@
       desc: 'Dungeon secret (The Ruins of Xerxes, floor 100). Winry\'s best work: a steel arm that turns into a blade with a clap. She will want it back in one piece.', mods: { atkPct: 0.55, abilityDmgPct: 0.2, speedPct: 0.08, critMult: 0.25 } }
   });
   Object.assign(MD.data.recipes, {
-    briggsOrders: { out: { item: 'briggsOrders' }, cost: { automailPart: 24, redStone: 4, essence: 3e17 }, discover: [{ type: 'boss', enemy: 'lust' }] },
-    eclipseChart: { out: { item: 'eclipseChart' }, cost: { alchemyNotes: 14, redStone: 10, essence: 6e17 }, discover: [{ type: 'raid', raid: 'briggs' }] },
+    briggsOrders: { out: { item: 'briggsOrders' }, cost: { automailPart: 24, redStone: 4, essence: 5e13 }, discover: [{ type: 'boss', enemy: 'lust' }] },
+    eclipseChart: { out: { item: 'eclipseChart' }, cost: { alchemyNotes: 14, redStone: 10, essence: 1e14 }, discover: [{ type: 'raid', raid: 'briggs' }] },
     stateCoat: { out: { equip: 'stateCoat' }, cost: { automailPart: 20, alchemyNotes: 2, essence: 1.5e17 }, discover: [{ type: 'realm', realm: 'fma' }] },
     silverWatch: { out: { equip: 'silverWatch' }, cost: { alchemyNotes: 10, redStone: 2, essence: 2e17 }, discover: [{ type: 'analysis', enemy: 'scar', value: 100 }] }
   });

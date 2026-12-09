@@ -174,8 +174,8 @@
       desc: 'Dungeon secret (The Wave Rift, floor 100). The opposite of the curse series: a shield that grows stronger protecting others. It suits a slime who devours for its friends.', mods: { hpPct: 0.3, defPct: 0.2, shieldCounter: 0.25, regenPct: 0.003 } }
   });
   Object.assign(MD.data.recipes, {
-    plagueReport: { out: { item: 'plagueReport' }, cost: { waveCrystal: 24, karmaFur: 4, essence: 1.2e18 }, discover: [{ type: 'boss', enemy: 'glass' }] },
-    tortoiseSeal: { out: { item: 'tortoiseSeal' }, cost: { waveCrystal: 16, filolialFeather: 12, essence: 2.4e18 }, discover: [{ type: 'raid', raid: 'zombieDragon' }] },
+    plagueReport: { out: { item: 'plagueReport' }, cost: { waveCrystal: 24, karmaFur: 4, essence: 5e13 }, discover: [{ type: 'boss', enemy: 'glass' }] },
+    tortoiseSeal: { out: { item: 'tortoiseSeal' }, cost: { waveCrystal: 16, filolialFeather: 12, essence: 1e14 }, discover: [{ type: 'raid', raid: 'zombieDragon' }] },
     barbarianArmor: { out: { equip: 'barbarianArmor' }, cost: { karmaFur: 16, waveCrystal: 4, essence: 6e17 }, discover: [{ type: 'realm', realm: 'shield' }] },
     filoWagon: { out: { equip: 'filoWagon' }, cost: { filolialFeather: 12, karmaFur: 4, essence: 8e17 }, discover: [{ type: 'analysis', enemy: 'karmaDog', value: 100 }] }
   });

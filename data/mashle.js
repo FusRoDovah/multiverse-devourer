@@ -164,8 +164,8 @@
   });
   Object.assign(MD.data.recipes, {
     creamPuff: { out: { item: 'creamPuff', n: 3 }, cost: { monsterMeat: 4, cabbageHeart: 2, essence: 2e15 }, discover: [{ type: 'boss', enemy: 'mahito' }] },
-    cellWarOrders: { out: { item: 'cellWarOrders' }, cost: { lupusMark: 16, eastonCoin: 12, essence: 8e15 }, discover: [{ type: 'boss', enemy: 'abelWalker' }] },
-    zeroSummons: { out: { item: 'zeroSummons' }, cost: { eastonCoin: 20, creamPuff: 6, essence: 1.6e16 }, discover: [{ type: 'raid', raid: 'cellWar' }] },
+    cellWarOrders: { out: { item: 'cellWarOrders' }, cost: { lupusMark: 16, eastonCoin: 12, essence: 8e12 }, discover: [{ type: 'boss', enemy: 'abelWalker' }] },
+    zeroSummons: { out: { item: 'zeroSummons' }, cost: { eastonCoin: 20, creamPuff: 6, essence: 1.5e13 }, discover: [{ type: 'raid', raid: 'cellWar' }] },
     eastonUniform: { out: { equip: 'eastonUniform' }, cost: { brokenWand: 20, eastonCoin: 4, essence: 4e15 }, discover: [{ type: 'realm', realm: 'mashle' }] },
     wandBreaker: { out: { equip: 'wandBreaker' }, cost: { brokenWand: 24, lupusMark: 6, essence: 5e15 }, discover: [{ type: 'analysis', enemy: 'examGolem', value: 100 }] }
   });

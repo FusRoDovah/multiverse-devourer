@@ -173,8 +173,8 @@
       desc: 'Dungeon secret (The Academy Archives, floor 100). Celica\'s codename. Immortal, all-knowing — and still, somehow, the one who taught a fool to teach.', mods: { abilityDmgPct: 0.2, cooldownPct: 0.06, hpPct: 0.2 } }
   });
   Object.assign(MD.data.recipes, {
-    competitionPass: { out: { item: 'competitionPass' }, cost: { academyNotes: 24, gemCatalyst: 4, essence: 1.5e18 }, discover: [{ type: 'boss', enemy: 'jatice' }] },
-    saineriaPermit: { out: { item: 'saineriaPermit' }, cost: { skyCastleStone: 16, academyNotes: 12, essence: 3e18 }, discover: [{ type: 'raid', raid: 'magicCompetition' }] },
+    competitionPass: { out: { item: 'competitionPass' }, cost: { academyNotes: 24, gemCatalyst: 4, essence: 8e13 }, discover: [{ type: 'boss', enemy: 'jatice' }] },
+    saineriaPermit: { out: { item: 'saineriaPermit' }, cost: { skyCastleStone: 16, academyNotes: 12, essence: 1.5e14 }, discover: [{ type: 'raid', raid: 'magicCompetition' }] },
     lecturerCoat: { out: { equip: 'lecturerCoat' }, cost: { academyNotes: 16, skyCastleStone: 4, essence: 8e17 }, discover: [{ type: 'realm', realm: 'akashic' }] },
     competitionMedal: { out: { equip: 'competitionMedal' }, cost: { gemCatalyst: 8, academyNotes: 8, essence: 1e18 }, discover: [{ type: 'analysis', enemy: 'hiredMagician', value: 100 }] }
   });

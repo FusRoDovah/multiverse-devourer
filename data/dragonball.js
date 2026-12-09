@@ -165,7 +165,7 @@
   });
   Object.assign(MD.data.recipes, {
     namekCoordinates: { out: { item: 'namekCoordinates' }, cost: { capsule: 16, saiyanArmor: 6, essence: 1.2e10 }, discover: [{ type: 'boss', enemy: 'perfectCell' }] },
-    cellInvitation: { out: { item: 'cellInvitation' }, cost: { senzuBean: 8, capsule: 12, essence: 2.5e10 }, discover: [{ type: 'raid', raid: 'friezaNamek' }] },
+    cellInvitation: { out: { item: 'cellInvitation' }, cost: { senzuBean: 8, capsule: 12, essence: 1.5e10 }, discover: [{ type: 'raid', raid: 'friezaNamek' }] },
     turtleGi: { out: { equip: 'turtleGi' }, cost: { capsule: 10, saiyanArmor: 4, essence: 8e9 }, discover: [{ type: 'realm', realm: 'dragonball' }] },
     capsuleKit: { out: { equip: 'capsuleKit' }, cost: { capsule: 20, ajisaFlower: 4, essence: 1.5e10 }, discover: [{ type: 'analysis', enemy: 'battleJacket', value: 100 }] }
   });

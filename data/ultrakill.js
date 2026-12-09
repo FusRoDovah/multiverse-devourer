@@ -371,10 +371,10 @@
       desc: 'Dungeon secret (The Cyber Grind, wave 100). The heart of a machine that came down here to kill everything and did. It still runs on blood.', mods: { atkPct: 0.35, lifesteal: 0.06, styleGainPct: 0.25 } }
   });
   Object.assign(MD.data.recipes, {
-    v2Feather: { out: { item: 'v2Feather' }, cost: { machineScrap: 18, hellBlood: 10, essence: 1e12 }, discover: [{ type: 'zoneCleared', realm: 'ultrakill', zone: 'greed' }] },
-    gabrielChallenge: { out: { item: 'gabrielChallenge' }, cost: { holyFragment: 16, hellBlood: 12, essence: 1.3e12 }, discover: [{ type: 'zoneCleared', realm: 'ultrakill', zone: 'heresy' }] },
-    redSoulOrb: { out: { item: 'redSoulOrb' }, cost: { hellEnergy: 16, holyFragment: 10, essence: 1.8e12 }, discover: [{ type: 'raid', raid: 'apostleGabriel' }] },
-    blueSoulOrb: { out: { item: 'blueSoulOrb' }, cost: { hellEnergy: 24, primeSoul: 1, essence: 2.4e12 }, discover: [{ type: 'raid', raid: 'minosPrime' }] },
+    v2Feather: { out: { item: 'v2Feather' }, cost: { machineScrap: 18, hellBlood: 10, essence: 1.5e11 }, discover: [{ type: 'zoneCleared', realm: 'ultrakill', zone: 'greed' }] },
+    gabrielChallenge: { out: { item: 'gabrielChallenge' }, cost: { holyFragment: 16, hellBlood: 12, essence: 2e11 }, discover: [{ type: 'zoneCleared', realm: 'ultrakill', zone: 'heresy' }] },
+    redSoulOrb: { out: { item: 'redSoulOrb' }, cost: { hellEnergy: 16, holyFragment: 10, essence: 2.5e11 }, discover: [{ type: 'raid', raid: 'apostleGabriel' }] },
+    blueSoulOrb: { out: { item: 'blueSoulOrb' }, cost: { hellEnergy: 24, primeSoul: 1, essence: 4e11 }, discover: [{ type: 'raid', raid: 'minosPrime' }] },
     v1Plating: { out: { equip: 'v1Plating' }, cost: { machineScrap: 14, hellBlood: 10, essence: 5e11 }, discover: [{ type: 'realm', realm: 'ultrakill' }] },
     styleChip: { out: { equip: 'styleChip' }, cost: { machineScrap: 10, hellEnergy: 8, essence: 6e11 }, discover: [{ type: 'analysis', enemy: 'mindflayer', value: 100 }] }
   });

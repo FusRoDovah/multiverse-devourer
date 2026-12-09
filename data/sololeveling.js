@@ -175,8 +175,8 @@
       desc: 'Dungeon secret (The Gate Rush, floor 100). An orb that doubles magic and asks for more. Your shadows feel it too.', mods: { abilityDmgPct: 0.3, shadowPowerPct: 0.2, manaPct: 0.2 } }
   });
   Object.assign(MD.data.recipes, {
-    demonCastleKey: { out: { item: 'demonCastleKey' }, cost: { manaCrystal: 24, shadowEssence: 12, essence: 4e14 }, discover: [{ type: 'boss', enemy: 'igris' }] },
-    jejuPermit: { out: { item: 'jejuPermit' }, cost: { demonSoul: 20, manaCrystal: 20, essence: 8e14 }, discover: [{ type: 'raid', raid: 'demonCastle' }] },
+    demonCastleKey: { out: { item: 'demonCastleKey' }, cost: { manaCrystal: 24, shadowEssence: 12, essence: 2e12 }, discover: [{ type: 'boss', enemy: 'igris' }] },
+    jejuPermit: { out: { item: 'jejuPermit' }, cost: { demonSoul: 20, manaCrystal: 20, essence: 4e12 }, discover: [{ type: 'raid', raid: 'demonCastle' }] },
     hunterGear: { out: { equip: 'hunterGear' }, cost: { manaCrystal: 20, shadowEssence: 6, essence: 2e14 }, discover: [{ type: 'realm', realm: 'sololeveling' }] },
     hunterLicense: { out: { equip: 'hunterLicense' }, cost: { manaCrystal: 16, shadowEssence: 10, essence: 3e14 }, discover: [{ type: 'analysis', enemy: 'kasakaSpawn', value: 100 }] }
   });
