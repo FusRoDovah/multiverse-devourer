@@ -2490,8 +2490,32 @@ const base=MD.stats.get();ok(base.regen+base.regenPct*base.maxHp<=MD.stats.REGEN
 ok(Math.abs(MD.abilities.manaScale({maxMana:4500})-2)<1e-9&&MD.abilities.manaScale({maxMana:100})===1,'mana costs: ×1 up to 500 max mana, +1× per 4,000 more');
 let bad=[];for(const id in MD.data.upgrades){const u=MD.data.upgrades[id];if(u.group!=='material'||!u.cost.item||!u.maxLevel)continue;const top=u.cost.base*Math.pow(u.cost.growth,u.maxLevel-1);if(top>5e4)bad.push(id+' '+Math.round(top));}
 ok(!bad.length,'realm material upgrades: the last level costs at most 50,000 items '+bad.join(', '));
-ok(Object.values(MD.data.upgrades).filter(u=>u.group==='material'&&u.maxLevel>=40).length>=50,'realm material upgrade caps raised (×4)');
+ok(Object.values(MD.data.upgrades).filter(u=>u.group==='material'&&u.beyond&&!u.maxLevel&&u.beyond.from>=40).length>=50,'realm material upgrades: no level cap past the old ×4 caps (v1.98.0)');
 ok(/500 luck/.test(MD.data.achievements.unreasonablyLucky.desc),'Unreasonably Lucky needs 500 luck');
 ok(s0.sepMult&&s0.sepMult.atk===1&&s0.sepMult.hp===1,'meals and archetype ATK/HP/DEF are separate multipliers (×1 with none)');}
+
+// Backlog quick wins (v1.98.0): per-dungeon runs, Stomach Expansion tiers, uncapped realm upgrades, spoiler-safe reincarnation, lore panels
+console.log('Backlog quick wins (v1.98.0)');
+{MD.newGame();const st=MD.state,DG=MD.dungeons,ids=Object.keys(MD.data.dungeons);
+ok(st.dungeons.runsBy&&typeof st.dungeons.runsBy==='object','dungeon runs are counted per dungeon');
+const d0=ids.find(id=>MD.data.dungeons[id].realm==='jura')||ids[0];st.dungeons.runs=7;st.dungeons.runsBy={};st.dungeons.runsBy[d0]=2;
+const sv=JSON.parse(JSON.stringify(st));const re1=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(re1.dungeons.runsBy[d0]===2&&re1.dungeons.runs===7,'per-dungeon runs survive save/load');
+delete sv.dungeons.runsBy;ok(JSON.stringify(MD.stateSchema.sanitize(sv).dungeons.runsBy)==='{}','old saves get an empty per-dungeon count');
+st.dungeons.runsBy={};const r0=st.dungeons.runs;if(DG.canEnter(d0)&&DG.enter(d0)){ok(st.dungeons.runsBy[d0]===1&&st.dungeons.runs===r0+1,'entering a dungeon counts a run for it and the total');DG.end();}
+const U=MD.data.upgrades.stomach,R=MD.resources;ok(U.maxLevel===25&&U.beyond&&U.beyond.from===5,'Stomach Expansion: 25 levels, Bottomless tier from Lv 6');
+ok(R.upgradeRaw(U,4)<1e4&&R.upgradeRaw(U,5)===1e8&&R.upgradeRaw(U,24)>1e13,'Stomach Expansion: Lv 6 costs 100 M Essence, Lv 25 about 20 T');
+MD.newGame();MD.state.upgrades.stomach=5;MD.stats.invalidate();const a5=MD.stats.get();MD.state.upgrades.stomach=25;MD.stats.invalidate();const a25=MD.stats.get();
+ok(Math.abs((a25.materialPct-a5.materialPct)-2)<1e-9&&Math.abs((a25.essencePct-a5.essencePct)-0.4)<1e-9&&a25.absorbCostPct===a5.absorbCostPct,'Stomach Expansion Lv 6–25: +10% materials and +2% Essence each, absorb cost stays');
+const fb=MD.data.upgrades.familiarBinding;ok(!fb.maxLevel&&fb.beyond&&fb.beyond.from===60&&fb.beyond.perLevel.npGainPct===0.04,'realm upgrades: no cap; scaling keys keep growing past the old cap');
+ok(Math.abs(R.upgradeRaw(fb,61)-fb.cost.base*Math.pow(fb.cost.growth,61))<1e-6*R.upgradeRaw(fb,61),'realm upgrades: the price curve carries on past the old cap');
+const ev=Object.values(MD.data.upgrades).find(u=>u.group==='material'&&u.perLevel.playerEvasion&&!u.perLevel.atkPct&&!u.perLevel.hpPct&&!u.perLevel.defPct&&!u.perLevel.essencePct&&!u.perLevel.crit);
+if(ev&&ev.beyond){MD.newGame();MD.state.upgrades[ev.id]=ev.beyond.from;MD.stats.invalidate();const e1=MD.stats.get().playerEvasion;MD.state.upgrades[ev.id]=ev.beyond.from+100;MD.stats.invalidate();ok(MD.stats.get().playerEvasion===e1,'realm upgrades: evasion, speed and the like stop at the old cap');}
+ok(MD.data.upgrades.fearInoculation.maxLevel===40&&!MD.data.upgrades.fearInoculation.beyond,'an upgrade with no scaling key keeps its cap');
+MD.newGame();ok(!MD.realms.reached('saiki')&&MD.realms.reached('jura'),'realms reached: only what you have found');
+ok(!MD.realms.reached('konosuba'),'KonoSuba not reached on a new game');MD.state.stats.killsBy.flyingCabbage=1;MD.realms.noteReached(true);ok(MD.realms.reached('konosuba'),'old saves: realms with kills count as reached');
+const src=fs.readFileSync(root+'/scripts/ui.js','utf8');
+ok(/MD\.realms\.reached/.test(src.slice(src.indexOf('PANELS.prestige'))),'reincarnation text hides lines about realms you have not reached');
+ok(/equippedBar\(\) \+ PANELS\.abilities\.standSection/.test(src)&&/equippedBar\(\) \+ PANELS\.abilities\.fusionSection/.test(src),'equipped abilities and presets show on every Abilities sub-tab');
+ok(/loreBox\(r\.desc, 'realm-'/.test(src)&&/loreBox\(d\.desc, 'dungeon-'/.test(src)&&/loreBox\(r\.desc, 'raid-'/.test(src),'realm, raid and dungeon flavour text sits in a Lore details panel');}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

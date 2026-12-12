@@ -5,6 +5,18 @@
   const RM = MD.realms = {
     list() { return MD.data.realmOrder.map(id => MD.data.realms[id]); },
     unlocked(id) { return !!MD.state.realm.unlocked[id]; },
+    /** Reached in any life (v1.98.0): unlocked now, or recorded in the lifetime statistics. Spoiler checks use this,
+     *  so text about a realm (or its bosses) stays hidden until you have been there, and stays shown after a reincarnation. */
+    reached(id) { const st = MD.state; return !!(st.realm.unlocked[id] || (st.stats.realmsReached || {})[id]); },
+    /** Mark every unlocked realm as reached; old saves also count realms whose zone enemies were ever killed. */
+    noteReached(backfill, st) {
+      st = st || MD.state; const seen = st.stats.realmsReached || (st.stats.realmsReached = {});
+      for (const id in st.realm.unlocked) if (st.realm.unlocked[id]) seen[id] = true;
+      if (!backfill) return;
+      const kb = st.stats.killsBy || {};
+      for (const id of MD.data.realmOrder) { if (seen[id]) continue; const R = MD.data.realms[id];
+        if ((R.zones || []).some(z => (z.pool || []).some(p => kb[p.enemy] > 0) || (z.boss && kb[z.boss] > 0))) seen[id] = true; }
+    },
     /** A secret realm the player has not found yet: anything that belongs to it is shown as ??? (no spoilers). */
     secretHidden(id) { const r = MD.data.realms[id]; return !!(r && r.secret && !MD.state.realm.unlocked[id]); },
     /** An item a realm unlock asks for counts once it was held this life ("attuned"), so spending it later
@@ -30,7 +42,7 @@
       for (const r of RM.list()) {
         if (!r.implemented || RM.unlocked(r.id)) continue;
         if (RM.reqStatus(r.id).ok) {
-          MD.state.realm.unlocked[r.id] = true;
+          MD.state.realm.unlocked[r.id] = true; (MD.state.stats.realmsReached || (MD.state.stats.realmsReached = {}))[r.id] = true;
           RM.ensureProgress(r.id);
           MD.log('A rift opens: the realm of ' + r.name + ' is now reachable (Realms tab).', 'level');
           MD.bus.emit('realm:unlocked', { id: r.id });

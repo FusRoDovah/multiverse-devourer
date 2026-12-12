@@ -3,6 +3,8 @@
   'use strict';
   const N = MD.num;
 
+  MD.uncapUpgrades(); // realm material upgrades past their old cap (data/upgrades.js)
+
   const R = MD.resources = {
     names: { essence: 'Essence', research: 'Research Data', evoPoints: 'Evolution Points', fragments: 'Realm Fragments', prestige: 'Prestige' },
 
@@ -85,9 +87,15 @@
 
     /* ---- Upgrades ---- */
     upgradeLevel(id) { return N.safe(MD.state.upgrades[id]); },
+    /** Undiscounted price of the level after `lvl`. An upgrade with `beyond` (a later tier) uses that tier's own curve past beyond.from. */
+    upgradeRaw(u, lvl) {
+      const b = u.beyond;
+      if (b && lvl >= b.from) return b.cost.base * Math.pow(b.cost.growth, lvl - b.from);
+      return u.cost.base * Math.pow(u.cost.growth, lvl);
+    },
     upgradeCost(id) {
       const u = MD.data.upgrades[id], lvl = R.upgradeLevel(id);
-      const raw = u.cost.base * Math.pow(u.cost.growth, lvl);
+      const raw = R.upgradeRaw(u, lvl);
       return u.cost.item ? Math.ceil(raw) : Math.ceil(raw * (1 - MD.stats.get().upgradeCostPct));
     },
     upgradeMaxed(id) { const u = MD.data.upgrades[id]; return u.maxLevel > 0 && R.upgradeLevel(id) >= u.maxLevel; },
@@ -121,7 +129,7 @@
       const disc = u.cost.item ? 1 : 1 - MD.stats.get().upgradeCostPct;
       let total = 0, afford = 0, spent = 0;
       for (let i = 0; i < Math.min(n, cap, 100000); i++) {
-        const c = u.cost.item ? Math.ceil(u.cost.base * Math.pow(u.cost.growth, lvl + i)) : Math.ceil(u.cost.base * Math.pow(u.cost.growth, lvl + i) * disc);
+        const c = Math.ceil(R.upgradeRaw(u, lvl + i) * disc);
         if (!isFinite(c)) break;
         if (n !== Infinity) total += c;
         if (spent + c <= have) { spent += c; afford++; } else if (n === Infinity) break;
