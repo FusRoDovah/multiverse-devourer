@@ -2463,4 +2463,11 @@ const code=MD.saveManager.exportString();MD.newGame();MD.saveManager.importStrin
 MD.resources.addItem('deerCracker',1);MD.resources.spendItem('deerCracker',1);ok(RM.attuned('deerCracker'),'works for every item unlock (Deer Cracker)');
 MD.prestige.reincarnate(true);ok(!MD.realms.attuned('spiritCore'),'reincarnation clears attuned items (find it again each life)');}
 
+// Balance lab (v1.96.0): lab.html runs index.html's scripts (no ui.js / main.js), in order, then the bot and the page
+{const lab=fs.readFileSync(root+'/lab.html','utf8'),src=s=>[...s.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
+const want=src(html).filter(f=>!/ui\.js|main\.js/.test(f)).concat(['scripts/balancebot.js','scripts/labpage.js']);
+ok(src(lab).join()===want.join(),'lab.html loads the same scripts as index.html (minus ui.js / main.js), then balancebot.js and labpage.js');
+ok(!/<(script|link)[^>]+(src|href)="https?:/.test(lab)&&lab.indexOf('localStorage')>0&&lab.indexOf('MD_LAB_CLOCK')>0,'lab.html loads nothing from other sites, hides storage and fakes the clock before the game');
+ok(!src(html).some(f=>/balancebot|labpage/.test(f)),'the game itself does not load the balance bot');}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

@@ -41,6 +41,8 @@ data/frieren.js            realm Frieren (Mana Suppression; manaReader trait)
 data/saiki.js              secret realm Saiki K. (Keep a Low Profile: attention gauge, scripts/saiki.js)
 data/ultrakill.js          secret realm ULTRAKILL (Blood is Fuel, style meter, arms, weapon variants; scripts/ultrakill.js)
 scripts/wiki.js            the player wiki (wiki.html): reads MD.data only, hash routes, spoiler toggle, cross references (where to get / used in)
+scripts/balancebot.js      the balance-pass bot (a player who uses every mechanic, fake clock); used by lab.html and tests/balance.js, never by the game
+scripts/labpage.js         the Balance lab page (lab.html, linked from the Admin tab): live run, realm timeline, compare reports, save codes
 data/diaries.js            secret realm The Slime Diaries (Seasons of Tempest: the season follows the clock; scripts/diaries.js)
 data/starrail.js           secret realm Honkai: Star Rail (Weakness Break, Paths, six arc raids, God Mode; scripts/starrail.js)
 data/between.js            the final realm The Space Between (original; secret, opens after every other realm): Echoes, mirrors, the Devourer (scripts/between.js; load after every realm file)

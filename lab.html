@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multiverse Devourer — Balance lab</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='22' fill='%234fd6e8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/lab.css">
+</head>
+<body class="lab">
+  <header class="lab-head">
+    <h1>⚗️ Balance lab <small id="lab-ver"></small></h1>
+    <p class="dim">A bot plays the game from a fresh save (or a save you paste) using every mechanic, as fast as this computer allows, and reports where progress stalls. It runs only in this tab, on its own copy of the game: your save is never read or changed.</p>
+    <a class="btn ghost" href="index.html">▶ Back to the game</a>
+  </header>
+  <main id="lab-main" class="lab-main"><p class="dim">Loading the game…</p></main>
+
+  <!-- The bot's game gets its own clock and no storage, before any game script runs. -->
+  <script>
+    window.MD_LAB_CLOCK = { t: 0 };
+    (function () {
+      var RealDate = Date, BASE = RealDate.UTC(2026, 11, 1);
+      function FDate() { var a = Array.prototype.slice.call(arguments); return a.length ? new (Function.prototype.bind.apply(RealDate, [null].concat(a)))() : new RealDate(BASE + window.MD_LAB_CLOCK.t * 1000); }
+      FDate.prototype = RealDate.prototype; FDate.now = function () { return BASE + window.MD_LAB_CLOCK.t * 1000; };
+      FDate.UTC = RealDate.UTC; FDate.parse = RealDate.parse;
+      window.MD_REAL_DATE = RealDate; window.Date = FDate;
+      try { Object.defineProperty(window, 'localStorage', { value: undefined, configurable: true }); } catch (e) { /* the save manager falls back to memory */ }
+    })();
+  </script>
+  <!-- LAB-SCRIPTS-START: index.html's scripts without ui.js and main.js, in the same order (a test keeps them in sync) -->
+  <script src="scripts/core.js"></script>
+  <script src="data/abilities.js"></script>
+  <script src="data/enemies.js"></script>
+  <script src="data/realms.js"></script>
+  <script src="data/upgrades.js"></script>
+  <script src="data/evolution.js"></script>
+  <script src="data/equipment.js"></script>
+  <script src="data/raids.js"></script>
+  <script src="data/dungeons.js"></script>
+  <script src="data/tower.js"></script>
+  <script src="data/tempest.js"></script>
+  <script src="data/pups.js"></script>
+  <script src="data/loops.js"></script>
+  <script src="data/tech.js"></script>
+  <script src="data/fate.js"></script>
+  <script src="data/minigames.js"></script>
+  <script src="data/stands.js"></script>
+  <script src="data/den.js"></script>
+  <script src="data/herox.js"></script>
+  <script src="data/trade.js"></script>
+  <script src="data/army.js"></script>
+  <script src="data/tourism.js"></script>
+  <script src="data/labyrinth.js"></script>
+  <script src="data/federation.js"></script>
+  <script src="data/walpurgis.js"></script>
+  <script src="data/mushoku.js"></script>
+  <script src="data/dragonball.js"></script>
+  <script src="data/onepunch.js"></script>
+  <script src="data/nokotan.js"></script>
+  <script src="data/chainsaw.js"></script>
+  <script src="data/ultrakill.js"></script>
+  <script src="data/dandadan.js"></script>
+  <script src="data/youjo.js"></script>
+  <script src="data/gachiakuta.js"></script>
+  <script src="data/eminence.js"></script>
+  <script src="data/sololeveling.js"></script>
+  <script src="data/delicious.js"></script>
+  <script src="data/jujutsu.js"></script>
+  <script src="data/mashle.js"></script>
+  <script src="data/frieren.js"></script>
+  <script src="data/saiki.js"></script>
+  <script src="data/abyss.js"></script>
+  <script src="data/quartet.js"></script>
+  <script src="data/fma.js"></script>
+  <script src="data/gintama.js"></script>
+  <script src="data/shield.js"></script>
+  <script src="data/akashic.js"></script>
+  <script src="data/starrail.js"></script>
+  <script src="data/diaries.js"></script>
+  <script src="data/avatars.js"></script>
+  <script src="data/lateevolutions.js"></script>
+  <script src="data/rift.js"></script>
+  <script src="data/draft.js"></script>
+  <script src="data/melt.js"></script>
+  <script src="data/between.js"></script>
+  <script src="data/credits.js"></script>
+  <script src="data/rarefinds.js"></script>
+  <script src="data/loot.js"></script>
+  <script src="data/achievements.js"></script>
+  <script src="scripts/state.js"></script>
+  <script src="scripts/stats.js"></script>
+  <script src="scripts/resources.js"></script>
+  <script src="scripts/abilities.js"></script>
+  <script src="scripts/predator.js"></script>
+  <script src="scripts/sage.js"></script>
+  <script src="scripts/evolution.js"></script>
+  <script src="scripts/combat.js"></script>
+  <script src="scripts/automation.js"></script>
+  <script src="scripts/realms.js"></script>
+  <script src="scripts/equipment.js"></script>
+  <script src="scripts/rarefinds.js"></script>
+  <script src="scripts/loot.js"></script>
+  <script src="scripts/raids.js"></script>
+  <script src="scripts/dungeons.js"></script>
+  <script src="scripts/tower.js"></script>
+  <script src="scripts/prestige.js"></script>
+  <script src="scripts/ascension.js"></script>
+  <script src="scripts/rift.js"></script>
+  <script src="scripts/tempest.js"></script>
+  <script src="scripts/pups.js"></script>
+  <script src="scripts/shadows.js"></script>
+  <script src="scripts/senshi.js"></script>
+  <script src="scripts/jujutsu.js"></script>
+  <script src="scripts/saiki.js"></script>
+  <script src="scripts/ultrakill.js"></script>
+  <script src="scripts/abyss.js"></script>
+  <script src="scripts/quartet.js"></script>
+  <script src="scripts/alchemy.js"></script>
+  <script src="scripts/gintama.js"></script>
+  <script src="scripts/shield.js"></script>
+  <script src="scripts/akashic.js"></script>
+  <script src="scripts/starrail.js"></script>
+  <script src="scripts/between.js"></script>
+  <script src="scripts/diaries.js"></script>
+  <script src="scripts/avatars.js"></script>
+  <script src="scripts/loops.js"></script>
+  <script src="scripts/tech.js"></script>
+  <script src="scripts/supply.js"></script>
+  <script src="scripts/heroassoc.js"></script>
+  <script src="scripts/fate.js"></script>
+  <script src="scripts/grailwar.js"></script>
+  <script src="scripts/minigames.js"></script>
+  <script src="scripts/stands.js"></script>
+  <script src="scripts/den.js"></script>
+  <script src="scripts/dengames.js"></script>
+  <script src="scripts/herox.js"></script>
+  <script src="scripts/trade.js"></script>
+  <script src="scripts/army.js"></script>
+  <script src="scripts/tourism.js"></script>
+  <script src="scripts/labyrinth.js"></script>
+  <script src="scripts/diplomacy.js"></script>
+  <script src="scripts/walpurgis.js"></script>
+  <script src="scripts/ciel.js"></script>
+  <script src="scripts/achievements.js"></script>
+  <script src="scripts/expeditions.js"></script>
+  <script src="scripts/guild.js"></script>
+  <script src="scripts/admin.js"></script>
+  <script src="scripts/codes.js"></script>
+  <script src="scripts/statistics.js"></script>
+  <script src="scripts/presets.js"></script>
+  <script src="scripts/notify.js"></script>
+  <script src="scripts/saveManager.js"></script>
+  <script src="scripts/cloud.js"></script>
+  <script src="scripts/offline.js"></script>
+  <script src="scripts/gameLoop.js"></script>
+  <script src="scripts/background.js"></script>
+  <script src="scripts/nav.js"></script>
+  <!-- LAB-SCRIPTS-END -->
+  <script src="scripts/balancebot.js"></script>
+  <script src="scripts/labpage.js"></script>
+</body>
+</html>

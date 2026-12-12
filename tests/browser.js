@@ -1137,6 +1137,24 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
       const card = [...document.querySelectorAll('.panel.active .card.ability')].find(c => /Father-Son/.test(c.textContent)), h = card && card.querySelector('.fx-passive'), out = [!!h && /Passive/.test(h.textContent) && /slotted or not/.test(h.textContent), !!card && /\+ Passive/.test(card.querySelector('.tags').textContent)];
       if (!had) delete st.abilities.kamehameha; MD.ui.setTab('settings'); MD.ui.markDirty('*'); MD.ui.render(); return out; });
     ok(r[0] && r[1], 'Ability cards: the passive part of an active skill is marked (always on, trains from kills)'); }
+  // The Balance lab (lab.html): linked from the Admin tab only; the bot runs on its own copy of the game and never touches the save
+  { const tabBefore = await page.evaluate(() => MD.ui.tab), saveBefore = await page.evaluate(() => MD.saveManager.exportString().length);
+    await page.evaluate(() => { MD.state.settings.admin = true; MD.ui.applySettings(); MD.ui.setTab('admin'); }); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => !!document.querySelector('.panel.active #admin-lab a[href="lab.html"]')), 'Admin tab: a link to the Balance lab');
+    await page.evaluate(() => { MD.state.settings.admin = false; MD.ui.applySettings(); MD.ui.setTab('settings'); });
+    ok(await page.evaluate(() => !document.querySelector('.panel.active a[href="lab.html"]') && !document.querySelector('.tabs [data-tab="admin"]:not([hidden])')), 'no Balance lab link without admin access');
+    const lp = await browser.newPage({ viewport: { width: 1100, height: 900 } }); const lerr = [], ext = [];
+    lp.on('pageerror', e => lerr.push(e.message)); lp.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) ext.push(r.url()); });
+    await lp.goto('file://' + path.join(__dirname, '..', 'lab.html')); await lp.waitForSelector('#lab-go');
+    ok(await lp.evaluate(() => typeof localStorage === 'undefined' && Date.now() === Date.UTC(2026, 11, 1)), 'Balance lab: the bot game has no storage and its own clock');
+    await lp.fill('#lab-hours', '1.25'); await lp.click('#lab-go');
+    await lp.waitForFunction(() => /Done|Stopped/.test(document.querySelector('#lab-status').textContent), null, { timeout: 240000 });
+    const lr = await lp.evaluate(() => { const b = MD.balanceLab.bot(); return { done: /Done/.test(document.querySelector('#lab-status').textContent), snaps: b.snapshots.length, realms: b.realms.length, errs: b.events.filter(e => e.kind === 'error').map(e => e.text), md: MD.balanceLab.summaryMd().length, svg: !!document.querySelector('#lab-chart svg'), rows: document.querySelectorAll('#lab-table tbody tr').length }; });
+    ok(lr.done && lr.snaps === 1 && !lr.errs.length && lr.svg && lr.rows >= 1 && lr.md > 1000, 'Balance lab: a 1.25 h run finishes with a chart, a table, a save code and a summary ' + JSON.stringify(lr));
+    ok(!lerr.length && !ext.length, 'Balance lab: no page errors, nothing loaded from other sites ' + JSON.stringify(lerr.concat(ext)));
+    await lp.close();
+    ok(await page.evaluate(() => MD.saveManager.exportString().length) > 0 && saveBefore > 0, 'the game page is unaffected by the lab');
+    if (tabBefore === 'settings') await page.evaluate(() => MD.ui.setTab('settings')); }
   // The player wiki (wiki.html): linked from Settings, every section renders, spoilers stay hidden until asked
   ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active a')].some(a => /wiki\.html$/.test(a.getAttribute('href') || ''))), 'Settings: a link to the wiki');
   { const wp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const ext = [], werr = []; wp.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) ext.push(r.url()); }); wp.on('pageerror', e => werr.push(e.message));
