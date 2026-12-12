@@ -68,6 +68,7 @@
       st.upgrades = {}; st.items = coin > 0 ? { marksmanCoin: Math.min(1, coin) } : {};
       st.predator.level = 1; st.predator.xp = 0;
       st.sage.level = Math.min(st.sage.level, 1 + 3 * P.level('sageEcho')); st.sage.xp = 0; // Great Sage's Echo keeps some of its levels
+      if (MD.sage.recall(st.sage)) MD.log('◉ Great Sage remembers its bestiary: it starts this life at level ' + st.sage.level + '.', 'sage'); // analysis is kept, so its XP is too
       const R = st.sage.research, ak = Math.max(P.level('akashicRecords'), MD.ascension.keepAutomation() ? 1 : 0); // Eternal Memory
       R.slots = []; R.queue = [];
       if (ak < 2) {
