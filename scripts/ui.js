@@ -4,6 +4,8 @@
 (function (MD) {
   'use strict';
   const N = MD.num, fmt = MD.fmt, esc = MD.esc;
+  /** Flavour text in a closed “Lore” details panel (v1.98.0, owner: keep the main view clean). dk keeps it open across rebuilds. */
+  const loreBox = (text, dk) => text ? '<details class="lore"' + (dk ? ' data-dk="lore-' + esc(dk) + '"' : '') + '><summary>📜 Lore</summary><p>' + esc(text) + '</p></details>' : '';
   const $ = (sel, root) => (root || document).querySelector(sel);
 
   /* ---------- tiny DOM helpers ---------- */
@@ -1584,7 +1586,7 @@
         (MD.gintama.active() && !MD.combat.rt.raid ? '<div class="event-strip" role="note">' + MD.gintama.def().icon + ' <b>' + esc(MD.gintama.def().name) + '</b> — ' + esc(MD.gintama.def().desc) + '</div>' : '') +
         (MD.abyss.level() ? '<div class="event-strip abyss-strip" role="note">🩸 <b>Strain of ascending</b> (layer ' + MD.abyss.level() + ': ' + esc(MD.data.abyssConfig.layers[MD.abyss.level()]) + ') — −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP' + (MD.abyss.numb() ? ', no telegraphs' : '') + ' · <span class="mono" data-until="' + MD.state.abyss.until + '">' + MD.fmtTime(MD.abyss.left()) + '</span> left</div>' : '') +
         '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
-        '<div class="zp"><div class="bar-label"><span>' + esc(z.desc) + '</span><b data-k="zkills"></b></div>' + bar('xp', 'zbar') + '</div>' +
+        '<div class="zp"><div class="bar-label"><span data-tip="' + esc(z.desc) + '">Exploring ' + esc(z.name) + ' <span class="dim">ⓘ</span></span><b data-k="zkills"></b></div>' + bar('xp', 'zbar') + '</div>' +
         (MD.sage.has('scentTracking') ? (() => { const t = MD.combat.huntTarget(z); return '<button class="btn sm' + (t ? ' primary' : '') + '" data-action="huntPick" data-tip="' + (t ? 'Hunting ' + esc(MD.data.enemies[t].name) + ': about ' + Math.round(MD.combat.huntShare() * 100) + '% of encounters. Click to change or stop.' : 'Scent Tracking: choose an enemy of this zone to hunt.') + '">🎯 ' + (t ? esc(MD.data.enemies[t].name) : 'Hunt') + '</button>'; })() : '') +
         (z.boss ? '<button class="btn sm" data-action="boss" data-can="boss" data-k="bossbtn" data-tip="Challenge ' + esc(MD.data.enemies[z.boss].name) + '. Available after exploring the zone.">★ Challenge ' + esc(MD.data.enemies[z.boss].name) + '</button>' : '') +
         '</div>' +
@@ -1786,8 +1788,8 @@
       if (MD.codes.silent()) return '<p class="sage-voice">🔇 “…”</p><p class="dim" style="font-size:12.5px">Great Sage is silent (NO-SAGE challenge). It still analyses in the background — it just will not tell you anything.</p>';
       if (!f) return '<p class="sage-voice">“Report: no hostile presence. Proceeding to next encounter.”</p>';
       const en = f.enemy, e = en.def, a = MD.sage.analysis(e.id), t = tierOf(e.id), st = MD.state;
-      let h = '<div class="bar-label"><span>' + esc(e.name) + ' · ' + MD.sage.TIER_TEXT[t] + '</span><b>' + a.toFixed(0) + '%</b></div><div class="bar research"><i style="width:' + a.toFixed(1) + '%"></i></div>';
-      h += '<p class="muted" style="margin-top:8px;font-size:13px">' + (t >= 1 ? esc(e.desc) : '<span class="unknown">Unidentified ' + esc(e.kind) + '.</span>') + '</p>';
+      let h = '<div class="bar-label"><span' + (t >= 1 ? ' data-tip="' + esc(e.desc) + '"' : '') + '>' + esc(e.name) + (t >= 1 ? ' <span class="dim">ⓘ</span>' : '') + ' · ' + MD.sage.TIER_TEXT[t] + '</span><b>' + a.toFixed(0) + '%</b></div><div class="bar research"><i style="width:' + a.toFixed(1) + '%"></i></div>';
+      if (t < 1) h += '<p class="muted" style="margin-top:8px;font-size:13px"><span class="unknown">Unidentified ' + esc(e.kind) + '.</span></p>'; // the description: tooltip on the name (v1.98.0)
       h += '<dl class="kv">' +
         '<dt>Health</dt><dd>' + approx(en.maxHp, t) + '</dd><dt>Attack</dt><dd>' + approx(en.atk, t) + '</dd><dt>Defence</dt><dd>' + approx(en.armor, t) + '</dd>' +
         '<dt>Attack interval</dt><dd>' + (t >= 2 ? (e.interval ? e.interval + 's' : '—') : '???') + '</dd></dl>';
@@ -2192,18 +2194,28 @@
       if ((V === 'stands' && !showStands) || (V === 'servants' && !showServ) || (V === 'heroes' && !showHero) || (V === 'arsenal' && !showUk)) V = U.abView = 'abilities';
       const tabs = '<div class="subtabs">' + [['abilities', '✦ Abilities', all.length], showStands && ['stands', '「」 Stands', standN + '/' + standAll.length], showServ && ['servants', '⚜ Servants', servN + '/' + servAll.length], showHero && ['heroes', '⭐ Heroes', heroN + '/' + heroAll.length], showUk && ['arsenal', '🔫 Arsenal', ukN + '/' + ukAll.length], ['synergies', '⚯ Synergies', synFound + '/' + synAll], ['fusions', '⚗ Fusions', fuseDone + '/' + fuseAll]].filter(Boolean).map(t =>
         '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="abView" data-v="' + t[0] + '">' + t[1] + ' <span class="dim">' + t[2] + '</span>' + (t[0] === 'fusions' && fuseReady ? ' <span class="badge-dot" title="' + fuseReady + ' fusion(s) ready"></span>' : '') + '</button>').join('') + '</div>';
-      if (V === 'stands') return tabs + PANELS.abilities.standSection(standAll);
-      if (V === 'servants') return tabs + PANELS.abilities.servantSection(servAll);
-      if (V === 'heroes') return tabs + PANELS.abilities.heroSection(heroAll);
-      if (V === 'arsenal') return tabs + PANELS.abilities.arsenalSection(ukAll);
-      if (V === 'synergies') return tabs + PANELS.abilities.synergySection();
-      if (V === 'fusions') return tabs + PANELS.abilities.fusionSection();
+      if (V === 'stands') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.standSection(standAll);
+      if (V === 'servants') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.servantSection(servAll);
+      if (V === 'heroes') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.heroSection(heroAll);
+      if (V === 'arsenal') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.arsenalSection(ukAll);
+      if (V === 'synergies') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.synergySection();
+      if (V === 'fusions') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.fusionSection();
       return tabs + PANELS.abilities.presetsCard() + '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (MD.state.stand ? ' · Stand: 「' + esc(MD.abilities.displayName(MD.state.stand)) + '」' : '') + '</span></div><div class="loadout-row">' + lo + '</div>' +
         '<div class="section-title"><h2>Acquired</h2><span class="dim">' + (owned.length === all.length ? all.length + ' abilities' : owned.length + ' of ' + all.length + ' shown') + '</span></div>' + filters +
         (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No abilities match this filter.</p>') +
         (locked.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + locked.length + ' still to find</span></div><div class="grid grid-cards">' + locked.map(PANELS.abilities.lockedCard).join('') + '</div>' : '');
     },
     searchText(id) { const d = MD.abilities.view(id); return (MD.abilities.displayName(id) + ' ' + (d.description || '') + ' ' + MD.data.skillClasses[MD.abilities.skillClass(id)].name).toLowerCase(); },
+    /** Compact bar on every Abilities sub-tab but the first (v1.98.0, owner): what is equipped now, and one-click presets. */
+    equippedBar() {
+      const st = MD.state, nm = id => esc(MD.abilities.displayName(id)), L = MD.presets.list();
+      const slots = st.loadout.map((id, i) => '<span class="chip' + (id ? '' : ' dim') + '">' + (i + 1) + '. ' + (id ? nm(id) : 'empty') + '</span>').join('');
+      const extra = [st.stand && '「' + nm(st.stand) + '」', st.hero && '⭐ ' + nm(st.hero), st.servant && '⚜ ' + nm(st.servant), st.arm && '🔫 ' + nm(st.arm)].filter(Boolean).map(x => '<span class="chip">' + x + '</span>').join('');
+      return '<div class="card equipped-bar"><div class="preset-row" style="margin-top:0"><span class="dim">Equipped</span>' + slots + extra + '</div>' +
+        '<div class="preset-row"><span class="dim">Presets</span>' + L.map((p, i) => '<button class="chip-btn' + (MD.presets.matches(i) ? ' on' : '') + '" data-action="presetApply" data-i="' + i + '">' + esc(p.name) + '</button>').join('') +
+        '<button class="chip-btn" data-action="presetSave" data-can="presetSave" data-tip="Save your current abilities, Stand, Hero, Servant and gear as a new preset">+ Save current</button>' +
+        '<button class="chip-btn" data-action="abView" data-v="abilities" data-tip="Edit slots and manage presets on the Abilities sub-tab">Manage…</button></div></div>';
+    },
     /** Loadout presets card (Abilities tab). */
     presetsCard() {
       const L = MD.presets.list(), nm = id => (id ? esc(MD.abilities.displayName(id)) : '');
@@ -2365,7 +2377,9 @@
   PANELS.upgrades = {
     row(id, realmLabel) {
       const u = MD.data.upgrades[id], lvl = MD.resources.upgradeLevel(id), maxed = MD.resources.upgradeMaxed(id);
-      const eff = Object.keys(u.perLevel).map(k => STAT_LABELS[k] ? STAT_LABELS[k](u.perLevel[k]) : MOD_LABELS[k] ? MOD_LABELS[k](u.perLevel[k]) : k).join(', ');
+      const effOf = P => Object.keys(P).map(k => STAT_LABELS[k] ? STAT_LABELS[k](P[k]) : MOD_LABELS[k] ? MOD_LABELS[k](P[k]) : k).join(', ');
+      const B = u.beyond, inB = B && lvl >= B.from, eff = effOf(inB ? B.perLevel : u.perLevel); // a later tier (e.g. Stomach Expansion's Bottomless levels) has its own effect
+      const tierNote = !B ? '' : inB ? ' <span class="dim">(' + esc(B.name) + ': Lv ' + (B.from + 1) + (u.maxLevel ? '–' + u.maxLevel : '+') + '; the first ' + B.from + ' levels gave ' + esc(effOf(u.perLevel)) + ' each)</span>' : ' <span class="dim">Lv ' + (B.from + 1) + (u.maxLevel ? '–' + u.maxLevel : '+') + ' (' + esc(B.name) + '): ' + esc(effOf(B.perLevel)) + ' each.</span>';
       const cost = MD.resources.upgradeCost(id), it = u.cost.item ? MD.data.items[u.cost.item] : null;
       const costLabel = it ? it.icon + ' ' + fmt(cost) + ' ' + it.name : '◆ ' + fmt(cost);
       const have = it ? ' <span class="dim">(have ' + fmt(MD.resources.itemCount(u.cost.item)) + ')</span>' : '';
@@ -2377,7 +2391,7 @@
       const multi = [10, 100].filter(n => left > n).map(n => '<button class="btn sm ghost" data-action="buyUpgradeN" data-id="' + id + '" data-n="' + n + '" data-can="upgrade:' + id + '" data-tip="' + esc(bulk(n)) + '">×' + n + '</button>').join('') +
         '<button class="btn sm ghost" data-action="buyUpgradeN" data-id="' + id + '" data-n="max" data-can="upgrade:' + id + '" data-tip="' + esc(bulk(Infinity)) + '">Max</button>';
       return '<div class="item-row up-row"><div class="body">' + (realmLabel ? '<div class="kicker up-realm">' + esc(realmLabel) + '</div>' : '') + '<div class="nm">' + esc(u.name) + ' <span class="lv">Lv ' + lvl + (u.maxLevel ? '/' + u.maxLevel : '') + '</span></div>' +
-        '<div class="ds">' + esc(u.desc) + ' <b>Per level:</b> ' + esc(eff) + '.' + have + msText + '</div>' + auto + '</div>' +
+        '<div class="ds">' + esc(u.desc) + ' <b>Per level:</b> ' + esc(eff) + '.' + tierNote + have + msText + '</div>' + auto + '</div>' +
         (maxed ? '<span class="chip">Maxed</span>' : '<div class="up-buy"><button class="btn" data-action="buyUpgrade" data-id="' + id + '" data-can="upgrade:' + id + '"><span class="cost ' + (it ? '' : 'c-essence') + '">' + costLabel + '</span></button><div class="up-bulk">' + multi + '</div></div>') + '</div>';
     },
     build() {
@@ -2926,14 +2940,14 @@
         const mods = (r.modifiers || []).map(m => '<div class="ds"><b>' + esc(m.name) + ':</b> ' + esc(m.desc) + '</div>').join('');
         return '<div class="card zone-card' + (cur ? ' current' : '') + (r.finale ? ' finale' : '') + (un || r.implemented ? '' : ' locked') + '"><div class="row between"><h3>' + esc(r.name) + '</h3>' +
           (cur ? '<span class="chip weak">You are here</span>' : un ? '<button class="btn sm" data-action="travelRealm" data-id="' + r.id + '" data-can="travelRealm:' + r.id + '">Travel</button>' : '<span class="chip">' + (r.implemented ? 'Locked' : 'Not implemented yet') + '</span>') + '</div>' +
-          '<p class="muted" style="margin:0;font-size:13px"><i>' + esc(r.tagline) + '</i> ' + esc(r.desc) + '</p>' + mods + req + '</div>';
+          '<p class="muted" style="margin:0;font-size:13px"><i>' + esc(r.tagline) + '</i></p>' + mods + req + loreBox(r.desc, 'realm-' + r.id) + '</div>';
       }).join('');
       const zones = realm.zones.map((z, i) => {
         if (z.secret && !MD.combat.zoneOpen(i)) return '<div class="card zone-card locked secret"><div class="row between"><h3>✧ ???</h3><span class="chip">Secret</span></div><p class="dim" style="margin:0;font-size:13px">' + esc(z.secretHint || 'Something is hidden here.') + '</p></div>';
         const unlocked = MD.combat.zoneOpen(i), cur = i === MD.combat.zi(), zk = MD.combat.kills(i);
         const pool = z.pool.map(p => { const e = MD.data.enemies[p.enemy]; return (st.stats.killsBy[e.id] || MD.sage.analysis(e.id)) ? e.icon + ' ' + esc(e.name) : '?'; }).join(' · ');
         return '<div class="card zone-card' + (cur ? ' current' : '') + (unlocked ? '' : ' locked') + (z.secret ? ' secret' : '') + '"><div class="row between"><h3>' + (z.secret ? '✧ ' : (realm.zones.slice(0, i + 1).filter(q => !q.secret).length) + '. ') + esc(z.name) + '</h3><span class="chip">' + (z.secret ? 'Secret · ' : '') + MD.threat.zone(z, true) + '</span></div>' +
-          '<p class="muted" style="font-size:13px;margin:0">' + esc(z.desc) + '</p>' +
+          loreBox(z.desc, 'zone-' + realm.id + '-' + z.id) +
           (unlocked ? '<div class="bar-label"><span>Explored</span><b>' + Math.min(zk, z.killsToClear) + '/' + z.killsToClear + '</b></div><div class="bar xp"><i style="width:' + (100 * Math.min(1, zk / z.killsToClear)).toFixed(0) + '%"></i></div>' +
             '<div class="dim" style="font-size:12px">' + pool + '</div>' +
             (z.boss ? '<div style="font-size:12.5px">Boss: ' + esc(MD.data.enemies[z.boss].name) + ' ' + (MD.combat.bossDone(i) ? '<span class="c-good">defeated</span>' : '<span class="c-warn">undefeated</span>') + '</div>' : '') +
@@ -3147,7 +3161,7 @@
       if (act && act.id === id) action = '<button class="btn danger" data-action="abandonRaid">Abandon raid</button>';
       else action = '<button class="btn primary" data-action="enterRaid" data-id="' + id + '" data-can="raid:' + id + '">' + 'Enter raid · ' + keyItem.icon + ' 1 ' + esc(keyItem.name) + (here ? '' : ' (travels to ' + esc(MD.data.realms[r.realm].name) + ')') + jitMark('raid', id, MD.raids.canEnter(id)) + '</button>';
       return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + r.icon + ' ' + esc(r.name) + '</h2><span class="kicker">' + esc(MD.data.realms[r.realm].name) + ' · ' + MD.threat.raid(r) + '</span></div>' +
-        '<p class="muted">' + esc(r.desc) + '</p>' + (un ? '' : reqs) + phases +
+        (un ? '' : reqs) + phases + loreBox(r.desc, 'raid-' + id) +
         '<div class="excl"><div class="kicker">Raid-exclusive rewards (first clear) — obtainable nowhere else</div><div>' + excl.map(x => '<span class="chip weak">' + esc(x) + '</span>').join(' ') + '</div>' +
         '<div class="dim" style="font-size:12px;margin-top:4px">Every clear: ' + Object.keys(r.repeat.items).map(i => MD.data.items[i].name).join(', ') + ', ' + r.repeat.fragments + ' Realm Fragments (×3 on first clear), 5 EP once.' + (r.exclusive.equipment.length ? ' Repeat clears: ' + Math.round(MD.raids.REPEAT_GEAR_CHANCE * 100) + '% chance to get its exclusive gear again with a new quality roll (the better one is kept); you can also reforge it in Gear & Crafting.' : '') + '</div></div>' +
         '<div class="row between" style="margin-top:10px"><span class="dim">Key: ' + keyItem.icon + ' ' + esc(keyItem.name) + ' ×' + MD.resources.itemCount(r.key) + (keyRec ? (MD.equipment.recipeKnown(keyRec) ? ' (craft in Gear & Crafting)' : ' (recipe not yet known)') : '') + ' · cleared ' + cleared + '× · best ' + best + '/' + r.phases.length + '</span>' + action + '</div></div>';
@@ -3760,14 +3774,14 @@
         const secretChip = ['secret', 'deep'].map(w => { const sc = d[w]; if (!sc) return ''; return DG.secretClaimed(id, w) ? ' <span class="chip weak secret-chip">✓ F' + sc.floor + ': ' + esc(DG.secretName(sc)) + '</span>' : ' <span class="chip secret-chip" data-tip="' + esc(sc.hint) + '">✧ F' + sc.floor + ': ???</span>'; }).join('');
         const reqs = un ? '' : '<ul class="reqs">' + d.unlock.concat([{ type: 'realm', realm: d.realm }]).map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
         return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">' + esc(MD.data.realms[d.realm].name) + ' · from ' + MD.threat.text(MD.threat.poolEp(DG.pool(id), d.baseMult), true) + ', +' + +((d.growth - 1) * 100).toFixed(1) + '%/floor, half past F' + R.DEEP_FROM + '</span></div>' +
-          '<p class="muted">' + esc(d.desc) + '</p>' + reqs +
+          reqs + loreBox(d.desc, 'dungeon-' + id) +
           '<div style="margin:6px 0">' + ms + secretChip + '</div>' +
           '<div class="dim" style="font-size:12px">Floor 10 relic (dungeon-exclusive): <b>' + esc(relic.name) + '</b> — ' + esc(modText(relic.mods).join(', ')) + '. Guardian floors past 10 have a ' + Math.round(R.RELIC_REPEAT_CHANCE * 100) + '% chance to drop it again (better quality kept).</div>' +
-          '<div class="row between" style="margin-top:10px"><span class="dim">Deepest floor: ' + best + ' · runs: ' + st.dungeons.runs + '</span><button class="btn primary" data-action="dgEnter" data-id="' + id + '" data-can="dgEnter:' + id + '">' + (st.realm.current === d.realm ? 'Enter' : 'Travel & enter') + '</button></div></div>';
+          '<div class="row between" style="margin-top:10px"><span class="dim">Deepest floor: ' + best + ' · runs: ' + fmt(st.dungeons.runsBy[id] || 0) + '</span><button class="btn primary" data-action="dgEnter" data-id="' + id + '" data-can="dgEnter:' + id + '">' + (st.realm.current === d.realm ? 'Enter' : 'Travel & enter') + '</button></div></div>';
       }).join('');
       return PANELS.ciel('dungeons') + '<div class="section-title"><h2>Dungeons</h2><span class="dim">roguelike delves · choose rooms, collect boons, push deeper · active play only</span></div>' +
         '<p class="muted" style="font-size:13px;margin-top:-4px">Every floor offers 2–3 rooms; every ' + R.BOSS_EVERY + 'th floor is a guardian. Loot gathers in your satchel: leave between rooms to keep it all, or die and keep half. HP carries from room to room. Kills still give their normal Essence, XP, analysis and absorption.</p>' +
-        '<div class="grid grid-2">' + cards + '</div>';
+        '<div class="grid grid-2">' + cards + '</div>' + (st.dungeons.runs ? '<p class="dim" style="font-size:12.5px;margin-top:8px">' + fmt(st.dungeons.runs) + ' dungeon runs in total' + (Object.values(st.dungeons.runsBy).reduce((a, b) => a + b, 0) < st.dungeons.runs ? ' (runs before v1.98.0 were not counted per dungeon)' : '') + '.</p>' : '');
     }
   };
 
@@ -3990,13 +4004,27 @@
           '<div class="ds">' + (l ? 'Now: ' + esc(n.text(l)) : '<span class="dim">Not learned</span>') + (max ? '' : ' · <span class="dim">next: ' + esc(n.text(l + 1)) + '</span>') + '</div></div>' +
           (max ? '<span class="chip weak">Max</span>' : '<button class="btn sm" data-action="soulBuy" data-id="' + id + '" data-can="soulBuy:' + id + '">' + P.cost(id) + ' Souls</button>') + '</div>';
       }).join('');
-      const keep = ['All abilities, their levels, mastery and evolutions', 'Gluttony, Raphael and later unique skills', 'Your gear (quality and levels) and absorbed traits', 'Great Sage\'s analysis and Insight', 'Dungeon and Tower records, guild rank, lifetime statistics', 'Your named allies and their levels', 'Stands and Servants (abilities), Holy Grail War and Grail Draft titles, the Grail Blessing and Meltlilith\'s heart', 'Your walked Path in Honkai: Star Rail (each Path re-opens with its arc\'s raid)', 'Shion\'s cooking experience (and your current meal), tarot destinies and the Arrow\'s record', 'Souls freed from Terence\'s dolls and your poker record', 'Servant ascension (Masterwork), hero powers and your best Trust, Zenkai and Hero Association records',
-        'Demon Lord favour from the Walpurgis Banquet', 'Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road', 'The Tempest Army: corps levels and missions on the march', 'Harvest Festival evolutions of your allies', 'Labyrinth guardians and Masters, treaties, tournament records (dormant until the Labyrinth Gate and the Embassy are rebuilt)', 'Your Shadow Army (soldiers and named shadows)', 'Senshi\'s current meal and what is in his pot', 'Sukuna\'s fingers you have eaten', 'Your attention in Saiki\'s world (it calms down anyway)', 'The strain of ascending, if you carry it (it wears off by itself)', 'Isekai Quartet\'s Band Together! record', 'Your Equivalent Exchange record', 'Gintama\'s current arc and episode count', 'Your shield counter record', 'The Slime Diaries\' season record', 'Return by Death Loop stars and Witch\'s Scent',
-        'Finished Technology projects (the workshop reopens with the Research Institute)', 'Rift Shards, Rift gear and Rift records', 'Your Dragon Tree and Dragon Factors', 'Loadout presets (abilities and gear you still own)', 'Codes, challenge counters and lore secrets', 'Total EP: species and archetype nodes are refunded in full'];
-      if (MD.state.flags.betweenFound) keep.push('The Space Between stays found (it does not wait for the other worlds again), and the pieces of other worlds that Devour the Multiverse kept');
-      const lose = ['Level, Essence, Research Data, upgrades and materials — including Grail Shards, Arrow Fragments, Tarot Cards and Soul Chips', 'Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : ''), 'Predator and Great Sage levels' + (P.level('sageEcho') ? ' — Great Sage keeps up to level ' + (1 + 3 * P.level('sageEcho')) + ' (Great Sage\'s Echo)' : '') + '; Great Sage keeps the levels its bestiary analysis earned', 'Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : ''), 'Species, archetype nodes and ranks (EP refunded; your Attuned Paths stay chosen)', 'Tempest\'s buildings (the town is rebuilt)', 'Ciel\'s operations are switched off (this life must clear its dungeons and raids again)',
-        'Realm standing: Trust (To Be Hero X), Zenkai stacks (Dragon Ball) and Hero Association points (One Punch Man) start from zero',
-        'Secret realms open again by their own requirements' + (() => { const D = MD.data, keys = D.realmOrder.filter(r => D.realms[r].secret && MD.realms.unlocked(r)).map(r => { const it = (D.realms[r].unlock || []).find(q => q.type === 'item'); return it && D.items[it.item] ? D.realms[r].name + ' needs ' + D.items[it.item].name + ' in your pocket' : null; }).filter(Boolean); return keys.length ? ' — ' + keys.join(', ') : ''; })()];
+      // Spoiler protection (v1.98.0, owner): a line that names a realm, its mechanics or its people shows only once you have
+      // reached that realm in any life (MD.realms.reached). [text, realm] — realm null = always shown.
+      const seen = r => !r || MD.realms.reached(r), pick = L => L.filter(x => seen(x[1])).map(x => x[0]);
+      const hidden = L => L.filter(x => !seen(x[1])).length;
+      const keepL = [['All abilities, their levels, mastery and evolutions'], ['Gluttony, Raphael and later unique skills'], ['Your gear (quality and levels) and absorbed traits'], ['Great Sage\'s analysis and Insight'], ['Dungeon and Tower records, guild rank, lifetime statistics'], ['Your named allies and their levels'],
+        ['Stands, the Stand Arrow\'s record and tarot destinies', 'jojo'], ['Servants, Holy Grail War and Grail Draft titles and the Grail Blessing', 'fate'], ['Meltlilith\'s heart', MD.state.melt && MD.state.melt.heart ? null : 'never'],
+        ['Your walked Path in Honkai: Star Rail (each Path re-opens with its arc\'s raid)', 'starrail'], ['Shion\'s cooking experience (and your current meal)'], ['Souls freed from Terence\'s dolls and your poker record', 'jojo'],
+        ['Servant ascension (Masterwork)', 'fate'], ['Hero powers and your best Trust', 'herox'], ['Your best Zenkai record', 'dragonball'], ['Your best Hero Association record', 'onepunch'],
+        ['Demon Lord favour from the Walpurgis Banquet'], ['Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road'], ['The Tempest Army: corps levels and missions on the march'], ['Harvest Festival evolutions of your allies'], ['Labyrinth guardians and Masters, treaties, tournament records (dormant until the Labyrinth Gate and the Embassy are rebuilt)'],
+        ['Your Shadow Army (soldiers and named shadows)', 'sololeveling'], ['Senshi\'s current meal and what is in his pot', 'delicious'], ['Sukuna\'s fingers you have eaten', 'jujutsu'], ['Your attention in Saiki\'s world (it calms down anyway)', 'saiki'], ['The strain of ascending, if you carry it (it wears off by itself)', 'abyss'],
+        ['Isekai Quartet\'s Band Together! record', 'quartet'], ['Your Equivalent Exchange record', 'fma'], ['Gintama\'s current arc and episode count', 'gintama'], ['Your shield counter record', 'shield'], ['The Slime Diaries\' season record', 'diaries'], ['Return by Death Loop stars and Witch\'s Scent', 'rezero'],
+        ['Finished Technology projects (the workshop reopens with the Research Institute)'], ['Rift Shards, Rift gear and Rift records'], ['Your Dragon Tree and Dragon Factors'], ['Loadout presets (abilities and gear you still own)'], ['Codes, challenge counters and lore secrets'], ['Total EP: species and archetype nodes are refunded in full']];
+      if (MD.state.flags.betweenFound) keepL.push(['The Space Between stays found (it does not wait for the other worlds again), and the pieces of other worlds that Devour the Multiverse kept']);
+      const keep = pick(keepL);
+      const mats = [['Grail Shards', 'fate'], ['Arrow Fragments', 'jojo'], ['Tarot Cards', 'jojo'], ['Soul Chips', 'jojo']].filter(x => seen(x[1])).map(x => x[0]);
+      const standing = [['Trust (To Be Hero X)', 'herox'], ['Zenkai stacks (Dragon Ball)', 'dragonball'], ['Hero Association points (One Punch Man)', 'onepunch']].filter(x => seen(x[1])).map(x => x[0]);
+      const loseL = [['Level, Essence, Research Data, upgrades and materials' + (mats.length ? ' — including ' + mats.join(', ') : '')], ['Realm, zone and raid progress (back to the sealed cave)' + (P.level('realmMemory') ? ' — realm unlocks kept (Realm Memory)' : '')], ['Predator and Great Sage levels' + (P.level('sageEcho') ? ' — Great Sage keeps up to level ' + (1 + 3 * P.level('sageEcho')) + ' (Great Sage\'s Echo)' : '') + '; Great Sage keeps the levels its bestiary analysis earned'], ['Research' + (P.level('akashicRecords') >= 2 ? ' — kept (Akashic Records II)' : P.level('akashicRecords') ? ' — automation kept (Akashic Records I)' : '')], ['Species, archetype nodes and ranks (EP refunded; your Attuned Paths stay chosen)'], ['Tempest\'s buildings (the town is rebuilt)'], ['Ciel\'s operations are switched off (this life must clear its dungeons and raids again)'],
+        [standing.length ? 'Realm standing: ' + standing.join(', ') + ' start from zero' : '', standing.length ? null : 'never'],
+        ['Secret realms open again by their own requirements' + (() => { const D = MD.data, keys = D.realmOrder.filter(r => D.realms[r].secret && MD.realms.unlocked(r)).map(r => { const it = (D.realms[r].unlock || []).find(q => q.type === 'item'); return it && D.items[it.item] ? D.realms[r].name + ' needs ' + D.items[it.item].name + ' in your pocket' : null; }).filter(Boolean); return keys.length ? ' — ' + keys.join(', ') : ''; })()]];
+      const lose = pick(loseL), unseen = hidden(keepL.filter(x => x[1] !== 'never'));
+      if (unseen) keep.push('…and ' + unseen + ' more thing' + (unseen === 1 ? '' : 's') + ' from worlds you have not reached yet');
       return '<div class="grid grid-2"><div class="card"><div class="card-head"><h2>☯ Reincarnation</h2><span class="kicker">' + pr.count + ' reincarnation' + (pr.count === 1 ? '' : 's') + ' · ' + fmt(pr.totalSouls) + ' Souls earned</span></div>' +
         '<p class="muted" style="font-size:13px">A True Demon Lord can die and be born again. The souls you gathered in this life become <b>Souls</b> for the Soul Tree; you keep what you <i>are</i> and lose what you <i>have</i>.</p>' +
         '<div class="section-title"><h3>This life would give</h3><b class="c-accent">' + pv.total + ' Souls</b></div>' +

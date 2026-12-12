@@ -614,7 +614,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="upRealm"][data-v="fate"]'); await page.waitForTimeout(250);
   ok(await page.waitForFunction(() => !!document.querySelector('[data-id="familiarBinding"]') && [...document.querySelectorAll('.panel.active .up-row [data-action="buyUpgrade"]')].every(b => MD.data.upgrades[b.dataset.id].realm === 'fate'), null, { timeout: 3000 }).then(() => true, () => false), 'Material Upgrades: the realm filter shows one realm');
   await page.click('[data-action="buyUpgradeN"][data-id="familiarBinding"][data-n="max"]'); await page.waitForTimeout(200);
-  ok(await page.evaluate(() => MD.resources.upgradeLevel('familiarBinding') === MD.data.upgrades.familiarBinding.maxLevel && MD.data.upgrades.familiarBinding.maxLevel >= 60), 'realm upgrade appears with its material; Max buys to the cap');
+  ok(await page.evaluate(() => MD.resources.upgradeLevel('familiarBinding') >= 60 && !MD.resources.canBuyUpgrade('familiarBinding')), 'realm upgrade appears with its material; Max buys every level you can afford (no cap since v1.98.0)');
   await page.screenshot({ path: path.join(out, '41-upgrades.png'), fullPage: true });
   await page.click('[data-action="upRealm"][data-v="all"]'); await page.waitForTimeout(250);
   await page.evaluate(() => { MD.state.items.wolfFang = 0; MD.ui.markDirty('upgrades'); }); await page.waitForTimeout(300);

@@ -19,6 +19,12 @@
   }
   /** Essence upgrades get ×1.25 of their effect at each milestone level (10, 25, 50, …). */
   function milestoneMult(lvl) { let m = 1; for (const x of MILESTONES) if (lvl >= x) m *= MILESTONE_MULT; return m; }
+  /** [perLevel, levels] pairs of an upgrade at lvl: the base tier, then its `beyond` tier past beyond.from (v1.98.0). */
+  function upgradeParts(u, lvl) {
+    const b = u.beyond;
+    if (b && lvl > b.from) return [[u.perLevel, b.from], [b.perLevel, lvl - b.from]];
+    return [[u.perLevel, lvl * (u.cost.res === 'essence' && !u.maxLevel ? milestoneMult(lvl) : 1)]];
+  }
   function nextMilestone(lvl) { return MILESTONES.find(x => x > lvl) || null; }
 
   const PASSIVE_HANDLED = ['lifesteal', 'accuracy', 'crit', 'critMult', 'def', 'defPct', 'speedPct', 'regen', 'regenPct', 'essencePct', 'manaPct', 'absorbHealPct', 'analysisPct', 'resist',
@@ -151,26 +157,27 @@
     for (const id in st.upgrades) {
       const lvl = st.upgrades[id], u = MD.data.upgrades[id];
       if (!u || !lvl) continue;
-      const p = u.perLevel, eff = lvl * (u.cost.res === 'essence' && !u.maxLevel ? milestoneMult(lvl) : 1);
-      if (p.hp) s.maxHp += p.hp * eff;
-      if (p.atk) s.atk += p.atk * eff;
-      if (p.def) s.def += p.def * eff;
-      if (p.mana) s.maxMana += p.mana * eff;
-      if (p.manaRegen) s.manaRegen += p.manaRegen * eff;
-      if (p.essenceRate) s.essenceRate += p.essenceRate * eff;
-      if (p.researchRate) s.researchRate += p.researchRate * eff;
-      if (p.regen) s.regen += p.regen * eff;
-      if (p.crit) s.crit += p.crit * eff;
-      if (p.hpPct) hpPct += p.hpPct * eff;
-      if (p.atkPct) atkPct += p.atkPct * eff;
-      if (p.absorbCostPct) s.absorbCostPct += p.absorbCostPct * eff;
-      if (p.materialPct) s.materialPct += p.materialPct * eff;
-      // Realm material upgrades: any other stat key
-      for (const k in p) {
-        if (['hp', 'atk', 'def', 'mana', 'manaRegen', 'essenceRate', 'researchRate', 'regen', 'crit', 'hpPct', 'atkPct', 'absorbCostPct', 'materialPct'].indexOf(k) >= 0) continue;
-        if (k === 'defPct') defPct += p[k] * eff; else if (k === 'manaPct') manaPct += p[k] * eff;
-        else if (k === 'manaRegenPct') manaRegenPct += p[k] * eff;
-        else if (k in s && typeof s[k] === 'number') s[k] += p[k] * eff;
+      for (const [p, eff] of upgradeParts(u, lvl)) {
+        if (p.hp) s.maxHp += p.hp * eff;
+        if (p.atk) s.atk += p.atk * eff;
+        if (p.def) s.def += p.def * eff;
+        if (p.mana) s.maxMana += p.mana * eff;
+        if (p.manaRegen) s.manaRegen += p.manaRegen * eff;
+        if (p.essenceRate) s.essenceRate += p.essenceRate * eff;
+        if (p.researchRate) s.researchRate += p.researchRate * eff;
+        if (p.regen) s.regen += p.regen * eff;
+        if (p.crit) s.crit += p.crit * eff;
+        if (p.hpPct) hpPct += p.hpPct * eff;
+        if (p.atkPct) atkPct += p.atkPct * eff;
+        if (p.absorbCostPct) s.absorbCostPct += p.absorbCostPct * eff;
+        if (p.materialPct) s.materialPct += p.materialPct * eff;
+        // Realm material upgrades: any other stat key
+        for (const k in p) {
+          if (['hp', 'atk', 'def', 'mana', 'manaRegen', 'essenceRate', 'researchRate', 'regen', 'crit', 'hpPct', 'atkPct', 'absorbCostPct', 'materialPct'].indexOf(k) >= 0) continue;
+          if (k === 'defPct') defPct += p[k] * eff; else if (k === 'manaPct') manaPct += p[k] * eff;
+          else if (k === 'manaRegenPct') manaRegenPct += p[k] * eff;
+          else if (k in s && typeof s[k] === 'number') s[k] += p[k] * eff;
+        }
       }
     }
 

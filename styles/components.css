@@ -746,6 +746,8 @@ body.retro { --r-common: #8dff8d; --r-intrinsic: #6dff6d; --r-extra: #9dff9d; --
 .presets-card[open] > summary { margin-bottom: 10px; }
 .presets-card > summary::-webkit-details-marker { display: none; }
 .preset-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 12.5px; }
+.equipped-bar { padding: 10px 12px; margin-bottom: 12px; }
+.equipped-bar .preset-row + .preset-row { margin-top: 6px; }
 [data-search][hidden] { display: none !important; }
 .event-strip.iron-strip { border-color: rgba(255, 82, 102, .55); background: rgba(255, 82, 102, .08); color: #ffb3bd; }
 .event-strip.abyss-strip { border-color: rgba(255, 82, 102, .45); background: rgba(120, 20, 40, .18); color: #ffc2cb; }
@@ -839,3 +841,11 @@ body.reduce-motion .finale { animation: none; }
 .uk-fishlog { display: flex; gap: 6px; flex-wrap: wrap; }
 /* A skill with an active and a passive: the passive part starts under this line (abilityEffects in ui.js) */
 .ability ul.fx li.fx-passive { list-style: none; margin: 6px 0 2px -18px; padding-top: 5px; border-top: 1px dashed var(--line-2); color: var(--research); }
+
+/* Lore: flavour text tucked into a details panel (v1.98.0) */
+details.lore { margin: 6px 0 2px; font-size: 12.5px; }
+details.lore > summary { cursor: pointer; color: var(--muted); list-style: none; display: inline-block; padding: 2px 0; }
+details.lore > summary::-webkit-details-marker { display: none; }
+details.lore > summary::after { content: ' ▸'; }
+details.lore[open] > summary::after { content: ' ▾'; }
+details.lore > p { margin: 4px 0 0; color: var(--muted); font-style: italic; }

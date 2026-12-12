@@ -73,7 +73,7 @@
       },
       combat: { autoAdvance: true, autoBoss: true, autoAttack: true, calib: {}, hunt: {} },   // hunt: { 'realm:zoneId': enemyId } (Scent Tracking)
       stats: { kills: 0, deaths: 0, absorbs: 0, essenceEarned: 0, killsBy: {}, tempo: 0, spellCasts: 0, basicHits: 0,
-        deathsBy: {}, bossKills: 0, crits: 0, raidClears: 0, luckSaves: 0, luckJackpots: 0, bestHit: { dmg: 0, source: '', enemy: '', t: 0 }, realmTime: {} }, // v1.51.0 Statistics page (default-filled)
+        deathsBy: {}, bossKills: 0, crits: 0, raidClears: 0, luckSaves: 0, luckJackpots: 0, bestHit: { dmg: 0, source: '', enemy: '', t: 0 }, realmTime: {}, realmsReached: {} }, // realmsReached (v1.98.0): realms reached in any life (spoiler checks) // v1.51.0 Statistics page (default-filled)
       presets: [],   // loadout presets (presets.js)
       rareFinds: { have: {}, found: {}, eaten: {}, balls: {}, stoneUntil: 0, wishes: {}, nagged: 0, spells: {}, mimics: 0, dents: 0, ainzDay: '', atomic: { kills: 0, ready: false, used: 0 }, sukuna: 0, bento: { buffUntil: 0, poisonUntil: 0 }, jellyUntil: 0, ambushes: 0, conquered: {}, hunterNext: 0, hunters: 0, ahas: 0 }, // v1.85.0 Rare Finds (kept through every reset)
       loot: { named: { streak: 0, caught: 0, escaped: 0, best: 0 }, chests: { opened: 0, mimics: 0, tiers: {} }, zoneKills: {}, trophies: {}, ledger: {}, pristine: {}, pristineUsed: 0 }, // v1.86.0 (kept through every reset)
@@ -87,7 +87,7 @@
       guild: { quests: [], rank: 0, completed: 0, refreshAt: 0 },
       flags: {},
       insight: {},
-      dungeons: { best: {}, milestones: {}, runs: 0, run: null },  // v10
+      dungeons: { best: {}, milestones: {}, runs: 0, runsBy: {}, run: null },  // v10; runsBy (v1.98.0): runs per dungeon, counted from then on
       tower: { best: 0, climbs: 0, climb: null, autoRetry: true },  // v11
       achievements: { done: {}, title: null, raidsEver: {} },  // v14
       tempest: { buildings: {}, allies: {}, party: [], posts: {}, potionT: 0, festivals: 0 },  // v13: the town of Tempest and named allies
@@ -162,6 +162,10 @@
     st.loadout.length = slots;
     { const dg = st.dungeons, run = dg.run;
       for (const k in dg.best) if (!MD.data.dungeons[k]) delete dg.best[k];
+      if (!dg.runsBy || typeof dg.runsBy !== 'object') dg.runsBy = {};
+      if (!st.stats.realmsReached || typeof st.stats.realmsReached !== 'object') st.stats.realmsReached = {};
+      if (MD.realms && MD.realms.noteReached) MD.realms.noteReached(true, st);
+      for (const k in dg.runsBy) if (!MD.data.dungeons[k] || !(dg.runsBy[k] >= 0)) delete dg.runsBy[k];
       if (run && (typeof run !== 'object' || !MD.data.dungeons[run.id] || !(run.floor >= 1))) dg.run = null;
       else if (run) {
         run.floor = Math.floor(run.floor); run.boons = (Array.isArray(run.boons) ? run.boons : []).filter(b => MD.data.boons[b]);

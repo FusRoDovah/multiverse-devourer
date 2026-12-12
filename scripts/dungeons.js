@@ -1,5 +1,5 @@
 /* dungeons.js — roguelike delves (Phase 3e).
-   state.dungeons = { best:{ [id]: deepest floor cleared }, milestones:{ [id+':'+floor]: true }, runs, run: null | Run }
+   state.dungeons = { best:{ [id]: deepest floor cleared }, milestones:{ [id+':'+floor]: true }, runs (all dungeons), runsBy:{ [id]: runs of that dungeon (counted since v1.98.0) }, run: null | Run }
    Run = { id, floor, boons:[boonId], satchel:{ essence, fragments, items:{} }, choices:[Room], room: Room|null,
            boonChoice: [boonId]|null, event: eventId|null, cleared: rooms cleared }
    Room = { type:'fight'|'elite'|'boss'|'treasure'|'rest'|'event', enemy?, mult?, event? }
@@ -43,7 +43,7 @@
       const d = DG.def(id), st = MD.state;
       if (st.realm.current !== d.realm && !MD.realms.travel(d.realm)) return false;
       st.dungeons.run = { id, floor: 1, boons: [], satchel: { essence: 0, fragments: 0, items: {} }, choices: [], room: null, boonChoice: null, event: null, cleared: 0 };
-      st.dungeons.runs++;
+      st.dungeons.runs++; st.dungeons.runsBy[id] = (st.dungeons.runsBy[id] || 0) + 1;
       const s = MD.stats.get(); st.player.hp = s.maxHp; st.player.mana = s.maxMana;
       MD.combat.reset(true); MD.combat.rt.phase = 'dungeon';
       DG.rollChoices();

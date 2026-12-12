@@ -75,7 +75,9 @@
     parallelProcessing: { id: 'parallelProcessing', name: 'Parallel Processing', group: 'essence', desc: 'Dedicate magicules to Great Sage\'s computations.',
       cost: { res: 'essence', base: 50, growth: 1.3 }, perLevel: { researchRate: 0.05 }, maxLevel: 0 },
     stomach: { id: 'stomach', name: 'Stomach Expansion', group: 'essence', desc: 'Predator\'s stomach grows. Cheaper absorption, more materials.',
-      cost: { res: 'essence', base: 80, growth: 1.6 }, perLevel: { absorbCostPct: -0.08, materialPct: 0.1 }, maxLevel: 5 },
+      cost: { res: 'essence', base: 80, growth: 1.6 }, perLevel: { absorbCostPct: -0.08, materialPct: 0.1 }, maxLevel: 25,
+      // v1.98.0 (owner): levels 6–25 are the Bottomless tier, priced for the late game (Lv 6 ≈ 100 M Essence, Lv 25 ≈ 20 T)
+      beyond: { from: 5, name: 'Bottomless', cost: { base: 1e8, growth: 1.9 }, perLevel: { materialPct: 0.1, essencePct: 0.02 } } },
 
     oreReinforce: { id: 'oreReinforce', name: 'Ore Reinforcement', group: 'material', desc: 'Lace your body with refined ore.',
       cost: { item: 'magicOre', base: 2, growth: 1.6 }, perLevel: { atkPct: 0.04, def: 1 }, maxLevel: 0 },
@@ -359,5 +361,22 @@
       desc: 'Repeatable. +5% Stand power per level.' },
     archiveExpansion: { id: 'archiveExpansion', name: 'Archive Expansion', group: 'repeat', sage: 6, cost: 400, time: 300, req: ['recursion'], repeatable: { growth: 1.6, timeGrowth: 1.2 },
       desc: 'Repeatable. +3% Research Data per level.' }
+  };
+
+  /* v1.98.0 (owner): realm material upgrades have no level cap. Past their old cap (40–80) only the keys that scale
+     (damage, HP, ATK, DEF, Essence, XP, materials…) keep growing, as a `beyond` tier on the same price curve; keys that
+     would break the game when unbounded (evasion, speed, cooldown, regen, luck, enemy ATK reduction…) stop at the old cap.
+     An upgrade with no scaling key keeps its cap. */
+  const UNCAPPED_KEYS = ['atkPct', 'hpPct', 'defPct', 'manaPct', 'dmgPct', 'abilityDmgPct', 'bossDmgPct', 'tieredDmgPct', 'essencePct', 'xpPct', 'materialPct',
+    'npGainPct', 'standPowerPct', 'shadowPowerPct', 'analysisPct', 'masteryPct', 'critMult', 'basicMult', 'analysedBonus', 'mealPowerPct'];
+  MD.uncapUpgrades = function () { // called once every data file is loaded (scripts/resources.js, the wiki); safe to call twice
+    for (const id in MD.data.upgrades) {
+      const u = MD.data.upgrades[id];
+      if (u.group !== 'material' || !u.cost.item || !(u.maxLevel >= 30) || u.beyond) continue;
+      const grow = {}; for (const k in u.perLevel) if (UNCAPPED_KEYS.indexOf(k) >= 0) grow[k] = u.perLevel[k];
+      if (!Object.keys(grow).length) continue;
+      u.beyond = { from: u.maxLevel, name: 'Past the cap', cost: { base: u.cost.base * Math.pow(u.cost.growth, u.maxLevel), growth: u.cost.growth }, perLevel: grow };
+      u.maxLevel = 0;
+    }
   };
 })(window.MD);

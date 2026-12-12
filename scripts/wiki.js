@@ -383,7 +383,7 @@
       growth() {
         let hidden = 0; const ups = Object.values(D.upgrades).filter(u => WK.vis('upgrades', u.id, u.realm) || (hidden++, false)), groups = {};
         for (const u of ups) (groups[u.group || 'other'] || (groups[u.group || 'other'] = [])).push(u);
-        const upHtml = Object.keys(groups).map(g => WK.card('▲ ' + E(human(g)) + ' upgrades', WK.list(groups[g].map(u => '<b>' + E(u.name) + '</b> <span class="dim">— ' + E(u.desc || '') + '</span>' + (u.perLevel ? ' <span class="wk-sub">' + E(modText(u.perLevel).join(', ')) + ' per level</span>' : ''))))).join('');
+        const upHtml = Object.keys(groups).map(g => WK.card('▲ ' + E(human(g)) + ' upgrades', WK.list(groups[g].map(u => '<b>' + E(u.name) + '</b> <span class="dim">— ' + E(u.desc || '') + '</span>' + (u.perLevel ? ' <span class="wk-sub">' + E(modText(u.perLevel).join(', ')) + ' per level</span>' : '') + (u.beyond ? ' <span class="wk-sub">· Lv ' + (u.beyond.from + 1) + (u.maxLevel ? '–' + u.maxLevel : '+') + ' (' + E(u.beyond.name) + '): ' + E(modText(u.beyond.perLevel).join(', ')) + ' per level</span>' : ''))))).join('');
         const res = Object.values(D.research).filter(r => WK.vis('research', r.id, r.realm) || (hidden++, false)).map(r => '<b>' + E(r.name) + '</b> <span class="dim">(Great Sage Lv ' + (MD.sage && MD.sage.sageReq ? MD.sage.sageReq(r.id) : r.sage || 1) + ', ' + F(r.cost) + ' research' + (r.req && r.req.length ? ', after ' + r.req.map(x => E((D.research[x] || {}).name || x)).join(', ') : '') + ')</span><br>' + E(r.desc || ''));
         const sp = Object.values(D.species).map(s => '<b>' + E(s.name) + '</b> <span class="dim">(' + WK.conds(s.req).join(', ') + ')</span><br>' + E(s.desc || '') + (s.unlocks ? '<br><span class="wk-sub">' + s.unlocks.map(E).join(' · ') + '</span>' : ''));
         return '<h1>Growth: upgrades, research, species</h1>' + upHtml + WK.card('◉ Research', WK.list(res)) + WK.card('🧬 Species evolution', WK.list(sp)) + WK.hiddenCount(hidden);
@@ -493,6 +493,7 @@
       const t = main.querySelector('h1'); document.title = (t ? t.textContent + ' — ' : '') + 'Multiverse Devourer Wiki';
     },
     init() {
+      if (MD.uncapUpgrades) MD.uncapUpgrades(); // realm material upgrades past their old cap
       try { WK.spoilers = localStorage.getItem('md-wiki-spoilers') === '1'; } catch (e) { /* private mode */ }
       WK.index();
       const sp = $('wk-spoilers'); sp.checked = WK.spoilers;
