@@ -1678,7 +1678,7 @@ AV.clearUpload();ok(st.settings.avatar.kind==='emblem'&&st.settings.avatar.id===
 ok(D.herox.name==='The X','To Be Hero X\'s emblem is the X');}
 // ---------- The Slime Diaries: Seasons of Tempest (secret realm) ----------
 {fresh();const st=MD.state,DI=MD.diaries,cf=MD.data.diariesConfig,C=MD.combat;st.items.blankDiary=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('diaries'),'The Slime Diaries stays hidden before a Walpurgis Banquet');
-st.walpurgis.sessions=1;st.items.blankDiary=0;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('diaries'),'… and without a Blank Diary');st.items.blankDiary=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('diaries')&&MD.data.realms.diaries.secret,'… and opens (secret) with both');
+st.walpurgis.sessions=1;st.items.blankDiary=0;delete st.realm.attuned;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('diaries'),'… and without a Blank Diary');st.items.blankDiary=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('diaries')&&MD.data.realms.diaries.secret,'… and opens (secret) with both');
 const H=cf.seasonMs;ok(DI.season(0).id==='spring'&&DI.season(H).id==='summer'&&DI.season(2*H+5).id==='autumn'&&DI.season(3*H).id==='winter'&&DI.season(4*H).id==='spring'&&Math.abs(DI.left(H+1000)-(H-1000))<1,'seasons follow the clock, an hour each, the same for everyone');
 const now=Date.now,set=i=>{Date.now=()=>i*H+1;MD.stats.invalidate();};MD.realms.travel('diaries');
 set(0);const x0=MD.stats.get().xpPct;set(2);const m2=MD.stats.get().materialPct;set(1);const e1=MD.stats.get().essencePct,c1=MD.stats.get().crit;set(0);ok(Math.abs(x0-MD.stats.get().xpPct)<1e-9&&Math.abs(MD.stats.get().xpPct-0.3-(set(2),MD.stats.get().xpPct))<1e-9,'spring: +30% XP');
@@ -2452,5 +2452,15 @@ ok(Math.abs(g/N-EQ.luckExpected(0.002,300))<0.01,'Loot Ledger: expected drops in
 ok(CV.capacity()===Math.floor(c0*1.5)&&CV.slots()===n0+1,'Trade Logistics: +25% capacity per level; Trade Network: +1 caravan ('+c0+'→'+CV.capacity()+', '+n0+'→'+CV.slots()+')');
 ok(MD.evolution.checkAll(MD.data.research.tradeLogistics.needs).ok===(MD.tempest.level('market')>=1),'Trade Logistics needs the Market District');}
 ok(CV.rate('wolfFang','boneDust','overlord')>0&&Math.abs(CV.rate('wolfFang','boneDust','overlord')*CV.price('boneDust','overlord')-CV.price('wolfFang','overlord')*CV.saleMult())<1e-6*CV.price('wolfFang','overlord'),'caravans: the exchange rate follows market prices');}
+
+// v1.95.6: an item a realm unlock needs counts once held this life, so spending it can't lock the realm again
+console.log('Realm unlock items stay counted once found');
+{MD.newGame();const st=MD.state,RM=MD.realms,idx=MD.data.realms.konosuba.unlock.findIndex(r=>r.type==='item');
+ok(!RM.reqStatus('konosuba').list[idx].ok,'Spirit Core not found yet: requirement open');
+MD.resources.addItem('spiritCore',1);ok(RM.attuned('spiritCore'),'picking up a Spirit Core attunes it at once');
+MD.resources.spendItem('spiritCore',1);ok(MD.resources.itemCount('spiritCore')===0&&RM.reqStatus('konosuba').list[idx].ok,'spent Spirit Core still counts for KonoSuba');
+const code=MD.saveManager.exportString();MD.newGame();MD.saveManager.importString(code);ok(MD.realms.attuned('spiritCore'),'attuned items survive save/load');
+MD.resources.addItem('deerCracker',1);MD.resources.spendItem('deerCracker',1);ok(RM.attuned('deerCracker'),'works for every item unlock (Deer Cracker)');
+MD.prestige.reincarnate(true);ok(!MD.realms.attuned('spiritCore'),'reincarnation clears attuned items (find it again each life)');}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
