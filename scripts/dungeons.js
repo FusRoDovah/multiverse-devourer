@@ -70,7 +70,7 @@
       DG.end();
       MD.bus.emit('dungeon:failed', { id: run.id, reason });
     },
-    deathKeep() { return MD.sage.has('satchelSewing') ? 0.75 : RULES().DEATH_KEEP; },
+    deathKeep() { if (MD.abilities.owned('ramirisBlessing')) return 1; return MD.sage.has('satchelSewing') ? 0.75 : RULES().DEATH_KEEP; }, // Labyrinth Blessing: nobody really dies
     giveUp() { if (!DG.active()) return false; MD.combat.rt.fight = null; DG.fail('gave up'); MD.combat.reset(true); return true; },
     end() {
       MD.state.dungeons.run = null;
@@ -178,11 +178,12 @@
       if (m.relic && !MD.equipment.owned(DG.def(id).relic)) MD.equipment.gain(DG.def(id).relic, 'raid');
     },
     /** The dungeon's hidden rewards: `secret` (floor 40/50), `deep` (floor 100) and `abyss` (floor 200, v1.99.0).
-        Each once, the first time that floor is cleared. A secret gives `ability`, `equip` or `evolve` (+ `stage`, default 1). */
+        Each once, the first time that floor is cleared. A secret gives `ability`, `equip`, `evolve` (+ `stage`, default 1)
+        or a `wish` (+ `name`, `text`; the Holy Grail: a fifth Servant ascension). */
     SECRET_KINDS: ['secret', 'deep', 'abyss'],
     SECRET_KEYS: { secret: ':secret', deep: ':deep', abyss: ':abyss' },
     secretClaimed(id, which) { return !!DG.st().milestones[id + DG.SECRET_KEYS[which || 'secret']]; },
-    secretName(sc) { return sc.ability ? MD.data.abilities[sc.ability].name : sc.equip ? MD.data.equipment[sc.equip].name : MD.abilities.stageDef(sc.evolve, sc.stage || 1).name; },
+    secretName(sc) { return sc.name ? sc.name : sc.ability ? MD.data.abilities[sc.ability].name : sc.equip ? MD.data.equipment[sc.equip].name : MD.abilities.stageDef(sc.evolve, sc.stage || 1).name; },
     claimSecret(id, f) {
       let any = false;
       for (const which of DG.SECRET_KINDS) {
@@ -191,6 +192,7 @@
         if (sc.ability) MD.abilities.acquire(sc.ability, 'dungeon');
         else if (sc.equip) MD.equipment.gain(sc.equip, 'raid');
         else if (sc.evolve) MD.abilities.reachStage(sc.evolve, sc.stage || 1, 'dungeon');
+        else if (sc.wish) MD.stats.invalidate(); // the Holy Grail: read through secretClaimed (MD.fate.maxAsc)
         const name = DG.secretName(sc);
         MD.log('✨ ' + DG.def(id).name + ', floor ' + sc.floor + ' — a secret: ' + name + '!', 'level');
         MD.bus.emit('dungeon:secret', { id, name, floor: sc.floor });

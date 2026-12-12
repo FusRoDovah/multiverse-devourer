@@ -3,7 +3,7 @@
 (function (MD) {
   'use strict';
 
-  const SAVE_VERSION = 30;
+  const SAVE_VERSION = 31;
 
   function createState() {
     const now = Date.now();
@@ -208,7 +208,7 @@
     { const L = st.loops; if (!L.best || typeof L.best !== 'object') L.best = {};
       for (const k in L.best) if (!MD.data.loopScenarios[k]) delete L.best[k]; else L.best[k] = MD.num.clamp(Math.floor(+L.best[k] || 0), 0, 3);
       if (L.run && !(typeof L.run === 'object' && MD.data.loopScenarios[L.run.id])) L.run = null; }
-    { const a = st.ascension, mx = MD.data.ascensionConfig.max; for (const k in a) if (!(MD.data.abilities[k] && MD.data.abilities[k].servant && st.abilities[k])) delete a[k]; else a[k] = MD.num.clamp(Math.floor(+a[k] || 0), 0, mx); }
+    { const a = st.ascension, mx = MD.fate ? MD.fate.maxAsc(st) : MD.data.ascensionConfig.max + 1; for (const k in a) if (!(MD.data.abilities[k] && MD.data.abilities[k].servant && st.abilities[k])) delete a[k]; else a[k] = MD.num.clamp(Math.floor(+a[k] || 0), 0, mx); }
     { const w = st.walpurgis, L = MD.data.demonLords, T = MD.data.walpurgisTopics, cfg = MD.data.walpurgisConfig;
       for (const k in w.favour) if (!L[k]) delete w.favour[k]; else w.favour[k] = MD.num.clamp(Math.round(+w.favour[k] || 0), cfg.min + 100, cfg.max + 100);
       w.sessions = Math.max(0, Math.floor(+w.sessions || 0)); w.period = isFinite(+w.period) ? Math.floor(+w.period) : -1;
@@ -410,6 +410,9 @@
     // v22 → v23: the Walpurgis Banquet — filled by defaults.
     22() {},
     // v23 → v24: Servant ascension — filled by defaults.
+    30(st) { // v30 → v31 (v1.100.0): Echoes gained ACT2 between ACT1 and ACT3, so an ACT3 save (stage 1) is stage 2 now.
+      const e = st.abilities && st.abilities.echoes; if (e && (e.stage || 0) >= 1) e.stage = 2;
+    },
     29(st) { // v29 → v30: ULTRAKILL's Judgement shared the id 'judgement' with the Stand Judgement (Cameo, Gamblers' Den) and replaced it.
       // It is 'ukJudgement' now. A save keeps the Stand if Cameo was freed, and gets ULTRAKILL's if Gabriel was fully analysed (both: both).
       const ab = st.abilities || {}, a = ab.judgement; if (!a) return;

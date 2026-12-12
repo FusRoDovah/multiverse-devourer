@@ -319,6 +319,7 @@
     s.manaRegen *= 1 + manaRegenPct;
     s.interval = BASE.interval / Math.max(0.2, 1 + s.speedPct);
     if (MD.abilities.owned('swordSaint') && !MD.abilities.merged('swordSaint')) s.bossDmgPct += MD.data.abilities.swordSaint.reid; // Reid is drawn (flat, not scaled)
+    if (MD.sig) MD.sig.stats(s); // signature effects that change stats (Lady Eris' luck, Manga Mastery)
     // Crit above the 75% cap is not wasted: every 1% over the cap becomes +0.02 crit damage
     if (s.crit > 0.75) { s.critOverflow = s.crit - 0.75; s.critMult += 2 * s.critOverflow; }
     s.crit = Math.min(0.75, s.crit);

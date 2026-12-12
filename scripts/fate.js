@@ -65,7 +65,9 @@
     /** Ascension stage as owned (UI, ascending) — ascension() is what applies right now (0 in a draft). */
     stageOwned(id) { return (MD.state.ascension && MD.state.ascension[id]) || 0; },
     powerMult(id) { return 1 + MD.data.ascensionConfig.powerPer * FT.ascension(id); },
-    ascendCost(id) { const n = FT.stageOwned(id), c = MD.data.ascensionConfig; return n >= c.max ? null : c.stages[n]; },
+    /** Highest ascension stage: 4 (Masterwork), 5 once the Holy Grail is claimed (Ryuudou Great Cavern, floor 200). */
+    maxAsc(st) { st = st || MD.state; const m = st && st.dungeons && st.dungeons.milestones; return MD.data.ascensionConfig.max + (m && m['grailCavern:abyss'] ? 1 : 0); },
+    ascendCost(id) { const n = FT.stageOwned(id), c = MD.data.ascensionConfig; return n >= FT.maxAsc() ? null : c.stages[n]; },
     ascendCheck(id) {
       const st = MD.state, c = FT.ascendCost(id), why = [];
       if (!FT.isServant(id) || !MD.abilities.owned(id)) return { ok: false, why: ['Not your Servant'] };
@@ -84,7 +86,7 @@
       st.ascension[id] = FT.stageOwned(id) + 1;
       MD.stats.invalidate();
       const n = st.ascension[id], max = MD.data.ascensionConfig.max;
-      MD.log('⚜ ' + MD.data.abilities[id].name + ' ascends to stage ' + n + (n >= max ? ' — a Masterwork Servant!' : '.'), 'level');
+      MD.log('⚜ ' + MD.data.abilities[id].name + ' ascends to stage ' + n + (n > max ? ' — the Holy Grail\'s wish, beyond Masterwork!' : n >= max ? ' — a Masterwork Servant!' : '.'), 'level');
       MD.bus.emit('servant:ascended', { id, stage: n });
       return true;
     },

@@ -95,6 +95,7 @@
       clog((d.boss ? '★ BOSS: ' : '') + d.name + ' appears.', d.boss ? 'boss' : 'spawn');
       MD.loot.onSpawn(en); // Named Monsters
       MD.rareFinds.onSpawn(en); // Rare Finds: Sukuna takes over, I am atomic
+      MD.sig.start(); // signature effects: Haki, carried black flame, Faust
       MD.bus.emit('combat:spawn', { id: d.id });
     },
     nextEncounter() {
@@ -269,6 +270,7 @@
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
       dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
       dmg *= MD.fool.dealMult(opts);
+      dmg *= MD.sig.deal(opts); // signature effects (Satanael, Ashura Form, Reid…)
       dmg *= MD.ultrakill.dealMult(en, opts); // ULTRAKILL: coin, Slam Storage, overheat, Last Stand
       if (opts.source === 'ally') dmg *= 1 + s.allyDmgPct;                // Commander: allies, shadows and pups                                         // Akashic Records: fists in the Fool's World
       C.dealEnemy(dmg, element, opts.source || 'basic', opts.meter);
@@ -325,6 +327,7 @@
       const hidden = ((en.def.traits.unseen || C.standHidden(en)) && s.spiritSight < 1) || f.timeStopping || sure;
       const unseen = hidden || !!(label && en.def.traits.undodgeable); // Sisyphus Prime: slams cannot be dodged
       if (has(en.statuses, 'blind') && N.chance(0.5)) { clog(en.name + ' swings blindly and misses.', 'good'); return 0; }
+      if (MD.sig.incoming(label, mult)) return 0; // signature effects: Absolute Defense, Uriel, Avalon, King Crimson…
       if (MD.between.reflect(en, label, mult)) return 0; // Mirror Guard
       if (f.ballet > 0 && MD.fate.quirk('ballet')) { f.ballet--; { const L = MD.data.meltLines.ballet; clog('Crime Ballet: she pirouettes you past ' + (label || en.name + '\'s attack') + '. ' + L[Math.floor(Math.random() * L.length)], 'good'); } return 0; }
       if (!hidden && MD.ultrakill.parry(en, label, mult)) return 0; // ULTRAKILL: Feedbacker
@@ -362,13 +365,14 @@
       if (en.melt) dmg *= Math.max(0, 1 - MD.data.meltConfig.virus.per * en.melt); // Melt Virus: it has less left to hit with
       if (f.melted) dmg *= 1 + MD.data.meltConfig.drain.per * f.melted;
       dmg *= MD.shield.takenMult(); // Shield Hero: the shield protects
+      dmg *= MD.sig.taken(label); // Thoth, Echoes ACT1, Yellow Temperance…
       dmg *= 1 + s.dmgTakenPct;     // Chronarch keystone trade-off
       dmg *= MD.between.takenMult(en); // Echo Step; the Devourer won the analysis race
       if (f.kaleido > 0 && dmg > 0) { const soak = Math.min(f.kaleido, dmg); f.kaleido -= soak; dmg -= soak; if (f.kaleido <= 0) clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
       p.hp -= dmg; MD.rareFinds.onHitTaken(en, dmg); // Stellaron Core: Preservation reflects
       MD.ultrakill.onHitTaken(dmg, s); // ULTRAKILL: Hard Damage, the meter drains
       if (dmg > 0) { f.taken = (f.taken || 0) + dmg; MD.fate.onHitTaken(); } // damage taken this fight: Spartacus and Angra Mainyu
-      if (en.def.traits.drain && dmg > 0) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
+      if (en.def.traits.drain && dmg > 0 && !en.cursedWound) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
       C.adapt(el);
       if (dmg > 0) MD.shield.onHit(); // Shield Hero: every hit is countered
       clog((label ? en.name + ' unleashes ' + label : en.name + ' hits you') + ' for ' + MD.fmt(dmg, 1) + '.', label ? 'danger' : 'hurt');
@@ -438,7 +442,7 @@
       if (id === 'explosion') {
         // Explosion spends everything (min cost) — or a Manatite Crystal pays instead
         if (MD.resources.itemCount('manatite') > 0 && MD.state.player.mana < MD.stats.get().maxMana * 0.9) { if (!(MD.sage.has('manatiteRefine') && N.chance(0.25))) MD.resources.spendItem('manatite', 1); clog('A Manatite Crystal pays for Explosion.', 'skill'); }
-        else MD.state.player.mana = 0;
+        else { rt.explosionSpent = MD.state.player.mana; MD.state.player.mana = 0; }
       } else if (MD.alchemy.pay(id)) rt.exchange = true; // Fullmetal Alchemist: paid in materials, +50%
       else MD.resources.spendMana(MD.alchemy.manaCost(id, info.cost));
       rt.cooldowns[id] = info.cooldown;
@@ -458,6 +462,9 @@
     applyAbility(id, info, echo) {
       const act = info.active, en = rt.fight.enemy, s = MD.stats.get(), st = MD.state, name = MD.abilities.displayName(id);
       let mult = info.mult;
+      if (!echo) { rt.sigPierce = 0; rt.sigMult = MD.sig.castMult(id, info); } // signature effects: charge, combos, finishers
+      mult *= rt.sigMult || 1;
+      const el = MD.sig.element(id, act.element); let dealt = 0;
       if (id === 'explosion') mult *= 1 + s.explosionMult;
       if (rt.exchange && !echo) mult *= 1 + MD.alchemy.boost(); // Equivalent Exchange
       mult *= MD.gintama.abilityMult(id); // Gintama: the Parody Arc
@@ -476,7 +483,8 @@
         st.stats.spellCasts++;
         if (s.spellMomentum) { const f = rt.fight; mult *= 1 + s.spellMomentum * Math.min(6, f.momentum || 0); f.momentum = (f.momentum || 0) + 1; } // Arcane: Spell Momentum
         for (let h = 0; h < info.hits && en.hp > 0; h++) {
-          const dmg = C.hitEnemy(mult, act.element, { pierce: act.pierce, name: (echo ? 'Echo: ' : '') + name + ' hits', source: id, tier: info.tier });
+          const dmg = C.hitEnemy(mult, el, { pierce: Math.max(act.pierce || 0, rt.sigPierce || 0), name: (echo ? 'Echo: ' : '') + name + ' hits', source: id, tier: info.tier });
+          dealt += dmg || 0;
           if (id === 'drainTouch' && dmg > 0) {
             const b = MD.evolution.branch(id), p = MD.state.player;
             if (b && b.id === 'manaDrain') { MD.resources.addMana(Math.min(s.maxMana * 0.25, dmg * 0.6)); C.healPlayer(dmg * 0.3); }
@@ -534,6 +542,7 @@
         if (sx.id === 'domain') MD.jujutsu.onPlayerDomain(en); // Jujutsu Kaisen: domain clash
       }
       if (act.heal) { const h = s.maxHp * act.heal * info.power; C.healPlayer(h); clog(name + ': you recover ' + MD.fmt(h) + ' HP.', 'good'); }
+      if (!echo) MD.sig.after(id, info, dealt);
       if (!echo && act.kind === 'damage' && s.spellEcho && en.hp > 0 && N.chance(s.spellEcho)) C.applyAbility(id, info, true);
     },
     /** Steal: a luck roll. Takes a stealable item (or ends the fight for `completes`), else Essence; Disarm branch disarms. */
@@ -613,6 +622,7 @@
     shouldAutoCast(id) {
       const st = MD.state, info = MD.abilities.activeInfo(id), act = Object.assign({}, info.active, { cost: info.cost }), en = rt.fight.enemy;
       if (en.def.atk === 0 && en.def.interval === 0) return false; // never waste mana on objects
+      if (MD.sig.hold(id)) return false; // Explosion: wait for the charge
       const tags = act.tags || [], predict = MD.sage.has('prediction');
       // Barrier units (every realm): only a single hit of minMult × ATK breaks the barrier. Cast anything that hits that
       // hard, hold every weaker damage skill; buffs and other non-damage skills still follow the usual rules.
@@ -712,7 +722,7 @@
         x.t -= dt; if (x.t <= 0) rt.playerStatuses.splice(i, 1);
       }
       // Player regen + aura
-      C.healPlayer(MD.ultrakill.regenMult() * (s.regen + s.regenPct * s.maxHp) * dt * (s.lowHpRegen ? 1 + s.lowHpRegen * Math.max(0, 1 - p.hp / s.maxHp) : 1)); // Perfect Cell: faster near death
+      C.healPlayer(MD.sig.regen() * MD.ultrakill.regenMult() * (s.regen + s.regenPct * s.maxHp) * dt * (s.lowHpRegen ? 1 + s.lowHpRegen * Math.max(0, 1 - p.hp / s.maxHp) : 1)); // Perfect Cell: faster near death
       if (tr.aura) {
         const ae = tr.aura.element, ad = (f.adapt && f.adapt[ae]) || 0;
         p.hp -= en.atk * tr.aura.dps * dt * (1 - Math.min(0.9, (s.resist[ae] || 0) + ad));
@@ -729,7 +739,7 @@
         }
         x.t -= dt; if (x.t <= 0) en.statuses.splice(i, 1);
       }
-      if ((tr.regen || en.extraRegen) && en.hp > 0) en.hp = Math.min(en.maxHp, en.hp + en.maxHp * ((tr.regen || 0) + (en.extraRegen || 0)) * dt);
+      if ((tr.regen || en.extraRegen) && en.hp > 0 && !en.cursedWound) en.hp = Math.min(en.maxHp, en.hp + en.maxHp * ((tr.regen || 0) + (en.extraRegen || 0)) * dt);
       if (en.timeLimit && f.elapsed >= en.timeLimit && en.hp > 0) { clog('⏳ Time is up on this floor.', 'danger'); p.hp = 0; C.defeat('the time limit'); return; }
       // Player dots from swallowing
       const sw = rt.playerStatuses.find(x => x.id === 'swallowed');
@@ -797,6 +807,7 @@
       if (en.hp > 0) MD.shield.combatTick(dt, en); // Shield Hero: Raphtalia and Filo
       if (en.hp > 0) MD.fool.combatTick(dt); // Akashic Records: the Fool's World
       if (en.hp > 0) MD.pups.combatTick(dt, en);
+      if (en.hp > 0) MD.sig.tick(dt); // signature effects: Amaterasu, the clock, Sheer Heart Attack
       if (en.hp > 0) MD.shadows.combatTick(dt, en); // Solo Leveling: the Shadow Army
       if (en.hp > 0) MD.between.combatTick(dt, en);
       if (en.hp > 0) MD.ultrakill.combatTick(dt, en); // ULTRAKILL: swords, orbs, Last Stand, V2's retreat // The Space Between: copied skills, the void's hunger, Veldora's roar
@@ -820,7 +831,7 @@
           if (en.timer >= en.def.interval) {
             en.timer -= en.def.interval; en.attacks++;
             if (tr.charge && en.attacks % tr.charge.every === 0 && C.offerCracker(en)) { /* calmed instead */ }
-            else if (tr.charge && en.attacks % tr.charge.every === 0 && MD.fool.canCharge(en)) {
+            else if (tr.charge && en.attacks % tr.charge.every === 0 && MD.fool.canCharge(en) && !MD.sig.charge()) {
               const wind = tr.charge.windup * (1 + s.windupPct) * MD.ultrakill.windupMult(); // ULTRAKILL MUST DIE: shorter wind-ups
               en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult, instantDeath: !!tr.charge.instantDeath, erase: !!tr.charge.erase, timeStop: tr.charge.timeStop || 0 };
               if (C.chargeVisible(en)) clog('⚠ ' + en.name + ' is charging ' + tr.charge.name + '!', 'danger');
@@ -857,6 +868,7 @@
       if (p.hp <= 0 && MD.admin.god()) p.hp = s.maxHp; // admin god mode
       if (p.hp <= 0 && en.hp > 0 && MD.rareFinds.immortal() && !f.immortalUsed) { f.immortalUsed = true; p.hp = 1; clog('♾ Shenron\'s wish holds: you cannot die. Not this time.', 'good'); }
       if (p.hp <= 0 && en.hp > 0 && s.undying && !f.undyingUsed) { f.undyingUsed = true; p.hp = 1; clog('Undying: you endure the killing blow at 1 HP!', 'good'); }
+      if (p.hp <= 0 && en.hp > 0) MD.sig.lethal(); // Gold Experience Requiem, God Hand
       if (p.hp <= 0 && en.hp > 0 && C.reviveReady()) { rt.reviveAt = MD.state.meta.playtime; p.hp = s.maxHp * Math.min(1, s.revive); clog('💫 The Resurrection Bracelet glows — you get back up!', 'good'); MD.bus.emit('player:revived'); }
       if (p.hp <= 0 && en.hp > 0 && MD.starrail.cocoon()) { p.hp = s.maxHp * MD.data.starrailConfig.castorice.hp; clog('🦋 A Mooncocoon closes around you — Castorice will not let you die yet. You get back up at full HP.', 'good'); }
       if (en.hp <= 0 && tr.possession && (en.possessions || 0) < tr.possession.times) {
@@ -872,7 +884,7 @@
         C.victory();
       } else if (p.hp <= 0) {
         if (MD.rareFinds.ainzSave()) { p.hp = 1; en.hp = 0; en.killingElement = 'plan'; C.victory(); } // Ainz's Script
-        else C.defeat();
+        else if (!MD.sig.defeat()) C.defeat(); // Return by Death
       }
     },
 
@@ -880,6 +892,7 @@
       const st = MD.state, en = rt.fight.enemy, d = en.def, mult = rt.fight.zoneMult, s = MD.stats.get();
       const zi = C.zi(), z = C.zone(), prog = C.progress();
       if (rt.cal && !en.boss) rt.cal.k++;
+      MD.sig.kill();
       if (MD.realms.has('blood') && !MD.tower.active()) C.healPlayer(s.maxHp * 0.1); // Chainsaw Man: Blood
       if (s.killHealPct) C.healPlayer(s.maxHp * s.killHealPct); // Blood Devil's Hunger
       MD.ultrakill.rewardStart(en); // ULTRAKILL: the style meter multiplies Essence and XP

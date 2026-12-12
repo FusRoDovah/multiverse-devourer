@@ -183,6 +183,7 @@
         case 'draft': case 'draftReward': return 'The Draft.';
         case 'loops': return 'The time loops.';
         case 'arrow': return 'The Stand Arrow.';
+        case 'absorbItem': return 'Absorb ' + WK.gearLink(s.item) + ' with Predator (Inventory).';
         default: return WK.spoilers ? E(human(s.type || 'unknown')) + '.' : 'A secret.';
       }
     },
@@ -373,7 +374,7 @@
       dungeon(id) {
         const d = D.dungeons[id]; if (!d) return WK.notFound();
         if (!WK.vis('dungeons', id, d.realm)) return WK.spoilerPage();
-        const sec = (s, label) => s ? '<li><b>' + label + ', floor ' + s.floor + '</b>: ' + (WK.spoilers ? (s.equip ? WK.gearLink(s.equip) : s.ability ? WK.abilityLink(s.ability) : '?') : '<span class="spoiler">???</span>') + '<br><span class="dim">' + E(s.hint || '') + '</span></li>' : '';
+        const sec = (s, label) => s ? '<li><b>' + label + ', floor ' + s.floor + '</b>: ' + (WK.spoilers ? (s.equip ? WK.gearLink(s.equip) : s.ability ? WK.abilityLink(s.ability) : s.evolve ? WK.abilityLink(s.evolve) + ' → ' + E(MD.abilities.stageDef(s.evolve, s.stage || 1).name) : s.wish ? E(s.name + ': ' + s.text) : '?') : '<span class="spoiler">???</span>') + '<br><span class="dim">' + E(s.hint || '') + '</span></li>' : '';
         const abil = Object.keys(D.abilities).filter(a => D.abilities[a].source && D.abilities[a].source.dungeon === id).map(WK.abilityLink);
         return '<p class="wk-crumb"><a href="#dungeons">Dungeons</a> ›</p><h1>' + (d.icon || '') + ' ' + E(d.name) + '</h1><p class="lead">' + E(d.desc || '') + '</p>' +
           WK.card('🔓 Unlock', WK.list(WK.conds(d.unlock), 'Open once its realm is.')) +
