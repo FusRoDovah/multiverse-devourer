@@ -2393,6 +2393,14 @@ MD.raids.unlocked=unl;EQ.recipeKnown=known;
 let worst=0,wid='';for(const k in MD.data.raids){const R=MD.data.raids[k];const rc=Object.keys(MD.data.recipes).find(x=>MD.data.recipes[x].out.item===R.key);const e=rc?MD.data.recipes[rc].cost.essence||0:0;if(e>worst){worst=e;wid=k;}}
 ok(worst<=2e14,'no raid key costs more than 2e14 Essence (dearest: '+wid+' '+MD.fmt(worst)+')');}
 
+// Balance pass 2026-12-12 (v1.95.5): skill levels are priced for the income where the skill is found (a Lv2 at arrival ≈0.3 h)
+// v1.95.4 asked up to 1e21 for one level, so most late skills stayed at Lv1 forever
+{ let wb=0,wid='',wf=0,fid=''; for (const id in MD.data.abilities) { const u=MD.data.abilities[id].upgrade; if (!u) continue;
+  if (u.base>wb) { wb=u.base; wid=id; }
+  let full=0; for (let l=1;l<(u.maxLevel||10);l++) full+=u.base*Math.pow(u.growth||1.6,l-1); if (full>wf) { wf=full; fid=id; } }
+  ok(wb<=1e14,'no skill level starts above 1e14 Essence (dearest: '+wid+' '+MD.fmt(wb)+')');
+  ok(wf<=2e16,'no skill costs more than 2e16 Essence to max (dearest: '+fid+' '+MD.fmt(wf)+')'); }
+
 // v1.95.3: Great Sage keeps the levels its (never reset) bestiary earned
 console.log('Great Sage level after reincarnation');
 {MD.newGame();const st=MD.state,S=MD.sage;
