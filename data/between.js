@@ -99,7 +99,7 @@
       9.8, 0.98, 13, 1.0, 'holy', { arcane: 1.25 }, { echo: { any: true }, charge: { name: 'The Final Page', every: 4, windup: 2.2, mult: 5.5 } }, { kind: 'sapient', copy: { ability: 'lastChapter', analysis: 100 }, drops: [{ item: 'echoFragment', chance: 0.3 }], hidden: 'Carries an Echo rule. Interrupt the page.' }),
     // The Graveyard of Worlds
     worldHusk: E('worldHusk', 'World Husk', '🌑', 'The shell of a world after the Devourer was done with it. Something inside still remembers being hungry.',
-      10.4, 1.04, 14, 1.1, 'arcane', { holy: 1.25, fire: 1.25 }, { hunger: true, regen: 0.003 }, { kind: 'construct', absorb: { mana: 600, conditions: [], grants: [{ ability: 'voidHunger', n: 40 }], items: { voidShard: [0, 1] } }, drops: [{ item: 'voidShard', chance: 0.25 }], hidden: 'In long fights the void eats your buffs.' }),
+      10.4, 1.04, 14, 1.1, 'arcane', { holy: 1.25, fire: 1.25 }, { hunger: true, regen: 0.003 }, { kind: 'construct', absorb: { mana: 600, conditions: [], grants: [{ ability: 'voidHunger', req: 40 }], items: { voidShard: [0, 1] } }, drops: [{ item: 'voidShard', chance: 0.25 }], hidden: 'In long fights the void eats your buffs.' }),
     hollowWalker: E('hollowWalker', 'Hollow Walker', '🚶', 'It walks out of the Graveyard every night and back in every morning. Nobody has seen its face, because it does not have one.',
       10.0, 1.0, 13, 1.0, 'arcane', { holy: 1.25, lightning: 1.25 }, { hunger: true, enrage: { below: 0.35, atkMult: 1.4, speedMult: 1.2 } }, { drops: [{ item: 'voidShard', chance: 0.3 }], hidden: 'Enrages. The void eats your buffs in long fights.' }),
     // The Hollow Throne

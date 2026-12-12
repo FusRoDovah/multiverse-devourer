@@ -23,6 +23,7 @@
     for (let i = 0; i < nc.length; i++) {
       const o = oc[i], n = nc[i];
       if (!o) { oldP.appendChild(n); continue; }
+      if (o.nodeName === 'SELECT' && n.nodeName === 'SELECT' && sameOptions(o, n)) { patchSelect(o, n); continue; }
       if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || (o.nodeType === 1 && (FORM[o.nodeName] || o.nodeName === 'CANVAS'))) { oldP.replaceChild(n, o); continue; }
       if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; continue; }
       for (const k of Object.keys(o)) if (k[0] === '_') delete o[k];
@@ -32,6 +33,17 @@
       patchKids(o, n);
     }
     while (oc.length > nc.length) oldP.removeChild(oldP.lastChild);
+  }
+  /* A <select> with the same options is kept, not replaced: replacing it closed an open dropdown on every redraw
+     (ULTRAKILL difficulty, zone picker). Its value follows the new markup unless the player is using it right now. */
+  const optSig = sel => [...sel.querySelectorAll('option')].map(x => x.value + '\u0001' + x.textContent + '\u0001' + x.disabled).join('\u0002');
+  function sameOptions(o, n) { return optSig(o) === optSig(n); }
+  function patchSelect(o, n) {
+    const na = n.attributes, oa = o.attributes;
+    for (let j = oa.length - 1; j >= 0; j--) { const nm = oa[j].name; if (!n.hasAttribute(nm)) o.removeAttribute(nm); }
+    for (let j = 0; j < na.length; j++) { const at = na[j]; if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value); }
+    if (document.activeElement === o) return;
+    const pick = n.querySelector('option[selected]') || n.querySelector('option'); if (pick && o.value !== pick.value) o.value = pick.value;
   }
   function setW(n, frac) { if (!n) return; const w = (N.clamp(N.safe(frac), 0, 1) * 100).toFixed(1) + '%'; if (n._w !== w) { n.style.width = w; n._w = w; } }
   function setCls(n, cls, on) { if (n && n.classList.contains(cls) !== !!on) n.classList.toggle(cls, !!on); }
@@ -364,6 +376,7 @@
       if (U.modalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key >= '1' && e.key <= String(MD.state.loadout.length)) { ACTIONS.cast({ slot: +e.key - 1 }); U.render(); }
       else if (e.key === 'f' || e.key === 'F') { ACTIONS.focus(); U.render(); }
+      else if (e.key === 'b' || e.key === 'B') { ACTIONS.absorbCorpse(); U.render(); }
       else if ((e.key === 'a' || e.key === 'A') && !MD.combat.autoAttack()) { ACTIONS.attack(); U.render(); }
       else if ((e.key === 's' || e.key === 'S') && MD.state.stand) { ACTIONS.castStand(); U.render(); }
       else if ((e.key === 'h' || e.key === 'H') && MD.state.hero) { ACTIONS.castHero(); U.render(); }
@@ -696,6 +709,7 @@
     releaseNP: () => MD.fate.canNP(),
     commandSeal: () => MD.fate.canSeal(),
     attack: () => MD.combat.canAttack(),
+    absorbCorpse: () => MD.combat.canAbsorbCorpse(),
     focus: () => MD.combat.rt.phase === 'fighting' && MD.combat.rt.focusCd <= 0 && MD.state.player.mana >= MD.sage.FOCUS_COST && MD.sage.analysis(MD.combat.rt.fight.enemy.id) < 100,
     boss: () => !MD.combat.rt.raid && MD.combat.bossAvailable() && !(MD.combat.rt.fight && MD.combat.rt.fight.enemy.boss)
   };
@@ -826,6 +840,7 @@
     commandSeal: () => MD.fate.useSeal(),
     unequipStand: () => MD.abilities.unequipStand(),
     focus: () => { if (CAN.focus()) MD.combat.focus(); },
+    absorbCorpse: () => { if (MD.combat.absorbCorpse()) U.markDirty('combat'); },
     attack: () => { MD.combat.attack(); },
     toggleAutoAttack: () => { MD.state.combat.autoAttack = !MD.combat.autoAttack(); MD.log('Auto-attack ' + (MD.combat.autoAttack() ? 'on.' : 'off — press Attack (A) to swing.'), 'info'); U.markDirty('combat'); },
     boss: () => { MD.combat.challengeBoss(); U.markDirty('combat'); },
@@ -1483,6 +1498,7 @@
         out.splice(pStart, 0, '§P<b>◈ Passive</b> <span class="dim">· ' + when + (d.hero ? '' : ' · trains mastery from every kill') + '</span>');
       }
     }
+    if (MD.ultrakill.weaponStyle(id)) out.push('+' + MD.ultrakill.weaponStyle(id) + ' extra Style per cast while the Style meter runs (ULTRAKILL weapon)');
     if (eff.branch && id === 'shadowMotion' && eff.branch.id === 'step') out.push('After a dodge: next basic attack deals 2.5×');
     for (const n of d.notes || []) out.push(n);
     if (owned && pw > 1) out.push('<span class="dim">Power ×' + pw.toFixed(2) + ' from level and mastery</span>');
@@ -1582,6 +1598,7 @@
         '<div class="actions">' + slots +
         (MD.combat.autoAttack() ? '' : wrap('<button class="slot attack" data-action="attack" data-can="attack" data-tip="A basic attack. Auto-attack is off, so you swing yourself. Key A."><span class="key">A</span><span class="nm">⚔ Attack</span><span class="meta" data-k="atkm"></span><span class="cd" data-k="atkcd"></span></button>')) +
         wrap('<button class="slot focus" data-action="focus" data-can="focus" data-tip="Great Sage concentrates on the current enemy: +' + MD.sage.FOCUS_AMOUNT + '% analysis (before bonuses). Key F."><span class="key">F</span><span class="nm">◉ Focus Analysis</span><span class="meta" data-k="focm"></span><span class="cd" data-k="foccd"></span></button>') +
+        wrap('<button class="slot absorb" data-action="absorbCorpse" data-can="absorbCorpse" data-tip="Predator absorbs the last enemy you defeated but did not absorb (auto-absorb off, or not enough mana). Costs mana. Key B."><span class="key">B</span><span class="nm">🌀 Absorb</span><span class="meta" data-k="absm"></span></button>') +
         '</div>' + (standSlot + heroSlot + armSlot + servantSlot + pathSlot ? '<div class="actions actions-extra" aria-label="Stand, Hero, Arm, Servant and Path">' + standSlot + heroSlot + armSlot + servantSlot + pathSlot + '</div>' : '') +
         (!auto ? '<p class="dim" style="margin:8px 0 0;font-size:12.5px">Abilities are manual (click or number keys) until Great Sage researches <b>Parallel Thought: Auto-Cast</b>. Manual casts always train mastery twice as fast.</p>' : '') +
         (st.tempest.party.length ? '<div class="party-row" data-k="party"></div>' : '') +
@@ -1723,6 +1740,7 @@
       }
       if (k.party) setHTML(k.party, '<span class="dim">Party:</span> ' + st.tempest.party.map(id => { const a = MD.data.allies[id], cd = MD.tempest.cds[id]; return '<span class="chip' + (cd != null && cd <= 0.5 ? ' weak' : '') + '" title="' + esc(a.assist.name) + '">' + a.icon + ' ' + esc(a.name) + ' · ' + (rt.phase === 'fighting' && cd != null ? (cd > 0 ? cd.toFixed(0) + 's' : 'now') : esc(a.assist.name)) + '</span>'; }).join(' '));
       if (k.atkm) { const iv = MD.stats.get().interval, left = Math.max(0, iv - rt.pTimer); setText(k.atkm, left > 0.05 ? left.toFixed(1) + 's' : 'ready'); k.atkcd.style.height = (100 * left / iv).toFixed(0) + '%'; setCls(k.atkm.parentNode, 'ready', MD.combat.canAttack()); }
+      { const c = rt.corpse; setText(k.absm, c ? c.name + ' · ' + fmt(MD.predator.manaCost(c.id), 1) + ' MP' : 'no target'); }
       setText(k.focm, MD.sage.FOCUS_COST + ' MP · ' + (rt.focusCd > 0 ? rt.focusCd.toFixed(1) + 's' : 'ready'));
       if (k.foccd) k.foccd.style.height = (100 * rt.focusCd / MD.sage.FOCUS_CD).toFixed(0) + '%';
       if (k.bossbtn && f && f.enemy.boss) setText(k.bossbtn, '★ Boss fight in progress');
@@ -2008,7 +2026,7 @@
         (MD.abilities.stage(id) ? '<div class="dim" style="font-size:12px;margin-top:-4px">Evolved from ' + esc(MD.data.abilities[id].name) + '</div>' : '') +
         (a.temp ? '<div class="c-warn" style="font-size:12px;margin-top:-4px">Temporary — borrowed in the Tower, gone when the climb ends</div>' : '') +
         (merged.length ? '<div class="merged">Contains ' + merged.map(x => '<b>' + esc(MD.abilities.view(x).name) + '</b>').join(', ') + ' <span class="dim">(their effects still apply)</span></div>' : '') +
-        '<div class="tags"><span class="chip">' + esc(d.category) + '</span>' + (d.element ? '<span class="chip">' + elName(d.element) + '</span>' : '') + (d.active && MD.abilities.effective(id) && MD.abilities.effective(id).passive ? '<span class="chip">Active</span><span class="chip">+ Passive</span>' : d.active ? '<span class="chip">Active</span>' : d.passive ? '<span class="chip">Passive</span>' : '') +
+        '<div class="tags">' + ((/^passive$/i.test(d.category) && (d.passive || (d.active && MD.abilities.effective(id) && MD.abilities.effective(id).passive))) || (/^active$/i.test(d.category) && d.active) ? '' : '<span class="chip">' + esc(d.category) + '</span>') + (d.element ? '<span class="chip">' + elName(d.element) + '</span>' : '') + (d.active && MD.abilities.effective(id) && MD.abilities.effective(id).passive ? '<span class="chip">Active</span><span class="chip">+ Passive</span>' : d.active ? '<span class="chip">Active</span>' : d.passive ? '<span class="chip">Passive</span>' : '') +
         (d.upgrade ? '<span class="chip">Lv ' + a.level + '/' + d.upgrade.maxLevel + '</span>' : '') + '</div>' +
         '<p class="desc">' + esc(d.description) + '</p>' +
         '<ul class="fx">' + abilityEffects(id).map(x => x.indexOf('§P') === 0 ? '<li class="fx-passive" data-tip="This part of the skill works without casting it. Like every working passive, it gains mastery from each kill.">' + x.slice(2) + '</li>' : '<li>' + x + '</li>').join('') + '</ul>' +
@@ -2469,7 +2487,7 @@
       if (state === 'done') return '<span class="chip weak">✓ Complete</span>';
       if (state === 'active') return '<span class="chip">In progress</span>';
       if (state === 'queued') return '<button class="btn sm ghost" data-action="cancelResearch" data-id="' + id + '" data-tip="Remove from queue (full refund)">Queued · remove</button>';
-      if (state === 'lockedSage') return '<span class="chip">Needs Sage Lv ' + r.sage + '</span>';
+      if (state === 'lockedSage') return '<span class="chip">Needs Sage Lv ' + MD.sage.sageReq(r.id) + '</span>';
       if (state === 'lockedReq') return '<span class="chip">Needs ' + esc(r.req.filter(q => !R.done[q]).map(q => MD.data.research[q].name).join(', ')) + '</span>';
       if (state === 'lockedNeeds') return '<span class="chip">Needs ' + esc(MD.sage.needsStatus(id).list.filter(x => !x.ok).map(x => x.text).join(', ')) + '</span>';
       const queueing = !(MD.sage.freeSlot() && r.req.every(q => R.done[q]));
@@ -2671,7 +2689,16 @@
     visitorPct: v => '+' + MD.fmtPct(v) + ' visitors to Tempest',
     weaknessBonus: v => 'Hits on a weakness deal +' + MD.fmtPct(v) + ' more', analysedBonus: v => '+' + MD.fmtPct(v) + ' damage vs fully analysed enemies', raidDmgPct: v => '+' + MD.fmtPct(v) + ' damage in raids',
     duplicatePower: v => 'Duplicates +' + MD.fmtPct(v) + ' power', def: v => '+' + fmt(v, 1) + ' DEF',
-    manaCostPct: v => v < 0 ? 'Abilities cost ' + MD.fmtPct(-v) + ' more mana' : 'Abilities cost ' + MD.fmtPct(v) + ' less mana'
+    manaCostPct: v => v < 0 ? 'Abilities cost ' + MD.fmtPct(-v) + ' more mana' : 'Abilities cost ' + MD.fmtPct(v) + ' less mana',
+    styleGainPct: v => (v < 0 ? '' : '+') + MD.fmtPct(v) + ' Style gained (ULTRAKILL)', styleDecayPct: v => v < 0 ? 'Style decays ' + MD.fmtPct(-v) + ' slower' : 'Style decays ' + MD.fmtPct(v) + ' faster',
+    hardDmgReduce: v => MD.fmtPct(Math.min(0.9, v)) + ' less Hard Damage taken', lowHpRegen: v => 'Regeneration up to +' + MD.fmtPct(v) + ' faster as your HP drops',
+    killHealPct: v => 'Each kill heals ' + MD.fmtPct(v, 1) + ' of max HP', poisonPct: v => '+' + MD.fmtPct(v) + ' poison damage and duration',
+    basicMult: v => '+' + MD.fmtPct(v) + ' basic attack damage', basicSpell: v => 'Basic attacks gain ' + MD.fmtPct(Math.min(1, v)) + ' of your ability damage bonus',
+    duplicateLoot: v => '+' + MD.fmtPct(v) + ' loot from duplicates', windupPct: v => 'Enemy wind-ups last ' + MD.fmtPct(v) + ' longer',
+    shrug: () => 'Shrug off the first harmful status of every fight', devourChance: v => MD.fmtPct(Math.min(0.75, v)) + ' chance for an absorption to count twice',
+    defeatAnalysis: v => '+' + MD.fmtPct(v) + ' analysis from defeats', foresight: () => 'Foresight: dodge the first charged attack of every fight',
+    adaptation: () => 'Adaptation: resist elements that hit you (up to +30% each)', stunDurPct: v => '+' + MD.fmtPct(v) + ' stun duration',
+    allyDmgPct: v => '+' + MD.fmtPct(v) + ' ally, shadow and pup damage'
   };
   function modText(mods, f) {
     const out = [];
@@ -3232,6 +3259,7 @@
       if (!CV.unlocked()) return head + '<div class="card dashed"><p class="dim" style="margin:0">Build the <b>Market District</b> and Tempest\'s merchants will start sending caravans to the realms you have reached.</p></div>';
       const o = PANELS.tempest.cvOrder(), routes = CV.routes(), goods = CV.goods();
       const sel = (ch, cur, opts) => '<select class="btn" data-change="' + ch + '">' + opts.map(x => '<option value="' + x[0] + '"' + (String(cur || '') === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
+      const fmtRate = x => x >= 100 ? fmt(x) : x >= 1 ? x.toFixed(2) : x > 0 ? '1/' + fmt(1 / x, 1) : '0';
       const arrow = t => t > 0 ? '<span class="c-good">▲</span>' : t < 0 ? '<span class="c-warn">▼</span>' : '<span class="dim">→</span>';
       const form = !o.cargo ? '<p class="dim">You have no tradable goods yet — materials from the realms you have reached.</p>' :
         '<div class="cv-form"><label>Route' + sel('cvDest', o.dest, routes.map(r => [r, R[r].icon + ' ' + R[r].name + ' (' + MD.data.realms[r].name + ')'])) + '</label>' +
@@ -3241,7 +3269,7 @@
         '<label>Escort' + sel('cvEscort', o.escort || '', [['', '— none —']].concat(CV.escortsFree().map(a => [a, MD.data.allies[a].icon + ' ' + MD.data.allies[a].name]))) + '</label></div>' +
         (o.escort ? '<div class="dim" style="font-size:12.5px">' + esc(MD.data.allies[o.escort].name) + ' ' + esc(MD.data.escorts[o.escort].text) + '.</div>' : '') +
         (o.dest ? (() => { const unit = CV.price(o.cargo, o.dest), est = o.qty * unit * CV.saleMult(o.escort), ret = o.ret ? Math.floor(est / CV.price(o.ret, o.dest)) : 0;
-          return '<div class="cv-est">' + o.qty + '× ' + esc(I[o.cargo].name) + ' sell for about <b>◆ ' + fmt(est) + '</b> in ' + esc(R[o.dest].name) + ' at today\'s prices' + (o.ret ? ' → about <b>' + fmt(Math.min(ret, CV.capacity(o.escort))) + '× ' + esc(I[o.ret].name) + '</b>' : '') + '. Trip ' + MD.fmtTime(CV.duration(o.dest, o.escort) / 1000) + ' · ambush risk ' + Math.round(CV.risk(o.dest, o.escort) * 100) + '% · capacity ' + CV.capacity(o.escort) + '.</div>'; })() : '') +
+          return '<div class="cv-est">' + o.qty + '× ' + esc(I[o.cargo].name) + ' sell for about <b>◆ ' + fmt(est) + '</b> in ' + esc(R[o.dest].name) + ' at today\'s prices' + (o.ret ? ' → about <b>' + fmt(ret) + '× ' + esc(I[o.ret].name) + '</b>' + (est - ret * CV.price(o.ret, o.dest) > 1 ? ' and ◆ ' + fmt(est - ret * CV.price(o.ret, o.dest)) + ' change' : '') + ' (exchange rate: 1 ' + esc(I[o.cargo].name) + ' ≈ ' + fmtRate(CV.rate(o.cargo, o.ret, o.dest, o.escort)) + ' ' + esc(I[o.ret].name) + ')' : '') + '. Trip ' + MD.fmtTime(CV.duration(o.dest, o.escort) / 1000) + ' · ambush risk ' + Math.round(CV.risk(o.dest, o.escort) * 100) + '% · capacity ' + CV.capacity(o.escort) + '.</div>'; })() : '') +
         '<button class="btn primary" data-action="cvSend" data-can="cvSend">Send caravan</button>';
       // price board for the chosen cargo (and return good) across routes
       const board = o.cargo ? '<table class="cv-board"><tr><th>Market</th><th>' + I[o.cargo].icon + ' sell</th>' + (o.ret ? '<th>' + I[o.ret].icon + ' buy</th>' : '') + '</tr>' + routes.map(r => '<tr' + (r === o.dest ? ' class="on"' : '') + '><td>' + R[r].icon + ' ' + esc(R[r].name) + (G[o.cargo].realm === r ? ' <span class="dim">(home)</span>' : '') + '</td><td>◆ ' + fmt(CV.price(o.cargo, r)) + ' ' + arrow(CV.trend(o.cargo, r)) + '</td>' + (o.ret ? '<td>◆ ' + fmt(CV.price(o.ret, r)) + ' ' + arrow(CV.trend(o.ret, r)) + '</td>' : '') + '</tr>').join('') + '</table><p class="dim" style="font-size:12px;margin:4px 0 0">Per unit, now (▲▼ = next hour). Goods are cheapest at home and dearer the further they travel; prices drift every hour. A caravan sells at the price when it arrives.</p>' : '';

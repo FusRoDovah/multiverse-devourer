@@ -1114,7 +1114,7 @@ ok(CV.duration('overlord','souei')<CV.duration('overlord')&&CV.risk('overlord','
 CV.send({dest:'jura',cargo:'wolfFang',qty:10,escort:'souei'});ok(CV.escortsFree().indexOf('souei')<0&&!CV.canSend({dest:'jura',cargo:'wolfFang',qty:1}),'an escort travels with one caravan; slots are limited');
 const unitS=CV.price('wolfFang','overlord',c.end),unitB=CV.price('boneDust','overlord',c.end),e0=st.resources.essence;
 st.caravans.list=st.caravans.list.filter(x=>x.id!==c.id);const r=CV.settle(c,()=>0.99);
-const exp=60*unitS*CV.saleMult(null),bought=Math.floor(exp/unitB);ok(!r.ambushed&&r.bought===Math.min(bought,CV.capacity())&&st.items.boneDust===r.bought&&Math.abs(st.resources.essence-e0-(exp-r.bought*unitB))<1e-6*exp,'arrival: sells at the arrival price, buys the return goods, the change comes back as Essence');
+const exp=60*unitS*CV.saleMult(null),bought=Math.floor(exp/unitB);ok(!r.ambushed&&r.bought===bought&&st.items.boneDust===r.bought&&Math.abs(st.resources.essence-e0-(exp-r.bought*unitB))<1e-6*exp,'arrival: sells at the arrival price, buys the return goods, the change comes back as Essence');
 const c2={id:99,dest:'overlord',cargo:'wolfFang',qty:10,ret:null,escort:null,start:0,end:Date.now()};const e1=st.resources.essence;const r2=CV.settle(c2,()=>0);
 ok(r2.ambushed&&Math.abs((st.resources.essence-e1)-10*CV.price('wolfFang','overlord',c2.end)*CV.saleMult(null)*(1-KC.ambushLoss))<1e-6*e1+1,'an ambush costs 40%');
 st.caravans.list[0].end=Date.now()-1;CV.tick();ok(st.caravans.list.length===0&&st.caravans.trips===3&&st.caravans.log.length===3,'arrived caravans settle on their own (offline too)');
@@ -2284,7 +2284,7 @@ st.player.hp=s.maxHp*0.5;C.rt.pTimer=-99;C.fightStep(1,s,st.player);ok(Math.abs(
 C.hitEnemy(1,'physical',{basic:true});ok(st.player.hp>=s.maxHp*0.5+s.maxHp*CF.basicHeal-1e-6,'… a basic hit that lands heals 2% max HP');
 // style meter
 st.ultrakill.style=0;const p0=UK.points();C.hitEnemy(1,'physical',{basic:true});ok(UK.points()>p0,'style: hits add points');
-st.ultrakill.lastCast='';st.ultrakill.repeat=0;let a=UK.points();UK.onCast('revolver');const g1=UK.points()-a;a=UK.points();UK.onCast('revolver');const g2=UK.points()-a;ok(Math.abs(g2-g1/2)<1e-6,'… repeating the same skill earns half');
+st.ultrakill.lastCast='';st.ultrakill.repeat=0;let a=UK.points();UK.onCast('revolver');const g1=UK.points()-a;a=UK.points();UK.onCast('revolver');const g2=UK.points()-a;{const w=UK.weaponStyle('revolver')*UK.gainMult();ok(Math.abs((g2-w)-(g1-w)/2)<1e-6,'… repeating the same skill earns half (the weapon bonus stays whole)');}
 st.ultrakill.style=CF.ranks[7].pts;ok(UK.rank().name==='ULTRAKILL'&&Math.abs(UK.rewardMult()-2.5)<1e-9,'ULTRAKILL rank: ×2.5 rewards');
 {const mr2=Math.random;Math.random=()=>0.99;const win=sty=>{st.ultrakill.style=sty;C.spawn('filth',1);C.rt.phase='fighting';const q=C.rt.fight.enemy;q.hp=0;const e=st.resources.essence;C.victory();return [st.resources.essence-e,q.rewardMult];};
 const w1=win(CF.ranks[7].pts),w2=win(0);Math.random=mr2;ok(w1[1]===2.5&&w2[1]===1&&Math.abs(w1[0]/w2[0]-2.5)<0.01,'… the meter multiplies a win\'s Essence ('+MD.fmt(w1[0])+' vs '+MD.fmt(w2[0])+')');}
@@ -2403,5 +2403,43 @@ ok(st.sage.level===lv&&Math.abs(S.totalXp()-xp)<1e-6,'reincarnation keeps the be
 st.sage.level=1;st.sage.xp=0;const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.sage.level===lv,'an old reincarnated save gets them back on load');
 st.sage.level=lv+5;st.sage.xp=3;ok(S.recall()===0&&st.sage.level===lv+5&&st.sage.xp===3,'recall never lowers a higher level');
 MD.newGame();ok(S.recall()===0&&MD.state.sage.level===1,'a fresh save stays level 1');}
+
+// v1.95.4: backlog bug pass
+console.log('v1.95.4 backlog fixes');
+{MD.newGame();MD.combat.reset();const st=MD.state,P=MD.predator,E=MD.data.enemies;
+// Star Rail / Between decode grants use req (n: was never read, so these three could never be decoded)
+const bad=[];for(const id in E){const a=E[id].absorb;if(a&&a.grants)for(const g of a.grants)if(typeof g.req!=='number')bad.push(id+':'+g.ability);}
+ok(!bad.length,'every absorb grant has a numeric req ('+(bad.join(',')||'none bad')+')');
+const hound=Object.keys(E).find(id=>E[id].absorb&&E[id].absorb.grants&&E[id].absorb.grants.some(g=>g.ability==='automatonCore'));
+st.predator.absorbed[hound]=999;P.reconcile();ok(MD.abilities.owned('automatonCore'),'Automaton Core: stored absorptions decode it on load');
+// a copy skill missed earlier is replicated once analysis is (already) full
+const gab=Object.keys(E).find(id=>E[id].copy&&E[id].copy.ability==='ukJudgement');st.sage.analysis[gab]=100;MD.sage.analyze(gab,1);ok(MD.abilities.owned('ukJudgement'),'copy skills: replicated even when analysis was already 100%');}
+{MD.newGame();MD.combat.reset();const st=MD.state,C=MD.combat,rt=C.rt;
+// manual Absorb: the last unabsorbed body waits for the button
+st.predator.autoAbsorb=false;st.player.mana=1e4;st.sage.analysis.direWolf=100;st.predator.level=5;MD.combat.spawn('direWolf');const en=rt.fight.enemy;C.absorbAfterKill(en.def,1,en);
+ok(rt.corpse&&rt.corpse.id==='direWolf'&&C.canAbsorbCorpse(),'Absorb button: a defeated enemy waits when auto-absorb is off');
+const a0=st.predator.absorbed.direWolf||0;ok(C.absorbCorpse()&&st.predator.absorbed.direWolf===a0+1&&!rt.corpse,'Absorb button: absorbs it once, for mana');
+ok(!C.canAbsorbCorpse()&&!C.absorbCorpse(),'Absorb button: nothing left to absorb');}
+{MD.newGame();MD.combat.reset();const st=MD.state,C=MD.combat;
+// autocast vs barrier units (any realm): strong enough skills are cast, weaker damage skills are held
+const bid=Object.keys(MD.data.enemies).find(id=>{const t=MD.data.enemies[id].traits;return t&&t.barrier&&t.barrier.minMult>=3&&MD.data.enemies[id].atk>0;});
+MD.abilities.acquire('waterBlade');MD.abilities.acquire('railcannon');st.player.mana=1e4;st.predator.autoAbsorb=false;
+C.spawn(bid);const en=C.rt.fight.enemy;ok(en.barrierUp,'barrier unit spawns with its barrier ('+bid+')');
+ok(C.breaksBarrier('railcannon',en)&&C.shouldAutoCast('railcannon'),'autocast: Railcannon (×10) is cast into a barrier');
+ok(!C.breaksBarrier('waterBlade',en)&&!C.shouldAutoCast('waterBlade'),'autocast: a weak skill waits for the barrier to fall');}
+{MD.newGame();const st=MD.state,UK=MD.ultrakill;
+// every ULTRAKILL weapon gives extra Style; the meter resets on a zone change
+ok(UK.weapons().every(w=>UK.weaponStyle(w)>0)&&UK.weaponStyle('knuckleblaster')>0&&UK.weaponStyle('feedbacker')===0&&UK.weaponStyle('waterBlade')===0,'ULTRAKILL weapons (and the Knuckleblaster) earn extra Style');
+st.realm.unlocked.ultrakill=true;st.realm.current='ultrakill';st.realm.zone=MD.data.realms.ultrakill.zones[0].id;MD.realms.ensureProgress&&MD.realms.ensureProgress('ultrakill');
+const s0=UK.points();UK.onCast('revolver');const plain=UK.points()-s0;ok(plain>=MD.data.ultrakillConfig.pts.cast+MD.data.ultrakillConfig.weaponStyle-1e-9,'a Revolver shot earns cast + weapon Style ('+plain+')');
+st.ultrakill.style=1500;MD.bus.emit('zone:changed');ok(UK.points()===0,'the Style meter starts from zero in a new zone');}
+{MD.newGame();const st=MD.state,S=MD.sage,R=MD.data.research;
+// realm research is no longer gated beyond the Sage levels a player reaches
+const late=Object.keys(R).filter(id=>R[id].realm&&R[id].sage>S.REALM_SAGE_CAP);ok(late.length>0&&late.every(id=>S.sageReq(id)===S.REALM_SAGE_CAP),'realm research needs at most Sage Lv '+S.REALM_SAGE_CAP+' ('+late.length+' projects were higher)');
+ok(Object.keys(R).filter(id=>/^worldLine/.test(id)).every(id=>S.sageReq(id)===(R[id].sage||1)),'World Lines keep their Sage levels');}
+{MD.newGame();const EQ=MD.equipment;let g=0;const N=200000;for(let i=0;i<N;i++)g+=EQ.luckRoll(0.002,300).n;
+ok(Math.abs(g/N-EQ.luckExpected(0.002,300))<0.01,'Loot Ledger: expected drops include the second roll ('+(g/N).toFixed(4)+' vs '+EQ.luckExpected(0.002,300).toFixed(4)+')');}
+{MD.newGame();const st=MD.state,CV=MD.caravans;
+ok(CV.rate('wolfFang','boneDust','overlord')>0&&Math.abs(CV.rate('wolfFang','boneDust','overlord')*CV.price('boneDust','overlord')-CV.price('wolfFang','overlord')*CV.saleMult())<1e-6*CV.price('wolfFang','overlord'),'caravans: the exchange rate follows market prices');}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

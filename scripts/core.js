@@ -44,10 +44,10 @@
   }
   /** Game version shown in the header and Settings. Bump it with every merged change (minor: content, patch: fixes),
       and add a matching line to CHECKPOINT.md's version history (a test checks that). */
-  MD.VERSION = '1.95.3';
+  MD.VERSION = '1.95.4';
   MD.REPO_URL = 'https://github.com/FusRoDovah/multiverse-devourer'; // Settings → About
   MD.CONTACT = ['dividebyzeromd', 'gmail.com'].join('@'); // contact email (Settings → About, privacy page); built from parts so address scrapers don't pick it up from the source
-  MD.VERSION_DATE = '2026-12-09';
+  MD.VERSION_DATE = '2026-12-12';
 
   MD.fmt = function (v, decimals) {
     v = MD.num.safe(v);

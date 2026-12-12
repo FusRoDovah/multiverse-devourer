@@ -33,9 +33,9 @@
     },
 
     /** Attempt absorption after a victory. Returns a result object for logging. */
-    tryAbsorb(enemyId, zoneMult, ctx) {
+    tryAbsorb(enemyId, zoneMult, ctx, manual) {
       const st = MD.state, e = MD.data.enemies[enemyId];
-      if (!st.predator.autoAbsorb) return { done: false, reason: 'off' };
+      if (!st.predator.autoAbsorb && !manual) return { done: false, reason: 'off' };
       if (MD.codes.gatherInstead(enemyId, 1)) return { done: false, reason: 'NO-PREDATOR: Great Sage gathers instead.' }; // challenge
       const el = P.eligibility(enemyId, ctx);
       if (!el.ok) return { done: false, reason: el.reasons[0], hard: el.hard };
@@ -127,10 +127,18 @@
       }
     },
 
+    /** On load: grant what the save already earned but never received (a decode rule fixed later, e.g. Automaton Core,
+        Black Tide Hunger and Void Hunger; a copy skill of an enemy analysed to 100% before the skill existed). */
+    reconcile() {
+      const st = MD.state; if (!st || (MD.tower && MD.tower.active())) return; // inside the Tower everything would be borrowed
+      P.recheckAll();
+      for (const id in st.sage.analysis) MD.sage.copyCheck(id);
+    },
     toggleAuto() {
       MD.state.predator.autoAbsorb = !MD.state.predator.autoAbsorb;
       MD.log('Auto-absorb ' + (MD.state.predator.autoAbsorb ? 'enabled' : 'disabled — mana is saved for abilities') + '.', 'info');
       MD.bus.emit('predator:toggle');
     }
   };
+  MD.bus.on('state:loaded', () => P.reconcile());
 })(window.MD);

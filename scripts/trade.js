@@ -75,6 +75,8 @@
     },
     /** Trend over the next hour: +1 rising, −1 falling, 0 flat. */
     trend(item, realm) { const a = CV.price(item, realm), b = CV.price(item, realm, Date.now() + 3600000); return b > a * 1.02 ? 1 : b < a * 0.98 ? -1 : 0; },
+    /** How many units of `ret` one unit of `cargo` buys at `realm`'s market today (sale bonus included). */
+    rate(cargo, ret, realm, escort) { const b = CV.price(ret, realm); return b > 0 ? CV.price(cargo, realm) * CV.saleMult(escort) / b : 0; },
     saleMult(escort) { return 1 + KC().saleBonusPerLevel * CV.marketLevel() + (CV.esc(escort).sale || 0); },
     canSend(o) {
       if (!o || !CV.unlocked() || CV.st().list.length >= CV.slots()) return false;
@@ -104,7 +106,7 @@
       let bought = 0, essence = proceeds;
       if (c.ret) {
         const unit = CV.price(c.ret, c.dest, c.end);
-        bought = Math.min(CV.capacity(c.escort), Math.floor(proceeds / unit));
+        bought = Math.floor(proceeds / unit); // the full exchange value: no cap at the caravan's outbound capacity (that made trades look 1:1)
         essence = proceeds - bought * unit;
         if (bought > 0) MD.resources.addItem(c.ret, bought);
       }

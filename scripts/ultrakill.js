@@ -203,11 +203,14 @@
       const st = UK.st(), c = CF();
       st.repeat = st.lastCast === id ? Math.min(c.repeat.length - 1, (st.repeat || 0) + 1) : 0; st.lastCast = id;
       UK.add(c.pts.cast * c.repeat[st.repeat]);
+      UK.add(UK.weaponStyle(id)); // ULTRAKILL weapons: extra style on every shot (not cut by the repeat penalty)
       const v = UK.variantDef(id);
       if (v && v.id === 'sharpshooter') UK.bonus('ricoshot');
       if (v && v.selfDmg) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * v.selfDmg); }
       if (v && v.id === 'marksman') UK.add(c.bonus.fistful * 0.8);
     },
+    /** Extra style a cast of this ability earns: every ULTRAKILL weapon, and the Knuckleblaster (the Feedbacker earns its style by parrying). */
+    weaponStyle(id) { const d = MD.data.abilities[id]; return d && (d.weapon || (d.arm && id !== 'feedbacker')) ? CF().weaponStyle || 0 : 0; },
     /** Sisyphus Prime parries the first skill in every 10 s window. Returns true when the cast is wasted. */
     blocksCast(id) {
       const f = UK.fight(), en = f && f.enemy, pp = en && en.def.traits.primeParry; if (!pp) return false;
@@ -427,6 +430,8 @@
     { const r = MD.data.raids[p.id]; if (r && r.realm === 'ultrakill' && UK.difficulty().id === 'brutal') st.flags.brutalRaid = true; }
   });
   MD.bus.on('realm:unlocked', p => { if (p.id === 'ultrakill' && MD.state.codes !== undefined) { /* nothing */ } });
+  // A new zone (or realm) starts the meter from zero, like a new level in ULTRAKILL
+  MD.bus.on('zone:changed', () => { if (UK.ready() && UK.st().style > 0) { UK.st().style = 0; lastRank = 0; MD.bus.emit('ultrakill:rank', { rank: 0 }); } });
   MD.bus.on('state:loaded', () => { hard = []; lastRank = 0; UK.eatCd = 0; });
   // Mankind Is Dead: count the Hellblood you spend, wherever it goes
   const baseSpend = MD.resources.spendItem;

@@ -19,6 +19,7 @@
     decay: 0.03,             // share of the points lost per second outside fights
     outside: 0.2,            // after Minos Prime: the meter runs everywhere, with 20% of the reward bonus
     pts: { basic: 6, cast: 30, kill: 40, boss: 150 },
+    weaponStyle: 20,         // every ULTRAKILL weapon (and the Knuckleblaster) earns this much extra style per cast, on top of pts.cast
     repeat: [1, 0.5, 0.25],  // the same ability again: half, then a quarter
     drain: 900,              // damage taken drains points: (damage / max HP) × this
     bonus: { parry: 60, ricoshot: 35, disrespect: 80, fistful: 50, interruption: 45, fried: 40 },
