@@ -1473,6 +1473,10 @@ fresh();st().have.walkingMushroom=2;const h0=MD.stats.get().maxHp;RF.eat('walkin
 st().have.coffeeJelly=1;RF.eat('coffeeJelly');ok(RF.speed()===2,'Coffee Jelly: the game runs twice as fast');
 st().have.shionBento=2;Math.random=()=>0.1;const at0=MD.stats.get().atk;RF.eat('shionBento');Math.random=R;ok(MD.stats.get().atk>at0*1.5,'Shion\'s bento: +100% ATK…');
 Math.random=()=>0.9;RF.eat('shionBento');Math.random=R;MD.state.player.hp=1000;MD.rareFinds.tick(1);ok(MD.state.player.hp<1000,'… or poison');
+fresh();st().have.walkingMushroom=25;const h1=MD.stats.get().maxHp;ok(RF.eat('walkingMushroom',10)===10&&RF.count('walkingMushroom')===15&&st().eaten.walkingMushroom===10&&MD.stats.get().maxHp>h1,'Consume 10 eats ten at once');
+ok(RF.eat('walkingMushroom',Infinity)===15&&RF.count('walkingMushroom')===0&&st().eaten.walkingMushroom===25,'Consume All eats the whole stack');
+ok(RF.eat('walkingMushroom',10)===0,'… and nothing is left to eat');
+st().have.coffeeJelly=3;const j0=Date.now();RF.eat('coffeeJelly',Infinity);ok(st().jellyUntil-j0>=3*MD.data.rareFindConfig.jelly.sec*1000-50,'three Coffee Jellies stack three times the time');
 // Combat finds
 fresh();st().have.ainzScript=1;en=fight('direWolf');MD.state.player.hp=1;en.atk=1e9;en.def={...en.def,interval:0.01,traits:{}};C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(MD.state.stats.deaths===0&&MD.state.stats.kills===1,'Ainz\'s Script: a lost fight becomes a win…');
 en=fight('direWolf');MD.state.player.hp=1;en.atk=1e9;en.def={...en.def,interval:0.01,traits:{}};C.fightStep(0.1,MD.stats.get(),MD.state.player);ok(MD.state.stats.deaths===1,'… once a day');

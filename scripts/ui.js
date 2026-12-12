@@ -1037,7 +1037,7 @@
     raidRealm: d => { U.raidRealm = d.v; U.markDirty('raids'); },
     rfPath: d => { MD.rareFinds.setPath(d.id); U.markDirty('inventory'); },
     rfSkill: () => { U.abView = 'abilities'; U.setTab('abilities'); U.markDirty('abilities'); },
-    rfEat: d => { MD.rareFinds.eat(d.id); U.markDirty('inventory'); },
+    rfEat: d => { MD.rareFinds.eat(d.id, d.n === 'all' ? Infinity : Number(d.n) || 1); U.markDirty('inventory'); },
     rfWish: d => { const out = MD.rareFinds.wish(d.id); if (out) U.modal({ title: '🐉 Shenron', html: '<p>' + esc(out) + '</p>', buttons: [{ label: 'OK', cls: 'primary' }] }); U.markDirty('inventory'); },
     rfIsekai: () => {
       U.modal({ title: '🚚 Get Isekai\'d?', html: '<p>Truck-kun ends this life right now, even without the True Demon Lord evolution. You gain <b>' + Math.floor(MD.prestige.preview().total * MD.rareFinds.soulMult()) + ' Souls</b> (×' + MD.rareFinds.soulMult().toFixed(2) + '). It is a reincarnation in every other way. The Bumper is used up.</p><p>Type <b>HONK</b> to confirm.</p><input class="btn" style="text-align:left;width:100%" id="honk-word" autocomplete="off"><p class="c-bad" id="honk-err" style="min-height:1.2em"></p>',
@@ -2784,7 +2784,7 @@
       const others = D.rareFindOrder.filter(id => D.rareFinds[id].kind === 'once' || D.rareFinds[id].kind === 'eat').map(id => { const d = D.rareFinds[id], n = RF.count(id), seen = st.found[id];
         if (hidden(id)) return '<div class="item-row"><div class="ic">❔</div><div class="body"><div class="nm">???</div><div class="ds dim">A rare find from a realm you have not found.</div></div></div>';
         let right = '';
-        if (d.kind === 'eat') right = n ? '<button class="btn sm primary" data-action="rfEat" data-id="' + id + '">Eat · ' + n + ' left</button>' : '<span class="chip weak">' + (st.eaten[id] ? 'eaten ' + st.eaten[id] : 'none') + '</span>';
+        if (d.kind === 'eat') right = n ? '<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:center"><span class="chip">' + n + ' left</span>' + [[1, '1'], [10, '10'], ['all', 'All']].map(([v, l]) => '<button class="btn sm' + (v === 1 ? ' primary' : '') + '" data-action="rfEat" data-id="' + id + '" data-n="' + v + '"' + (v === 10 && n < 10 ? ' disabled' : '') + '>Consume ' + l + '</button>').join('') + '</span>' : '<span class="chip weak">' + (st.eaten[id] ? 'eaten ' + st.eaten[id] : 'none') + '</span>';
         else if (id === 'truckBumper') right = n ? '<span class="chip">' + (st.dents || 0) + ' dents · Souls ×' + RF.soulMult().toFixed(2) + '</span>' : '<span class="chip weak">' + (st.isekais ? 'used ' + st.isekais + '×' : 'not found') + '</span>';
         else right = n ? '<span class="chip">owned</span>' : '<span class="chip weak">not found</span>';
         const extra = id === 'cidNotebook' && n ? ' · next atomic in ' + (st.atomic.ready ? 'the next fight' : (C.atomicEvery - (st.atomic.kills || 0)) + ' victories') : id === 'ainzScript' && n ? (st.ainzDay === RF.today() ? ' · used today' : ' · ready today') : id === 'shonenJump' && n && new Date().getDay() === 1 ? ' · it is Monday: +30%' : '';
