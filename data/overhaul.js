@@ -189,4 +189,192 @@
 
   // The Holy Grail's wish: a fifth ascension stage
   D.ascensionConfig.stages.push({ shards: 25, essence: 4e10, mats: { blackMud: 10, projectedSword: 12 }, mastery: 10, grail: true });
+
+  /* ================= Phase 4 (v1.102.0): Gachiakuta → The Space Between, the secret realms, and God items to absorb ================= */
+  Object.assign(AB, {
+    // New Ultimates and secrets
+    limitless: skill({ id: 'limitless', name: 'Limitless: Infinity', rarity: 'unique', category: 'defensive', element: 'arcane',
+      description: 'Absorbed from Gojo\'s Blindfold. The Gojo clan\'s inherited technique: an infinite series between you and everything else. Things slow down as they come closer, and never quite arrive.',
+      source: { type: 'absorbItem', item: 'gojoBlindfold' }, slottable: true,
+      active: { kind: 'defend', cost: 20, cooldown: 12, mult: 0, element: null, statuses: [], selfStatuses: [{ id: 'evade', dur: 3 }], tags: ['dodge'] },
+      passive: { defPct: 0.15, manaPct: 0.1 }, upgrade: up(4e12, 1.7) }),
+    monarchOfShadows: skill({ id: 'monarchOfShadows', name: 'Monarch of Shadows', rarity: 'ultimate', category: 'passive', dungeonOnly: 'gateRush',
+      description: 'Dungeon secret (The Gate Rush, floor 200). Ashborn\'s power, inherited whole: the Shadow Monarch\'s army has no end, and death itself answers when you call. "Arise."',
+      source: { type: 'dungeon', dungeon: 'gateRush' }, passive: { shadowPowerPct: 0.4, atkPct: 0.15 }, upgrade: up(2e13, 1.7), restrictions: ['Dungeon-exclusive'] }),
+    sevenShadows: skill({ id: 'sevenShadows', name: 'The Seven Shadows', rarity: 'ultimate', category: 'passive', dungeonOnly: 'cultLabs',
+      description: 'Dungeon secret (The Cult\'s Laboratories, floor 200). Alpha, Beta, Gamma, Delta, Epsilon, Zeta and Eta: the founding members of Shadow Garden, who believe every word of the backstory you made up. One of them is always nearby.',
+      source: { type: 'dungeon', dungeon: 'cultLabs' }, passive: { allyDmgPct: 0.2, essencePct: 0.15 }, upgrade: up(2e13, 1.7), restrictions: ['Dungeon-exclusive'] }),
+
+    // Skills that God items leave behind when Predator absorbs them (Phase 3 and Phase 4 realms)
+    seatOfX: skill({ id: 'seatOfX', name: 'Believed In', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'seatOfX' },
+      description: 'Absorbed from the Seat of X. In this city, what people believe in becomes real. They believe in whoever sits here.', passive: { dmgPct: 0.06 }, upgrade: up(5e9) }),
+    waterKingStaff: skill({ id: 'waterKingStaff', name: 'Water King\'s Teaching', rarity: 'unique', category: 'magical', element: 'water', source: { type: 'absorbItem', item: 'aquaHeartia' },
+      description: 'Absorbed from Aqua Heartia. Roxy\'s staff, and with it the lessons a Water King-class mage gave a boy who was afraid to leave his room.',
+      slottable: true, active: { kind: 'damage', cost: 26, cooldown: 10, mult: 4.2, element: 'water', statuses: [{ id: 'soaked', dur: 8 }], tags: [] }, upgrade: up(2e10, 1.7) }),
+    dragonRadar: skill({ id: 'dragonRadar', name: 'Dragon Radar', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'fourStarBall' },
+      description: 'Absorbed from the Four-Star Dragon Ball. Grandpa Gohan\'s keepsake hums near anything rare. Bulma would want her radar back.', passive: { luck: 15, materialPct: 0.1 }, upgrade: up(5e10) }),
+    meteoricBurst: skill({ id: 'meteoricBurst', name: 'Meteoric Burst', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'borosArmor' },
+      description: 'Absorbed from Boros\'s Seal Armor. The armour held back the Dominator of the Universe. Without it, his body ran faster than his life could keep up.', passive: { speedPct: 0.08 }, upgrade: up(5e10) }),
+    antlerCatch: skill({ id: 'antlerCatch', name: 'Shikanoko Antlers', rarity: 'unique', category: 'defensive', source: { type: 'absorbItem', item: 'nokoAntlers' },
+      description: 'Absorbed from Nokotan\'s Antlers. Deer antlers grow back every spring. Yours now catch whatever is thrown at you — and nobody questions why you have them.', passive: { defPct: 0.12, hpPct: 0.08 }, upgrade: up(5e10) }),
+    pullTheCord: skill({ id: 'pullTheCord', name: 'Pull the Cord', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'starterCord' },
+      description: 'Absorbed from the Chainsaw Starter Cord. Denji\'s heart is a devil, and a devil\'s heart starts on blood. Pull the cord, and you get back up.', passive: { hpPct: 0.1 }, upgrade: up(3e11) }),
+    staminaDash: skill({ id: 'staminaDash', name: 'Stamina Dash', rarity: 'unique', category: 'defensive', source: { type: 'absorbItem', item: 'v1Core' },
+      description: 'Absorbed from V1\'s Core. Three bars of stamina and a dash that clears a room\'s width before anything lands. V1 never stops moving; neither do you.', passive: { speedPct: 0.06 }, upgrade: up(5e11) }),
+    manekiLuck: skill({ id: 'manekiLuck', name: 'Beckoning Cat', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'manekiNeko' },
+      description: 'Absorbed from Turbo Granny\'s Maneki-Neko. The cat she was stuck in for a while beckons fortune. Some of it is still hers. It beckons anyway.', passive: { luck: 10, essencePct: 0.1 }, upgrade: up(8e11) }),
+    devilOfRhine: skill({ id: 'devilOfRhine', name: 'Devil of the Rhine', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'goldenWings' },
+      description: 'Absorbed from the Golden Wings Sword Diamond Badge. The Empire\'s highest decoration, for an aerial mage the enemy named after a devil. Untouched, she only gets worse.', passive: { crit: 0.04 }, upgrade: up(1e12) }),
+    vitalInstrument: skill({ id: 'vitalInstrument', name: 'Jinki: 3R', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'watchmanGloves' },
+      description: 'Absorbed from the Watchman Gloves. Reduce, Reuse, Recycle: Rudo\'s gloves turn whatever he holds into a Jinki. In your hands, nothing is ever really thrown away.', passive: { abilityDmgPct: 0.08 }, upgrade: up(2e12) }),
+    slimeBodysuit: skill({ id: 'slimeBodysuit', name: 'Slime Bodysuit', rarity: 'unique', category: 'defensive', source: { type: 'absorbItem', item: 'slimeSword' },
+      description: 'Absorbed from Shadow\'s Slime Sword. Cid trained the black slime into a sword, a coat, armour and a very long scarf. It reshapes itself before the blow arrives.', passive: { defPct: 0.15, speedPct: 0.05 }, upgrade: up(4e12) }),
+    avarice: skill({ id: 'avarice', name: 'Avarice', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'orbOfAvarice' },
+      description: 'Absorbed from the Orb of Avarice. The orb doubled magic and always wanted more. Now you want more, and you take it with every hit.', passive: { abilityDmgPct: 0.08 }, upgrade: up(5e12) }),
+    kensukeBite: skill({ id: 'kensukeBite', name: 'Kensuke', rarity: 'unique', category: 'physical', element: 'physical', source: { type: 'absorbItem', item: 'kensuke' },
+      description: 'Absorbed from Kensuke. The little living thing in Laios\'s sword hilt survived Predator. It lives in you now, and it still bites whoever gets close.', passive: { lifesteal: 0.02 }, upgrade: up(8e12) }),
+    prisonSeal: skill({ id: 'prisonSeal', name: 'Gate Open: Prison Realm', rarity: 'unique', category: 'control', source: { type: 'absorbItem', item: 'prisonRealm' },
+      description: 'Absorbed from the Prison Realm. Genshin\'s living barrier, made from a monk who wanted to seal his own soul. One minute of looking at it, and it closes.', passive: { simpleDomain: 0.2 }, upgrade: up(1e13) }),
+    dailyTraining: skill({ id: 'dailyTraining', name: 'Daily Training', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'regroDumbbell' },
+      description: 'Absorbed from Grandpa Regro\'s Dumbbell. A hundred push-ups, a hundred sit-ups, a hundred squats and a 10 km run. Every day. Then the cream puffs.', passive: { basicMult: 0.15 }, upgrade: up(1e13) }),
+    manaConcealment: skill({ id: 'manaConcealment', name: 'Mana Concealment', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'flammeGrimoire' },
+      description: 'Absorbed from Flamme\'s Grimoire. Flamme\'s first lesson to Frieren: hide your mana your whole life, so demons always think you are weaker than you are. Then kill them.', passive: { manaPct: 0.1 }, upgrade: up(2e13) }),
+    stoneGaze: skill({ id: 'stoneGaze', name: 'Petrifying Gaze', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'greenGlasses' },
+      description: 'Absorbed from Saiki\'s Green Glasses. The glasses were never for seeing better. Without them, whoever Saiki looks at turns to stone for a while.', passive: { crit: 0.03 }, upgrade: up(2e13) }),
+    blazeReapSkill: skill({ id: 'blazeReapSkill', name: 'Blaze Reap', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'blazeReap' },
+      description: 'Absorbed from Blaze Reap. Lyza the Annihilator\'s pickaxe: every swing sets off the everlasting gunpowder packed in its head.', passive: { basicMult: 0.1 }, upgrade: up(3e13) }),
+    fieldDayChamp: skill({ id: 'fieldDayChamp', name: 'Win at All Costs', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'destroyerHeadband' },
+      description: 'Absorbed from the Destroyer\'s Headband. Tanya grabbed it to win the cavalry battle for Class 2. She would have grabbed anything. Long fights only make her more determined.', passive: { bossDmgPct: 0.05 }, upgrade: up(3e13) }),
+    philosophersStone: skill({ id: 'philosophersStone', name: 'Philosopher\'s Stone', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'philosopherStone' },
+      description: 'Absorbed from the Philosopher\'s Stone. Equivalent Exchange says nothing comes from nothing. The stone pays the price for you — with what it is made of.', passive: { manaPct: 0.1 }, upgrade: up(4e13) }),
+    lakeToya: skill({ id: 'lakeToya', name: 'Wooden Sword "Lake Toya"', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'lakeToya' },
+      description: 'Absorbed from Lake Toya. A wooden sword from a TV shopping channel, carried by a man who swore to protect what is in front of him. It cuts anything he means to cut.', passive: { atkPct: 0.06 }, upgrade: up(5e13) }),
+    shieldCompassionSkill: skill({ id: 'shieldCompassionSkill', name: 'Shield of Compassion', rarity: 'unique', category: 'defensive', source: { type: 'absorbItem', item: 'shieldCompassion' },
+      description: 'Absorbed from the Shield of Compassion. The opposite of the curse series: it grows stronger protecting others, and calmer the less you are hurt.', passive: { regenPct: 0.002, defPct: 0.1 }, upgrade: up(5e13) }),
+    theWorldCard: skill({ id: 'theWorldCard', name: 'Arcana: The World', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'worldCard' },
+      description: 'Absorbed from the Arcana Card: The World. Celica Arfonia, immortal and all-knowing, knows the answer before the question. Some of that knowing stays with you.', passive: { analysisPct: 0.15 }, upgrade: up(6e13) }),
+    trailblazerSwing: skill({ id: 'trailblazerSwing', name: 'Trailblazer\'s Swing', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'trailblazerBat' },
+      description: 'Absorbed from the Trailblazer\'s Bat. It has hit a Doomsday Beast, a Lord Ravager and at least one trash can. The Stellaron inside you likes the swing.', passive: { basicMult: 0.1 }, upgrade: up(8e13) }),
+    firstSlimeCore: skill({ id: 'firstSlimeCore', name: 'The First Slime', rarity: 'unique', category: 'passive', source: { type: 'absorbItem', item: 'firstSlime' },
+      description: 'Absorbed from the First Slime. A small blue slime that says nothing at all. It was in the stomach before you were. Now there is more room in there.', passive: { regenPct: 0.002 }, upgrade: up(1e14) })
+  });
+  const absorbs = { seatOfX: 'seatOfX', aquaHeartia: 'waterKingStaff', fourStarBall: 'dragonRadar', borosArmor: 'meteoricBurst', nokoAntlers: 'antlerCatch', starterCord: 'pullTheCord',
+    v1Core: 'staminaDash', manekiNeko: 'manekiLuck', goldenWings: 'devilOfRhine', watchmanGloves: 'vitalInstrument', slimeSword: 'slimeBodysuit', orbOfAvarice: 'avarice', kensuke: 'kensukeBite',
+    gojoBlindfold: 'limitless', prisonRealm: 'prisonSeal', regroDumbbell: 'dailyTraining', flammeGrimoire: 'manaConcealment', greenGlasses: 'stoneGaze', blazeReap: 'blazeReapSkill',
+    destroyerHeadband: 'fieldDayChamp', philosopherStone: 'philosophersStone', lakeToya: 'lakeToya', shieldCompassion: 'shieldCompassionSkill', worldCard: 'theWorldCard',
+    trailblazerBat: 'trailblazerSwing', firstSlime: 'firstSlimeCore' };
+  for (const it in absorbs) Object.assign(D.equipment[it], { absorbSkill: absorbs[it] });
+
+  /* ---------- Evolution chains ---------- */
+  // Jujutsu Kaisen: Limitless — Infinity → Blue → Red → Hollow Purple → Unlimited Void
+  EV.limitless = { name: 'Cursed Technique Lapse: Blue', rarity: 'unique', ep: 6,
+    description: 'Infinity, amplified: a point of negative space that pulls everything around it in. Gojo uses it to drag enemies into his fist.',
+    active: { kind: 'damage', cost: 26, cooldown: 10, mult: 4, element: 'arcane', statuses: [{ id: 'slow', dur: 4 }], tags: [] }, passive: { defPct: 0.2, manaPct: 0.12 }, scaling: SC, upgrade: up(8e12, 1.7),
+    stages: [
+      { name: 'Cursed Technique Reversal: Red', rarity: 'unique', ep: 8, gate: [{ type: 'boss', enemy: 'mahito' }],
+        description: 'Infinity, reversed with positive energy: a repelling force that blows the target away. It needs Reverse Cursed Technique — learned at the edge of death.',
+        active: { kind: 'damage', cost: 30, cooldown: 10, mult: 6, element: 'arcane', statuses: [{ id: 'stun', dur: 1 }], tags: ['interrupt'] }, passive: { defPct: 0.25, manaPct: 0.15, regenPct: 0.002 }, scaling: SC, upgrade: up(2e13, 1.7) },
+      { name: 'Hollow Technique: Purple', rarity: 'ultimate', ep: 10, gate: [{ type: 'raid', raid: 'sukuna' }],
+        description: 'Blue and Red, collided: imaginary mass that erases whatever it passes through. The Gojo clan\'s secret, known only to its heads.',
+        active: { kind: 'damage', cost: 50, cooldown: 30, mult: 18, pierce: 1, element: 'arcane', statuses: [], tags: ['burst', 'erase'] }, passive: { defPct: 0.3, manaPct: 0.2, regenPct: 0.002 }, scaling: SC, upgrade: up(5e13, 1.7) },
+      { name: 'Domain Expansion: Unlimited Void', rarity: 'ultimate', ep: 0, secretOnly: 'cullingGame', secretWhich: 'abyss',
+        description: 'Gojo\'s domain: inside, the target receives everything — infinite information, forever — and so can do nothing at all. Opens your own domain.',
+        active: { kind: 'damage', cost: 60, cooldown: 35, mult: 20, pierce: 1, element: 'arcane', statuses: [], selfStatuses: [{ id: 'domain', dur: 10 }], tags: ['domain', 'burst', 'erase'] },
+        passive: { defPct: 0.35, manaPct: 0.25, regenPct: 0.003 }, scaling: SC, upgrade: up(2e14, 1.7) }
+    ] };
+  // Shield Hero: Shield of Wrath I → IV
+  Object.assign(AB.shieldOfWrath, { name: 'Shield of Wrath I' });
+  EV.shieldOfWrath = { name: 'Shield of Wrath II', rarity: 'ultimate', ep: 8,
+    description: 'The curse grows with the anger fed to it. At the second stage, it learns Iron Maiden: a coffin of spikes that closes over whatever made you this angry.',
+    passive: { shieldCounter: 0.65, atkPct: 0.15, defPct: 0.15 }, scaling: SC, upgrade: up(6e13, 1.7),
+    stages: [
+      { name: 'Shield of Wrath III', rarity: 'ultimate', ep: 10, gate: [{ type: 'raid', raid: 'spiritTortoise' }],
+        description: 'Fed by the Spirit Tortoise\'s ruin, the curse offers Blood Sacrifice: a giant bear trap of a jaw that closes on the enemy — paid for with your own blood, and your armour for the rest of the fight.',
+        passive: { shieldCounter: 0.8, atkPct: 0.2, defPct: 0.2 }, scaling: SC, upgrade: up(1.2e14, 1.7) },
+      { name: 'Shield of Wrath IV', rarity: 'ultimate', ep: 0, secretOnly: 'waveRift', secretWhich: 'abyss',
+        description: 'The bottom of the curse. Most heroes are eaten by it here. Whoever holds it now burns hotter, and the shield remembers everyone it failed to protect.',
+        passive: { shieldCounter: 1, atkPct: 0.25, defPct: 0.25 }, scaling: SC, upgrade: up(3e14, 1.7) }
+    ] };
+  // Made in Abyss: the Whistles, worn with the Blessing of the Abyss
+  Object.assign(AB.abyssBlessing, { description: AB.abyssBlessing.description + ' Your Whistle shows how deep you have been: Red, Blue, Moon, Black — and White, for those who reached the bottom.' });
+  EV.abyssBlessing = { name: 'Blessing of the Abyss: Blue Whistle', rarity: 'ultimate', ep: 4, gate: [{ type: 'abyssDeepest', value: 2 }],
+    description: 'A Blue Whistle: an apprentice Delver, allowed down to the second layer. The strain of the climb back knows your name now.',
+    passive: { curseStrain: 0.6, regenPct: 0.004, hpPct: 0.18, atkPct: 0.12 }, scaling: SC, upgrade: up(3e13, 1.7),
+    stages: [
+      { name: 'Blessing of the Abyss: Moon Whistle', rarity: 'ultimate', ep: 6, gate: [{ type: 'abyssDeepest', value: 3 }],
+        description: 'A Moon Whistle: a Delver of the third layer, the Great Fault. Most Delvers stop here, and most of them are happy to.',
+        passive: { curseStrain: 0.7, regenPct: 0.004, hpPct: 0.22, atkPct: 0.14 }, scaling: SC, upgrade: up(6e13, 1.7) },
+      { name: 'Blessing of the Abyss: Black Whistle', rarity: 'ultimate', ep: 8, gate: [{ type: 'abyssDeepest', value: 4 }],
+        description: 'A Black Whistle: a Delver past the fourth layer, where the climb back up makes you bleed from every pore. Few come back. You did.',
+        passive: { curseStrain: 0.8, regenPct: 0.005, hpPct: 0.26, atkPct: 0.17 }, scaling: SC, upgrade: up(1e14, 1.7) },
+      { name: 'Blessing of the Abyss: White Whistle', rarity: 'ultimate', ep: 0, secretOnly: 'finalMaelstrom', secretWhich: 'abyss',
+        description: 'A White Whistle, made from a Cradle of Desire — from someone who loved you enough to become one. Only White Whistles may go to the sixth layer and beyond. The Abyss treats you as one of its own.',
+        passive: { curseStrain: 1, regenPct: 0.005, hpPct: 0.3, atkPct: 0.2 }, scaling: SC, upgrade: up(3e14, 1.7) }
+    ] };
+  // Solo Leveling: Dagger Rush → Mutilation → Monarch's Domain
+  EV.daggerRush.stages = [{ name: 'Monarch\'s Domain', rarity: 'ultimate', ep: 10, gate: [{ type: 'owns', ability: 'monarchOfShadows' }],
+    description: 'The Shadow Monarch\'s territory: wherever his shadow spreads, his soldiers are stronger and faster, and he is everywhere in it at once.',
+    active: { kind: 'damage', cost: 36, cooldown: 12, mult: 1.4, hits: 12, element: 'physical', statuses: [{ id: 'stun', dur: 0.8 }, { id: 'armorBreak', dur: 5 }], selfStatuses: [{ id: 'domain', dur: 8 }], tags: ['interrupt', 'domain'] },
+    passive: { speedPct: 0.1, critMult: 0.3, shadowPowerPct: 0.2 }, scaling: SC, upgrade: up(3e13) }];
+  // Single new stages for floor-200 secrets
+  EV.giveLife.stages = [{ name: 'Give Life: Everything Was Loved', rarity: 'ultimate', ep: 0, secretOnly: 'trashMountain', secretWhich: 'abyss',
+    description: 'At the bottom of the mountain of trash, every discarded thing remembers who loved it. Rudo asks them all at once. They all answer.',
+    active: { kind: 'damage', cost: 44, cooldown: 15, mult: 3.4, hits: 10, element: 'arcane', statuses: [{ id: 'armorBreak', dur: 6 }], tags: ['burst'] }, passive: { abilityDmgPct: 0.18, masteryPct: 0.2 }, scaling: SC, upgrade: up(2e13) }];
+  EV.redDragonFlame.stages = [{ name: 'Chimera Falin\'s Breath', rarity: 'ultimate', ep: 0, secretOnly: 'dungeonDepths', secretWhich: 'abyss',
+    description: 'Falin, bound to the red dragon by Thistle\'s magic, breathes the dragon\'s fire with her own gentleness. Laios brought her home. The flame came too.',
+    active: { kind: 'damage', cost: 34, cooldown: 9, mult: 9, element: 'fire', statuses: [{ id: 'burn', dur: 8, power: 1 }, { id: 'armorBreak', dur: 5 }], tags: [] }, passive: { mealPowerPct: 0.2, regenPct: 0.002 }, scaling: SC, upgrade: up(3e13) }];
+  EV.justAPunch.stages = [{ name: 'Just a Punch (Divine Visionary)', rarity: 'ultimate', ep: 0, secretOnly: 'eastonUnderground', secretWhich: 'abyss',
+    description: 'The boy with no magic, now a Divine Visionary, who changed the law so that people without magic may live. He still solves everything with a punch.',
+    active: { kind: 'damage', cost: 30, cooldown: 20, mult: 34, pierce: 1, element: 'physical', statuses: [{ id: 'stun', dur: 2.5 }], tags: ['burst', 'interrupt'] }, passive: { basicMult: 0.8, critMult: 0.3 }, scaling: SC, upgrade: up(5e13, 1.7) }];
+  EV.manaRelease = { name: 'Frieren the Slayer', rarity: 'ultimate', ep: 0, secretOnly: 'northernRuins', secretWhich: 'abyss',
+    description: 'The demons\' name for her: the mage who has killed more of them than anyone in history. She suppressed her mana for a thousand years to do it.',
+    active: { kind: 'damage', cost: 60, cooldown: 36, mult: 24, pierce: 1, element: 'arcane', statuses: [{ id: 'stun', dur: 2 }], tags: ['burst', 'interrupt'] }, passive: { manaPct: 0.3, manaCostPct: 0.08 }, scaling: SC, upgrade: up(6e13, 1.7) };
+  EV.psychokinesisFull = { name: 'Time Reversal', rarity: 'ultimate', ep: 0, secretOnly: 'dailyDisasters', secretWhich: 'abyss',
+    description: 'Saiki once rewound the whole world by a year to undo a mistake. He was not proud of it. It worked.',
+    active: { kind: 'damage', cost: 60, cooldown: 36, mult: 26, pierce: 1, element: 'arcane', statuses: [{ id: 'stun', dur: 2 }], tags: ['burst', 'interrupt'] }, passive: { dmgPct: 0.1 }, scaling: SC, upgrade: up(6e13, 1.7) };
+  EV.godBlow.stages = [{ name: 'Sacred Turn Undead', rarity: 'ultimate', ep: 0, secretOnly: 'principalOffice', secretWhich: 'abyss',
+    description: 'The only thing Aqua is reliably good at: purification. Undead, demons and anything unholy simply stop. She will remind you for weeks.',
+    active: { kind: 'damage', cost: 46, cooldown: 24, mult: 24, pierce: 1, element: 'holy', statuses: [{ id: 'stun', dur: 2 }], tags: ['burst', 'interrupt'] }, passive: { bossDmgPct: 0.12 }, scaling: SC, upgrade: up(5e13) }];
+  EV.clapAlchemy = { name: 'The Gate of Truth', rarity: 'ultimate', ep: 0, secretOnly: 'xerxes', secretWhich: 'abyss',
+    description: 'Under Xerxes, where Hohenheim was made a Philosopher\'s Stone, the Gate stands open. Truth takes its toll — but it knows you have paid already.',
+    passive: { cooldownPct: 0.1, abilityDmgPct: 0.16, manaCostPct: 0.1 }, scaling: SC, upgrade: up(8e13) };
+  EV.shiroyashaSoul = { name: 'The White Demon', rarity: 'ultimate', ep: 0, secretOnly: 'undergroundArena', secretWhich: 'abyss',
+    description: 'The Shiroyasha of the Joui war, fully awake, with every friend he made standing behind him. He is still lazy. He is just not lazy right now.',
+    passive: { atkPct: 0.25, crit: 0.08, critMult: 0.3, undying: 0.08 }, scaling: SC, upgrade: up(1e14) };
+  EV.extinctionRay = { name: 'Extinction Ray: Celica\'s Original', rarity: 'ultimate', ep: 0, secretOnly: 'academyArchives', secretWhich: 'abyss',
+    description: 'Glenn\'s Extinction Ray is a copy Celica simplified for him. This is hers, from the Great Mage War: the same glyph, without the training wheels.',
+    active: { kind: 'damage', cost: 150, cooldown: 50, mult: 34, pierce: 1, element: 'arcane', statuses: [], tags: ['burst'] }, scaling: SC, upgrade: up(1.5e14) };
+  EV.imaginarySpace = { name: 'Stomach of the Multiverse', rarity: 'ultimate', ep: 0, secretOnly: 'insideStomach', secretWhich: 'abyss',
+    description: 'At the very bottom of the stomach there is no bottom. Whatever goes in waits there, and comes back out when you want it to.',
+    active: { kind: 'status', cost: 34, cooldown: 16, mult: 1, element: 'arcane', statuses: [], selfStatuses: [{ id: 'imaginary', dur: 10 }], tags: ['burst'] }, passive: { abilityDmgPct: 0.1 }, scaling: SC, upgrade: up(2e14) };
+
+  // Solo Leveling: shadow ranks, and Bellion, who only answers the Monarch
+  MD.data.shadowRanks = ['Normal', 'Elite', 'Knight', 'Elite Knight', 'Commander', 'Marshal', 'Grand Marshal'];
+  Object.assign(MD.data.shadowConfig, { rankCost: { essence: 20, growth: 2.2 }, rankMult: 0.35, rankMods: 0.25 });
+  const NS = MD.data.namedShadows;
+  Object.assign(NS.igris, { maxRank: 5 }); Object.assign(NS.tank, { maxRank: 3 }); Object.assign(NS.tusk, { maxRank: 3 });
+  Object.assign(NS.kaisel, { maxRank: 3 }); Object.assign(NS.beru, { maxRank: 5 });
+  NS.bellion = { name: 'Bellion', icon: '⚔', title: 'Grand Marshal', from: null, monarch: true, maxRank: 6, mult: 4.5, cd: 5, element: 'physical', mods: { atkPct: 0.1, critMult: 0.3, shadowPowerPct: 0.1 },
+    desc: 'The Grand Marshal of the Shadow Monarch\'s army, Ashborn\'s strongest soldier. He only kneels to the Monarch.' };
+
+  DG.trashMountain.abyss = { floor: 200, evolve: 'giveLife', stage: 2, hint: 'At the bottom of the mountain, everything that was ever thrown away is listening.' };
+  DG.cultLabs.abyss = { floor: 200, ability: 'sevenShadows', hint: 'Seven women in black bodysuits are waiting in the last lab. They have been expecting you, Master Shadow.' };
+  DG.gateRush.abyss = { floor: 200, ability: 'monarchOfShadows', hint: 'Behind the last Gate, a throne of shadow. The army kneeling around it is waiting for its king.' };
+  DG.dungeonDepths.abyss = { floor: 200, evolve: 'redDragonFlame', stage: 2, hint: 'The deepest floor smells of roasting meat and a dragon\'s fire. Someone is humming Falin\'s song.' };
+  DG.cullingGame.abyss = { floor: 200, evolve: 'limitless', stage: 4, hint: 'The last colony is perfectly empty. When you step into it, you understand everything at once.' };
+  DG.eastonUnderground.abyss = { floor: 200, evolve: 'justAPunch', stage: 2, hint: 'A pedestal at the bottom, made for a Divine Visionary\'s medal. It has a dent the shape of a fist.' };
+  DG.northernRuins.abyss = { floor: 200, evolve: 'manaRelease', stage: 1, hint: 'Ninety-nine demons\' graves, and a mage who has been suppressing her mana the whole time.' };
+  DG.dailyDisasters.abyss = { floor: 200, evolve: 'psychokinesisFull', stage: 1, hint: 'Floor 200 looks exactly like floor 1. You have been here before. A year ago, maybe.' };
+  DG.finalMaelstrom.abyss = { floor: 200, evolve: 'abyssBlessing', stage: 4, hint: 'The Netherworld\'s gate. Only a White Whistle goes past here — and yours is waiting.' };
+  DG.principalOffice.abyss = { floor: 200, evolve: 'godBlow', stage: 2, hint: 'The principal\'s private chapel. It is full of undead. A blue-haired goddess is very angry about it.' };
+  DG.xerxes.abyss = { floor: 200, evolve: 'clapAlchemy', stage: 1, hint: 'A transmutation circle as big as a country, and in the middle of it, a white door.' };
+  DG.undergroundArena.abyss = { floor: 200, evolve: 'shiroyashaSoul', stage: 1, hint: 'The last fighter in the arena wears a white coat and holds a wooden sword. He looks bored. He is not.' };
+  DG.waveRift.abyss = { floor: 200, evolve: 'shieldOfWrath', stage: 3, hint: 'Deep in the rift, the curse is waiting for whoever is angry enough to hold it.' };
+  DG.academyArchives.abyss = { floor: 200, evolve: 'extinctionRay', stage: 1, hint: 'The forbidden stacks hold the original of a spell Glenn only ever copied.' };
+  DG.simulatedUniverse.abyss = { floor: 200, wish: 'eidolon', name: 'Eidolon 6', hint: 'The last world of the Simulated Universe. Herta says nobody has seen it. She means nobody interesting.',
+    text: 'Star Rail Ultimates can reach their sixth Eidolon.' };
+  // Star Rail: which repeat clear raises each Ultimate's Eidolon (scripts/starrail.js, MD.eidolons)
+  MD.data.eidolonSkills = { stardustAce: 'antimatterLegion', warFlamingLance: 'motherOfDeception', azureAqua: 'ambrosialArbor', voxHarmonique: 'harmoniousChoir',
+    memosprite: 'irontomb', ahaInstant: 'voracity', hertaMagic: 'simulatedUniverse' };
+  DG.insideStomach.abyss = { floor: 200, evolve: 'imaginarySpace', stage: 1, hint: 'At the bottom of the stomach, there is no bottom.' };
 })(window.MD);

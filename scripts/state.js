@@ -26,7 +26,7 @@
       fate: { seals: 3, sealT: 0, used: 0, install: null },
       melt: { heart: 0, bosses: 0 },
       beingX: { faith: 0, miracle: false, choice: null, life: null }, // v1.101.0 Being X: Faith, the Miracle, Pray or Defy
-      starrail: { path: null, breaks: 0, ice: 0, cocoonAt: null, cocoons: 0 },
+      starrail: { path: null, breaks: 0, ice: 0, cocoonAt: null, cocoons: 0, eid: {} },
       between: { copies: {}, devouredBack: 0, bestDevour: 0, allBack: false, raceWon: 0, raceLost: 0, echoesSeen: {}, epilogue: false }, // v1.83.0 The Space Between (default-filled, kept)  // v1.81.0 Honkai: Star Rail: walked Path, Weakness Breaks (default-filled, kept)  // v1.80.0 Meltlilith's heart (default-filled, kept on reincarnation)
       grailWar: { run: null, titles: 0, matches: 0, best: 0, blessing: 0, reroll: null, auto: { enter: false, seals: false, ledger: false, reserve: 20, period: -1, warned: -1 }, draft: { titles: 0, matches: 0, best: 0, flawless: 0, allAvenger: 0 }, draftReroll: null },  // v17: Holy Grail War Tournament (v18: shop)
       kitchen: { meal: null, cooked: 0, disasters: 0, book: {} },  // v18: Shion's Kitchen
@@ -37,7 +37,7 @@
       pups: { list: [], pack: [], litter: null, bred: 0, nextId: 1, nameI: 0 },  // v25: Ranga's Pups
       loops: { best: {}, run: null, solved: 0, deaths: 0 },                    // v25: Return by Death Loops
       tech: { done: {}, active: [] },                                         // v26: Technology tree
-      shadows: { soldiers: 0, named: {}, extracted: 0, failed: 0 },          // Solo Leveling: the Shadow Army (default-filled)
+      shadows: { soldiers: 0, named: {}, extracted: 0, failed: 0, rank: {} },          // Solo Leveling: the Shadow Army (default-filled)
       senshi: { eaten: {}, wins: 0, meal: null, meals: 0 },                  // Delicious in Dungeon: Senshi's cooking (default-filled)
       jujutsu: { fingers: 0 },                                                // Jujutsu Kaisen: Sukuna's fingers eaten (default-filled)
       saiki: { attention: 0, noticed: 0, quietWins: 0 },
@@ -289,6 +289,7 @@
     if (st.fate.install && MD.data.kaleidoConfig.cards.indexOf(st.fate.install) < 0) st.fate.install = null;
     if (st.starrail.path && !MD.data.starrailConfig.paths[st.starrail.path]) st.starrail.path = null; st.starrail.breaks = Math.max(0, Math.floor(+st.starrail.breaks || 0)); st.starrail.ice = Math.max(0, Math.floor(+st.starrail.ice || 0));
     st.starrail.cocoonAt = st.starrail.cocoonAt == null || !isFinite(+st.starrail.cocoonAt) ? null : Math.max(0, +st.starrail.cocoonAt); st.starrail.cocoons = Math.max(0, Math.floor(+st.starrail.cocoons || 0));
+    { const e = st.starrail.eid && typeof st.starrail.eid === 'object' ? st.starrail.eid : {}; st.starrail.eid = {}; for (const k in e) if (MD.data.eidolonSkills && MD.data.eidolonSkills[k]) st.starrail.eid[k] = MD.num.clamp(Math.floor(+e[k] || 0), 0, 6); } // v1.102.0 Eidolons
     { const B = st.between, cs = MD.data.betweenConfig.copyStats, rules = MD.data.betweenConfig.rules; // The Space Between
       const cp = {}; let total = 0; for (const k in (B.copies && typeof B.copies === 'object' ? B.copies : {})) { const n = Math.max(0, Math.floor(+B.copies[k] || 0)); if (cs.indexOf(k) >= 0 && n > 0 && total + n <= MD.data.betweenConfig.devourMax) { cp[k] = n; total += n; } }
       B.copies = cp; for (const k of ['devouredBack', 'bestDevour', 'raceWon', 'raceLost']) B[k] = Math.max(0, Math.floor(+B[k] || 0));

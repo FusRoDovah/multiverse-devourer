@@ -17,6 +17,9 @@
      deal(c)      → number    multiplier on every hit you deal (c.opts = the hit's options)
      stats(s, c)              adjust derived stats (count-based or conditional passives); called by stats.js
      regen(c)     → number    multiplier on your regeneration
+     taken(c)     → number    multiplier on damage you take (c.label, c.mult = the attack's power)
+     dodge(c)                 you dodged an attack
+     anyCast / afterAny       every cast of any skill (c.castId / c.id = the skill cast)
    c = { id, en, f, s, p, st, sg (per-fight scratch for this id), stage, info, dealt, opts, label, mult }. */
 (function (MD) {
   'use strict';
@@ -442,6 +445,357 @@
     deusLoVult: { text: 'God wills it: +40% for every quarter of Faith you hold — and it fills a quarter of the meter itself',
       castMult(c) { return MD.beingX && MD.beingX.active() ? 1 + 0.4 * Math.floor(MD.beingX.faith() / 25) : 1; } },
 
+    /* ================= Phase 4 (v1.102.0): Gachiakuta → The Space Between, secret realms, absorbed God items ================= */
+    // ---- Gachiakuta
+    neurotoxinClaws: { text: 'Neurotoxin: each strike adds a dose; the third locks the target\'s nerves — stunned 2 s, doses spent',
+      after(c) { if (c.en.hp <= 0) return; c.sg.n = (c.sg.n || 0) + 1; if (c.sg.n >= 3) { c.sg.n = 0; MD.combat.addEnemyStatus('stun', 2, 0); log('🧪 The neurotoxin locks ' + c.en.name + '\'s nerves.', 'good'); } } },
+    umbreaker: { text: 'Open, then close: for 4 s the open umbrella catches the next blow whole — the next Umbreaker swing returns it twice over',
+      after(c) { if (c.sg.stored) { const v = c.sg.stored * 2; c.sg.stored = 0; if (c.en.hp > 0) { MD.combat.dealEnemy(v, 'physical', 'umbreaker'); log('☂ Umbreaker closes and returns ' + MD.fmt(v) + '.', 'crit'); } } c.sg.open = c.f.elapsed + 4; },
+      incoming(c) { if (c.sg.open == null || c.f.elapsed > c.sg.open) return false; c.sg.open = null; c.sg.stored = (c.sg.stored || 0) + c.en.atk * (c.mult || 1); log('☂ The umbrella opens — nothing gets through.', 'good'); return true; } },
+    giveLife: {
+      text: c => ['Give Life: every cast wakes one more piece of junk that fights on its own (0.5× ATK every 3 s, up to 5 at once)',
+        'Awakened: up to 8 pieces of junk, each striking for 0.75× ATK', 'Everything Was Loved: up to 12 pieces, each striking for 1× ATK — and none of them can be thrown away again'][Math.min(2, c.stage)],
+      after(c) { const cap = [5, 8, 12][Math.min(2, c.stage)]; c.sg.junk = Math.min(cap, (c.sg.junk || 0) + 1); },
+      tick(c, dt) { if (!c.sg.junk) return; c.sg.t = (c.sg.t || 0) + dt; if (c.sg.t < 3) return; c.sg.t -= 3; MD.combat.dealEnemy(c.s.atk * c.sg.junk * [0.5, 0.75, 1][Math.min(2, c.stage)], 'arcane', 'giveLife'); } },
+    tokushin: { text: 'Spun: while the thread binds the target (6 s), each of its attacks has a 30% chance to tangle and never land',
+      after(c) { c.sg.until = c.f.elapsed + 6; },
+      incoming(c) { if (!(c.sg.until > c.f.elapsed) || Math.random() >= 0.3) return false; log('🧵 ' + c.en.name + ' tangles in the thread.', 'good'); return true; } },
+    vitalInstrument: { text: 'Reduce, Reuse, Recycle: whenever a skill ends its cooldown unused for 10 s, its next cast is recycled — +40% damage',
+      anyCast(c) { const last = c.sg.last && c.sg.last[c.castId]; (c.sg.last = c.sg.last || {})[c.castId] = c.f.elapsed; return last == null || c.f.elapsed - last >= 10 + ((MD.data.abilities[c.castId] || {}).active || {}).cooldown ? 1.4 : 1; } },
+    // ---- The Eminence in Shadow
+    bloodQueen: { text: 'The Queen rises: the first time you fall below 25% HP in a fight, you dissolve into bats — untouchable for 2 s, and you heal 30%',
+      tick(c) { if (c.sg.used || hpFrac(c) >= 0.25) return; c.sg.used = true; c.sg.bats = c.f.elapsed + 2; MD.combat.healPlayer(c.s.maxHp * 0.3); log('🦇 The Blood Queen scatters into bats.', 'good'); },
+      incoming(c) { return c.sg.bats > c.f.elapsed; } },
+    roundsBlade: { text: 'Clarent Blood Arthur: rebellion against the king — against bosses it strikes 60% harder',
+      castMult(c) { return c.en.boss ? 1.6 : 1; } },
+    recoveryAtomic: { text: 'Side effect: the light also undoes curses — it clears your debuffs (each one heals 5% more) and lifts the Curse of the Abyss strain',
+      after(c) { const bad = ['exhausted', 'fear', 'swallowed', 'curseMark', 'poison', 'burn', 'bleed', 'blind', 'slow', 'weaken'], ps = rt().playerStatuses; let n = 0;
+        for (let i = ps.length - 1; i >= 0; i--) if (bad.includes(ps[i].id)) { ps.splice(i, 1); n++; }
+        if (n) MD.combat.healPlayer(c.s.maxHp * 0.05 * n);
+        const A = c.st.abyss; if (A && A.until > Date.now()) { A.until = 0; A.level = 0; log('✨ The blue-violet light lifts the Curse of the Abyss.', 'good'); MD.stats.invalidate(); } } },
+    iAmAtomic: {
+      text: c => ['Dramatic timing: auto-cast waits for the moment — the target below 25% HP or charging — and then deals double',
+        'All-Range: as I Am Atomic, and every critical hit you landed this fight adds +10% (up to +100%) — it was a cool fight'][Math.min(1, c.stage)],
+      hold(c) { return !(enFrac(c.en) < 0.25 || c.en.charging) && c.f.elapsed < 40; },
+      castMult(c) { const drama = enFrac(c.en) < 0.25 || c.en.charging ? 2 : 1; return drama * (c.stage >= 1 ? 1 + Math.min(1, 0.1 * (c.sg.crits || 0)) : 1); },
+      deal(c) { if (c.opts && c.opts.crit && c.opts.source !== 'ally') c.sg.crits = (c.sg.crits || 0) + 1; return 1; } },
+    mundaneMann: { text: 'Nobody suspects a thing: for the first 2 s of each fight the enemy does not even notice you, and your first basic attack is an ambush',
+      start(c) { MD.combat.addPlayerStatus('ambush', 8); c.sg.until = 2; },
+      incoming(c) { return c.f.elapsed < (c.sg.until || 0); } },
+    sevenShadows: { text: 'Shadow Garden: one of the Seven Shadows is always nearby — each fight Alpha (+25% damage), Beta (records it: +50% XP), Gamma (+50% Essence), Delta (strikes 3× ATK every 4 s), Epsilon (blocks the first blow), Zeta (the target starts weakened) or Eta (heals 2%/s)',
+      start(c) { const k = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta'][Math.floor(Math.random() * 7)]; c.sg.who = k;
+        if (k === 'beta') c.en.rewardMult *= 1.25; if (k === 'gamma') c.en.rewardMult *= 1.25; if (k === 'zeta') MD.combat.addEnemyStatus('weaken', 12, 0);
+        log('🌑 ' + k[0].toUpperCase() + k.slice(1) + ' of the Seven Shadows is here.', 'good'); },
+      deal(c) { return c.sg.who === 'alpha' && c.opts && c.opts.source !== 'ally' ? 1.25 : 1; },
+      incoming(c) { if (c.sg.who !== 'epsilon' || c.sg.used) return false; c.sg.used = true; log('🌑 Epsilon\'s slime blocks the blow.', 'good'); return true; },
+      tick(c, dt) { if (c.sg.who === 'eta') MD.combat.healPlayer(c.s.maxHp * 0.02 * dt);
+        if (c.sg.who === 'delta') { c.sg.t = (c.sg.t || 0) + dt; if (c.sg.t >= 4) { c.sg.t -= 4; MD.combat.dealEnemy(c.s.atk * 3, 'physical', 'sevenShadows'); } } } },
+    slimeBodysuit: { text: 'Liquid armour: the slime hardens where the blow lands — every hit taken is 4% weaker than the one before (up to −40%), for the fight',
+      taken(c) { const n = c.sg.n || 0; c.sg.n = Math.min(10, n + 1); return 1 - 0.04 * n; } },
+    // ---- Solo Leveling
+    igrisSword: { text: 'The Blood-Red Commander: with Igris kneeling in your Shadow Army, the combo is his — seven cuts instead of five',
+      castMult() { return MD.shadows.named().includes('igris') ? 1.4 : 1; } },
+    daggerRush: {
+      text: c => ['Quick hands: each throw takes 1 s off every other skill\'s cooldown',
+        'Mutilation: every cut leaves the target 1% more open to everything (up to +30% damage taken) this fight',
+        'Monarch\'s Domain: while its domain lasts (8 s), your Shadow Army strikes twice as often — and every cut still opens the target'][Math.min(2, c.stage)],
+      after(c) { if (c.stage === 0) { const cd = rt().cooldowns; for (const k in cd) if (k !== c.id) cd[k] = Math.max(0, cd[k] - 1); }
+        else c.sg.open = Math.min(30, (c.sg.open || 0) + ((c.info && c.info.active && c.info.active.hits) || 8));
+        if (c.stage >= 2) c.sg.dom = c.f.elapsed + 8; },
+      deal(c) { return c.stage >= 1 && c.sg.open ? 1 + c.sg.open / 100 : 1; },
+      tick(c, dt) { if (c.stage >= 2 && c.sg.dom > c.f.elapsed) for (const k in MD.shadows.cds) MD.shadows.cds[k] -= dt; } },
+    rulersAuthority: { text: 'Pull it all in: the next victory after a cast gives +30% loot (Essence and XP)',
+      after() { rt().sigRuler = true; }, start(c) { if (rt().sigRuler) { rt().sigRuler = false; c.en.rewardMult *= 1.3; } } },
+    shadowExchange: { text: 'Exchange: for 4 s the attack aimed at you hits a shadow soldier instead — and it hits back (1× ATK, +5% per soldier you command)',
+      after(c) { c.sg.until = c.f.elapsed + 4; },
+      incoming(c) { if (!(c.sg.until > c.f.elapsed)) return false; c.sg.until = 0; const v = c.s.atk * (1 + 0.05 * MD.shadows.soldiers()); MD.combat.dealEnemy(v, 'arcane', 'shadowExchange'); log('🌑 A shadow takes the blow — and answers (' + MD.fmt(v) + ').', 'good'); return true; } },
+    monarchOfShadows: { text: 'The Shadow Monarch: your army\'s room doubles, Arise works on bosses and in every realm (not the Tower), and Bellion, the Grand Marshal, kneels to you' },
+    avarice: { text: 'Avarice: every hit you deal has a 4% chance to steal something — Essence equal to 2% of the target\'s reward',
+      deal(c) { if (c.opts && c.opts.source !== 'ally' && Math.random() < 0.04) { MD.resources.add('essence', (c.en.def.essence || 0) * (c.f.zoneMult || 1) * 0.02, 'combat'); } return 1; } },
+    // ---- Delicious in Dungeon
+    shapeshift: { text: 'Which one is real?: while the target is blinded, half of its attacks hit the copy it was sure was you — and hurt itself',
+      incoming(c) { if (!has(c.en.statuses, 'blind') || Math.random() >= 0.5) return false; const v = c.en.atk * (c.mult || 1); MD.combat.dealEnemy(v, 'physical', 'shapeshift'); log('🪞 ' + c.en.name + ' attacks the wrong one — itself.', 'good'); return true; } },
+    redDragonFlame: {
+      text: c => ['Cooked: an enemy that dies burning is a meal — you heal 10% and the next fight opens with +10% ATK',
+        'Well Done: as Cooked, healing 15% and +15% ATK next fight', 'Chimera Falin\'s Breath: as Well Done, and Falin\'s gentleness — the flame heals you for 5% of what it deals'][Math.min(2, c.stage)],
+      kill(c) { if (!has(c.en.statuses, 'burn')) return; MD.combat.healPlayer(c.s.maxHp * (c.stage ? 0.15 : 0.1)); rt().sigMeal = c.stage ? 0.15 : 0.1; },
+      start(c) { if (rt().sigMeal) { c.sg.meal = rt().sigMeal; rt().sigMeal = 0; } },
+      deal(c) { return c.sg.meal ? 1 + c.sg.meal : 1; },
+      after(c) { if (c.stage >= 2 && c.dealt > 0) MD.combat.healPlayer(c.dealt * 0.05); } },
+    ancientMagic: { text: 'Forbidden revival: if you fall within 10 s of casting it, Marcille brings you back at 40% HP — once a fight, and the resurrected body is weaker (−10% max HP for the fight)',
+      after(c) { c.sg.at = c.f.elapsed; },
+      lethal(c) { if (c.sg.used || c.sg.at == null || c.f.elapsed - c.sg.at > 10) return; c.sg.used = true; c.p.hp = c.s.maxHp * 0.4; log('🦴 Ancient magic: bones, blood and a little dragon meat. You live.', 'good'); } },
+    devourDemon: { text: 'Eat the desire: every bite takes 15% of the target\'s ATK for the fight, and each bite you take makes you 5% stronger in it',
+      after(c) { if (c.en.hp <= 0) return; c.en.atk *= 0.85; c.sg.n = (c.sg.n || 0) + 1; },
+      deal(c) { return 1 + 0.05 * (c.sg.n || 0); } },
+    golemFarm: { text: 'Harvest: every 10th victory the golems\' vegetables are ripe — a free meal: full heal at the start of the next fight and +15% damage in it',
+      kill() { rt().sigHarvest = (rt().sigHarvest || 0) + 1; },
+      start(c) { if ((rt().sigHarvest || 0) >= 10) { rt().sigHarvest = 0; c.sg.ripe = true; c.p.hp = c.s.maxHp; log('🥬 The golem vegetables are ripe. Senshi cooks.', 'good'); } },
+      deal(c) { return c.sg.ripe ? 1.15 : 1; } },
+    kensukeBite: { text: 'It bites: whenever something hits you, Kensuke bites back from the hilt (0.5× ATK) and drinks a little (heal 1%)',
+      taken(c) { if (c.en.hp > 0) { MD.combat.dealEnemy(c.s.atk * 0.5, 'physical', 'kensukeBite'); MD.combat.healPlayer(c.s.maxHp * 0.01); } return 1; } },
+    // ---- Jujutsu Kaisen
+    curseManipulation: { text: 'Curse stock: every victory swallows a curse (up to 20); the next boss fight opens by releasing them all — 0.5× ATK each',
+      kill(c) { if (!c.en.boss) rt().sigCurses = Math.min(20, (rt().sigCurses || 0) + 1); },
+      start(c) { const n = rt().sigCurses || 0; if (!c.en.boss || !n) return; rt().sigCurses = 0; MD.combat.dealEnemy(c.s.atk * 0.5 * n, 'arcane', 'curseManipulation'); log('👁 ' + n + ' curses pour out at ' + c.en.name + '.', 'good'); } },
+    boogieWoogie: { text: 'Feint: half of the claps are fakes — the enemy flinches anyway, and the clap costs no cooldown',
+      after(c) { if (Math.random() < 0.5) { rt().cooldowns[c.id] = 0; log('👏 A fake clap. It worked anyway.', 'good'); } } },
+    selfEmbodiment: { text: 'Idle Transfiguration: you reshape the target\'s soul — its max HP shrinks 10% per cast (bosses 4%)',
+      after(c) { if (c.en.hp <= 0) return; const f = c.en.boss ? 0.96 : 0.9; c.en.maxHp *= f; c.en.hp = Math.min(c.en.hp, c.en.maxHp); } },
+    blackFlash: {
+      text: c => ['Sparks: a Black Flash within 10 s of the last hits 50% harder, stacking (up to ×3)',
+        'The Zone: within 15 s of the last, each Black Flash hits 75% harder, stacking (up to ×4)'][Math.min(1, c.stage)],
+      castMult(c) { const w = c.stage ? 15 : 10, per = c.stage ? 0.75 : 0.5, cap = c.stage ? 4 : 3;
+        c.sg.n = c.sg.last != null && c.f.elapsed - c.sg.last <= w ? (c.sg.n || 0) + 1 : 0; c.sg.last = c.f.elapsed; return Math.min(cap, 1 + per * c.sg.n); } },
+    malevolentShrine: { text: 'Cleave adapts: every one of its 12 slashes also cuts 1% of the target\'s max HP (bosses 0.25%)',
+      after(c) { if (c.en.hp > 0) MD.combat.dealEnemy(c.en.maxHp * (c.en.boss ? 0.0025 : 0.01) * 12, 'arcane', 'malevolentShrine'); } },
+    chimeraGarden: { text: 'Ten Shadows: while the domain stands, your shadows and pups strike 60% harder',
+      deal(c) { return c.opts && c.opts.source === 'ally' && MD.jujutsu.playerDomain() ? 1.6 : 1; } },
+    limitless: {
+      text: c => ['Infinity: any attack weaker than 6% of your max HP never arrives',
+        'Blue: Infinity, and the pull drags the target into your next basic attack — a guaranteed critical',
+        'Red: as Blue; Red blows the target away — its charged attack is cancelled, and it is stunned',
+        'Hollow Purple: as Red; the imaginary mass erases 8% of the target\'s max HP outright (bosses 2%)',
+        'Unlimited Void: as Hollow Purple; inside the domain the target receives infinite information — it cannot act for 6 s and cannot open a domain of its own'][Math.min(4, c.stage)],
+      incoming(c) { const raw = c.en.atk * (c.mult || 1); if (raw >= c.s.maxHp * 0.06) return false; c.sg.inf = (c.sg.inf || 0) + 1; if (c.sg.inf === 1) log('∞ Infinity: the attack never arrives.', 'good'); return true; },
+      after(c) { if (c.stage >= 1) c.sg.pull = true;
+        if (c.stage >= 2) { interrupt(c.en, '🔴 Red'); MD.combat.addEnemyStatus('stun', 1, 0); }
+        if (c.stage >= 3 && c.en.hp > 0) MD.combat.dealEnemy(c.en.maxHp * (c.en.boss ? 0.02 : 0.08), 'arcane', 'limitless');
+        if (c.stage >= 4) { MD.combat.addEnemyStatus('frozen', 6, 0); c.en.statuses = c.en.statuses.filter(x => x.id !== 'domain'); } },
+      deal(c) { if (!c.sg.pull || !c.opts || !c.opts.basic) return 1; c.sg.pull = false; return c.opts.crit ? 1 : c.s.critMult; } },
+    prisonSeal: { text: 'Gate Open: once a fight, when a boss falls below half HP, the Prison Realm closes over it — sealed (frozen) for 6 s',
+      tick(c) { if (c.sg.used || !c.en.boss || enFrac(c.en) >= 0.5) return; c.sg.used = true; MD.combat.addEnemyStatus('frozen', 6, 0); log('⬛ Gate open. The Prison Realm seals ' + c.en.name + '.', 'good'); } },
+    // ---- Mashle
+    swordMagic: { text: 'A sky full of swords: the swords that miss stay in the ground — each cast leaves 2, and the next cast fires them all too (0.4× ATK each, up to 12)',
+      after(c) { const n = c.sg.n || 0; if (n && c.en.hp > 0) MD.combat.dealEnemy(c.s.atk * 0.4 * n, 'physical', 'swordMagic'); c.sg.n = Math.min(12, n + 2); } },
+    headmasterApproval: { text: 'Interesting!: every victory in a row adds +2% damage (up to +30%); losing a fight starts over',
+      kill() { rt().sigStreak = Math.min(15, (rt().sigStreak || 0) + 1); }, defeat() { rt().sigStreak = 0; return false; },
+      deal(c) { return 1 + 0.02 * (rt().sigStreak || 0); } },
+    muscleSprint: { text: 'Leg day: every attack you dodge adds +25% to your next basic attack (stacks up to 4)',
+      dodge(c) { c.sg.n = Math.min(4, (c.sg.n || 0) + 1); },
+      deal(c) { if (!c.opts || !c.opts.basic || !c.sg.n) return 1; const m = 1 + 0.25 * c.sg.n; c.sg.n = 0; return m; } },
+    justAPunch: {
+      text: c => ['It was just a punch: against a charging target it knocks the charge right back into it — the attack is cancelled and the punch hits 50% harder',
+        'Full Power: as before, and the cancelled attack\'s own power is added to the punch', 'Divine Visionary: as Full Power, and the punch cannot be blocked by barriers'][Math.min(2, c.stage)],
+      castMult(c) { if (c.stage >= 2 && c.en.barrierUp) { c.en.barrierUp = false; log('💪 It was just a punch. The barrier is gone.', 'crit'); }
+        if (!c.en.charging || c.en.def.traits.unstoppable) return 1; const ch = c.en.charging; c.en.charging = null; c.en.timer = 0;
+        log('💪 Mash punches ' + c.en.name + '\'s ' + ch.name + ' back.', 'crit'); return c.stage >= 1 ? 1.5 + (ch.mult || 1) * 0.2 : 1.5; } },
+    muscleFlight: { text: 'Jump: charged attacks are thrown at where you were — you take 40% less from them',
+      taken(c) { return (c.mult || 1) > 1.5 ? 0.6 : 1; } },
+    dailyTraining: { text: 'Daily training: every 1,000 basic attacks you have ever landed add +1% basic attack damage (up to +50%)',
+      deal(c) { if (!c.opts || !c.opts.basic) return 1; return 1 + Math.min(0.5, Math.floor((c.st.stats.basicHits || 0) / 1000) / 100); } },
+    // ---- Frieren
+    diagolze: { text: 'Gold, forever: nobody alive can undo it — Diagolze\'s armour break and slow last the whole fight',
+      after(c) { for (const x of c.en.statuses) if (x.id === 'armorBreak' || x.id === 'slow') { x.t = 9999; x.max = 9999; } } },
+    scalesOfObedience: { text: 'The scales: if your max mana outweighs the target (×20 of it against its current HP), it obeys — a non-boss kills itself, a boss kneels (stunned 4 s); if not, the scales stun you 1 s',
+      after(c) { if (c.en.hp <= 0) return; if (c.s.maxMana * 20 > c.en.hp) { if (c.en.boss) MD.combat.addEnemyStatus('stun', 4, 0); else kill(c.en, '⚖ "Kill yourself." ' + c.en.name + ' obeys.'); }
+        else { MD.combat.addPlayerStatus('fear', 1); log('⚖ The scales tip the wrong way.', 'danger'); } } },
+    manaRelease: {
+      text: c => ['A thousand years of concealment: the first release of each fight deals double and leaves the target weakened 10 s — it misjudged you',
+        'Frieren the Slayer: as before, and three times as hard against anything it misjudged twice (bosses)'][Math.min(1, c.stage)],
+      castMult(c) { if (c.sg.done) return 1; c.sg.done = true; MD.combat.addEnemyStatus('weaken', 10, 0); return c.stage >= 1 && c.en.boss ? 3 : 2; } },
+    manaConcealment: { text: 'Concealment: until you cast your first skill in a fight, you deal 40% more and take 20% less',
+      anyCast(c) { c.sg.shown = true; return 1; }, deal(c) { return c.sg.shown ? 1 : 1.4; }, taken(c) { return c.sg.shown ? 1 : 0.8; } },
+    // ---- Saiki K.
+    deduction: { text: 'I knew it: against an enemy you have fully analysed, your first hit each fight is a critical that hits twice as hard',
+      deal(c) { if (c.sg.done || !c.opts || c.opts.source === 'ally') return 1; c.sg.done = true; return MD.sage.analysis(c.en.id) >= 100 ? (c.opts.crit ? 2 : c.s.critMult * 2) : 1; } },
+    geniusInventions: { text: 'Kusuke\'s invention of the day: each fight brings a random gadget — +30% damage, a shield that blocks one blow, or a regenerator (1%/s)',
+      start(c) { c.sg.g = Math.floor(Math.random() * 3); },
+      deal(c) { return c.sg.g === 0 ? 1.3 : 1; },
+      incoming(c) { if (c.sg.g !== 1 || c.sg.used) return false; c.sg.used = true; log('🔧 Kusuke\'s barrier gadget holds. It explodes afterwards.', 'good'); return true; },
+      tick(c, dt) { if (c.sg.g === 2) MD.combat.healPlayer(c.s.maxHp * 0.01 * dt); } },
+    teleportation: {
+      text: c => ['Blink: you reappear behind the target — your next skill within 4 s hits 40% harder',
+        'Apportation: as Blink, and the target\'s weapon is now a stick of celery — it stays disarmed for the fight'][Math.min(1, c.stage)],
+      after(c) { c.sg.behind = c.f.elapsed + 4; if (c.stage >= 1) for (const x of c.en.statuses) if (x.id === 'disarmed') { x.t = 9999; x.max = 9999; } },
+      deal(c) { if (!(c.sg.behind > c.f.elapsed) || !c.opts || c.opts.basic || c.opts.source === 'ally' || c.opts.source === 'teleportation') return 1; c.sg.behind = 0; return 1.4; } },
+    psychokinesisFull: {
+      text: c => ['No Limiters: the more people are paying attention, the more he holds back — damage ×2 at no attention, down to ×1 at full attention',
+        'Time Reversal: as No Limiters; once a fight, if you would die, time rewinds 5 s — your HP is what it was then'][Math.min(1, c.stage)],
+      castMult() { return 2 - Math.min(1, MD.saiki.attention() / 100); },
+      tick(c) { if (c.stage < 1) return; const h = c.sg.h || (c.sg.h = []); h.push([c.f.elapsed, c.p.hp]); while (h.length && c.f.elapsed - h[0][0] > 5) h.shift(); },
+      lethal(c) { if (c.stage < 1 || c.sg.used || !c.sg.h || !c.sg.h.length) return; c.sg.used = true; c.p.hp = Math.max(1, c.sg.h[0][1]); log('⏪ Saiki rewinds the last five seconds. Nobody notices. Good.', 'good'); } },
+    astralProjection: { text: 'Out of body: for the first 3 s of each fight your body is empty — attacks pass through it, and your spirit hits 30% harder',
+      incoming(c) { return c.f.elapsed < 3; }, deal(c) { return c.f.elapsed < 3 ? 1.3 : 1; } },
+    stoneGaze: { text: 'Without the glasses: each of your hits has a 2% chance to turn the target to stone — a non-boss crumbles, a boss is frozen 2 s',
+      deal(c) { if (!c.opts || c.opts.source === 'ally' || Math.random() >= 0.02 || c.sg.stone > c.f.elapsed) return 1; c.sg.stone = c.f.elapsed + 3;
+        if (c.en.boss) MD.combat.addEnemyStatus('frozen', 2, 0); else { kill(c.en, '🪨 ' + c.en.name + ' meets your eyes and turns to stone.'); } return 1; } },
+    // ---- Made in Abyss
+    thousandMenPinion: { text: 'The strength of a thousand men: basic attacks against anything with more max HP than you hit 50% harder',
+      deal(c) { return c.opts && c.opts.basic && c.en.maxHp > c.s.maxHp ? 1.5 : 1; } },
+    gangway: { text: 'Ascend to the Morning Star: the beam cuts through every target and leaves the floor untouched — the next two fights open with 20% of its damage',
+      after(c) { if (c.dealt > 0) rt().sigGangway = { v: c.dealt * 0.2, n: 2 }; },
+      start(c) { const g = rt().sigGangway; if (!g || !g.n) return; g.n--; MD.combat.dealEnemy(g.v, 'holy', 'gangway'); log('✴ The Morning Star\'s light is still travelling.', 'good'); } },
+    abyssBlessing: {
+      text: c => ['Red Whistle: the Curse of the Abyss strain is halved',
+        'Blue Whistle: strain −60%', 'Moon Whistle: strain −70%; in the realm of the Abyss, each layer below you adds +3% damage',
+        'Black Whistle: strain −80%; each layer below you adds +5% damage in the realm',
+        'White Whistle: immune to the strain; each layer adds +8% damage in the realm, and once a fight your White Whistle saves you from a killing blow (the Cradle of Desire answers)'][Math.min(4, c.stage)],
+      deal(c) { if (c.stage < 2) return 1; const d = MD.abyss.depth(); return 1 + d * [0, 0, 0.03, 0.05, 0.08][Math.min(4, c.stage)]; },
+      lethal(c) { if (c.stage < 4 || c.sg.used) return; c.sg.used = true; c.p.hp = c.s.maxHp * 0.5; log('🔔 Your White Whistle rings. Only you do not hear it.', 'good'); } },
+    incinerator: {
+      text: c => ['Nanachi keeps watch: while you are passed out after firing it, nothing gets to you',
+        'Full Output: as before, and when you wake up you are fully rested (+50% HP)'][Math.min(1, c.stage)],
+      after(c) { c.sg.out = c.f.elapsed + (c.stage ? 6 : 8); c.sg.wake = true; },
+      incoming(c) { return c.sg.out > c.f.elapsed; },
+      tick(c) { if (c.stage >= 1 && c.sg.wake && c.f.elapsed >= c.sg.out) { c.sg.wake = false; MD.combat.healPlayer(c.s.maxHp * 0.5); log('🐰 "Naa. You\'re awake." Nanachi has been keeping watch.', 'good'); } } },
+    blazeReapSkill: { text: 'Everlasting gunpowder: every fifth basic attack explodes for an extra 3× ATK',
+      deal(c) { if (!c.opts || !c.opts.basic) return 1; c.sg.n = (c.sg.n || 0) + 1; if (c.sg.n % 5 === 0 && c.en.hp > 0) { MD.combat.dealEnemy(c.s.atk * 3, 'fire', 'blazeReapSkill'); log('⛏ Blaze Reap explodes.', 'crit'); } return 1; } },
+    // ---- Isekai Quartet
+    demiurgeCommand: { text: '"Kneel.": the skill you cast next against the kneeling target hits 50% harder',
+      after(c) { c.sg.kneel = true; }, deal(c) { if (!c.sg.kneel || !c.opts || c.opts.basic || c.opts.source === 'ally' || c.opts.source === 'demiurgeCommand') return 1; c.sg.kneel = false; return 1.5; } },
+    cavalryCharge: { text: 'Headbands: each charge grabs one — +6% damage for the rest of the fight per headband (up to 5)',
+      after(c) { c.sg.n = Math.min(5, (c.sg.n || 0) + 1); }, deal(c) { return 1 + 0.06 * (c.sg.n || 0); } },
+    sixElements: { text: 'Class is in session: the six strikes are fire, water, wind, earth, light and darkness — whatever the target is weak to counts double',
+      castMult(c) { const aff = c.en.def.affinity || {}, els = ['fire', 'water', 'lightning', 'physical', 'holy', 'arcane']; let sum = 0;
+        for (const e of els) { const a = aff[e] == null ? 1 : aff[e]; sum += a > 1 ? a * 2 : a; } const base = aff.arcane == null ? 1 : aff.arcane; return sum / 6 / Math.max(0.25, base); } },
+    godBlow: {
+      text: c => ['A goddess\'s anger: three times as hard against undead and spirits',
+        'God Requiem: as God Blow, and the song heals you 20%', 'Sacred Turn Undead: as God Requiem; an undead or spirit target below half HP is purified outright'][Math.min(2, c.stage)],
+      castMult(c) { return isUndead(c.en) || c.en.def.kind === 'spirit' ? 3 : 1; },
+      after(c) { if (c.stage >= 1) MD.combat.healPlayer(c.s.maxHp * 0.2);
+        if (c.stage >= 2 && (isUndead(c.en) || c.en.def.kind === 'spirit') && c.en.hp > 0 && enFrac(c.en) < 0.5 && !c.en.boss) kill(c.en, '💧 Sacred Turn Undead! ' + c.en.name + ' is purified.'); } },
+    fieldDayChamp: { text: 'Win at all costs: in a boss fight, every 10 s it lasts adds +10% damage (up to +60%)',
+      deal(c) { return c.en.boss ? 1 + Math.min(0.6, 0.1 * Math.floor(c.f.elapsed / 10)) : 1; } },
+    // ---- Fullmetal Alchemist
+    destructionArm: {
+      text: c => ['Deconstruction: the target\'s armour comes apart for good — 10% less per cast for the fight, stacking',
+        'Reconstruction: as Deconstruction, and what comes apart is rebuilt into spikes — +0.5× ATK per stack on every cast'][Math.min(1, c.stage)],
+      after(c) { if (c.en.hp <= 0) return; c.sg.n = (c.sg.n || 0) + 1; c.en.armor *= 0.9; if (c.stage >= 1) MD.combat.dealEnemy(c.s.atk * 0.5 * c.sg.n, 'arcane', 'destructionArm'); } },
+    ultimateSpear: { text: 'The Ultimate Spear cannot be blocked: against a stunned target every nail is a critical',
+      castMult(c) { return has(c.en.statuses, 'stun') || has(c.en.statuses, 'frozen') ? c.s.critMult : 1; } },
+    clapAlchemy: {
+      text: c => ['Equivalent Exchange: once a fight, a skill with a long cooldown (10 s+) is ready again at once — paid with 10% of your current HP',
+        'The Gate of Truth: twice a fight, and Truth waives the toll'][Math.min(1, c.stage)],
+      afterAny(c) { const g = c.f.sig[c.owner] = c.f.sig[c.owner] || {}, uses = c.stage >= 1 ? 2 : 1; if ((g.n || 0) >= uses) return;
+        const cd = rt().cooldowns[c.id]; if (!(cd >= 10)) return; g.n = (g.n || 0) + 1; rt().cooldowns[c.id] = 0;
+        if (c.stage < 1) c.p.hp = Math.max(1, c.p.hp * 0.9); log('👏 Clap. ' + ((MD.data.abilities[c.id] || {}).name || 'It') + ' is ready again.', 'good'); } },
+    strongArm: { text: 'Strong Arm: the stone spears stay in the ground as cover — the next blow within 5 s deals half',
+      after(c) { c.sg.cover = c.f.elapsed + 5; }, taken(c) { if (!(c.sg.cover > c.f.elapsed)) return 1; c.sg.cover = 0; return 0.5; } },
+    flameAlchemy: { text: 'Useless in the rain: against a Soaked or water-element target it barely sparks (×0.2) — on a clear day, +50%',
+      castMult(c) { return has(c.en.statuses, 'soaked') || c.en.def.element === 'water' ? 0.2 : 1.5; } },
+    alkahestry: { text: 'The Dragon\'s Pulse: while you carry a debuff, your regeneration doubles, and every 5 s the flow washes away poison and bleeding',
+      regen() { return rt().playerStatuses.some(x => ['poison', 'burn', 'bleed', 'weaken', 'slow', 'curseMark'].includes(x.id)) ? 2 : 1; },
+      tick(c, dt) { c.sg.t = (c.sg.t || 0) + dt; if (c.sg.t < 5) return; c.sg.t = 0; rt().playerStatuses = rt().playerStatuses.filter(x => x.id !== 'poison' && x.id !== 'bleed'); } },
+    philosophersStone: { text: 'The stone pays: once a fight, your most expensive skill costs nothing and its cooldown is reset at once',
+      afterAny(c) { const g = c.f.sig[c.owner] = c.f.sig[c.owner] || {}; if (g.used) return; const d = MD.data.abilities[c.id]; if (!d || !d.active || d.active.cost < 40) return;
+        g.used = true; rt().cooldowns[c.id] = 0; MD.resources.addMana(d.active.cost * MD.sig.costMult(c.id)); log('🔴 The Philosopher\'s Stone pays for ' + d.name + '.', 'good'); } },
+    // ---- Gintama
+    sadisticBazooka: {
+      text: c => ['Aimed at the vice-commander: one shot in five is fired with real feeling — triple damage', 'Full Clip: one shot in three'][Math.min(1, c.stage)],
+      castMult(c) { if (Math.random() >= (c.stage ? 1 / 3 : 0.2)) return 1; log('💥 "Die, Hijikata." The enemy was just in the way.', 'crit'); return 3; } },
+    nightKingFist: { text: 'Yato in the shade: +50% at night (8 pm to 6 am your time); in daylight the sun weakens it (−20%)',
+      castMult() { return MD.combat.isNight() ? 1.5 : 0.8; } },
+    shiroyashaSoul: {
+      text: c => ['Asleep on the couch: −10% damage against ordinary enemies. Against a boss he wakes up: +40% damage, and a killing blow leaves you at 1 HP, unkillable for 3 s (once a fight)',
+        'The White Demon: always awake — +40% damage against everything, and the 3 s of refusing to die come twice a fight'][Math.min(1, c.stage)],
+      deal(c) { if (!c.opts || c.opts.source === 'ally') return 1; return c.en.boss || c.stage >= 1 ? 1.4 : 0.9; },
+      lethal(c) { if (c.sg.until > c.f.elapsed) { c.p.hp = 1; return; } if (!c.en.boss && c.stage < 1) return; if ((c.sg.n || 0) >= (c.stage ? 2 : 1)) return;
+        c.sg.n = (c.sg.n || 0) + 1; c.sg.until = c.f.elapsed + 3; c.p.hp = 1; log('🗡 The Shiroyasha refuses to fall.', 'good'); } },
+    elizabethSign: { text: 'Elizabeth holds up a sign: "STOP" (stunned 2 s more), "WEAK POINT" (armour broken 8 s), "IT\'S NOT ZURA, IT\'S KATSURA" (a bomb: 3× ATK) or a blank sign',
+      after(c) { if (c.en.hp <= 0) return; const r = Math.floor(Math.random() * 4);
+        if (r === 0) MD.combat.addEnemyStatus('stun', 2, 0); else if (r === 1) MD.combat.addEnemyStatus('armorBreak', 8, 0); else if (r === 2) MD.combat.dealEnemy(c.s.atk * 3, 'fire', 'elizabethSign');
+        log('🪧 Elizabeth\'s sign: ' + ['"STOP"', '"WEAK POINT"', '"IT\'S NOT ZURA, IT\'S KATSURA"', '(blank)'][r] + '.', 'good'); } },
+    silverSoul: { text: 'Everybody shows up: after each cast, your next 3 basic attacks are joined by a friend (+1× ATK each)',
+      after(c) { c.sg.friends = 3; }, deal(c) { if (!c.opts || !c.opts.basic || !c.sg.friends) return 1; c.sg.friends--; if (c.en.hp > 0) MD.combat.dealEnemy(c.s.atk, 'holy', 'silverSoul'); return 1; } },
+    lakeToya: { text: 'It cuts what he means to cut: every basic attack this fight adds +1% damage (up to +30%)',
+      deal(c) { if (!c.opts || c.opts.source === 'ally') return 1; const m = 1 + Math.min(0.3, 0.01 * (c.sg.n || 0)); if (c.opts.basic) c.sg.n = (c.sg.n || 0) + 1; return m; } },
+    // ---- The Rising of the Shield Hero
+    soulEaterShield: { text: 'It eats: every blow you take restores mana equal to 3% of its power',
+      taken(c) { MD.resources.addMana(c.en.atk * (c.mult || 1) * 0.03); return 1; } },
+    circleDance: { text: 'Zero Order: if the last dance is still in the air (within 10 s), the circle cuts twice more (+33%)',
+      castMult(c) { const m = c.sg.last != null && c.f.elapsed - c.sg.last <= 10 ? 4 / 3 : 1; c.sg.last = c.f.elapsed; return m; } },
+    filolialKick: {
+      text: c => ['Queen of the filolials: after a kick, your next basic attack comes at once', 'Haikuikku: as before, and the kick lands twice — the second one free'][Math.min(1, c.stage)],
+      after(c) { rt().pTimer = c.s.interval; if (c.stage >= 1 && c.dealt > 0 && c.en.hp > 0) MD.combat.dealEnemy(c.dealt * 0.5, 'physical', 'filolialKick'); } },
+    shieldOfWrath: {
+      text: c => ['Wrath I — Self Curse Burning: your rage grows with every blow taken (+1% damage per 1% of max HP taken this fight, up to +60%); the curse burns you 0.3% HP per second',
+        'Wrath II — Iron Maiden: as Wrath I (up to +80%); once you have taken half your max HP in a fight, the Iron Maiden closes (12× ATK, once)',
+        'Wrath III — Blood Sacrifice: as Wrath II (up to +100%); below 30% HP the Blood Sacrifice jaw closes (25× ATK) — paid with 30% of your current HP and half your DEF for the fight',
+        'Wrath IV: as Wrath III (up to +150%), and every counter burns the enemy'][Math.min(3, c.stage)],
+      incoming(c) { c.sg.taken = (c.sg.taken || 0) + c.en.atk * (c.mult || 1); return false; },
+      deal(c) { const cap = [0.6, 0.8, 1, 1.5][Math.min(3, c.stage)]; return 1 + Math.min(cap, (c.sg.taken || 0) / Math.max(1, c.s.maxHp)); },
+      tick(c, dt) { c.p.hp = Math.max(1, c.p.hp - c.s.maxHp * 0.003 * dt);
+        if (c.stage >= 1 && !c.sg.maiden && (c.sg.taken || 0) >= c.s.maxHp * 0.5 && c.en.hp > 0) { c.sg.maiden = true; MD.combat.dealEnemy(c.s.atk * 12, 'arcane', 'shieldOfWrath'); log('⚙ Iron Maiden!', 'crit'); }
+        if (c.stage >= 2 && !c.sg.sac && hpFrac(c) < 0.3 && c.en.hp > 0) { c.sg.sac = true; c.p.hp *= 0.7; MD.combat.dealEnemy(c.s.atk * 25, 'arcane', 'shieldOfWrath'); log('🩸 Blood Sacrifice!', 'crit'); }
+        if (c.stage >= 3 && c.en.hp > 0 && !has(c.en.statuses, 'burn')) MD.combat.addEnemyStatus('burn', 3, 0.3); },
+      taken(c) { return c.sg.sac ? 1.3 : 1; } },
+    tortoiseShield: { text: 'The tortoise\'s barrier: every tenth blow you take, it releases the souls it gathered — you heal 30%',
+      taken(c) { c.sg.n = (c.sg.n || 0) + 1; if (c.sg.n % 10 === 0) { MD.combat.healPlayer(c.s.maxHp * 0.3); log('🐢 The Spirit Tortoise releases what it gathered.', 'good'); } return 1; } },
+    airStrikeShield: { text: 'Second Shield: for 4 s after casting, two blows are caught, not one',
+      after(c) { c.sg.until = c.f.elapsed + 4; c.sg.n = 0; },
+      incoming(c) { if (!(c.sg.until > c.f.elapsed) || c.sg.n >= 2) return false; c.sg.n++; log('🛡 Air Strike Shield' + (c.sg.n === 2 ? ' — Second Shield!' : '.'), 'good'); return true; } },
+    shieldCompassionSkill: { text: 'Compassion: while you are above 70% HP your regeneration doubles, and the shield counters 30% harder',
+      regen(c) { return hpFrac(c) > 0.7 ? 2 : 1; },
+      stats(s) { s.shieldCounter = (s.shieldCounter || 0) * 1.3; } },
+    // ---- Akashic Records
+    penetrator: { text: 'Not a spell: the Fool\'s World cannot stop it, and against a target that is chanting (charging) it hits three times as hard',
+      castMult(c) { if (!c.en.charging) return 1; interrupt(c.en, '🔫 Penetrator'); return 3; } },
+    extinctionRay: {
+      text: c => ['Five-layer glyph: auto-cast waits for 90% mana; the ray spends all of it — up to double damage at full mana',
+        'Celica\'s Original: as before, and what it touches is gone — a non-boss below 30% HP afterwards is erased'][Math.min(1, c.stage)],
+      hold(c) { return c.p.mana < c.s.maxMana * 0.9; },
+      castMult(c) { const f = Math.max(0, c.p.mana) / Math.max(1, c.s.maxMana); c.p.mana = 0; return 1 + f; },
+      after(c) { if (c.stage >= 1 && !c.en.boss && c.en.hp > 0 && enFrac(c.en) < 0.3) kill(c.en, '✴ The Extinction Ray erases ' + c.en.name + '.'); } },
+    theWorldCard: { text: 'All-knowing: every enemy you face is already a little understood — Great Sage starts each fight with +5 analysis of it',
+      start(c) { MD.sage.analyze(c.en.id, 5); } },
+    // ---- Honkai: Star Rail (Eidolons strengthen these rules: +10% each, doubled at E6)
+    shapeShift: { text: 'Abundance: below half HP, half of what it deals heals you',
+      after(c) { if (hpFrac(c) < 0.5 && c.dealt > 0) MD.combat.healPlayer(Math.min(c.s.maxHp * 0.25, c.dealt * 0.5)); } },
+    canvasColor: { text: 'Palette: the colour it paints is the element of your last skill — that element hits 40% harder for 10 s',
+      afterAny(c) { const g = c.f.sig[c.owner] = c.f.sig[c.owner] || {}; const d = MD.data.abilities[c.id], el = d && d.active && d.active.element;
+        if (c.id === 'canvasColor') { g.el = g.lastEl; g.until = c.f.elapsed + 10; } else if (el) g.lastEl = el; },
+      deal(c) { if (!c.sg.el || !(c.sg.until > c.f.elapsed) || !c.opts || !c.opts.source) return 1; const d = MD.data.abilities[c.opts.source]; return d && d.active && d.active.element === c.sg.el ? 1.4 : 1; } },
+    kafkaStrings: { text: '"Listen.": the strings tighten — every lingering burn and poison on the target goes off at once',
+      after(c) { if (c.en.hp <= 0) return; let v = 0; for (const x of c.en.statuses) if (x.id === 'burn' || x.id === 'poison') v += (x.power || 0) * (x.srcAtk || c.s.atk) * Math.max(0, x.t); if (v > 0) { MD.combat.dealEnemy(v, 'lightning', 'kafkaStrings'); log('🕸 "Listen." Everything detonates (' + MD.fmt(v) + ').', 'crit'); } } },
+    allowChanges: { text: 'Allow Changes?: the enemy\'s save is edited — its next charged attack is deleted before it starts',
+      after(c) { c.sg.hack = true; },
+      charge(c) { if (!c.sg.hack) return false; c.sg.hack = false; log('💾 Silver Wolf deletes ' + c.en.name + '\'s charged attack.', 'good'); return true; } },
+    stardustAce: { text: 'Destruction: the more you are hurt, the faster you swing again — its cooldown drops 1 s for each 10% HP you are missing',
+      after(c) { const m = Math.floor((1 - hpFrac(c)) * 10) * MD.eidolons.rule('stardustAce'); rt().cooldowns[c.id] = Math.max(0, (rt().cooldowns[c.id] || 0) - m); } },
+    warFlamingLance: { text: 'Preservation: the lance is also a wall — a shield worth 30% of your max HP for 8 s, which blows absorb first',
+      after(c) { c.sg.shield = c.s.maxHp * 0.3 * MD.eidolons.rule('warFlamingLance'); c.sg.until = c.f.elapsed + 8; },
+      incoming(c) { if (!(c.sg.until > c.f.elapsed) || !(c.sg.shield > 0)) return false; const raw = c.en.atk * (c.mult || 1); c.sg.shield -= raw; if (c.sg.shield >= 0) return true; c.sg.shield = 0; return false; } },
+    azureAqua: { text: 'Righteous Heart: the water soaks the target (8 s), and a Soaked target takes the three strikes as a weakness (+50%)',
+      castMult(c) { return has(c.en.statuses, 'soaked') ? 1 + 0.5 * MD.eidolons.rule('azureAqua') : 1; }, after(c) { if (c.en.hp > 0) MD.combat.addEnemyStatus('soaked', 8, 0); } },
+    voxHarmonique: { text: 'In tempo: every third strike of an ally, shadow or pup is an encore — it lands twice',
+      deal(c) { if (!c.opts || c.opts.source !== 'ally') return 1; c.sg.n = (c.sg.n || 0) + 1; return c.sg.n % 3 === 0 ? 1 + MD.eidolons.rule('voxHarmonique') : 1; } },
+    memosprite: { text: 'Mem charges back in: every skill you cast charges Mem 10%; at full charge Mem strikes for 4× ATK',
+      afterAny(c) { const g = c.f.sig[c.owner] = c.f.sig[c.owner] || {}; g.ch = (g.ch || 0) + 10; if (g.ch < 100 || !c.en || c.en.hp <= 0) return; g.ch = 0;
+        const v = c.s.atk * 4 * MD.eidolons.rule('memosprite'); MD.combat.dealEnemy(v, 'arcane', 'memosprite'); log('🧸 Mem charges back in (' + MD.fmt(v) + ').', 'good'); } },
+    ahaInstant: { text: 'Elation: Aha rolls for every hit — each of the eight lands anywhere between ×0 and ×3',
+      castMult(c) { let t = 0; for (let i = 0; i < 8; i++) t += Math.random() * 3; const m = t / 8 * (1 + (MD.eidolons.rule('ahaInstant') - 1) * 0.5); if (m > 2) log('🎭 Aha laughs. Ha!', 'crit'); return m; } },
+    hertaMagic: { text: 'Spin: against a target below half HP, Herta spins once more — the whole cast lands again',
+      after(c) { if (c.en.hp > 0 && enFrac(c.en) < 0.5 && c.dealt > 0) { MD.combat.dealEnemy(c.dealt * MD.eidolons.rule('hertaMagic'), 'water', 'hertaMagic'); log('🌀 Kururing!', 'good'); } } },
+    trailblazerSwing: { text: 'Home run: every basic attack against a boss has a 5% chance to be knocked out of the park — ×5',
+      deal(c) { return c.opts && c.opts.basic && c.en.boss && Math.random() < 0.05 ? 5 : 1; } },
+    blackTideHunger: { text: 'The Black Tide\'s hunger: +1% damage for every 1% of HP you are missing — but your regeneration is 30% weaker',
+      deal(c) { return 1 + (1 - hpFrac(c)); }, regen() { return 0.7; } },
+    // ---- The Space Between
+    firstSlimeCore: { text: 'More room in the stomach: Predator keeps 5 more imprints at once' },
+    // ---- Absorbed God items from the Phase 3 realms
+    seatOfX: { text: 'Believed in: you deal up to +30% more, by how much the city trusts its heroes right now (Trust)',
+      deal(c) { return c.opts && c.opts.source !== 'ally' ? 1 + 0.3 * MD.heroX.frac() : 1; } },
+    waterKingStaff: { text: 'Roxy\'s lesson: water skills hit 40% harder against a target already Soaked',
+      deal(c) { const d = c.opts && c.opts.source && MD.data.abilities[c.opts.source]; return d && d.active && d.active.element === 'water' && has(c.en.statuses, 'soaked') ? 1.4 : 1; } },
+    dragonRadar: { text: 'Dragon Radar: rare finds and named monsters turn up 50% more often', stats(s) { s.rareFindPct = (s.rareFindPct || 0) + 0.5; } },
+    meteoricBurst: { text: 'Meteoric Burst: once a fight, below half HP, your body runs faster than it can bear — +100% damage for 10 s, then −30% for the rest of the fight',
+      tick(c) { if (c.sg.at == null && hpFrac(c) < 0.5) { c.sg.at = c.f.elapsed; log('☄ Meteoric Burst!', 'crit'); } },
+      deal(c) { if (c.sg.at == null || !c.opts || c.opts.source === 'ally') return 1; return c.f.elapsed - c.sg.at < 10 ? 2 : 0.7; } },
+    antlerCatch: { text: 'Antlers: charged attacks are caught on them — half damage, and each catch leaves the attacker slowed 3 s',
+      taken(c) { if ((c.mult || 1) <= 1.5) return 1; MD.combat.addEnemyStatus('slow', 3, 0); return 0.5; } },
+    pullTheCord: { text: 'Pull the cord: the first time you would die in a fight, you pull it — back up at 30% HP, and the next 5 s are a frenzy (+50% damage)',
+      lethal(c) { if (c.sg.used) return; c.sg.used = true; c.sg.frenzy = c.f.elapsed + 5; c.p.hp = c.s.maxHp * 0.3; log('⛓ Vrrrm. You pull the cord.', 'good'); },
+      deal(c) { return c.sg.frenzy > c.f.elapsed ? 1.5 : 1; } },
+    staminaDash: { text: 'Dash: three bars of stamina — each blow you dash through costs one and never lands; a bar refills every 4 s',
+      start(c) { c.sg.bars = 3; c.sg.t = 0; },
+      tick(c, dt) { if (c.sg.bars < 3) { c.sg.t += dt; if (c.sg.t >= 4) { c.sg.t = 0; c.sg.bars++; } } },
+      incoming(c) { if (!(c.sg.bars > 0)) return false; c.sg.bars--; return true; } },
+    manekiLuck: { text: 'The cat beckons: every 10th enemy you meet brings double loot', start(c) { rt().sigCat = (rt().sigCat || 0) + 1; if (rt().sigCat % 10 === 0) { c.en.rewardMult *= 2; log('🐈 The Beckoning Cat waves. Double loot.', 'good'); } } },
+    devilOfRhine: { text: 'Devil of the Rhine: every victory without being hit adds +5% damage (up to +50%); a hit clears it',
+      kill(c) { if (!c.sg.hit) rt().sigRhine = Math.min(10, (rt().sigRhine || 0) + 1); }, taken(c) { c.sg.hit = true; rt().sigRhine = 0; return 1; },
+      deal() { return 1 + 0.05 * (rt().sigRhine || 0); } },
+
     /* ================= Gear: absorbed God items and worn Floor-100 effects ================= */
     ramirisBlessing: { text: 'Nobody really dies in the labyrinth: dying in a dungeon keeps your whole satchel' },
     lichPhylactery: { text: 'An arch-wizard\'s centuries: tiered magic costs 30% less mana, and every kill restores 10% of your mana',
@@ -456,8 +810,12 @@
   };
 
   /* ---------------- engine ---------------- */
+  /** Uniques and Ultimates whose one-of-a-kind rule lives in their realm's own script, not here. */
+  const NATIVE = { slamStorage: 'scripts/ultrakill.js (Slam Storage charge)', wrathOfApostle: 'scripts/ultrakill.js (Last Stand)', foolsWorld: 'scripts/akashic.js (the sealed field)',
+    castorice: 'scripts/starrail.js (Mooncocoon)', echoStep: 'scripts/between.js', mirrorGuard: 'scripts/between.js', lastChapter: 'scripts/between.js', voidHunger: 'scripts/between.js',
+    imaginarySpace: 'scripts/between.js', paradesMemory: 'scripts/between.js', devourMultiverse: 'scripts/combat.js (devour)' };
   const S = MD.sig = {
-    SIG,
+    SIG, NATIVE,
     def(id) { return SIG[id] || null; },
     text(id) { const d = SIG[id]; if (!d || !d.text) return null; return typeof d.text === 'function' ? d.text({ stage: MD.abilities.stage(id) }) : d.text; },
     /** Signatures that work right now: owned abilities whose passive works (Stands, Servants: in their slot) and worn gear. */
@@ -480,8 +838,8 @@
     },
     each(hook, fn) { for (const id of S.list()) { const d = SIG[id]; if (d[hook]) { const r = fn(d, id); if (r === true) return true; } } return false; },
 
-    castMult(id, info) { rt().sigLastCast = MD.state.meta.playtime; const d = SIG[id]; if (!d || !d.castMult || !rt().fight) return 1;
-      const c = S.ctx(id, { info }), m = N.safe(d.castMult(c), 1); if (c.pierce) rt().sigPierce = Math.max(rt().sigPierce || 0, c.pierce); return m; },
+    castMult(id, info) { rt().sigLastCast = MD.state.meta.playtime; const d = SIG[id]; if (!rt().fight) return 1; if (!d || !d.castMult) return MD.data.eidolonSkills && MD.data.eidolonSkills[id] ? MD.eidolons.dmg(id) : 1;
+      const c = S.ctx(id, { info }), m = N.safe(d.castMult(c), 1) * (MD.data.eidolonSkills && MD.data.eidolonSkills[id] ? MD.eidolons.dmg(id) : 1); if (c.pierce) rt().sigPierce = Math.max(rt().sigPierce || 0, c.pierce); return m; },
     element(id, el) { const d = SIG[id]; return d && d.element ? (d.element(S.ctx(id)) || el) : el; },
     after(id, info, dealt) { const d = SIG[id]; if (d && d.after && rt().fight) d.after(S.ctx(id, { info, dealt })); },
     /** Every cast: multipliers from owned rules that watch all casts (Being X's Miracle, the forced prayer). */
@@ -490,7 +848,8 @@
     hold(id) { const d = SIG[id]; return !!(d && d.hold && rt().fight && d.hold(S.ctx(id))); },
     start() { if (rt().fight) S.each('start', (d, id) => { d.start(S.ctx(id)); }); },
     incoming(label, mult) { if (!rt().fight) return false; return S.each('incoming', (d, id) => d.incoming(S.ctx(id, { label, mult })) === true); },
-    taken(label) { let m = 1; if (rt().fight) S.each('taken', (d, id) => { m *= N.safe(d.taken(S.ctx(id, { label })), 1); }); return m; },
+    taken(label, mult) { let m = 1; if (rt().fight) S.each('taken', (d, id) => { m *= N.safe(d.taken(S.ctx(id, { label, mult })), 1); }); return m; },
+    dodge(label, mult) { if (rt().fight) S.each('dodge', (d, id) => { d.dodge(S.ctx(id, { label, mult })); }); },
     /** Mana cost multiplier for an ability (Phylactery of the Arch-Wizard, Keele's Phylactery worn). Cheap: no stats needed. */
     costMult(id) { let m = 1; for (const k in SIG) { const d = SIG[k]; if (!d.cost) continue;
       if (k.indexOf('eq:') === 0 ? MD.equipment.equippedIn(k.slice(3)) : MD.state.abilities[k] && !MD.abilities.merged(k)) m *= d.cost(id, k.indexOf('eq:') === 0 ? 0 : MD.abilities.stage(k)); } return m; },

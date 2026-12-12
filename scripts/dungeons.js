@@ -160,6 +160,7 @@
       // Records and first-time milestones
       if ((st.best[run.id] || 0) < f) { st.best[run.id] = f; MD.bus.emit('dungeon:record', { id: run.id, floor: f }); }
       DG.milestone(run.id, f);
+      MD.bus.emit('dungeon:floor', { id: run.id, floor: f });
       DG.claimSecret(run.id, f);
       if (bossFloor && f >= RULES().RELIC_FLOOR && MD.equipment.owned(DG.def(run.id).relic) && Math.random() < RULES().RELIC_REPEAT_CHANCE) MD.equipment.gain(DG.def(run.id).relic, 'raid');
       run.floor++;

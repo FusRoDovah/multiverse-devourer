@@ -86,4 +86,23 @@
     if (!SR.iceElation()) return; const s = SR.st(); s.ice = (s.ice || 0) + 1;
     if (s.ice === 1) MD.log('❄🎭 Ice Elation. Isolation. Same thing, if you say it fast enough. Aha thinks this is hilarious.', 'info');
   });
+  /* Eidolons (v1.102.0). The Star Rail Ultimates grow like the characters they came from: every repeat clear of the raid that gave
+     one (Herta's: every 40 floors of a Simulated Universe run) adds an Eidolon, E1 to E5 — E6 only after the Simulated Universe's
+     floor-200 secret. Each Eidolon: +10% damage of that skill and +10% to its signature rule; E6 doubles the rule.
+     state.starrail.eid = { [ability]: 0…6 }. */
+  const EI = MD.eidolons = {
+    skills() { return MD.data.eidolonSkills; },
+    level(id) { const s = MD.state && MD.state.starrail && MD.state.starrail.eid; return (s && s[id]) || 0; },
+    cap() { const m = MD.state && MD.state.dungeons && MD.state.dungeons.milestones; return m && m['simulatedUniverse:abyss'] ? 6 : 5; },
+    /** Strength of the skill's signature rule: +10% per Eidolon, doubled at E6. */
+    rule(id) { const n = EI.level(id); return (1 + 0.1 * n) * (n >= 6 ? 2 : 1); },
+    dmg(id) { return 1 + 0.1 * EI.level(id); },
+    gain(id, why) {
+      if (!EI.skills()[id] || !MD.abilities.owned(id)) return false; const n = EI.level(id); if (n >= EI.cap()) return false;
+      SR.st().eid = SR.st().eid || {}; SR.st().eid[id] = n + 1; MD.stats.invalidate();
+      MD.log('✦ ' + MD.data.abilities[id].name + ' reaches Eidolon ' + (n + 1) + (why ? ' (' + why + ')' : '') + '.', 'level'); MD.bus.emit('eidolon:gained', { id, n: n + 1 }); return true;
+    }
+  };
+  MD.bus.on('raid:complete', p => { if (!p || p.first) return; for (const id in EI.skills()) if (EI.skills()[id] === p.id) EI.gain(id, 'another clear'); });
+  MD.bus.on('dungeon:floor', p => { if (p && p.id === 'simulatedUniverse' && p.floor % 40 === 0) EI.gain('hertaMagic', 'Simulated Universe floor ' + p.floor); });
 })(window.MD);

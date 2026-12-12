@@ -271,7 +271,7 @@
       if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
       dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
       dmg *= MD.fool.dealMult(opts);
-      dmg *= MD.sig.deal(opts); // signature effects (Satanael, Ashura Form, Reid…)
+      opts.crit = crit; dmg *= MD.sig.deal(opts); // signature effects (Satanael, Ashura Form, Reid…)
       dmg *= MD.ultrakill.dealMult(en, opts); // ULTRAKILL: coin, Slam Storage, overheat, Last Stand
       if (opts.source === 'ally') dmg *= 1 + s.allyDmgPct;                // Commander: allies, shadows and pups                                         // Akashic Records: fists in the Fool's World
       C.dealEnemy(dmg, element, opts.source || 'basic', opts.meter);
@@ -322,6 +322,7 @@
       if (MD.evolution.synergy('shadowFang')) { addStatus(en.statuses, 'weaken', 3, 0, 0); clog('Shadow Fang weakens ' + en.name + '.', 'good'); }
       const b = MD.evolution.branch('shadowMotion');
       if (b && b.id === 'step') addStatus(rt.playerStatuses, 'ambush', 5, 0, 0);
+      MD.sig.dodge(label, mult); // Muscle Sprint
     },
     enemyAttack(mult, label, instantDeath) {
       const f = rt.fight, en = f.enemy, s = MD.stats.get(), p = MD.state.player;
@@ -367,7 +368,7 @@
       if (en.melt) dmg *= Math.max(0, 1 - MD.data.meltConfig.virus.per * en.melt); // Melt Virus: it has less left to hit with
       if (f.melted) dmg *= 1 + MD.data.meltConfig.drain.per * f.melted;
       dmg *= MD.shield.takenMult(); // Shield Hero: the shield protects
-      dmg *= MD.sig.taken(label); // Thoth, Echoes ACT1, Yellow Temperance…
+      dmg *= MD.sig.taken(label, mult); // Thoth, Echoes ACT1, Yellow Temperance…
       dmg *= 1 + s.dmgTakenPct;     // Chronarch keystone trade-off
       dmg *= MD.between.takenMult(en); // Echo Step; the Devourer won the analysis race
       if (f.kaleido > 0 && dmg > 0) { const soak = Math.min(f.kaleido, dmg); f.kaleido -= soak; dmg -= soak; if (f.kaleido <= 0) clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
