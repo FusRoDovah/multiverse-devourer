@@ -45,6 +45,20 @@
     },
     tierOf(a) { let t = 0; while (t < 4 && a >= S.TIERS[t + 1]) t++; return t; },
 
+    /** Sage XP that analysis has given: 0.5 per analysis point. The bestiary is never reset, so this is never lost. */
+    analysisXp(sg) { sg = sg || MD.state.sage; let t = 0; for (const k in sg.analysis) t += sg.analysis[k] || 0; return t * 0.5; },
+    /** Total Sage XP behind a level + xp. */
+    totalXp(sg) { sg = sg || MD.state.sage; let t = sg.xp || 0; for (let l = 1; l < sg.level; l++) t += S.xpToLevel(l); return t; },
+    /** Great Sage remembers its bestiary: if its level is below what the analysed entries are worth (after a reincarnation,
+     *  or an old save that reincarnated before this), raise it to that level. Never lowers. Returns levels gained. */
+    recall(sg) {
+      sg = sg || MD.state.sage; const need = S.analysisXp(sg);
+      if (S.totalXp(sg) >= need) return 0;
+      let lvl = 1, xp = need; while (xp >= S.xpToLevel(lvl)) { xp -= S.xpToLevel(lvl); lvl++; }
+      const gained = lvl - sg.level; sg.level = lvl; sg.xp = xp;
+      return gained;
+    },
+
     addXp(amount) {
       const sg = MD.state.sage; sg.xp += amount;
       while (sg.xp >= S.xpToLevel(sg.level)) {

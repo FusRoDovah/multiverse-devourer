@@ -377,6 +377,7 @@
     st.predator.level = Math.max(1, Math.floor(st.predator.level));
     st.sage.level = Math.max(1, Math.floor(st.sage.level));
     for (const k in st.sage.analysis) st.sage.analysis[k] = MD.num.clamp(st.sage.analysis[k], 0, 100);
+    if (MD.sage) MD.sage.recall(st.sage); // saves that reincarnated before v1.95.3 get back the levels their bestiary is worth
     if (['suffix', 'sci'].indexOf(st.settings.numberFormat) < 0) st.settings.numberFormat = 'suffix';
     st.settings.autosaveSec = MD.num.clamp(st.settings.autosaveSec || 30, 10, 300);
     if (st.settings.pathTheme !== 'follow' && !MD.data.starrailConfig.paths[st.settings.pathTheme]) st.settings.pathTheme = 'follow'; // PATHSTRIDER

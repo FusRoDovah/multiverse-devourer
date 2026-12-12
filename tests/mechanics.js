@@ -463,7 +463,7 @@ MD.abilities.acquire('waterBlade');E.ev().uniques.predator=1;MD.equipment.gain('
 const pv=P.preview();ok(pv.total===12+4+15+12+5+2&&P.canReincarnate(),'Souls preview: level 12, bosses 4, raids 15, essence 12, tower 5, dungeons 2 = '+pv.total);
 const epBefore=S.resources.evoPoints,refund=5+10+25+1+2+2;const g=P.reincarnate();
 ok(g===pv.total&&S.resources.prestige===pv.total&&S.prestige.count===1,'reincarnate: Souls gained');
-ok(S.player.level===1&&S.resources.essence===0&&!S.upgrades.condensation&&!S.items.magicOre&&S.predator.level===1&&S.sage.level===1,'level, Essence, upgrades, materials, Predator/Sage levels reset');
+ok(S.player.level===1&&S.resources.essence===0&&!S.upgrades.condensation&&!S.items.magicOre&&S.predator.level===1&&S.sage.level===2,'level, Essence, upgrades, materials, Predator/Sage levels reset (Sage keeps level 2: its one analysed entry is worth 50 XP)');
 ok(S.realm.current==='jura'&&!S.realm.unlocked.konosuba&&!Object.keys(S.realm.progress.jura.bossesDefeated).length&&!Object.keys(S.raids.cleared).length,'realm, zone and raid progress reset');
 ok(E.ev().species===0&&!Object.keys(E.ev().nodes).length&&S.resources.evoPoints===epBefore+refund,'species and nodes reset, their EP refunded ('+refund+')');
 ok(!S.sage.research.done.autocast&&!S.sage.research.done.potion,'research resets (no Akashic Records)');
@@ -2392,5 +2392,16 @@ MD.raids.unlocked=unl;EQ.recipeKnown=known;
 // late raid keys stay craftable: the balance-pass bot earns ~1e14 Essence per hour at the last main realm (v1.95.1 asked up to 2.4e18)
 let worst=0,wid='';for(const k in MD.data.raids){const R=MD.data.raids[k];const rc=Object.keys(MD.data.recipes).find(x=>MD.data.recipes[x].out.item===R.key);const e=rc?MD.data.recipes[rc].cost.essence||0:0;if(e>worst){worst=e;wid=k;}}
 ok(worst<=2e14,'no raid key costs more than 2e14 Essence (dearest: '+wid+' '+MD.fmt(worst)+')');}
+
+// v1.95.3: Great Sage keeps the levels its (never reset) bestiary earned
+console.log('Great Sage level after reincarnation');
+{MD.newGame();const st=MD.state,S=MD.sage;
+for(const id of Object.keys(MD.data.enemies).slice(0,60))S.analyze(id,1e4);
+const lv=st.sage.level,xp=S.totalXp();ok(lv>3&&Math.abs(xp-S.analysisXp())<1e-6,'analysis XP = 0.5 per analysis point (level '+lv+')');
+st.evolution.species=3;MD.prestige.reincarnate();
+ok(st.sage.level===lv&&Math.abs(S.totalXp()-xp)<1e-6,'reincarnation keeps the bestiary\'s Sage levels (level '+st.sage.level+')');
+st.sage.level=1;st.sage.xp=0;const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.sage.level===lv,'an old reincarnated save gets them back on load');
+st.sage.level=lv+5;st.sage.xp=3;ok(S.recall()===0&&st.sage.level===lv+5&&st.sage.xp===3,'recall never lowers a higher level');
+MD.newGame();ok(S.recall()===0&&MD.state.sage.level===1,'a fresh save stays level 1');}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
