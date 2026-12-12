@@ -1,5 +1,6 @@
 /* equipment.js — equipment, artifacts and crafting (Phase 3).
-   state.equipment = { owned:{ [id]:{ level, quality, analysed } }, equipped:{ [slot]: id }, traits:{ [id]:true }, recipes:{ [id]:true } }
+   state.equipment = { owned:{ [id]:{ level, quality, analysed } }, equipped:{ [slot]: id }, traits:{ [id]:true }, recipes:{ [id]:true },
+                       imprints:{ [id]:{ n, q, h } } }   // v1.99.0: Predator absorbs any item for a permanent imprint
    Gear is unique per id: getting a copy you own reforges it (keeps the better quality) or, for drops, converts to Realm Fragments. */
 (function (MD) {
   'use strict';
@@ -116,16 +117,56 @@
       return true;
     },
 
-    /* ---- Predator: absorb an artifact for its permanent trait (destroys the item) ---- */
-    canAbsorb(id) { return EQ.owned(id) && !!EQ.def(id).absorbTrait && !EQ.eq().traits[id]; },
+    /* ---- Predator: absorb any item (v1.99.0). It is destroyed and leaves a permanent imprint: a share of its stats
+       (by grade), stronger for every copy absorbed (up to IMPRINT_MAX). Stomach Expansion sets how many imprints count;
+       the strongest ones count first. Items with an `absorbTrait` also give that trait (the first time); an `absorbSkill`
+       gives that skill. Sapient or quest-critical items carry `noAbsorb: 'reason'`. ---- */
+    IMPRINT_PCT: { low: 0.1, normal: 0.1, special: 0.1, rare: 0.1, unique: 0.15, legend: 0.15, god: 0.2 },
+    IMPRINT_MAX: 5,
+    imprint(id) { return (EQ.eq().imprints || {})[id] || null; },
+    imprintCap() {
+      return 5 + 2 * MD.resources.upgradeLevel('stomach') + 5 * MD.evolution.tier('predator'); // Gluttony +5, Beelzebuth +10, Azathoth +15
+    },
+    absorbBlock(id) {
+      const d = EQ.def(id); if (!d) return 'Unknown item';
+      if (d.noAbsorb) return d.noAbsorb;
+      if (!EQ.owned(id)) return 'Not owned';
+      const im = EQ.imprint(id), traitLeft = d.absorbTrait && !EQ.eq().traits[id], skillLeft = d.absorbSkill && !MD.abilities.owned(d.absorbSkill);
+      if (im && im.n >= EQ.IMPRINT_MAX && !traitLeft && !skillLeft) return 'Imprint already at its maximum (' + EQ.IMPRINT_MAX + ')';
+      return null;
+    },
+    canAbsorb(id) { return !EQ.absorbBlock(id); },
+    /** What absorbing it gives now, for the button and the confirm dialog. */
+    absorbText(id) {
+      const d = EQ.def(id), im = EQ.imprint(id), n = im ? im.n : 0, out = [];
+      if (n < EQ.IMPRINT_MAX) out.push('Imprint ' + (n ? 'Lv ' + n + ' → ' + (n + 1) : 'Lv 1') + ': ' + Math.round(EQ.IMPRINT_PCT[d.rarity] * 100) + '% of its stats per level, forever');
+      if (d.absorbTrait && !EQ.eq().traits[id]) out.push(d.absorbTrait.text.replace(/^Absorb it: /, 'Trait: '));
+      if (d.absorbSkill && !MD.abilities.owned(d.absorbSkill)) out.push('Skill: ' + MD.data.abilities[d.absorbSkill].name);
+      return out.join(' · ');
+    },
     absorb(id) {
       if (!EQ.canAbsorb(id)) return false;
+      const d = EQ.def(id), o = EQ.eq().owned[id], pw = EQ.power(id), eqs = EQ.eq();
       EQ.unequip(id);
-      delete EQ.eq().owned[id];
-      EQ.eq().traits[id] = true;
-      MD.log(MD.evolution.uniqueName('predator') + ' absorbed ' + EQ.def(id).name + '. Permanent trait: ' + EQ.def(id).absorbTrait.text.replace(/^Absorb it: /, '') + '.', 'absorb');
+      delete eqs.owned[id];
+      eqs.imprints = eqs.imprints || {};
+      const im = eqs.imprints[id] || (eqs.imprints[id] = { n: 0, q: 0, h: false });
+      im.n = Math.min(EQ.IMPRINT_MAX, im.n + 1); im.q = Math.max(im.q, pw); im.h = im.h || !!(o && o.analysed && d.hidden);
+      const got = ['imprint Lv ' + im.n];
+      if (d.absorbTrait && !eqs.traits[id]) { eqs.traits[id] = true; got.push('trait: ' + d.absorbTrait.text.replace(/^Absorb it: /, '')); }
+      if (d.absorbSkill && !MD.abilities.owned(d.absorbSkill)) { MD.abilities.acquire(d.absorbSkill, 'absorb: ' + d.name); got.push('skill: ' + MD.data.abilities[d.absorbSkill].name); }
+      MD.log(MD.evolution.uniqueName('predator') + ' absorbed ' + d.name + ' — ' + got.join(', ') + '.', 'absorb');
+      MD.bus.emit('equipment:absorbed', { id });
       MD.stats.invalidate(); MD.bus.emit('equipment:changed');
       return true;
+    },
+    /** Imprint strength of one item (for sorting): grade share × copies × best power. */
+    imprintWeight(id) { const im = EQ.imprint(id), d = EQ.def(id); return im && d ? (EQ.IMPRINT_PCT[d.rarity] || 0.1) * im.n * im.q : 0; },
+    /** Ids of the imprints that count now: the strongest, up to the stomach's capacity. */
+    activeImprints() {
+      const ids = Object.keys(EQ.eq().imprints || {}).filter(id => EQ.def(id));
+      ids.sort((a, b) => EQ.imprintWeight(b) - EQ.imprintWeight(a) || (a < b ? -1 : 1));
+      return ids.slice(0, EQ.imprintCap());
     },
 
     /** Summed stat mods from equipped gear, absorbed traits and realm set bonuses (read by stats.js). */
@@ -146,6 +187,7 @@
         perRealm[d.realm] = (perRealm[d.realm] || 0) + 1;
       }
       for (const id in EQ.eq().traits) { const d = EQ.def(id); if (d && d.absorbTrait) add(d.absorbTrait.mods, 1); }
+      for (const id of EQ.activeImprints()) { const d = EQ.def(id), f = EQ.imprintWeight(id); add(d.mods, f); if (EQ.imprint(id).h && d.hidden) add(d.hidden.mods, f); }
       for (const r in perRealm) {
         const n = Math.min(3, perRealm[r]);
         if (n >= 2) add(MD.data.equipSets[n], 1);

@@ -5,7 +5,7 @@
    Every floor offers 2–3 rooms; every BOSS_EVERY floor is a boss. Threat = baseMult × growth^(floor−1). */
 (function (MD) {
   'use strict';
-  MD.data.dungeonRules = { BOSS_EVERY: 5, ELITE_MULT: 1.6, BOSS_MULT: 1.25, DEATH_KEEP: 0.5, RELIC_FLOOR: 10, RELIC_REPEAT_CHANCE: 0.35, DEEP_FROM: 50 };
+  MD.data.dungeonRules = { BOSS_EVERY: 5, ELITE_MULT: 1.6, BOSS_MULT: 1.25, DEATH_KEEP: 0.5, RELIC_FLOOR: 10, RELIC_REPEAT_CHANCE: 0.35, DEEP_FROM: 50, ABYSS_FROM: 100 };
 
   MD.data.dungeons = {
     labyrinth: { id: 'labyrinth', realm: 'jura', name: 'Ramiris\' Labyrinth', icon: '🌀',

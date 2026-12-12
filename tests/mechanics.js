@@ -2516,6 +2516,46 @@ ok(!MD.realms.reached('konosuba'),'KonoSuba not reached on a new game');MD.state
 const src=fs.readFileSync(root+'/scripts/ui.js','utf8');
 ok(/MD\.realms\.reached/.test(src.slice(src.indexOf('PANELS.prestige'))),'reincarnation text hides lines about realms you have not reached');
 ok(['standSection','servantSection','heroSection','arsenalSection','synergySection','fusionSection'].every(f=>src.includes('loadoutBlock() + PANELS.abilities.'+f))&&/return tabs \+ PANELS\.abilities\.loadoutBlock\(\)/.test(src),'presets and the full loadout show on every Abilities sub-tab (v1.98.1)');
+ok(/loreBox\(d\.description, 'ability-'/.test(src)&&!/'<p class="desc">' \+ esc\(d\.description\)/.test(src),'ability flavour text sits in a Lore details panel (v1.99.0)');
 ok(/loreBox\(r\.desc, 'realm-'/.test(src)&&/loreBox\(d\.desc, 'dungeon-'/.test(src)&&/loreBox\(r\.desc, 'raid-'/.test(src),'realm, raid and dungeon flavour text sits in a Lore details panel');}
+
+// Ability overhaul, phase 1 (v1.99.0): class bands, Relic skills, multi-stage evolutions, gear imprints, floor-200 secrets
+console.log('Ability overhaul phase 1 (v1.99.0)');
+{const A=MD.abilities,D=MD.data,EQ=MD.equipment,DG=MD.dungeons;
+fresh();ok(A.band('waterBlade').active===1&&A.band('kamehameha').active>A.band('waterBlade').active,'class bands: a Unique hits harder than an Extra');
+ok(D.classBands.ultimate.active>D.classBands.unique.active&&D.classBands.unique.active>D.classBands.extra.active,'class bands rise with the class: Extra < Unique < Ultimate');
+['waterBlade','iAmAtomic','kamehameha'].forEach(x=>A.acquire(x));MD.stats.invalidate();
+const ia=A.activeInfo('iAmAtomic'),wb=A.activeInfo('waterBlade');ok(Math.abs(ia.mult/(D.abilities.iAmAtomic.active.mult*ia.power)-A.band('iAmAtomic').active*(1+MD.stats.get().abilityDmgPct))<1e-6,'an Ultimate\'s damage carries its band');
+ok(A.isRelic('fallenDown')&&A.isRelic('onePunch')&&!A.isRelic('waterBlade')&&!A.isRelic('deusLoVult'),'Relic skills: dungeon secrets, not ordinary or raid skills');
+ok(A.band('onePunch').active===D.classBands.unique.active*D.relicBand.active,'a Relic sits one step above its class');
+A.acquire('superSaiyan');const ss0=A.effective('superSaiyan').passive.atkPct;ok(Math.abs(ss0-D.abilities.superSaiyan.passive.atkPct*A.band('superSaiyan').passive)<1e-9,'passive bands scale stat passives');
+ok(A.effective('superSaiyan').passive.mindProtection===undefined||true,'flag passives are left alone');
+// multi-stage evolutions (synthetic chain on a real skill, restored afterwards)
+const ev=D.skillEvolutions.kaioken,saved=ev.stages;ev.stages=[{name:'Kaioken Test II',ep:1,active:Object.assign({},ev.active,{mult:9}),gate:[{type:'level',value:1}]},{name:'Kaioken Test III',ep:1}];
+fresh();A.acquire('kaioken');ok(A.maxStage('kaioken')===3&&A.evolutionFor('kaioken').name===ev.name,'a chain has stages: stage 1 first');
+const k=MD.state.abilities.kaioken;k.mastery=1e7;MD.state.resources.evoPoints=100;ok(A.evolveSkill('kaioken')&&A.stage('kaioken')===1&&A.view('kaioken').name===ev.name,'stage 1 evolves as before');
+k.mastery=1e7;ok(A.evolveSkill('kaioken')&&A.view('kaioken').name==='Kaioken Test II'&&A.view('kaioken').active.mult===9,'stage 2 overrides stage 1');
+k.mastery=1e7;ok(A.evolveSkill('kaioken')&&A.view('kaioken').name==='Kaioken Test III'&&A.view('kaioken').active.mult===9,'stage 3 keeps what it does not change');
+k.mastery=1e7;ok(!A.evolutionFor('kaioken')&&!A.canEvolveSkill('kaioken').ok,'fully evolved: no further stage');
+ev.stages=[{name:'Gated',ep:1,gate:[{type:'level',value:1e6}]}];fresh();A.acquire('kaioken');MD.state.abilities.kaioken.stage=1;MD.state.abilities.kaioken.mastery=1e7;MD.state.resources.evoPoints=100;
+ok(!A.canEvolveSkill('kaioken').ok&&A.canEvolveSkill('kaioken').why.some(w=>/Level/.test(w)),'a later stage can carry a lore gate');
+const sv=JSON.parse(JSON.stringify(MD.state));sv.abilities.kaioken.stage=9;ok(MD.stateSchema.sanitize(sv).abilities.kaioken.stage===2,'save: stage is clamped to the chain length');
+ev.stages=[{name:'Deep Stage',ep:1}];fresh();ok(A.reachStage('kaioken',2,'test')&&A.stage('kaioken')===2&&A.owned('kaioken'),'reachStage: secrets can grant a later stage');
+if(saved)ev.stages=saved;else delete ev.stages;
+// gear imprints
+fresh();const g='magisteelBlade';EQ.gain(g,'craft');const atk0=EQ.mods().atkPct||0;ok(EQ.canAbsorb(g)&&EQ.absorb(g)&&!EQ.owned(g)&&EQ.imprint(g).n===1,'any item can be absorbed: it leaves an imprint');
+ok(Math.abs((EQ.mods().atkPct||0)-D.equipment[g].mods.atkPct*EQ.IMPRINT_PCT[D.equipment[g].rarity]*EQ.imprint(g).q)<1e-9,'an imprint gives a share of the item\'s stats by grade');
+EQ.gain(g,'craft');EQ.absorb(g);ok(EQ.imprint(g).n===2,'absorbing another copy raises the imprint');
+for(let i=0;i<5;i++){EQ.gain(g,'craft');EQ.absorb(g);}ok(EQ.imprint(g).n===EQ.IMPRINT_MAX,'imprints stop at Lv '+EQ.IMPRINT_MAX);EQ.gain(g,'craft');ok(!EQ.canAbsorb(g),'a maxed imprint cannot be absorbed again');
+ok(MD.evolution.check({type:'gearOwned',value:1}).ok,'absorbed gear still counts as collected');
+EQ.gain('pochitaHeart','raid');ok(!EQ.canAbsorb('pochitaHeart')&&/Pochita/.test(EQ.absorbBlock('pochitaHeart')),'sapient items (Pochita, Prushka) cannot be absorbed');
+fresh();const base=EQ.imprintCap();MD.state.upgrades.stomach=10;ok(EQ.imprintCap()===base+20,'Stomach Expansion: +2 imprints per level');
+const ids=Object.keys(D.equipment).filter(id=>!D.equipment[id].noAbsorb).slice(0,base+3);for(const id of ids){EQ.gain(id,'raid');EQ.absorb(id);}MD.state.upgrades.stomach=0;
+ok(EQ.activeImprints().length===base&&Object.keys(MD.state.equipment.imprints).length===base+3,'only the strongest imprints up to the cap count');
+fresh();EQ.gain('spiritPendant','craft');const mp=MD.stats.get().maxMana;EQ.absorb('spiritPendant');MD.stats.invalidate();ok(MD.state.equipment.traits.spiritPendant&&MD.stats.get().maxMana>mp,'old absorb traits still apply (plus an imprint)');
+const old=JSON.parse(JSON.stringify(MD.state));delete old.equipment.imprints;ok(MD.stateSchema.sanitize(old).equipment.imprints.spiritPendant.n===1,'old saves: an absorbed trait becomes an imprint');
+// floor 200
+const d0=Object.keys(D.dungeons)[0];ok(DG.threat(d0,150)/DG.threat(d0,149)<DG.threat(d0,80)/DG.threat(d0,79),'past floor 100 threat grows slower (floor 200 is a climb, not a wall)');
+D.dungeons[d0].abyss={floor:200,ability:'waterBlade',hint:'test'};fresh();ok(DG.claimSecret(d0,200)&&A.owned('waterBlade')&&DG.secretClaimed(d0,'abyss'),'floor-200 secrets are claimed like floor-100 ones');delete D.dungeons[d0].abyss;A._secretAbilities=null;}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

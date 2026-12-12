@@ -895,8 +895,8 @@
     buyRank: d => MD.evolution.buyRank(d.track),
     setPath: d => MD.evolution.setPath(d.slot, d.track || null),
     evolveSkill: d => {
-      const ev = MD.data.skillEvolutions[d.id];
-      U.modal({ title: 'Evolve ' + MD.data.abilities[d.id].name + ' into ' + ev.name + '?', html: '<p>' + esc(ev.description) + '</p><p>Costs <b>' + ev.ep + ' EP</b>. The skill is replaced; its level and mastery start over and it can be upgraded again. Permanent.</p>',
+      const ev = MD.abilities.evolutionFor(d.id); if (!ev) return;
+      U.modal({ title: 'Evolve ' + MD.abilities.view(d.id).name + ' into ' + ev.name + '?', html: '<p>' + esc(ev.description) + '</p><p>Costs <b>' + ev.ep + ' EP</b>. The skill is replaced; its level and mastery start over and it can be upgraded again. Permanent.</p>',
         buttons: [{ label: 'Not yet' }, { label: 'Evolve', cls: 'primary', onClick: () => { MD.abilities.evolveSkill(d.id); } }] });
     },
     fuseSkill: d => {
@@ -920,7 +920,8 @@
     analyseGear: d => MD.equipment.analyse(d.id),
     absorbGear: d => U.modal({
       title: 'Absorb ' + MD.data.equipment[d.id].name + '?',
-      html: '<p>' + esc(MD.data.equipment[d.id].absorbTrait.text) + '.</p><p><b>The item is destroyed.</b> You keep the trait forever instead of wearing it.</p>',
+      html: '<p>' + esc(MD.equipment.absorbText(d.id)) + '.</p><p><b>The item is destroyed.</b> You keep the imprint forever instead of wearing it. Get the item again and absorb it again to raise the imprint (up to Lv ' + MD.equipment.IMPRINT_MAX + ').</p>' +
+        '<p class="dim">Imprints that count: ' + Math.min(MD.equipment.activeImprints().length, MD.equipment.imprintCap()) + ' / ' + MD.equipment.imprintCap() + ' (Stomach Expansion and Predator\'s evolutions raise this; the strongest count first).</p>',
       buttons: [{ label: 'Keep the item' }, { label: 'Absorb', cls: 'danger', onClick: () => { MD.equipment.absorb(d.id); } }]
     }),
     craft2: d => {
@@ -1843,7 +1844,7 @@
       if (!MD.evolution.paths().secondary && Object.keys(MD.data.archetypes).some(k => MD.evolution.nodes(k) > 0 && !MD.evolution.pathOf(k))) out.push('Your secondary path is empty — put an archetype on it in Evolution.');
       const readyBranches = Object.keys(MD.data.branches).filter(id => MD.data.branches[id].some(b => Ev.branchStatus(id, b).ok));
       const evoReady = Object.keys(MD.data.skillEvolutions).filter(id => MD.abilities.canEvolveSkill(id).ok);
-      if (evoReady.length) out.push('Skill evolution ready: ' + evoReady.map(id => MD.data.abilities[id].name + ' → ' + MD.data.skillEvolutions[id].name).join(', ') + ' (Abilities tab).');
+      if (evoReady.length) out.push('Skill evolution ready: ' + evoReady.map(id => MD.abilities.view(id).name + ' → ' + MD.abilities.evolutionFor(id).name).join(', ') + ' (Abilities tab).');
       const fuseReady = Object.keys(MD.data.skillFusions).filter(id => MD.abilities.canFuse(id).ok);
       if (fuseReady.length) out.push('Skill Fusion ready: ' + fuseReady.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities tab).');
       if (readyBranches.length) out.push('Ability evolution available: ' + readyBranches.map(id => MD.data.abilities[id].name).join(', ') + ' (Abilities tab).');
@@ -2024,16 +2025,17 @@
         foot += eq ? '<button class="btn sm on" data-action="unequip" data-id="' + id + '">Equipped · remove</button>' : '<button class="btn sm" data-action="equip" data-id="' + id + '">Equip</button>';
         if (auto && eq) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
       }
-      return '<div class="card ability ' + cls + '" data-search="' + esc(PANELS.abilities.searchText(id)) + '">' +
+      return '<div class="card ability ' + cls + (MD.abilities.isRelic(id) ? ' relic' : '') + '" data-search="' + esc(PANELS.abilities.searchText(id)) + '">' +
         '<div class="title"><h3>' + esc(MD.abilities.displayName(id)) + '</h3><span class="rarity ' + cls + '">' + MD.data.skillClasses[cls].name + '</span></div>' +
         (MD.evolution.branch(id) ? '<div class="dim" style="font-size:12px;margin-top:-4px">Evolved from ' + esc(d.name) + '</div>' : '') +
-        (MD.abilities.stage(id) ? '<div class="dim" style="font-size:12px;margin-top:-4px">Evolved from ' + esc(MD.data.abilities[id].name) + '</div>' : '') +
+        (MD.abilities.stage(id) ? '<div class="dim" style="font-size:12px;margin-top:-4px">Evolved from ' + esc(MD.data.abilities[id].name) + (MD.abilities.maxStage(id) > 1 ? ' · stage ' + MD.abilities.stage(id) + ' of ' + MD.abilities.maxStage(id) : '') + '</div>' : '') +
+        (MD.abilities.isRelic(id) ? '<div class="relic-note" style="font-size:12px;margin-top:-4px">✦ Relic · one power band above its class</div>' : '') +
         (a.temp ? '<div class="c-warn" style="font-size:12px;margin-top:-4px">Temporary — borrowed in the Tower, gone when the climb ends</div>' : '') +
         (merged.length ? '<div class="merged">Contains ' + merged.map(x => '<b>' + esc(MD.abilities.view(x).name) + '</b>').join(', ') + ' <span class="dim">(their effects still apply)</span></div>' : '') +
         '<div class="tags">' + ((/^passive$/i.test(d.category) && (d.passive || (d.active && MD.abilities.effective(id) && MD.abilities.effective(id).passive))) || (/^active$/i.test(d.category) && d.active) ? '' : '<span class="chip">' + esc(d.category) + '</span>') + (d.element ? '<span class="chip">' + elName(d.element) + '</span>' : '') + (d.active && MD.abilities.effective(id) && MD.abilities.effective(id).passive ? '<span class="chip">Active</span><span class="chip">+ Passive</span>' : d.active ? '<span class="chip">Active</span>' : d.passive ? '<span class="chip">Passive</span>' : '') +
         (d.upgrade ? '<span class="chip">Lv ' + a.level + '/' + d.upgrade.maxLevel + '</span>' : '') + '</div>' +
-        '<p class="desc">' + esc(d.description) + '</p>' +
         '<ul class="fx">' + abilityEffects(id).map(x => x.indexOf('§P') === 0 ? '<li class="fx-passive" data-tip="This part of the skill works without casting it. Like every working passive, it gains mastery from each kill.">' + x.slice(2) + '</li>' : '<li>' + x + '</li>').join('') + '</ul>' +
+        loreBox(d.description, 'ability-' + id) + // flavour text sits in the Lore panel (owner, v1.99.0), like realms and dungeons
         (d.scaling || id === 'predator' || id === 'greatSage' ? '<div><div class="bar-label"><span>Mastery ' + mp.level + '/' + MD.abilities.MASTERY_MAX + '</span><b>' + (mp.next ? fmt(a.mastery) + '/' + mp.next : 'MAX') + '</b></div>' + bar('research', 'm_' + id) + '</div>' : '') +
         '<details data-dk="ab-' + id + '"><summary>Counters, restrictions &amp; evolution</summary>' +
         (d.counters.length ? '<p><b>Counters:</b> ' + esc(d.counters.join(', ')) + '</p>' : '') +
@@ -2048,7 +2050,7 @@
     skillEvoHTML(id) {
       const ev = MD.abilities.evolutionFor(id); if (!ev || ev.secretOnly) return ''; // a dungeon secret's reward stays a surprise
       const c = MD.abilities.canEvolveSkill(id);
-      return '<div class="branch"><div class="kicker">Skill evolution · replaces this skill</div><div class="branch-opt"><div><b>' + esc(ev.name) + '</b> <span class="chip">' + MD.data.skillClasses[ev.rarity].name + '</span><div class="ds">' + esc(ev.description) + ' Level and mastery start over, and it can be levelled up again.</div>' +
+      return '<div class="branch"><div class="kicker">Skill evolution' + (MD.abilities.maxStage(id) > 1 ? ' · stage ' + (MD.abilities.stage(id) + 1) + ' of ' + MD.abilities.maxStage(id) : '') + ' · replaces this skill</div><div class="branch-opt"><div><b>' + esc(ev.name) + '</b> <span class="chip">' + MD.data.skillClasses[ev.rarity].name + '</span><div class="ds">' + esc(ev.description) + ' Level and mastery start over, and it can be levelled up again.</div>' +
         (c.ok ? '' : '<div class="dim" style="font-size:12px">Needs: ' + esc(c.why.join(' · ')) + '</div>') + '</div>' +
         '<button class="btn sm" data-action="evolveSkill" data-id="' + id + '" data-can="skillEvo:' + id + '">Evolve · ' + ev.ep + ' EP</button></div></div>';
     },
@@ -2734,13 +2736,22 @@
       if (up) btns += '<button class="btn sm" data-action="upgradeGear" data-id="' + id + '" data-can="gearUp:' + id + '">Upgrade · ' + costText(up.fragments ? up : { essence: up.essence }) + '</button>';
       if (d.hidden && !o.analysed) btns += '<button class="btn sm" data-action="analyseGear" data-id="' + id + '" data-can="gearAnalyse:' + id + '" data-tip="Great Sage reveals and activates its hidden effect.">Analyse · ◉ ' + fmt(EQ.analyseCost(id)) + '</button>';
       if (d.raidOnly) btns += '<button class="btn sm wrap" data-action="reforgeGear" data-id="' + id + '" data-can="reforge:' + id + '" data-tip="Re-roll its quality with materials from ' + esc(MD.data.raids[d.raidOnly].name) + '; the better roll is kept. Repeat clears also have a 50% chance to drop it again.">Reforge · ' + costText(MD.equipment.reforgeCost(id)) + '</button>';
-      if (d.absorbTrait) btns += '<button class="btn sm danger" data-action="absorbGear" data-id="' + id + '" data-tip="' + esc(d.absorbTrait.text) + ' — destroys the item.">Absorb</button>';
+      { const blk = EQ.absorbBlock(id); btns += blk ? '<button class="btn sm" disabled data-tip="' + esc(blk) + '">Absorb</button>' : '<button class="btn sm danger" data-action="absorbGear" data-id="' + id + '" data-tip="' + esc(EQ.absorbText(id)) + ' — destroys the item.">Absorb</button>'; }
       return '<div class="card ability gear ' + d.rarity + '"><div class="title"><h3>' + esc(d.name) + '</h3><span class="rarity ' + d.rarity + '">' + MD.data.gearGrades[d.rarity].name + '</span></div>' +
         '<div class="tags"><span class="chip">' + MD.data.equipSlots[d.slot] + '</span><span class="chip">' + (d.riftOnly ? '🌀 Multiverse Rift' : esc((MD.data.realms[d.realm] || { name: '—' }).name)) + '</span><span class="chip">Lv ' + o.level + '/' + EQ.maxLevel() + '</span><span class="chip">' + EQ.qText(o.quality) + '</span>' + (d.raidOnly ? '<span class="chip weak">Raid-exclusive</span>' : d.riftOnly ? '<span class="chip weak">Rift shop</span>' : '') + '</div>' +
         '<p class="desc">' + esc(d.desc) + '</p><ul class="fx">' + modText(d.mods, f).map(x => '<li>' + esc(x) + '</li>').join('') +
         (d.hidden ? '<li class="' + (o.analysed ? 'c-good' : 'dim') + '">' + (o.analysed ? esc(d.hidden.text) : 'Hidden effect: ??? (analyse to reveal)') + '</li>' : '') +
         (d.absorbTrait ? '<li class="c-accent">' + esc(d.absorbTrait.text) + '</li>' : '') + '</ul>' +
         '<div class="foot">' + btns + '</div></div>';
+    },
+    /** Predator's imprints (v1.99.0): absorbed gear, strongest first; only the first imprintCap() count. */
+    imprintsHTML() {
+      const EQ = MD.equipment, all = Object.keys(MD.state.equipment.imprints || {}).filter(id => EQ.def(id)); if (!all.length) return '';
+      const on = EQ.activeImprints(), cap = EQ.imprintCap();
+      all.sort((a, b) => EQ.imprintWeight(b) - EQ.imprintWeight(a));
+      const chips = all.map(id => { const im = EQ.imprint(id), act = on.indexOf(id) >= 0;
+        return '<span class="chip' + (act ? ' weak' : '') + '" data-tip="' + esc(Math.round(EQ.imprintWeight(id) * 100) + '% of its stats' + (act ? '' : ' — not counting: the stomach is full')) + '">' + esc(EQ.def(id).name) + ' · Lv ' + im.n + '</span>'; }).join(' ');
+      return '<details class="lore-box" style="margin-top:6px"><summary>🫧 Imprints: ' + on.length + ' / ' + cap + ' counting (' + all.length + ' absorbed)</summary><p class="dim" style="font-size:12.5px">Every absorbed item leaves a share of its stats. Stomach Expansion (+2 each level) and Predator\'s evolutions (+5 each) let more of them count; the strongest count first.</p><div>' + chips + '</div></details>';
     },
     /** Great Sage's Loot Ledger, Named Monsters, chests, Zone Trophies and pristine materials. */
     ledgerView() {
@@ -2857,7 +2868,7 @@
       const sets = Object.keys(MD.data.realms).map(r => ({ r, n: EQ.setCount(r) })).filter(x => x.n >= 2).map(x => MD.data.realms[x.r].name + ' set (' + Math.min(3, x.n) + '): ' + modText(MD.data.equipSets[Math.min(3, x.n)]).join(', ')).join(' · ');
       const traits = Object.keys(eqs.traits).map(id => esc(EQ.def(id).absorbTrait.text.replace(/^Absorb it: /, '')));
       const head = '<div class="section-title"><h2>Equipped</h2><span class="dim">' + (sets ? esc(sets) : 'wear 2–3 pieces from one realm for a set bonus') + '</span></div>' + strip +
-        (traits.length ? '<p class="c-accent" style="font-size:13px;margin:6px 0 0">Absorbed traits: ' + traits.join(' · ') + '</p>' : '');
+        (traits.length ? '<p class="c-accent" style="font-size:13px;margin:6px 0 0">Absorbed traits: ' + traits.join(' · ') + '</p>' : '') + PANELS.inventory.imprintsHTML();
       let body = '';
       if (view === 'gear') {
         const f = U.inv.slot, owned = Object.keys(eqs.owned).filter(id => (f === 'all' || slotGroup(EQ.def(id).slot) === f) && realmPass('gear', id, U.inv.realm || 'all'));
@@ -3767,9 +3778,9 @@
           return '<div class="card raid-card locked dashed"><div class="card-head"><h2>✧ ???</h2><span class="kicker">hidden dungeon</span></div><p class="muted">A dungeon in a realm you have not found yet.</p>' + (R0.secretHint ? '<p class="dim" style="font-size:12.5px;margin:0">' + esc(R0.secretHint) + '</p>' : '') + '</div>'; }
         const ms = Object.keys(DG.MILESTONES).map(f => { const m = DG.MILESTONES[f], done = st.dungeons.milestones[id + ':' + f]; return '<span class="chip' + (done ? ' weak' : '') + '">' + (done ? '✓ ' : '') + 'F' + f + ': ' + (m.ep ? '+' + m.ep + ' EP' : m.relic ? esc(relic.name) : '+' + m.fragments + ' ✦') + '</span>'; }).join(' ');
         // The deep-floor secret: ??? (with a hint) until claimed
-        const secretChip = ['secret', 'deep'].map(w => { const sc = d[w]; if (!sc) return ''; return DG.secretClaimed(id, w) ? ' <span class="chip weak secret-chip">✓ F' + sc.floor + ': ' + esc(DG.secretName(sc)) + '</span>' : ' <span class="chip secret-chip" data-tip="' + esc(sc.hint) + '">✧ F' + sc.floor + ': ???</span>'; }).join('');
+        const secretChip = DG.SECRET_KINDS.map(w => { const sc = d[w]; if (!sc) return ''; return DG.secretClaimed(id, w) ? ' <span class="chip weak secret-chip">✓ F' + sc.floor + ': ' + esc(DG.secretName(sc)) + '</span>' : ' <span class="chip secret-chip" data-tip="' + esc(sc.hint) + '">✧ F' + sc.floor + ': ???</span>'; }).join('');
         const reqs = un ? '' : '<ul class="reqs">' + d.unlock.concat([{ type: 'realm', realm: d.realm }]).map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
-        return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">' + esc(MD.data.realms[d.realm].name) + ' · from ' + MD.threat.text(MD.threat.poolEp(DG.pool(id), d.baseMult), true) + ', +' + +((d.growth - 1) * 100).toFixed(1) + '%/floor, half past F' + R.DEEP_FROM + '</span></div>' +
+        return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">' + esc(MD.data.realms[d.realm].name) + ' · from ' + MD.threat.text(MD.threat.poolEp(DG.pool(id), d.baseMult), true) + ', +' + +((d.growth - 1) * 100).toFixed(1) + '%/floor, half past F' + R.DEEP_FROM + ', a quarter past F' + R.ABYSS_FROM + '</span></div>' +
           reqs + loreBox(d.desc, 'dungeon-' + id) +
           '<div style="margin:6px 0">' + ms + secretChip + '</div>' +
           '<div class="dim" style="font-size:12px">Floor 10 relic (dungeon-exclusive): <b>' + esc(relic.name) + '</b> — ' + esc(modText(relic.mods).join(', ')) + '. Guardian floors past 10 have a ' + Math.round(R.RELIC_REPEAT_CHANCE * 100) + '% chance to drop it again (better quality kept).</div>' +

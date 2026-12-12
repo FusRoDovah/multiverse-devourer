@@ -349,6 +349,15 @@ overridden by the evolved form, and every reader (stats, levels, UI) goes throug
 advances an old save's frontier past already-cleared zones so appended zones appear. Enemies can `grantOnDefeat` an ability
 (Ifrit → Degenerate).
 
+**Ability overhaul engine (v1.99.0).** Skill evolutions can have several stages: `skillEvolutions[id]` is stage 1 and its
+`stages` list holds stages 2+, each overriding the one before (`MD.abilities.stageDef(id, n)`, `maxStage`, `evolutionFor`
+= the next stage, optional `gate: [req]` per stage, `reachStage` for dungeon secrets). Every active skill's damage and every
+passive's scaling keys are multiplied by its **class band** (`MD.data.classBands`, `MD.abilities.band(id)`, applied in
+`activeInfo` and `effective`); **Relic** skills (dungeon secrets or `relic: true`) get `MD.data.relicBand` on top. Predator
+absorbs any item without `noAbsorb`: `state.equipment.imprints[id] = { n, q, h }` adds a grade share of its mods
+(`EQ.IMPRINT_PCT` × n × q) through `EQ.mods()`; only the strongest `EQ.imprintCap()` count. Dungeons have a third secret kind,
+`abyss` (floor 200), and threat grows a quarter as fast past `dungeonRules.ABYSS_FROM`.
+
 Fate (v15): abilities with `servant: classId` live in `state.servant`; their passive and class skill (`MD.fate.mods()`) apply only while
 summoned. The Noble Phantasm is released by `MD.fate.releaseNP` → `MD.combat.applyAbility` (gauge `MD.fate.np`, transient). Class
 affinity (`MD.fate.affinity(def[, cls])`) multiplies damage in `hitEnemy`/`enemyAttack` and in `estimate`. Grail Draft (v1.78.0): while a

@@ -19,6 +19,19 @@
   };
   MD.data.rarities = MD.data.skillClasses; // legacy alias
 
+  /* Class power bands (ability overhaul, v1.99.0). A skill's class sets how hard it hits: `active` multiplies an active
+     skill's damage, `passive` multiplies its scaling passive stats (PASSIVE_BAND_KEYS in scripts/abilities.js).
+     Stands, Servants and hero skills have their own slots and power systems, so they stay at 1.
+     Relic skills (dungeon secrets, or `relic: true`) sit one step above their class. */
+  MD.data.classBands = {
+    common: { active: 1, passive: 1 }, intrinsic: { active: 1, passive: 1 }, extra: { active: 1, passive: 1 },
+    magic: { active: 1, passive: 1 }, resistance: { active: 1, passive: 1 },
+    stand: { active: 1, passive: 1 }, servant: { active: 1, passive: 1 }, hero: { active: 1, passive: 1 },
+    unique: { active: 1.6, passive: 1.3 }, protection: { active: 1.3, passive: 1.15 },
+    ultimate: { active: 3, passive: 2 }, manas: { active: 3, passive: 2 }
+  };
+  MD.data.relicBand = { active: 1.5, passive: 1.25 };
+
   MD.data.elements = {
     physical: { name: 'Physical', icon: '⚔' },
     water: { name: 'Water', icon: '💧' },
