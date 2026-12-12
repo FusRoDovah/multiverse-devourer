@@ -2179,8 +2179,6 @@
         realmSelect('abRealm', 'ability', all, F.realm || 'all') +
         '<label class="row" style="gap:8px;margin:2px 0 10px"><span class="dim">Search</span><input class="btn" style="text-align:left;min-width:240px" id="ab-search" type="search" autocomplete="off" spellcheck="false" placeholder="Name, effect or class…" value="' + esc(F.q || '') + '" aria-label="Search abilities"><span class="dim" id="ab-search-n"></span></label>';
       const locked = Object.keys(MD.data.abilities).filter(id => !st.abilities[id] && MD.data.abilities[id].source.type !== 'fusion' && !special(id) && realmPass('ability', id, F.realm || 'all'));
-      const lo = st.loadout.map((id, i) => id ? '<div class="item-row"><div class="body"><div class="nm">' + (i + 1) + '. ' + esc(MD.abilities.displayName(id)) + '</div><div class="ds">' + fmt(MD.abilities.activeInfo(id).cost, 1) + ' MP · ' + MD.abilities.activeInfo(id).cooldown.toFixed(1) + 's cooldown</div></div><button class="btn sm ghost" data-action="unequip" data-id="' + id + '">Remove</button></div>'
-        : '<div class="item-row" style="border-style:dashed"><div class="body"><div class="nm dim">' + (i + 1) + '. Empty</div><div class="ds">Equip an active ability below</div></div></div>').join('');
       // Subtabs: Abilities · Stands · Servants · Synergies · Fusions
       const synFound = Object.keys(MD.data.synergies).filter(id => MD.evolution.synergy(id)).length, synAll = Object.keys(MD.data.synergies).length;
       const fuseDone = Object.keys(MD.data.skillFusions).filter(id => MD.abilities.owned(id)).length, fuseAll = Object.keys(MD.data.skillFusions).length;
@@ -2194,27 +2192,25 @@
       if ((V === 'stands' && !showStands) || (V === 'servants' && !showServ) || (V === 'heroes' && !showHero) || (V === 'arsenal' && !showUk)) V = U.abView = 'abilities';
       const tabs = '<div class="subtabs">' + [['abilities', '✦ Abilities', all.length], showStands && ['stands', '「」 Stands', standN + '/' + standAll.length], showServ && ['servants', '⚜ Servants', servN + '/' + servAll.length], showHero && ['heroes', '⭐ Heroes', heroN + '/' + heroAll.length], showUk && ['arsenal', '🔫 Arsenal', ukN + '/' + ukAll.length], ['synergies', '⚯ Synergies', synFound + '/' + synAll], ['fusions', '⚗ Fusions', fuseDone + '/' + fuseAll]].filter(Boolean).map(t =>
         '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="abView" data-v="' + t[0] + '">' + t[1] + ' <span class="dim">' + t[2] + '</span>' + (t[0] === 'fusions' && fuseReady ? ' <span class="badge-dot" title="' + fuseReady + ' fusion(s) ready"></span>' : '') + '</button>').join('') + '</div>';
-      if (V === 'stands') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.standSection(standAll);
-      if (V === 'servants') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.servantSection(servAll);
-      if (V === 'heroes') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.heroSection(heroAll);
-      if (V === 'arsenal') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.arsenalSection(ukAll);
-      if (V === 'synergies') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.synergySection();
-      if (V === 'fusions') return tabs + PANELS.abilities.equippedBar() + PANELS.abilities.fusionSection();
-      return tabs + PANELS.abilities.presetsCard() + '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (MD.state.stand ? ' · Stand: 「' + esc(MD.abilities.displayName(MD.state.stand)) + '」' : '') + '</span></div><div class="loadout-row">' + lo + '</div>' +
+      if (V === 'stands') return tabs + PANELS.abilities.loadoutBlock() + PANELS.abilities.standSection(standAll);
+      if (V === 'servants') return tabs + PANELS.abilities.loadoutBlock() + PANELS.abilities.servantSection(servAll);
+      if (V === 'heroes') return tabs + PANELS.abilities.loadoutBlock() + PANELS.abilities.heroSection(heroAll);
+      if (V === 'arsenal') return tabs + PANELS.abilities.loadoutBlock() + PANELS.abilities.arsenalSection(ukAll);
+      if (V === 'synergies') return tabs + PANELS.abilities.loadoutBlock() + PANELS.abilities.synergySection();
+      if (V === 'fusions') return tabs + PANELS.abilities.loadoutBlock() + PANELS.abilities.fusionSection();
+      return tabs + PANELS.abilities.loadoutBlock() +
         '<div class="section-title"><h2>Acquired</h2><span class="dim">' + (owned.length === all.length ? all.length + ' abilities' : owned.length + ' of ' + all.length + ' shown') + '</span></div>' + filters +
         (owned.length ? '<div class="grid grid-cards">' + owned.map(PANELS.abilities.card).join('') + '</div>' : '<p class="muted">No abilities match this filter.</p>') +
         (locked.length ? '<div class="section-title"><h2>Undiscovered</h2><span class="dim">' + locked.length + ' still to find</span></div><div class="grid grid-cards">' + locked.map(PANELS.abilities.lockedCard).join('') + '</div>' : '');
     },
     searchText(id) { const d = MD.abilities.view(id); return (MD.abilities.displayName(id) + ' ' + (d.description || '') + ' ' + MD.data.skillClasses[MD.abilities.skillClass(id)].name).toLowerCase(); },
-    /** Compact bar on every Abilities sub-tab but the first (v1.98.0, owner): what is equipped now, and one-click presets. */
-    equippedBar() {
-      const st = MD.state, nm = id => esc(MD.abilities.displayName(id)), L = MD.presets.list();
-      const slots = st.loadout.map((id, i) => '<span class="chip' + (id ? '' : ' dim') + '">' + (i + 1) + '. ' + (id ? nm(id) : 'empty') + '</span>').join('');
-      const extra = [st.stand && '「' + nm(st.stand) + '」', st.hero && '⭐ ' + nm(st.hero), st.servant && '⚜ ' + nm(st.servant), st.arm && '🔫 ' + nm(st.arm)].filter(Boolean).map(x => '<span class="chip">' + x + '</span>').join('');
-      return '<div class="card equipped-bar"><div class="preset-row" style="margin-top:0"><span class="dim">Equipped</span>' + slots + extra + '</div>' +
-        '<div class="preset-row"><span class="dim">Presets</span>' + L.map((p, i) => '<button class="chip-btn' + (MD.presets.matches(i) ? ' on' : '') + '" data-action="presetApply" data-i="' + i + '">' + esc(p.name) + '</button>').join('') +
-        '<button class="chip-btn" data-action="presetSave" data-can="presetSave" data-tip="Save your current abilities, Stand, Hero, Servant and gear as a new preset">+ Save current</button>' +
-        '<button class="chip-btn" data-action="abView" data-v="abilities" data-tip="Edit slots and manage presets on the Abilities sub-tab">Manage…</button></div></div>';
+    /** Presets card + the loadout editor, shown on every Abilities sub-tab (v1.98.1, owner). */
+    loadoutBlock() {
+      const st = MD.state, nm = id => esc(MD.abilities.displayName(id));
+      const lo = st.loadout.map((id, i) => id ? '<div class="item-row"><div class="body"><div class="nm">' + (i + 1) + '. ' + esc(MD.abilities.displayName(id)) + '</div><div class="ds">' + fmt(MD.abilities.activeInfo(id).cost, 1) + ' MP · ' + MD.abilities.activeInfo(id).cooldown.toFixed(1) + 's cooldown</div></div><button class="btn sm ghost" data-action="unequip" data-id="' + id + '">Remove</button></div>'
+        : '<div class="item-row" style="border-style:dashed"><div class="body"><div class="nm dim">' + (i + 1) + '. Empty</div><div class="ds">' + (U.abView === 'abilities' ? 'Equip an active ability below' : 'Equip an active ability on the ✦ Abilities sub-tab') + '</div></div></div>').join('');
+      const extra = [st.stand && 'Stand: 「' + nm(st.stand) + '」', st.hero && 'Hero: ' + nm(st.hero), st.servant && 'Servant: ' + nm(st.servant), st.arm && 'Arm: ' + nm(st.arm)].filter(Boolean);
+      return PANELS.abilities.presetsCard() + '<div class="section-title"><h2>Loadout</h2><span class="dim">' + st.loadout.length + ' active slots · passives always apply' + (extra.length ? ' · ' + extra.join(' · ') : '') + '</span></div><div class="loadout-row">' + lo + '</div>';
     },
     /** Loadout presets card (Abilities tab). */
     presetsCard() {
