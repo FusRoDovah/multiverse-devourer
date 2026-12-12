@@ -175,9 +175,9 @@
   });
   Object.assign(MD.data.upgrades, {
     limiterTuning: { id: 'limiterTuning', name: 'Limiter Tuning', group: 'material', realm: 'saiki', desc: 'Hold back a little better: less attention, a little more power everywhere.',
-      cost: { item: 'limiterShard', base: 3, growth: 1.4 }, perLevel: { attentionGainPct: -0.02, dmgPct: 0.01 }, maxLevel: 15 },
+      cost: { item: 'limiterShard', base: 3, growth: 1.12 }, perLevel: { attentionGainPct: -0.02, dmgPct: 0.01 }, maxLevel: 60 },
     blendIn: { id: 'blendIn', name: 'Blending In', group: 'material', realm: 'saiki', desc: 'Practice being forgettable at every school event.',
-      cost: { item: 'festivalTicket', base: 4, growth: 1.4 }, perLevel: { essencePct: 0.03, hpPct: 0.02 }, maxLevel: 15 }
+      cost: { item: 'festivalTicket', base: 4, growth: 1.12 }, perLevel: { essencePct: 0.03, hpPct: 0.02 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     psychicCamouflage: { id: 'psychicCamouflage', name: 'Psychic Camouflage', group: 'realm', realm: 'saiki', sage: 24, cost: 9e9, time: 3600, req: ['manaConcealment'], needs: [{ type: 'realm', realm: 'saiki' }], mods: { attentionGainPct: -0.2, dmgPct: 0.05 },

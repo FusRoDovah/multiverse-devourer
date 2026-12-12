@@ -170,9 +170,9 @@
   });
   Object.assign(MD.data.upgrades, {
     grimoireStudy: { id: 'grimoireStudy', name: 'Grimoire Study', group: 'material', realm: 'frieren', desc: 'Even useless spells teach something. Frieren insists.',
-      cost: { item: 'grimoirePage', base: 4, growth: 1.4 }, perLevel: { abilityDmgPct: 0.03, manaPct: 0.02 }, maxLevel: 15 },
+      cost: { item: 'grimoirePage', base: 4, growth: 1.12 }, perLevel: { abilityDmgPct: 0.03, manaPct: 0.02 }, maxLevel: 60 },
     goldenWard: { id: 'goldenWard', name: 'Golden Ward', group: 'material', realm: 'frieren', desc: 'Shards of Weise, set into a ward. Gold does not break easily.',
-      cost: { item: 'goldenShard', base: 3, growth: 1.4 }, perLevel: { defPct: 0.02, hpPct: 0.02 }, maxLevel: 15 }
+      cost: { item: 'goldenShard', base: 3, growth: 1.12 }, perLevel: { defPct: 0.02, hpPct: 0.02 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     manaConcealment: { id: 'manaConcealment', name: 'Mana Concealment', group: 'realm', realm: 'frieren', sage: 24, cost: 8e9, time: 3600, req: ['jujutsuTheory'], needs: [{ type: 'realm', realm: 'frieren' }], mods: { abilityDmgPct: 0.08, manaCostPct: 0.05 },

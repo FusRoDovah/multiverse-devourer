@@ -40,6 +40,7 @@ data/mashle.js             secret realm Mashle (Muscles: basic ×3, skills ×0.5
 data/frieren.js            realm Frieren (Mana Suppression; manaReader trait)
 data/saiki.js              secret realm Saiki K. (Keep a Low Profile: attention gauge, scripts/saiki.js)
 data/ultrakill.js          secret realm ULTRAKILL (Blood is Fuel, style meter, arms, weapon variants; scripts/ultrakill.js)
+scripts/threat.js          enemy threat: the threat curve (HP/ATK factor above zone level ×150, boss HP, kill rewards) and TenSura ranks + EP for display; loaded by the game and the wiki
 scripts/wiki.js            the player wiki (wiki.html): reads MD.data only, hash routes, spoiler toggle, cross references (where to get / used in)
 scripts/balancebot.js      the balance-pass bot (a player who uses every mechanic, fake clock); used by lab.html and tests/balance.js, never by the game
 scripts/labpage.js         the Balance lab page (lab.html, linked from the Admin tab): live run, realm timeline, compare reports, save codes

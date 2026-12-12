@@ -176,9 +176,9 @@
   });
   Object.assign(MD.data.upgrades, {
     relicAppraisal: { id: 'relicAppraisal', name: 'Relic Appraisal', group: 'material', realm: 'abyss', desc: 'The Guild grades every relic. Learn what they look for.',
-      cost: { item: 'relicShard', base: 4, growth: 1.4 }, perLevel: { materialPct: 0.03, essencePct: 0.03 }, maxLevel: 15 },
+      cost: { item: 'relicShard', base: 4, growth: 1.12 }, perLevel: { materialPct: 0.03, essencePct: 0.03 }, maxLevel: 60 },
     fortuneGarden: { id: 'fortuneGarden', name: 'Garden of Eternal Fortunes', group: 'material', realm: 'abyss', desc: 'Flowers for the ones who did not come back. Walking past them, you breathe easier.',
-      cost: { item: 'eternalFortune', base: 3, growth: 1.4 }, perLevel: { hpPct: 0.02, curseStrain: 0.03 }, maxLevel: 15 }
+      cost: { item: 'eternalFortune', base: 3, growth: 1.12 }, perLevel: { hpPct: 0.02, curseStrain: 0.03 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     delverTraining: { id: 'delverTraining', name: 'Belchero Delver Training', group: 'realm', realm: 'abyss', sage: 25, cost: 2e10, time: 3600, req: ['manaConcealment'], needs: [{ type: 'realm', realm: 'abyss' }], mods: { curseStrain: 0.25, materialPct: 0.08 },

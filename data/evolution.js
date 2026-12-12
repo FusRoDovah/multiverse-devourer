@@ -157,10 +157,10 @@
     flags: ['feast', 'foresight', 'decodeReduce', 'adaptation', 'domain', 'vanguard', 'heavyBlow', 'clockwork', 'mimic', 'shrug']
   };
   const RANKS = {
-    devourer: { growth: 1.6, mods: { materialPct: 0.05, atkPct: 0.02 }, text: '+5% materials, +2% ATK' },
-    chronarch: { growth: 1.6, mods: { speedPct: 0.02, hpPct: 0.02 }, text: '+2% attack speed, +2% max HP' },
+    devourer: { growth: 1.6, mods: { materialPct: 0.05, atkPct: 0.02 }, text: '+5% materials, ATK ×1.02 (multiplies)' },
+    chronarch: { growth: 1.6, mods: { speedPct: 0.02, hpPct: 0.02 }, text: '+2% attack speed, max HP ×1.02 (multiplies)' },
     arcane: { growth: 1.6, mods: { abilityDmgPct: 0.04 }, text: '+4% ability damage' },
-    chimera: { growth: 1.25, mods: { hpPct: 0.03, passivePowerPct: 0.02 }, text: '+3% max HP, passives +2%' },
+    chimera: { growth: 1.25, mods: { hpPct: 0.03, passivePowerPct: 0.02 }, text: 'max HP ×1.03 (multiplies), passives +2%' },
     architect: { growth: 1.25, mods: { essencePct: 0.08, researchPct: 0.05 }, text: '+8% Essence, +5% Research Data' },
     commander: { growth: 1.6, mods: { allyDmgPct: 0.06 }, text: 'allies +6% damage' },
     brawler: { growth: 1.6, mods: { basicPct: 0.05 }, text: '+5% basic attack damage' }

@@ -90,25 +90,25 @@
 
     /* Realm material upgrades: appear once you first get the material. Each carries a piece of its realm's rules with it. */
     adventurerLuck: { id: 'adventurerLuck', name: 'Adventurer\'s Luck', group: 'material', realm: 'konosuba', desc: 'Fortune & Chaos taught you that luck is a stat. Train it.',
-      cost: { item: 'toadHide', base: 3, growth: 1.35 }, perLevel: { luck: 1 }, maxLevel: 20 },
+      cost: { item: 'toadHide', base: 3, growth: 1.105 }, perLevel: { luck: 1 }, maxLevel: 80 },
     cursedPlating: { id: 'cursedPlating', name: 'Cursed Steel Plating', group: 'material', realm: 'konosuba', desc: 'The Headless Knight\'s steel, worn as an inner shell. Curses take longer to land.',
-      cost: { item: 'cursedSteel', base: 2, growth: 1.5 }, perLevel: { defPct: 0.03, curseTime: 0.05 }, maxLevel: 10 },
+      cost: { item: 'cursedSteel', base: 2, growth: 1.15 }, perLevel: { defPct: 0.03, curseTime: 0.05 }, maxLevel: 40 },
     tierStudy: { id: 'tierStudy', name: 'Tiered Incantation', group: 'material', realm: 'overlord', desc: 'Bone dust inks the circles of tiered magic. Tiered spells hit harder everywhere.',
-      cost: { item: 'boneDust', base: 3, growth: 1.4 }, perLevel: { tieredDmgPct: 0.04 }, maxLevel: 15 },
+      cost: { item: 'boneDust', base: 3, growth: 1.12 }, perLevel: { tieredDmgPct: 0.04 }, maxLevel: 60 },
     soulWard: { id: 'soulWard', name: 'Soul Ward', group: 'material', realm: 'overlord', desc: 'Preparation is everything: soul shards set as wards against despair.',
-      cost: { item: 'soulShard', base: 2, growth: 1.6 }, perLevel: { enemyAtkReduce: 0.01, analysisPct: 0.05 }, maxLevel: 10 },
+      cost: { item: 'soulShard', base: 2, growth: 1.18 }, perLevel: { enemyAtkReduce: 0.01, analysisPct: 0.05 }, maxLevel: 40 },
     patternMemory: { id: 'patternMemory', name: 'Pattern Memory', group: 'material', realm: 'rezero', desc: 'Encounter Learning, kept: every enemy you have fully analysed takes more damage.',
-      cost: { item: 'mabeastHorn', base: 3, growth: 1.4 }, perLevel: { analysedBonus: 0.03 }, maxLevel: 15 },
+      cost: { item: 'mabeastHorn', base: 3, growth: 1.12 }, perLevel: { analysedBonus: 0.03 }, maxLevel: 60 },
     mabeastReflex: { id: 'mabeastReflex', name: 'Mabeast Reflexes', group: 'material', realm: 'rezero', desc: 'A Guiltylowe\'s instincts, grafted into your membrane.',
-      cost: { item: 'guiltyloweMane', base: 2, growth: 1.5 }, perLevel: { playerEvasion: 0.01, speedPct: 0.01 }, maxLevel: 10 },
+      cost: { item: 'guiltyloweMane', base: 2, growth: 1.15 }, perLevel: { playerEvasion: 0.01, speedPct: 0.01 }, maxLevel: 40 },
     tarotFate: { id: 'tarotFate', name: 'Tarot Resonance', group: 'material', realm: 'jojo', desc: 'Every Stand is named for a card. The deck strengthens whichever Stand you summon.',
-      cost: { item: 'tarotCard', base: 2, growth: 1.45 }, perLevel: { standPowerPct: 0.04 }, maxLevel: 15 },
+      cost: { item: 'tarotCard', base: 2, growth: 1.135 }, perLevel: { standPowerPct: 0.04 }, maxLevel: 60 },
     hamonBreath: { id: 'hamonBreath', name: 'Hamon Breathing', group: 'material', realm: 'jojo', desc: 'The Stone Mask\'s shards taught you what sunlight is for. Breathe, and heal.',
-      cost: { item: 'stoneMaskShard', base: 2, growth: 1.5 }, perLevel: { regenPct: 0.0006, weaknessBonus: 0.02 }, maxLevel: 10 },
+      cost: { item: 'stoneMaskShard', base: 2, growth: 1.15 }, perLevel: { regenPct: 0.0006, weaknessBonus: 0.02 }, maxLevel: 40 },
     familiarBinding: { id: 'familiarBinding', name: 'Mana Supply Line', group: 'material', realm: 'fate', desc: 'Dragon-tooth familiars carry your mana to your Servant. The NP gauge fills faster.',
-      cost: { item: 'dragonTooth', base: 3, growth: 1.4 }, perLevel: { npGainPct: 0.04 }, maxLevel: 15 },
+      cost: { item: 'dragonTooth', base: 3, growth: 1.12 }, perLevel: { npGainPct: 0.04 }, maxLevel: 60 },
     jewelCraft: { id: 'jewelCraft', name: 'Jewel Magecraft', group: 'material', realm: 'fate', desc: 'Years of stored mana, released in one shot. Every ability hits harder.',
-      cost: { item: 'jewelGem', base: 2, growth: 1.5 }, perLevel: { abilityDmgPct: 0.03 }, maxLevel: 15 }
+      cost: { item: 'jewelGem', base: 2, growth: 1.15 }, perLevel: { abilityDmgPct: 0.03 }, maxLevel: 60 }
   };
 
   MD.data.research = {

@@ -171,9 +171,9 @@
   });
   Object.assign(MD.data.upgrades, {
     cursedEnergyFlow: { id: 'cursedEnergyFlow', name: 'Cursed Energy Flow', group: 'material', realm: 'jujutsu', desc: 'Negative emotion, refined: it flows into every technique.',
-      cost: { item: 'cursedResidue', base: 4, growth: 1.4 }, perLevel: { abilityDmgPct: 0.03, dmgPct: 0.01 }, maxLevel: 15 },
+      cost: { item: 'cursedResidue', base: 4, growth: 1.12 }, perLevel: { abilityDmgPct: 0.03, dmgPct: 0.01 }, maxLevel: 60 },
     cursedToolSmithing: { id: 'cursedToolSmithing', name: 'Cursed Tool Smithing', group: 'material', realm: 'jujutsu', desc: 'Cursed-tool fragments set into your scales.',
-      cost: { item: 'cursedToolShard', base: 3, growth: 1.4 }, perLevel: { defPct: 0.02, hpPct: 0.02 }, maxLevel: 15 }
+      cost: { item: 'cursedToolShard', base: 3, growth: 1.12 }, perLevel: { defPct: 0.02, hpPct: 0.02 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     jujutsuTheory: { id: 'jujutsuTheory', name: 'Jujutsu Theory: Barriers', group: 'realm', realm: 'jujutsu', sage: 23, cost: 3e9, time: 3600, req: ['dungeonEcology'], needs: [{ type: 'realm', realm: 'jujutsu' }], mods: { simpleDomain: 0.25, abilityDmgPct: 0.05 },

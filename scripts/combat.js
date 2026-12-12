@@ -62,14 +62,19 @@
     },
     automation() { return MD.sage.has('autoAdvance'); },
 
+    /* Threat curve (v1.97.0): see scripts/threat.js */
+    threatHp(mult, d) { return MD.threat.hp(mult, d); },
+    threatAtk(mult, d) { return MD.threat.atk(mult, d); },
+    threatReward(mult) { return MD.threat.reward(mult); },
+
     /* ---------- Encounter lifecycle ---------- */
     spawn(enemyId, multOverride) {
       const z = C.zone(), mult = multOverride || z.mult;
       if (!enemyId) enemyId = MD.tarot.encounter() || MD.cabbage.encounter() || N.pickWeighted(C.poolFor(z)).enemy; // tarot: fated Stand users in JoJo zones; Hunt changes the mix
-      const d = MD.data.enemies[enemyId], hm = MD.codes.enemyMult() * MD.ultrakill.enemyMult();
+      const d = MD.data.enemies[enemyId], hm = MD.codes.enemyMult() * MD.ultrakill.enemyMult(), th = C.threatHp(mult, d), ta = C.threatAtk(mult, d);
       const en = {
         def: d, id: d.id, name: d.name, boss: !!d.boss,
-        maxHp: d.hp * mult * hm, hp: d.hp * mult * hm, atk: d.atk * mult * hm, armor: d.def * mult, // HARDCORE-SLIME, Hell's difficulty and ULTRAKILL MUST DIE
+        maxHp: d.hp * mult * hm * th, hp: d.hp * mult * hm * th, atk: d.atk * mult * hm * ta, armor: d.def * mult, // HARDCORE-SLIME, Hell's difficulty and ULTRAKILL MUST DIE
         timer: d.traits.firstStrike ? d.interval : 0, attacks: 0, statuses: [], charging: null,
         enraged: false, reforms: 0, killingElement: null, barrierUp: !!d.traits.barrier, stolen: 0, stealDone: false, atkStacks: 0, rewardMult: 1
       };
@@ -878,8 +883,8 @@
       if (MD.realms.has('blood') && !MD.tower.active()) C.healPlayer(s.maxHp * 0.1); // Chainsaw Man: Blood
       if (s.killHealPct) C.healPlayer(s.maxHp * s.killHealPct); // Blood Devil's Hunger
       MD.ultrakill.rewardStart(en); // ULTRAKILL: the style meter multiplies Essence and XP
-      const ess = MD.resources.add('essence', d.essence * mult * (1 + s.essencePct) * en.rewardMult, 'combat');
-      MD.resources.addXp(d.xp * mult * (1 + s.xpPct) * en.rewardMult * (MD.shadows.active() ? 1 + MD.data.shadowConfig.xpBonus : 1)); // Solo Leveling: the System
+      const ess = MD.resources.add('essence', d.essence * mult * C.threatReward(mult) * (1 + s.essencePct) * en.rewardMult, 'combat');
+      MD.resources.addXp(d.xp * mult * C.threatReward(mult) * (1 + s.xpPct) * en.rewardMult * (MD.shadows.active() ? 1 + MD.data.shadowConfig.xpBonus : 1)); // Solo Leveling: the System
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d, { mult: MD.loot.dropMult(en) });
       MD.loot.onVictory(en); // Named Monsters, chests, Zone Trophies
@@ -1114,7 +1119,7 @@
       if (d.traits && d.traits.devourer) return MD.between.estimate(d); // an exact copy of you: its own model
       const s = MD.stats.get(); power = power || 1; opts = opts || {};
       const ga = !MD.combat.rt.raid && !d.raid ? MD.gintama.def() : null; // Gintama: the current arc changes zone enemies
-      const hc = MD.codes.enemyMult() * MD.ultrakill.enemyMult(), hp = d.hp * mult * hc * (ga && ga.enemyHp || 1), atk = d.atk * mult * hc * (1 - s.enemyAtkReduce) * (ga && ga.enemyAtk || 1) * (!MD.combat.rt.raid && !d.raid ? MD.diaries.enemyAtk() : 1), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
+      const hc = MD.codes.enemyMult() * MD.ultrakill.enemyMult(), hp = d.hp * mult * hc * C.threatHp(mult, d) * (ga && ga.enemyHp || 1), atk = d.atk * mult * hc * C.threatAtk(mult, d) * (1 - s.enemyAtkReduce) * (ga && ga.enemyAtk || 1) * (!MD.combat.rt.raid && !d.raid ? MD.diaries.enemyAtk() : 1), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
       if (MD.codes.sealed()) { opts = Object.assign({}, opts, { abilities: false }); } // ONE-PUNCH: no skills
       const pRaw = s.atk * power;
       const affOf = el => { const e = s.mimic ? C.mimicElement(d.affinity, el) : el; return d.affinity[e] == null ? 1 : d.affinity[e]; }; // Perfect Mimic
@@ -1224,8 +1229,8 @@
         const d = MD.data.enemies[e.enemy], est = C.estimate(d, z.mult, power, { abilities: !power || power >= 1 }), w = e.w / tw;
         if (est.win) {
           time += w * (est.ttk + REST_TIME);
-          ess += w * d.essence * z.mult * (1 + s.essencePct);
-          xp += w * d.xp * z.mult;
+          ess += w * d.essence * z.mult * C.threatReward(z.mult) * (1 + s.essencePct);
+          xp += w * d.xp * z.mult * C.threatReward(z.mult);
           kills[d.id] = w;
         } else time += w * (Math.min(est.tte, 60) + RECOVER_TIME);
       }

@@ -181,9 +181,9 @@
   });
   Object.assign(MD.data.upgrades, {
     shieldTree: { id: 'shieldTree', name: 'The Shield Tree', group: 'material', realm: 'shield', desc: 'Feed the Legendary Shield wave crystals; new branches of forms unlock.',
-      cost: { item: 'waveCrystal', base: 4, growth: 1.4 }, perLevel: { defPct: 0.02, shieldCounter: 0.02 }, maxLevel: 15 },
+      cost: { item: 'waveCrystal', base: 4, growth: 1.12 }, perLevel: { defPct: 0.02, shieldCounter: 0.02 }, maxLevel: 60 },
     filolialRacing: { id: 'filolialRacing', name: 'Filolial Racing', group: 'material', realm: 'shield', desc: 'Filo wins races. Filo wins prize money. Filo spends it on food.',
-      cost: { item: 'filolialFeather', base: 3, growth: 1.4 }, perLevel: { speedPct: 0.006, essencePct: 0.03 }, maxLevel: 15 }
+      cost: { item: 'filolialFeather', base: 3, growth: 1.12 }, perLevel: { speedPct: 0.006, essencePct: 0.03 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     cardinalHeroes: { id: 'cardinalHeroes', name: 'The Four Cardinal Heroes', group: 'realm', realm: 'shield', sage: 27, cost: 1.2e11, time: 3600, req: ['alchemyBasics'], needs: [{ type: 'realm', realm: 'shield' }], mods: { shieldCounter: 0.1, defPct: 0.06 },

@@ -182,9 +182,9 @@
   });
   Object.assign(MD.data.upgrades, {
     automailTuning: { id: 'automailTuning', name: 'Automail Tuning', group: 'material', realm: 'fma', desc: 'Rockbell Automail: lighter, stronger, and Winry only hits you a little.',
-      cost: { item: 'automailPart', base: 4, growth: 1.4 }, perLevel: { atkPct: 0.02, speedPct: 0.008 }, maxLevel: 15 },
+      cost: { item: 'automailPart', base: 4, growth: 1.12 }, perLevel: { atkPct: 0.02, speedPct: 0.008 }, maxLevel: 60 },
     cookbookCipher: { id: 'cookbookCipher', name: 'The Cookbook Cipher', group: 'material', realm: 'fma', desc: 'Read a State Alchemist\'s research disguised as recipes. Most of it is terrible. Some of it is genius.',
-      cost: { item: 'alchemyNotes', base: 3, growth: 1.4 }, perLevel: { abilityDmgPct: 0.03, cooldownPct: 0.004 }, maxLevel: 15 }
+      cost: { item: 'alchemyNotes', base: 3, growth: 1.12 }, perLevel: { abilityDmgPct: 0.03, cooldownPct: 0.004 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     alchemyBasics: { id: 'alchemyBasics', name: 'Understanding, Deconstruction, Reconstruction', group: 'realm', realm: 'fma', sage: 26, cost: 5e10, time: 3600, req: ['delverTraining'], needs: [{ type: 'realm', realm: 'fma' }], mods: { abilityDmgPct: 0.08, cooldownPct: 0.03 },

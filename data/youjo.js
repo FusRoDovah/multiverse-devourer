@@ -161,9 +161,9 @@
   });
   Object.assign(MD.data.upgrades, {
     orbTuning: { id: 'orbTuning', name: 'Orb Tuning', group: 'material', realm: 'youjo', desc: 'Schugel would be proud. Or insane. Probably both.',
-      cost: { item: 'orbShard', base: 3, growth: 1.4 }, perLevel: { abilityDmgPct: 0.03, manaPct: 0.02 }, maxLevel: 15 },
+      cost: { item: 'orbShard', base: 3, growth: 1.12 }, perLevel: { abilityDmgPct: 0.03, manaPct: 0.02 }, maxLevel: 60 },
     mageDiscipline: { id: 'mageDiscipline', name: 'Battalion Drill', group: 'material', realm: 'youjo', desc: 'The 203rd trained in the mountains with live artillery. So now do you.',
-      cost: { item: 'medal', base: 2, growth: 1.45 }, perLevel: { defPct: 0.02, crit: 0.005, speedPct: 0.006 }, maxLevel: 15 }
+      cost: { item: 'medal', base: 2, growth: 1.135 }, perLevel: { defPct: 0.02, crit: 0.005, speedPct: 0.006 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     aerialDoctrine: { id: 'aerialDoctrine', name: 'Aerial Mage Doctrine', group: 'realm', realm: 'youjo', sage: 18, cost: 3e7, time: 3600, req: ['occultPhysics'], needs: [{ type: 'realm', realm: 'youjo' }], mods: { speedPct: 0.03, abilityDmgPct: 0.04, manaRegenPct: 0.1 },

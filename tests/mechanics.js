@@ -2470,4 +2470,24 @@ ok(src(lab).join()===want.join(),'lab.html loads the same scripts as index.html 
 ok(!/<(script|link)[^>]+(src|href)="https?:/.test(lab)&&lab.indexOf('localStorage')>0&&lab.indexOf('MD_LAB_CLOCK')>0,'lab.html loads nothing from other sites, hides storage and fakes the clock before the game');
 ok(!src(html).some(f=>/balancebot|labpage/.test(f)),'the game itself does not load the balance bot');}
 
+// Balance overhaul (v1.97.0): threat curve, TenSura ranks, regen cap, separate multipliers, mana scaling, material caps, 500 luck
+console.log('Balance overhaul: threat, ranks, regen cap, multipliers');
+{MD.newGame();const T=MD.threat,D=MD.data.enemies;
+ok(T.hp(150)===1&&T.atk(100)===1&&T.reward(150)===1&&T.hp(600)>T.hp(300)&&T.hp(8000)>T.hp(4000)&&T.atk(8000)<T.hp(8000),'threat curve: nothing below ×150, grows with the zone level, ATK grows slower than HP');
+ok(T.hp(2000,{boss:true})/T.hp(2000)>2.9&&T.hp(2000,{boss:true,raid:true})<T.hp(2000)&&Math.abs(T.reward(2000)-1.25)<1e-9,'zone bosses get 3× more HP on the curve, raid enemies a gentler curve; kill rewards ×1.25');
+ok(MD.combat.estimate(D.goblin,1).ttk>0,'the odds model still works');
+ok(T.rankOf(500).rank==='F'&&T.rankOf(2600).rank==='C'&&T.rankOf(150000).cls==='Hazard'&&T.rankOf(250000).rank==='Special A'&&T.rankOf(3e6).cls==='Disaster'&&T.rankOf(9e6).rank==='SS'&&T.rankOf(9e6).cls==='Catastrophe'&&T.rankOf(2e7).cls==='Demon Lord'&&T.rankOf(5e7).cls==='Awakened Demon Lord'&&T.rankOf(1e8).cls==='True Dragon','TenSura ranks: F … C … A (Hazard), Special A (Calamity), S (Disaster), SS (Catastrophe → Demon Lord → Awakened Demon Lord → True Dragon)');
+const zj=MD.data.realms.jura.zones[0],zb=MD.data.realms.between.zones[MD.data.realms.between.zones.length-1];
+ok(/^Rank \S+/.test(T.zone(zj))&&/EP/.test(T.zone(zj))&&T.zoneEp(zb)>T.zoneEp(zj)*1000&&T.rankOf(T.zoneEp(zb)).rank==='SS','zones show rank and EP; The Space Between is SS, the first cave far below');
+ok(!/[Tt]hreat ×/.test(fs.readFileSync(root+'/scripts/ui.js','utf8')),'no "threat ×N" left in the UI');
+MD.state.player.level=30;MD.stats.invalidate();const s0=MD.stats.get();
+MD.abilities.acquire('regeneration');MD.state.equipment.owned={};MD.stats.invalidate();
+const base=MD.stats.get();ok(base.regen+base.regenPct*base.maxHp<=MD.stats.REGEN_CAP*base.maxHp+1e-9,'regen never exceeds 5% of max HP per second');
+ok(Math.abs(MD.abilities.manaScale({maxMana:4500})-2)<1e-9&&MD.abilities.manaScale({maxMana:100})===1,'mana costs: ×1 up to 500 max mana, +1× per 4,000 more');
+let bad=[];for(const id in MD.data.upgrades){const u=MD.data.upgrades[id];if(u.group!=='material'||!u.cost.item||!u.maxLevel)continue;const top=u.cost.base*Math.pow(u.cost.growth,u.maxLevel-1);if(top>5e4)bad.push(id+' '+Math.round(top));}
+ok(!bad.length,'realm material upgrades: the last level costs at most 50,000 items '+bad.join(', '));
+ok(Object.values(MD.data.upgrades).filter(u=>u.group==='material'&&u.maxLevel>=40).length>=50,'realm material upgrade caps raised (×4)');
+ok(/500 luck/.test(MD.data.achievements.unreasonablyLucky.desc),'Unreasonably Lucky needs 500 luck');
+ok(s0.sepMult&&s0.sepMult.atk===1&&s0.sepMult.hp===1,'meals and archetype ATK/HP/DEF are separate multipliers (×1 with none)');}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

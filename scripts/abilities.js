@@ -144,6 +144,10 @@
     },
 
     /* ---- Levels (bought with essence) ---- */
+    /** Ability cost rework (v1.97.0): mana costs grow with your mana pool (+1× per 4,000 max mana above 500), so late-game
+     *  casting draws on Mana Vessel / mana regen instead of being free. */
+    MANA_SCALE: 4000,
+    manaScale(s) { s = s || MD.stats.get(); return 1 + Math.max(0, (s.maxMana || 0) - 500) / A.MANA_SCALE; },
     levelCost(id) {
       const d = A.view(id), a = MD.state.abilities[id];
       if (!d.upgrade || !a) return Infinity;
@@ -247,7 +251,7 @@
       const s = MD.stats.get(), pw = MD.stats.abilityPower(id), a = eff.active;
       return {
         active: a,
-        cost: a.cost * (1 - s.manaCostPct),
+        cost: a.cost * (1 - s.manaCostPct) * A.manaScale(s),
         cooldown: a.cooldown * (1 - s.cooldownPct) * (id === 'explosion' && MD.sage.has('manatiteRefine') ? 0.8 : 1),
         mult: a.mult * pw * (1 + s.abilityDmgPct + (A.def(id).tier ? s.tieredDmgPct : 0)) * (A.isStand(id) ? 1 + s.standPowerPct : 1) * (A.def(id).hero ? MD.heroX.heroMult() : 1),
         tier: A.def(id).tier || 0,

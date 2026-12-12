@@ -65,11 +65,15 @@
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
+    // Separate multipliers (v1.97.0): archetype ATK/HP/DEF and meal ATK/HP/DEF multiply everything else instead of joining
+    // the additive % pools, where +2% vanished next to +700%.
+    const sep = { atk: 1, hp: 1, def: 1 };
+    const sepAdd = (k, v) => { if (k === 'atkPct') sep.atk *= 1 + v; else if (k === 'hpPct') sep.hp *= 1 + v; else if (k === 'defPct') sep.def *= 1 + v; else return false; return true; };
     // Archetype nodes (first: some of them scale passives below)
     const nm = E.nodeMods();
     for (const k in nm) {
       const v = nm[k];
-      if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'manaPct') manaPct += v; else if (k === 'defPct') defPct += v;
+      if (sepAdd(k, v)) continue; else if (k === 'manaPct') manaPct += v;
       else if (k === 'basicPct') s.basicMult += v;
       else if (k === 'resistAll') { s.resist.fire = (s.resist.fire || 0) + v; s.resist.poison = (s.resist.poison || 0) + v; }
       else if (k in s) s[k] += v;
@@ -116,7 +120,8 @@
       else if (k in s) s[k] += v;
     }
     // Shion's Kitchen (meal) and the Grail Blessing
-    for (const src of [MD.starrail.mods(), MD.between.mods(), MD.kitchen.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.ultrakill.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.diaries.mods(), MD.tourism.mods(), MD.labyrinth.mods(), MD.diplomacy.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods(), MD.rareFinds.mods(), MD.loot.mods()]) for (const k in src) {
+    { const km = MD.kitchen.mods(); for (const k in km) { if (sepAdd(k, km[k])) continue; const v = km[k]; if (k === 'manaRegenPct') manaRegenPct += v; else if (k in s) s[k] += v; } }
+    for (const src of [MD.starrail.mods(), MD.between.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.ultrakill.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.diaries.mods(), MD.tourism.mods(), MD.labyrinth.mods(), MD.diplomacy.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods(), MD.rareFinds.mods(), MD.loot.mods()]) for (const k in src) {
       const v = src[k];
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
       else if (k === 'manaRegenPct') manaRegenPct += v; // technology (Magic Stone Engine) and others
@@ -297,9 +302,11 @@
     s.maxHp *= Math.max(0.1, 1 + hpPct);
     s.maxHp *= MD.codes.glassHp(); // GLASS-SLIME
     { const dm = MD.ascension.mult(); s.maxHp *= dm; } // Dragon Heart (multiplicative)
+    s.maxHp *= sep.hp; // archetype + meal HP (separate multiplier)
     s.maxHp = MD.ultrakill.hardApply(s.maxHp); // ULTRAKILL: Hard Damage
     s.atk *= Math.max(0.1, 1 + atkPct); s.atk *= MD.ascension.mult(); // Dragon Heart
     s.def *= 1 + defPct;
+    s.atk *= sep.atk; s.def *= sep.def; s.sepMult = sep;
     s.maxMana *= Math.max(0.1, 1 + manaPct);
     if (MD.realms.has('chantless') && !MD.tower.active()) { s.manaCostPct += 0.3; manaRegenPct += 0.5; } // Mushoku Tensei: Chantless Magic
     s.manaRegen *= 1 + manaRegenPct;
@@ -316,10 +323,14 @@
     s.enemyAtkReduce = Math.min(0.3, s.enemyAtkReduce);
     s.playerEvasion = Math.min(0.4, s.playerEvasion);
     s.essenceRate *= Math.max(0.1, 1 + s.essencePct);
+    // Regeneration cap (v1.97.0): at most REGEN_CAP of max HP per second from regen (flat + %), so enemy attacks matter again
+    s.regenRaw = s.regen + s.regenPct * s.maxHp;
+    { const cap = MD.stats.REGEN_CAP * s.maxHp; if (s.regenRaw > cap && s.regenRaw > 0) { const f = cap / s.regenRaw; s.regen *= f; s.regenPct *= f; s.regenCapped = true; } }
     return s;
   }
 
   MD.stats = {
+    REGEN_CAP: 0.05, // regen (flat + % of max HP) per second, as a share of max HP
     BASE, MILESTONES, MILESTONE_MULT, milestoneMult, nextMilestone,
     abilityPower,
     /** Cached derived stats. Call MD.stats.invalidate() whenever a stat source changes. */

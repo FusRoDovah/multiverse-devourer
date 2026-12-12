@@ -170,9 +170,9 @@
   });
   Object.assign(MD.data.upgrades, {
     monsterCellInfusion: { id: 'monsterCellInfusion', name: 'Monster Cell Infusion', group: 'material', realm: 'onepunch', desc: 'Not eating them — Predator digests them properly.',
-      cost: { item: 'monsterCell', base: 3, growth: 1.4 }, perLevel: { atkPct: 0.03, hpPct: 0.02 }, maxLevel: 15 },
+      cost: { item: 'monsterCell', base: 3, growth: 1.12 }, perLevel: { atkPct: 0.03, hpPct: 0.02 }, maxLevel: 60 },
     heroTraining: { id: 'heroTraining', name: 'The Workout', group: 'material', realm: 'onepunch', desc: '100 push-ups, 100 sit-ups, 100 squats, 10 km running. Every single day. Hero badges keep you honest.',
-      cost: { item: 'heroBadge', base: 3, growth: 1.45 }, perLevel: { speedPct: 0.01, hpPct: 0.02, critMult: 0.03 }, maxLevel: 15 }
+      cost: { item: 'heroBadge', base: 3, growth: 1.135 }, perLevel: { speedPct: 0.01, hpPct: 0.02, critMult: 0.03 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     disasterLevels: { id: 'disasterLevels', name: 'Disaster Level Analysis', group: 'realm', realm: 'onepunch', sage: 14, cost: 600000, time: 3600, req: ['kiControl'], needs: [{ type: 'realm', realm: 'onepunch' }], mods: { bossDmgPct: 0.08, analysedBonus: 0.05 },

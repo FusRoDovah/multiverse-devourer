@@ -159,9 +159,9 @@
   });
   Object.assign(MD.data.upgrades, {
     talismanWard: { id: 'talismanWard', name: 'Talisman Ward', group: 'material', realm: 'dandadan', desc: 'Seiko\'s charms, sewn into your membrane. Ghosts slide off.',
-      cost: { item: 'yokaiTalisman', base: 3, growth: 1.4 }, perLevel: { hpPct: 0.02, statusTakenPct: 0.015, fearResist: 0.01 }, maxLevel: 15 },
+      cost: { item: 'yokaiTalisman', base: 3, growth: 1.12 }, perLevel: { hpPct: 0.02, statusTakenPct: 0.015, fearResist: 0.01 }, maxLevel: 60 },
     serpoUpgrade: { id: 'serpoUpgrade', name: 'Serpoian Augment', group: 'material', realm: 'dandadan', desc: 'Alien parts, cloned into you. Faster thinking, faster casting.',
-      cost: { item: 'serpoTech', base: 3, growth: 1.45 }, perLevel: { abilityDmgPct: 0.03, cooldownPct: 0.004 }, maxLevel: 15 }
+      cost: { item: 'serpoTech', base: 3, growth: 1.135 }, perLevel: { abilityDmgPct: 0.03, cooldownPct: 0.004 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     occultPhysics: { id: 'occultPhysics', name: 'Occult Physics', group: 'realm', realm: 'dandadan', sage: 17, cost: 1e7, time: 3600, req: ['devilHunting'], needs: [{ type: 'realm', realm: 'dandadan' }], mods: { analysisPct: 0.1, abilityDmgPct: 0.05 },

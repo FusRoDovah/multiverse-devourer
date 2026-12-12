@@ -187,9 +187,9 @@
   });
   Object.assign(MD.data.upgrades, {
     jumpEveryMonday: { id: 'jumpEveryMonday', name: 'Jump Every Monday', group: 'material', realm: 'gintama', desc: 'Friendship, effort, victory. Read it every week, even at thirty.',
-      cost: { item: 'jumpIssue', base: 4, growth: 1.4 }, perLevel: { xpPct: 0.03, atkPct: 0.015 }, maxLevel: 15 },
+      cost: { item: 'jumpIssue', base: 4, growth: 1.12 }, perLevel: { xpPct: 0.03, atkPct: 0.015 }, maxLevel: 60 },
     mayoDiet: { id: 'mayoDiet', name: 'The Mayonnaise Diet', group: 'material', realm: 'gintama', desc: 'Hijikata\'s regimen. Nobody else survives it. You might.',
-      cost: { item: 'mayonnaise', base: 3, growth: 1.4 }, perLevel: { hpPct: 0.02, regenPct: 0.0003 }, maxLevel: 15 }
+      cost: { item: 'mayonnaise', base: 3, growth: 1.12 }, perLevel: { hpPct: 0.02, regenPct: 0.0003 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     samuraiSoul: { id: 'samuraiSoul', name: 'A Samurai\'s Soul', group: 'realm', realm: 'gintama', sage: 26, cost: 6e10, time: 3600, req: ['alchemyBasics'], needs: [{ type: 'realm', realm: 'gintama' }], mods: { atkPct: 0.06, critMult: 0.1 },

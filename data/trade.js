@@ -20,7 +20,7 @@
     hidden: 'Burst damage and accuracy. It flies off after 7 seconds.' };
   MD.data.ingredients.cabbageHeart = 'hearty';
   MD.data.upgrades.cabbageDiet = { id: 'cabbageDiet', name: 'Cabbage Diet', group: 'material', realm: 'konosuba', desc: 'Adventurers of Axel swear by it: every cabbage you catch is pure experience.',
-    cost: { item: 'cabbageHeart', base: 2, growth: 1.35 }, perLevel: { xpPct: 0.04 }, maxLevel: 20 };
+    cost: { item: 'cabbageHeart', base: 2, growth: 1.105 }, perLevel: { xpPct: 0.04 }, maxLevel: 80 };
   MD.data.equipment.goldenCabbage = { id: 'goldenCabbage', name: 'Golden Cabbage', slot: 'artifact', rarity: 'unique', realm: 'konosuba', source: 'craft',
     desc: 'A cabbage so ripe it glows. It still tries to fly away when you are not looking.', mods: { xpPct: 0.2, luck: 6, speedPct: 0.05 } };
   MD.data.recipes.goldenCabbage = { out: { equip: 'goldenCabbage' }, cost: { cabbageHeart: 25, manatite: 2, essence: 5e6 }, discover: [{ type: 'item', item: 'cabbageHeart', value: 5 }] };

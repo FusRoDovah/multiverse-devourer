@@ -28,9 +28,9 @@
     focusMult: 1.5, cursedMult: 1.5, gluttonyShare: 0.5, chefAt: 40
   };
   MD.data.tastes = {
-    hearty: { name: 'Hearty', icon: '🍖', stat: 'hpPct', per: 0.06, fmt: 'pct', text: 'max HP' },
-    spicy: { name: 'Spicy', icon: '🌶', stat: 'atkPct', per: 0.06, fmt: 'pct', text: 'ATK' },
-    crunchy: { name: 'Crunchy', icon: '🥨', stat: 'defPct', per: 0.08, fmt: 'pct', text: 'DEF' },
+    hearty: { name: 'Hearty', icon: '🍖', stat: 'hpPct', per: 0.06, fmt: 'pct', text: 'max HP (multiplies)' },
+    spicy: { name: 'Spicy', icon: '🌶', stat: 'atkPct', per: 0.06, fmt: 'pct', text: 'ATK (multiplies)' },
+    crunchy: { name: 'Crunchy', icon: '🥨', stat: 'defPct', per: 0.08, fmt: 'pct', text: 'DEF (multiplies)' },
     arcane: { name: 'Arcane', icon: '✨', stat: 'abilityDmgPct', per: 0.08, fmt: 'pct', text: 'ability damage' },
     zesty: { name: 'Zesty', icon: '🍋', stat: 'speedPct', per: 0.05, fmt: 'pct', text: 'attack speed' },
     lucky: { name: 'Lucky', icon: '🍀', stat: 'luck', per: 4, fmt: 'flat', text: 'luck' },

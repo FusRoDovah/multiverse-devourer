@@ -175,9 +175,9 @@
   });
   Object.assign(MD.data.upgrades, {
     schoolRules: { id: 'schoolRules', name: 'School Rules', group: 'material', realm: 'quartet', desc: 'Roswaal\'s rules, followed to the letter (Demiurge insists). Gold stars for everyone.',
-      cost: { item: 'goldStar', base: 3, growth: 1.4 }, perLevel: { defPct: 0.02, hpPct: 0.02 }, maxLevel: 15 },
+      cost: { item: 'goldStar', base: 3, growth: 1.12 }, perLevel: { defPct: 0.02, hpPct: 0.02 }, maxLevel: 60 },
     specialMenu: { id: 'specialMenu', name: 'Special Menu Diet', group: 'material', realm: 'quartet', desc: 'A normal lunch, but a big one. Every day.',
-      cost: { item: 'cafeteriaTicket', base: 2, growth: 1.45 }, perLevel: { xpPct: 0.03, essencePct: 0.03 }, maxLevel: 15 }
+      cost: { item: 'cafeteriaTicket', base: 2, growth: 1.135 }, perLevel: { xpPct: 0.03, essencePct: 0.03 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     isekaiOrientation: { id: 'isekaiOrientation', name: 'Isekai Orientation', group: 'realm', realm: 'quartet', sage: 18, cost: 4e7, time: 3600, req: ['aerialDoctrine'], needs: [{ type: 'realm', realm: 'quartet' }], mods: { xpPct: 0.1, dmgPct: 0.04 },
