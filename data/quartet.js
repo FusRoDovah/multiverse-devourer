@@ -27,27 +27,27 @@
     shamelessTactics: base({ id: 'shamelessTactics', name: 'Shameless Tactics', rarity: 'extra', category: 'passive', element: null,
       description: 'Kazuma\'s school strategy: steal the answers, steal the lunch, steal the win. Copied — he did not even notice. He would be proud.',
       source: { type: 'copy', enemy: 'kazumaQ' }, active: null, passive: { stealPct: 0.08, luck: 10, crit: 0.03 }, slottable: false,
-      upgrade: { base: 1.5e13, growth: 1.6, maxLevel: 10 }, counters: [], restrictions: [] }),
+      upgrade: { base: 1e11, growth: 1.6, maxLevel: 10 }, counters: [], restrictions: [] }),
     demiurgeCommand: base({ id: 'demiurgeCommand', name: 'Demiurge\'s Command', rarity: 'unique', category: 'control', element: 'arcane',
       description: '"Kneel." Demiurge uses it to keep the hallway orderly for Lord Ainz. The hallway has never been so orderly.',
       source: { type: 'copy', enemy: 'demiurgeQ' }, active: { kind: 'status', cost: 22, cooldown: 14, mult: 0, element: 'arcane', statuses: [{ id: 'stun', dur: 2.2 }, { id: 'weaken', dur: 8 }], tags: ['interrupt'] },
-      passive: null, slottable: true, upgrade: { base: 1.5e13, growth: 1.6, maxLevel: 10 }, counters: ['Charged attacks'], restrictions: [] }),
+      passive: null, slottable: true, upgrade: { base: 1e11, growth: 1.6, maxLevel: 10 }, counters: ['Charged attacks'], restrictions: [] }),
     classThree: base({ id: 'classThree', name: 'Class 3, Party of One', rarity: 'extra', category: 'passive', element: null,
       description: 'Yunyun is Class 3. All of Class 3. She performed The Little Match Girl alone at the festival and the audience cried. Copied, with a hug.',
       source: { type: 'copy', enemy: 'yunyunQ' }, active: null, passive: { dmgPct: 0.08, xpPct: 0.1, hpPct: 0.06 }, slottable: false,
-      upgrade: { base: 2e13, growth: 1.6, maxLevel: 10 }, counters: [], restrictions: [] }),
+      upgrade: { base: 1.2e11, growth: 1.6, maxLevel: 10 }, counters: [], restrictions: [] }),
     cavalryCharge: base({ id: 'cavalryCharge', name: 'Cavalry Battle', rarity: 'unique', category: 'physical', element: 'physical',
       description: 'Raid-exclusive. Field Day\'s final event: three carry one, and the one on top grabs headbands. The teachers joined. It got out of hand.',
       source: { type: 'raid', raid: 'fieldDay' }, active: { kind: 'damage', cost: 24, cooldown: 10, mult: 1.6, hits: 3, element: 'physical', statuses: [{ id: 'stun', dur: 1 }], tags: ['interrupt'] },
-      passive: { speedPct: 0.05 }, slottable: true, upgrade: { base: 3e13, growth: 1.6, maxLevel: 10 }, counters: ['Charged attacks'], restrictions: ['Raid-exclusive'] }),
+      passive: { speedPct: 0.05 }, slottable: true, upgrade: { base: 2e11, growth: 1.6, maxLevel: 10 }, counters: ['Charged attacks'], restrictions: ['Raid-exclusive'] }),
     sixElements: base({ id: 'sixElements', name: 'Roswaal\'s Six Elements', rarity: 'ultimate', category: 'magical', element: 'arcane',
       description: 'Raid-exclusive. The court magician of Lugunica uses every element at once — in a classroom. "Class is in session."',
       source: { type: 'raid', raid: 'detention' }, active: { kind: 'damage', cost: 40, cooldown: 18, mult: 1.4, hits: 6, element: 'arcane', statuses: [{ id: 'burn', dur: 5, power: 0.4 }, { id: 'slow', dur: 5 }], tags: [] },
-      passive: { abilityDmgPct: 0.08, manaPct: 0.1 }, slottable: true, upgrade: { base: 4e13, growth: 1.7, maxLevel: 10 }, counters: ['Every weakness at once'], restrictions: ['Raid-exclusive'] }),
+      passive: { abilityDmgPct: 0.08, manaPct: 0.1 }, slottable: true, upgrade: { base: 2.5e11, growth: 1.7, maxLevel: 10 }, counters: ['Every weakness at once'], restrictions: ['Raid-exclusive'] }),
     godBlow: base({ id: 'godBlow', name: 'God Blow', rarity: 'unique', category: 'physical', element: 'holy', dungeonOnly: 'principalOffice',
       description: 'Dungeon secret (The Principal\'s Office, floor 40). Aqua\'s sacred fist, full of a goddess\'s anger and sorrow. It ended the Destroyer during the school festival. She has never let anyone forget.',
       source: { type: 'dungeon', dungeon: 'principalOffice' }, active: { kind: 'damage', cost: 40, cooldown: 30, mult: 12, pierce: 1, element: 'holy', statuses: [{ id: 'stun', dur: 1.5 }], tags: ['burst', 'interrupt'] },
-      passive: null, slottable: true, upgrade: { base: 4e13, growth: 1.7, maxLevel: 10 }, counters: ['Undead', 'Destroyers'], restrictions: ['Dungeon secret'] })
+      passive: null, slottable: true, upgrade: { base: 2.5e11, growth: 1.7, maxLevel: 10 }, counters: ['Undead', 'Destroyers'], restrictions: ['Dungeon secret'] })
   });
 
   Object.assign(MD.data.enemies, {

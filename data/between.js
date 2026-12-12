@@ -51,35 +51,35 @@
     echoStep: base({ id: 'echoStep', name: 'Echo Step', rarity: 'unique', category: 'passive', element: null,
       description: 'Copied from a Wandering Echo: you learn to walk between worlds\' rules. For every Echo rule in a fight, you deal 8% more damage and take 8% less.',
       source: { type: 'copy', enemy: 'wanderingEcho' }, active: null, passive: { accuracy: 0.05 }, slottable: false,
-      upgrade: { base: 1.2e22, growth: 1.7, maxLevel: 10 }, counters: ['Echo rules'], restrictions: [] }),
+      upgrade: { base: 5e13, growth: 1.7, maxLevel: 10 }, counters: ['Echo rules'], restrictions: [] }),
     mirrorGuard: base({ id: 'mirrorGuard', name: 'Mirror Guard', rarity: 'unique', category: 'defensive', element: 'arcane',
       description: 'Copied from your own reflection: for 4 seconds, the next charged attack aimed at you is reflected back at its owner.',
       source: { type: 'copy', enemy: 'mirrorSelf' }, active: { kind: 'status', cost: 26, cooldown: 14, mult: 1, element: 'arcane', statuses: [], selfStatuses: [{ id: 'mirrorGuard', dur: 4 }], tags: ['ward'] },
-      passive: null, slottable: true, upgrade: { base: 1.2e22, growth: 1.7, maxLevel: 10 }, counters: ['Charged attacks', 'Your own copied skills'], restrictions: [] }),
+      passive: null, slottable: true, upgrade: { base: 5e13, growth: 1.7, maxLevel: 10 }, counters: ['Charged attacks', 'Your own copied skills'], restrictions: [] }),
     lastChapter: base({ id: 'lastChapter', name: 'Last Chapter', rarity: 'unique', category: 'passive', element: null,
       description: 'Copied from the Last Witness of a world that ended: every world you saw through to its end makes you stronger — +1% damage for each realm whose last boss you have defeated (up to +30%).',
       source: { type: 'copy', enemy: 'lastWitness' }, active: null, passive: { xpPct: 0.08 }, slottable: false,
-      upgrade: { base: 1.4e22, growth: 1.7, maxLevel: 10 }, counters: [], restrictions: [] }),
+      upgrade: { base: 6e13, growth: 1.7, maxLevel: 10 }, counters: [], restrictions: [] }),
     voidHunger: base({ id: 'voidHunger', name: 'Void Hunger', rarity: 'unique', category: 'passive', element: null,
       description: 'Absorbed from a World Husk: the void\'s appetite, turned around. Whenever an enemy\'s charged attack is cut short — interrupted, erased, stolen — you heal 5% of your max HP.',
       source: { type: 'absorb', enemy: 'worldHusk' }, active: null, passive: { lifesteal: 0.03 }, slottable: false,
-      upgrade: { base: 1.4e22, growth: 1.7, maxLevel: 10 }, counters: ['Charged attacks'], restrictions: [] }),
+      upgrade: { base: 6e13, growth: 1.7, maxLevel: 10 }, counters: ['Charged attacks'], restrictions: [] }),
     veldorasEcho: { id: 'veldorasEcho', name: 'Veldora\'s Echo', rarity: 'protection', category: 'passive', element: null,
       description: 'Divine Protection. In the empty cave where it all began, the echo of a laugh. Veldora is not here — but he was, and he is still on your side: +10% max HP and +8% damage, and once per fight, when you fall below 30% HP, a storm dragon\'s roar stuns the enemy for 2 seconds. "Kwahahaha!"',
       source: { type: 'copy', enemy: 'veldoraEcho' }, active: null, passive: { hpPct: 0.1, dmgPct: 0.08, resist: { lightning: 0.15, sonic: 0.15 } }, slottable: false,
-      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 1.6e22, growth: 1.6, maxLevel: 10 }, counters: [], synergies: [], restrictions: ['Fully analyse the echo in the Empty Cave'], evolutionBranches: [] },
+      scaling: { perLevel: 0.1, perMastery: 0.04 }, upgrade: { base: 8e13, growth: 1.6, maxLevel: 10 }, counters: [], synergies: [], restrictions: ['Fully analyse the echo in the Empty Cave'], evolutionBranches: [] },
     imaginarySpace: base({ id: 'imaginarySpace', name: 'Imaginary Space', rarity: 'ultimate', category: 'magical', element: 'arcane', dungeonOnly: 'insideStomach',
       description: 'Dungeon secret (Inside the Stomach, floor 40). Predator\'s storage, opened on purpose: for 8 seconds, 30% of every hit you land is kept aside — then released at once as one hit that ignores armour.',
       source: { type: 'dungeon', dungeon: 'insideStomach' }, active: { kind: 'status', cost: 34, cooldown: 18, mult: 1, element: 'arcane', statuses: [], selfStatuses: [{ id: 'imaginary', dur: 8 }], tags: ['burst'] },
-      passive: { abilityDmgPct: 0.06 }, slottable: true, upgrade: { base: 1.5e22, growth: 1.7, maxLevel: 10 }, counters: ['Bosses (pair it with your strongest skills)'], restrictions: ['Dungeon secret'] }),
+      passive: { abilityDmgPct: 0.06 }, slottable: true, upgrade: { base: 6e13, growth: 1.7, maxLevel: 10 }, counters: ['Bosses (pair it with your strongest skills)'], restrictions: ['Dungeon secret'] }),
     paradesMemory: base({ id: 'paradesMemory', name: 'Parade\'s Memory', rarity: 'ultimate', category: 'passive', element: null,
       description: 'Raid-exclusive (The Parade of Ends). Every raid you ever cleared marches with you: +5% damage to bosses for each different raid (up to +50%).',
       source: { type: 'raid', raid: 'paradeOfEnds' }, active: null, passive: { hpPct: 0.06 }, slottable: false,
-      upgrade: { base: 1.8e22, growth: 1.7, maxLevel: 10 }, counters: [], restrictions: ['Raid-exclusive'] }),
+      upgrade: { base: 8e13, growth: 1.7, maxLevel: 10 }, counters: [], restrictions: ['Raid-exclusive'] }),
     devourMultiverse: base({ id: 'devourMultiverse', name: 'Devour the Multiverse', rarity: 'ultimate', category: 'magical', element: 'arcane',
       description: 'Raid-exclusive (The Devourer Unbound). What Predator was always becoming. A heavy hit — and if it leaves the enemy below 25% HP (bosses 10%), the enemy is simply gone. Each time it devours something, you keep a small piece of that enemy\'s world for good (+1% to a stat of its realm, up to 20 pieces).',
       source: { type: 'raid', raid: 'devourerUnbound' }, active: { kind: 'damage', cost: 50, cooldown: 24, mult: 12, pierce: 0.5, element: 'arcane', statuses: [], tags: ['burst', 'devour'] },
-      passive: { materialPct: 0.1 }, slottable: true, upgrade: { base: 2e22, growth: 1.7, maxLevel: 10 }, counters: ['Everything, eventually'], restrictions: ['Raid-exclusive'] })
+      passive: { materialPct: 0.1 }, slottable: true, upgrade: { base: 8e13, growth: 1.7, maxLevel: 10 }, counters: ['Everything, eventually'], restrictions: ['Raid-exclusive'] })
   });
 
   // ---------- Enemies ----------
@@ -243,7 +243,7 @@
   MD.data.skillEvolutions.mirrorGuard = { name: 'Mirror Guard: Infinite Reflection', rarity: 'ultimate', ep: 6,
     description: 'A mirror facing a mirror: the next two charged attacks aimed at you within 6 seconds are reflected back, twice as hard.',
     active: { kind: 'status', cost: 26, cooldown: 14, mult: 1, element: 'arcane', statuses: [], selfStatuses: [{ id: 'mirrorGuard', dur: 6, power: 2 }], tags: ['ward'] },
-    passive: { chargeReduce: 0.05 }, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 1.5e22, growth: 1.6, maxLevel: 10 } };
+    passive: { chargeReduce: 0.05 }, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: { base: 6e13, growth: 1.6, maxLevel: 10 } };
   MD.data.synergies.endlessAppetite = { name: 'Endless Appetite', pair: ['devourMultiverse', 'voidHunger'], need: 8,
     desc: 'The void\'s hunger and Predator\'s last form agree on everything: +12% damage and +8% lifesteal.', mods: { dmgPct: 0.12, lifesteal: 0.08 } };
 
