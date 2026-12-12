@@ -7,9 +7,26 @@
     unlocked(id) { return !!MD.state.realm.unlocked[id]; },
     /** A secret realm the player has not found yet: anything that belongs to it is shown as ??? (no spoilers). */
     secretHidden(id) { const r = MD.data.realms[id]; return !!(r && r.secret && !MD.state.realm.unlocked[id]); },
-    reqStatus(id) { return MD.evolution.checkAll(MD.data.realms[id].unlock || []); },
+    /** An item a realm unlock asks for counts once it was held this life ("attuned"), so spending it later
+     *  (kitchen, Spirit Resonance, crafting, Deer Crackers...) can never lock the realm again. Reset on reincarnation. */
+    attuned(item) { const a = MD.state.realm.attuned; return !!(a && a[item]); },
+    reqStatus(id) {
+      const reqs = MD.data.realms[id].unlock || [], res = MD.evolution.checkAll(reqs);
+      reqs.forEach((r, i) => { if (r.type === 'item' && !res.list[i].ok && RM.attuned(r.item)) res.list[i] = Object.assign({}, res.list[i], { ok: true, attuned: true, text: res.list[i].text + ' (found this life)' }); });
+      res.ok = res.list.every(x => x.ok);
+      return res;
+    },
+    /** Remember unlock items the player holds while their realm is still locked. */
+    attune() {
+      const st = MD.state.realm;
+      for (const r of RM.list()) {
+        if (RM.unlocked(r.id)) continue;
+        for (const q of r.unlock || []) if (q.type === 'item' && !RM.attuned(q.item) && MD.resources.itemCount(q.item) >= (q.value || 1)) (st.attuned = st.attuned || {})[q.item] = true;
+      }
+    },
     /** Unlock any implemented realm whose requirements are met. */
     checkUnlocks() {
+      RM.attune();
       for (const r of RM.list()) {
         if (!r.implemented || RM.unlocked(r.id)) continue;
         if (RM.reqStatus(r.id).ok) {
@@ -59,4 +76,6 @@
     },
     tick(dt) { acc += dt; if (acc < 1) return; acc = 0; RM.checkUnlocks(); MD.guild.fill(); }
   };
+  // attune on pickup, before anything (kitchen, auto-buy) can spend the item in the same second
+  MD.bus.on('items:changed', () => { if (MD.state && MD.state.realm) RM.attune(); });
 })(window.MD);
