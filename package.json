@@ -5,10 +5,11 @@
   "description": "A multiverse idle RPG: start as a slime with Predator and Great Sage.",
   "scripts": {
     "setup": "npx playwright install chromium",
-    "test": "npm run test:sim && npm run test:mechanics && npm run test:browser && npm run test:cloud",
+    "test": "npm run test:sim && npm run test:mechanics && npm run test:balance && npm run test:browser && npm run test:cloud",
     "test:sim": "node tests/sim.js 120",
     "test:browser": "node tests/browser.js",
     "test:mechanics": "node tests/mechanics.js",
+    "test:balance": "node tests/balance.js 1",
     "test:cloud": "node tests/cloud.js"
   },
   "devDependencies": {

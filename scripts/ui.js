@@ -4029,6 +4029,7 @@
       const uq = [];
       for (const sk in D.uniques) D.uniques[sk].forEach((t, i) => uq.push([sk + ':' + i, t.name]));
       return '<div class="card telegraph" style="animation:none;margin-bottom:12px">🛠 Admin mode. Changes apply immediately and are saved. This save is marked as admin-touched.</div>' +
+        '<div class="card" id="admin-lab" style="margin-bottom:12px"><div class="card-head"><h2>⚗️ Balance lab</h2></div><p class="muted" style="margin-top:0">A bot plays a fresh save (or one you paste) with every mechanic and reports where progress stalls: realm timeline, what it waited on each hour, and hourly save codes. It runs in its own tab on its own copy of the game, so this save is not touched.</p><div class="row"><a class="btn primary" href="lab.html" target="_blank" rel="noopener">Open the Balance lab</a></div></div>' +
         '<div class="grid grid-2">' +
         card('Resources & levels', '<div class="row">' + sel('ad-res', res) + num('ad-res-n', 1000000) + btn('res', 'Apply', 'primary') + '</div>') +
         card('Items', '<div class="row">' + sel('ad-item', items) + num('ad-item-n', 10) + btn('item', 'Give', 'primary') + btn('allItems', 'Give every item') + '</div>') +
