@@ -2638,4 +2638,57 @@ MD.state.realm.current='jura';MD.state.realm.zone='sealedCave';
 {const o=JSON.parse(JSON.stringify(MD.state));o.beingX={faith:900,choice:'maybe'};const m=MD.stateSchema.sanitize(o);ok(m.beingX.faith===100&&m.beingX.choice===null,'save: Faith and the choice are cleaned');}
 }
 
+console.log('Ability overhaul phase 4 (v1.102.0)');
+{const A=MD.abilities,D=MD.data,AB=D.abilities,C=MD.combat,S=MD.sig,DG=MD.dungeons,SH=MD.shadows,EI=MD.eidolons;
+const er={};for(const r in D.realms)for(const z of D.realms[r].zones){for(const p of z.pool||[])er[p.enemy]=er[p.enemy]||r;if(z.boss)er[z.boss]=er[z.boss]||r;}
+const R4=['gachiakuta','eminence','sololeveling','delicious','jujutsu','mashle','frieren','saiki','abyss','quartet','fma','gintama','shield','akashic','starrail','between'];
+const realm=id=>{const x=AB[id],s=x.source||{},Rd=s.raid&&D.raids[s.raid],dg=s.dungeon&&D.dungeons[s.dungeon],it=s.item&&D.equipment[s.item];return x.realm||s.realm||(Rd&&Rd.realm)||(dg&&dg.realm)||(it&&it.realm)||er[s.enemy];};
+const need=Object.keys(AB).filter(id=>['unique','ultimate'].indexOf(AB[id].rarity)>=0&&R4.indexOf(realm(id))>=0);
+const miss=need.filter(id=>!S.def(id)&&!S.NATIVE[id]);ok(need.length>=80&&!miss.length,'every Unique and Ultimate from Gachiakuta to The Space Between (secret realms too) has its own rule ('+need.length+')'+(miss.length?' — missing '+miss.join(', '):''));
+const texts=Object.keys(S.SIG).filter(id=>AB[id]&&['unique','ultimate'].indexOf(AB[id].rarity)>=0).map(id=>S.text(id));ok(new Set(texts).size===texts.length,'no two Unique/Ultimate signatures alike ('+texts.length+')');
+ok(Object.keys(S.NATIVE).every(id=>AB[id]),'the realm-script rules point at real skills');
+// absorbed God items
+const gods=Object.keys(D.equipment).filter(id=>D.equipment[id].absorbSkill);ok(gods.length>=30&&gods.every(id=>AB[D.equipment[id].absorbSkill]),'God items that leave a skill when absorbed ('+gods.length+')');
+fresh();MD.equipment.gain('nokoAntlers','raid');ok(MD.equipment.absorb('nokoAntlers')&&A.owned('antlerCatch'),'Nokotan\'s Antlers, absorbed: Shikanoko Antlers');
+fresh();MD.equipment.gain('gojoBlindfold','raid');MD.equipment.absorb('gojoBlindfold');ok(A.owned('limitless'),'Gojo\'s Blindfold, absorbed: Limitless');
+ok(!!D.equipment.pochitaHeart.noAbsorb||!D.equipment.pochitaHeart.absorbSkill,'Pochita stays sapient');
+fresh();const cap0=MD.equipment.imprintCap();A.acquire('firstSlimeCore');ok(MD.equipment.imprintCap()===cap0+5,'the First Slime: 5 more imprints');
+fresh();A.acquire('dragonRadar');MD.stats.invalidate();ok(MD.stats.get().rareFindPct>=0.5,'Dragon Radar: rare finds more often');
+// floor 200
+const ab4={trashMountain:['giveLife',2],dungeonDepths:['redDragonFlame',2],cullingGame:['limitless',4],eastonUnderground:['justAPunch',2],northernRuins:['manaRelease',1],dailyDisasters:['psychokinesisFull',1],
+  finalMaelstrom:['abyssBlessing',4],principalOffice:['godBlow',2],xerxes:['clapAlchemy',1],undergroundArena:['shiroyashaSoul',1],waveRift:['shieldOfWrath',3],academyArchives:['extinctionRay',1],insideStomach:['imaginarySpace',1]};
+let bad=[];for(const dg in ab4){fresh();DG.claimSecret(dg,200);const [id,n]=ab4[dg];if(A.stage(id)!==n||A.maxStage(id)<n)bad.push(dg+'→'+id+' '+A.stage(id));}
+ok(!bad.length,'floor-200 secrets reach the top of their chains'+(bad.length?' — '+bad.join(', '):''));
+fresh();DG.claimSecret('gateRush',200);DG.claimSecret('cultLabs',200);ok(A.owned('monarchOfShadows')&&A.owned('sevenShadows'),'Gate Rush and the Cult\'s Laboratories: Monarch of Shadows and the Seven Shadows');
+ok(['trashMountain','cultLabs','gateRush','dungeonDepths','cullingGame','eastonUnderground','northernRuins','dailyDisasters','finalMaelstrom','principalOffice','xerxes','undergroundArena','waveRift','academyArchives','simulatedUniverse','insideStomach'].every(id=>D.dungeons[id].abyss&&D.dungeons[id].abyss.floor===200),'sixteen more floor-200 secrets');
+// chains
+ok(A.maxStage('limitless')===4&&A.stageDef('limitless',4).name==='Domain Expansion: Unlimited Void'&&A.maxStage('shieldOfWrath')===3&&A.stageDef('shieldOfWrath',3).name==='Shield of Wrath IV'&&A.maxStage('abyssBlessing')===4,'chains: Limitless to Unlimited Void, Shield of Wrath I–IV, the Whistles');
+fresh();A.acquire('abyssBlessing');MD.state.abilities.abyssBlessing.mastery=99999;MD.state.resources.evoPoints=99;ok(!A.canEvolveSkill('abyssBlessing').ok,'Blue Whistle: only after the second layer');MD.state.abyss.deepest=2;ok(A.canEvolveSkill('abyssBlessing').ok,'… which you reached');
+fresh();A.acquire('daggerRush');MD.state.abilities.daggerRush.stage=1;MD.state.abilities.daggerRush.mastery=99999;MD.state.resources.evoPoints=99;ok(!A.canEvolveSkill('daggerRush').ok,'Monarch\'s Domain needs the Monarch');
+// Limitless: Infinity
+fresh();A.acquire('limitless');let en=fight('armorsaurus');en.atk=MD.stats.get().maxHp*0.01;ok(C.enemyAttack(1)===0,'Infinity: weak attacks never arrive');en.atk=MD.stats.get().maxHp*0.5;ok(C.enemyAttack(1)>0,'… strong ones still do');
+fresh();A.acquire('limitless');MD.state.abilities.limitless.stage=4;en=fight('armorsaurus');en.hp=en.maxHp;S.after('limitless',A.activeInfo('limitless'),1);ok(en.hp<en.maxHp*0.93&&en.statuses.some(x=>x.id==='frozen'),'Hollow Purple erases, Unlimited Void freezes');
+// shadows
+fresh();MD.state.shadows.named.igris=true;MD.state.items.shadowEssence=1000;const m0=SH.strikeMult('igris'),r0=SH.rank('igris');ok(SH.rankName('igris')==='Knight','Igris rises as a Knight');
+ok(SH.promote('igris')&&SH.rank('igris')===r0+1&&SH.strikeMult('igris')>m0&&MD.state.items.shadowEssence===1000-20,'promote a shadow with Shadow Essence');
+while(SH.promote('igris'));ok(SH.rankName('igris')==='Marshal','Igris stops at Marshal');
+fresh();const c0=SH.cap();ok(!SH.named().includes('bellion'),'no Bellion without the Monarch');A.acquire('monarchOfShadows');MD.stats.invalidate();ok(SH.cap()===c0*2&&SH.named().includes('bellion')&&SH.rankName('bellion')==='Grand Marshal','Monarch of Shadows: double army, Bellion the Grand Marshal');
+{const o=Math.random;Math.random=()=>0;MD.state.shadows.soldiers=0;SH.onVictory({def:D.enemies.flameSpirit});Math.random=o;ok(MD.state.shadows.soldiers===1,'the Monarch\'s Arise works on bosses, in any realm');}
+// Eidolons
+fresh();A.acquire('stardustAce');MD.bus.emit('raid:complete',{id:'antimatterLegion',first:false});ok(EI.level('stardustAce')===1,'a repeat clear: Eidolon 1');
+for(let i=0;i<9;i++)MD.bus.emit('raid:complete',{id:'antimatterLegion',first:false});ok(EI.level('stardustAce')===5,'E5 is the limit…');MD.state.dungeons.milestones['simulatedUniverse:abyss']=true;MD.bus.emit('raid:complete',{id:'antimatterLegion',first:false});ok(EI.level('stardustAce')===6&&EI.rule('stardustAce')===3.2,'… until the Simulated Universe\'s floor 200 (E6 doubles the rule)');
+en=fight('armorsaurus');ok(Math.abs(S.castMult('stardustAce',A.activeInfo('stardustAce'))-1.6)<1e-9,'each Eidolon: +10% damage');
+fresh();A.acquire('hertaMagic');MD.bus.emit('dungeon:floor',{id:'simulatedUniverse',floor:40});ok(EI.level('hertaMagic')===1,'Herta: an Eidolon every 40 floors of the Simulated Universe');
+{const o=JSON.parse(JSON.stringify(MD.state));o.starrail.eid={stardustAce:99,bogus:3};const m=MD.stateSchema.sanitize(o);ok(m.starrail.eid.stardustAce===6&&!('bogus' in m.starrail.eid),'save: Eidolons are cleaned');}
+// a few signatures
+fresh();A.acquire('neurotoxinClaws');en=fight('armorsaurus');en.hp=en.maxHp=1e12;for(let i=0;i<3;i++)S.after('neurotoxinClaws',A.activeInfo('neurotoxinClaws'),1);ok(en.statuses.some(x=>x.id==='stun'),'Neurotoxin: the third dose stuns');
+fresh();A.acquire('scalesOfObedience');en=fight('armorsaurus');en.hp=1;S.after('scalesOfObedience',A.activeInfo('scalesOfObedience'),0);ok(en.hp<=0,'Scales of Obedience: the lighter soul obeys');
+fresh();A.acquire('blackFlash');en=fight('armorsaurus');const b1=S.castMult('blackFlash'),b2=S.castMult('blackFlash'),b3=S.castMult('blackFlash');ok(b1===1&&b2===1.5&&b3===2,'Black Flash sparks chain');
+fresh();A.acquire('staminaDash');en=fight('armorsaurus');S.start();let dz=0;for(let i=0;i<4;i++)if(C.enemyAttack(1)===0)dz++;ok(dz===3,'Stamina Dash: three bars, three dodges');
+fresh();A.acquire('pullTheCord');en=fight('armorsaurus');MD.state.player.hp=0;S.lethal();ok(MD.state.player.hp>0,'Pull the Cord: back up once');MD.state.player.hp=0;S.lethal();ok(MD.state.player.hp<=0,'… only once a fight');
+fresh();A.acquire('extinctionRay');en=fight('armorsaurus');MD.state.player.mana=0;ok(S.hold('extinctionRay'),'Extinction Ray waits for mana');MD.state.player.mana=MD.stats.get().maxMana;ok(!S.hold('extinctionRay')&&Math.abs(S.castMult('extinctionRay')-2)<1e-9&&MD.state.player.mana===0,'… then spends it all for double damage');
+fresh();A.acquire('clapAlchemy');A.acquire('blackFlash');en=fight('armorsaurus');C.rt.cooldowns.blackFlash=12;S.afterAny('blackFlash',A.activeInfo('blackFlash'),1);ok(C.rt.cooldowns.blackFlash===0,'Clap Alchemy: Equivalent Exchange resets a long cooldown');
+fresh();A.acquire('shieldOfWrath');en=fight('armorsaurus');const w0=S.deal({});C.enemyAttack(3,'Tail Slam');ok(S.deal({})>w0,'Shield of Wrath: rage grows with damage taken');
+}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

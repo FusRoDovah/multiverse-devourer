@@ -673,6 +673,7 @@
     tarot: () => MD.tarot.can(),
     deal: i => MD.den.canDeal(+i),
     ascend: id => MD.fate.ascendCheck(id).ok,
+    shadowPromote: id => MD.shadows.canPromote(id),
     cvSend: () => MD.caravans.canSend(PANELS.tempest.cvOrder()),
     dollGo: id => MD.den.canChallenge(id),
     denBuy: id => MD.den.canBuy(id),
@@ -776,6 +777,7 @@
       if (g.refill === 'purse') return !MD.denGames.rpsUnlocked() ? ['reach KonoSuba'] : MD.denGames.purse() >= MD.data.denGames.rps.purse ? ['Aqua\'s purse is already full'] : lackCost({ soulChip: it.cost });
       return lackCost({ soulChip: it.cost }); },
     ascend: id => MD.fate.ascendCheck(id).why,
+    shadowPromote: id => MD.shadows.canPromote(id) ? [] : MD.shadows.rank(id) >= MD.shadows.maxRank(id) ? ['the highest rank'] : [MD.shadows.rankCost(id) + ' Shadow Essence'],
     deploy: x => { const [r, z] = x.split('|'), X = MD.expeditions; if (X.slots().length >= X.slotCount()) return ['a free duplicate slot (' + X.slotCount() + ' in use)']; return lackCost(X.deployCost(r, +z)); },
     tpBuild: id => { const b = MD.data.buildings[id]; return MD.tempest.level(id) >= b.max ? ['max level'] : (b.req ? reqsWhy(b.req) : []).concat(lackCost(MD.tempest.cost(id))); },
     dpSign: id => MD.diplomacy.why(id).concat(lackCost(MD.diplomacy.cost(id))),
@@ -1084,6 +1086,7 @@
         buttons: [{ label: 'Read again', onClick: () => { if (!MD.tarot.can()) { U.toast('Not enough Tarot Cards or Essence.', 'warn'); return false; } setTimeout(() => ACTIONS.tarotRead(), 0); } }, { label: 'OK', cls: 'primary' }] });
     },
     deal: d => { if (MD.den.deal(+d.i)) U.markDirty('den'); },
+    shadowPromote: d => { if (MD.shadows.promote(d.id)) U.markDirty('tempest', 'combat'); },
     bxPray: () => { if (MD.beingX.choose('pray')) { U.toast('✝ You pray. Faith will bring the Miracle.', 'level'); U.markDirty('abilities', 'combat'); } },
     bxDefy: () => U.modal({ title: 'Defy Being X?', html: '<p>For the rest of this life: no Faith, no Miracle and no mental pollution. Instead, <b>+8% cooldown speed</b> and <b>+20% XP</b>. You choose again after reincarnating.</p>',
       buttons: [{ label: 'Defy him', cls: 'primary', onClick: () => { if (MD.beingX.choose('defy')) { U.toast('✝ You defy Being X.', 'level'); U.markDirty('abilities', 'combat'); } } }, { label: 'Not yet' }] }),
@@ -2024,6 +2027,8 @@
         foot += st.servant === id ? '<button class="btn sm on" data-action="dismissServant">Contracted · dismiss</button>' : '<button class="btn sm" data-action="summonServant" data-id="' + id + '">Form a contract</button>';
         if (auto && st.servant === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto NP', 'data-id="' + id + '"');
       }
+      if (MD.data.eidolonSkills[id] && MD.abilities.owned(id)) { const EI = MD.eidolons, n = EI.level(id), src = MD.data.eidolonSkills[id], R = MD.data.raids[src]; // Star Rail: Eidolons
+        foot += '<div class="asc-row"><span data-tip="' + esc('Each Eidolon: +10% damage of this skill and +10% to its ✦ rule; E6 doubles the rule. ' + (R ? 'Every repeat clear of ' + R.name + ' adds one.' : 'Every 40 floors of a Simulated Universe run add one.') + (EI.cap() < 6 ? ' E6 needs the Simulated Universe\'s floor-200 secret.' : '')) + '">✦ Eidolon <b>E' + n + '</b> / E' + EI.cap() + '</span></div>'; }
       if (id === 'prayerOfFaith' && MD.abilities.owned(id)) { const B = MD.beingX, ch = B.choice(); // Being X: Faith, the Miracle, Pray or Defy
         foot += '<div class="asc-row">' + (ch === 'defy' ? '<span class="dim">You defied Being X this life: +8% cooldown speed, +20% XP.</span>'
           : '<span data-tip="Holy skills +5, Deus Lo Vult +25 (×2 from Elinium Sync, ×1.5 with the Elinium Type 95 worn). Each point of Faith: −0.4% mana regeneration.">✝ Faith <b>' + Math.floor(B.faith()) + '</b> / 100' + (B.miracleReady() ? ' · <b class="c-good">the Miracle is ready</b>' : '') + '</span>') + '</div>'
@@ -3332,11 +3337,15 @@
       const SH = MD.shadows, st = MD.state.shadows, N = MD.data.namedShadows, cfg = MD.data.shadowConfig;
       const head = '<div class="section-title"><h2>🌑 Shadow Army</h2><span class="dim">"Arise." · fights beside you in every realm</span></div>';
       if (!SH.unlocked()) return head + '<div class="card dashed"><p class="dim" style="margin:0">Somewhere, a Hunter learned to command the dead. Reach his world and the fallen may kneel to you too.</p></div>';
-      const named = Object.keys(N).map(id => { const n = N[id], own = !!st.named[id], src = MD.data.enemies[n.from];
-        const met = src && ((MD.state.stats.killsBy[n.from] || 0) > 0 || MD.sage.analysis(n.from) > 0);
-        return '<div class="pup' + (own ? ' on' : '') + '"><div class="row between"><b>' + n.icon + ' ' + (own ? esc(n.name) : '???') + '</b><span class="chip' + (n.title === 'Marshal' ? ' weak' : '') + '">' + n.title + '</span></div>' +
-          '<div class="ds" style="font-size:12px;margin-top:4px">' + (own ? esc(n.desc) + '<br><span class="dim">Strikes for ×' + (n.mult * SH.power()).toFixed(1) + ' every ' + n.cd + ' s · ' + modText(n.mods).join(', ') + '</span>'
-            : '<span class="dim">Rises from ' + (met ? esc(src.name) : 'a foe you have not met') + ' — ' + cfg.tries + ' tries of ' + Math.round(100 * cfg.namedChance) + '% per defeat.</span>') + '</div></div>'; }).join('');
+      const mine = SH.named();
+      const named = Object.keys(N).filter(id => !N[id].monarch || SH.monarch()).map(id => { const n = N[id], own = mine.includes(id), src = n.from && MD.data.enemies[n.from];
+        const met = src && ((MD.state.stats.killsBy[n.from] || 0) > 0 || MD.sage.analysis(n.from) > 0), rk = SH.rank(id), top = SH.maxRank(id);
+        const f = 1 + cfg.rankMods * SH.promotions(id), mods = {}; for (const k in n.mods) mods[k] = n.mods[k] * f;
+        const promo = own && rk < top ? '<div class="row" style="margin-top:6px"><button class="btn sm" data-action="shadowPromote" data-id="' + id + '" data-can="shadowPromote:' + id + '" data-tip="' + esc('Promote to ' + MD.data.shadowRanks[rk + 1] + ': strikes +' + Math.round(cfg.rankMult * 100) + '%, bonuses +' + Math.round(cfg.rankMods * 100) + '% (of their base). Highest rank for ' + n.name + ': ' + MD.data.shadowRanks[top] + '.') + '">Promote · 🌑 ' + SH.rankCost(id) + '</button></div>'
+          : own ? '<div class="dim" style="font-size:12px;margin-top:4px">Highest rank reached.</div>' : '';
+        return '<div class="pup' + (own ? ' on' : '') + '"><div class="row between"><b>' + n.icon + ' ' + (own ? esc(n.name) : '???') + '</b><span class="chip' + (rk >= 5 ? ' weak' : '') + '">' + MD.data.shadowRanks[rk] + '</span></div>' +
+          '<div class="ds" style="font-size:12px;margin-top:4px">' + (own ? esc(n.desc) + '<br><span class="dim">Strikes for ×' + (SH.strikeMult(id) * SH.power()).toFixed(1) + ' every ' + n.cd + ' s · ' + modText(mods).join(', ') + '</span>'
+            : '<span class="dim">Rises from ' + (met ? esc(src.name) : 'a foe you have not met') + ' — ' + cfg.tries + ' tries of ' + Math.round(100 * cfg.namedChance) + '% per defeat.</span>') + '</div>' + promo + '</div>'; }).join('');
       return head + '<div class="card"><div class="row between"><div><b>' + SH.soldiers() + ' / ' + SH.cap() + '</b> shadow soldiers <span class="dim">· volley ×' + SH.volleyMult().toFixed(2) + ' ATK every ' + cfg.army.cd + ' s · power ×' + SH.power().toFixed(2) + '</span></div><span class="dim">' + fmt(st.extracted) + ' shadows extracted</span></div>' +
         '<p class="dim" style="font-size:12px;margin:6px 0 10px">In Solo Leveling\'s realm, every defeated enemy has a ' + Math.round(100 * cfg.soldierChance) + '% chance to rise as a soldier (not in the Tower). More room: the Shadow Legion upgrade. Shadows are bound to your soul — reincarnation keeps them.</p>' +
         '<div class="pup-grid">' + named + '</div></div>';

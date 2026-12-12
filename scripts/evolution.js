@@ -51,6 +51,7 @@
         case 'alliesNamed': { const n = Object.keys((st.tempest && st.tempest.allies) || {}).length; return { ok: n >= r.value, text: r.value + ' allies named in Tempest', have: n }; }
         case 'stage': { const n = MD.abilities.owned(r.ability) ? MD.abilities.stage(r.ability) : -1; return { ok: n >= r.value, text: MD.abilities.stageDef(r.ability, r.value).name + ' (' + MD.data.abilities[r.ability].name + ')' }; }
         case 'gearHad': { const e = st.equipment; return { ok: !!(e.owned[r.item] || (e.imprints && e.imprints[r.item])), text: 'Own or absorb ' + MD.data.equipment[r.item].name }; }
+        case 'abyssDeepest': { const d = (st.abyss && st.abyss.deepest) || 0; return { ok: d >= r.value, text: 'Reach layer ' + r.value + ' of the Abyss', have: d }; }
         case 'ally': return { ok: !!(st.tempest && st.tempest.allies[r.ally]), text: 'Name ' + MD.data.allies[r.ally].name + ' in Tempest' };
         case 'building': { const l = MD.tempest.level(r.id); return { ok: l >= r.value, text: MD.data.buildings[r.id].name + ' level ' + r.value + ' in Tempest', have: l }; }
         case 'realm': return { ok: !!st.realm.unlocked[r.realm], text: 'Reach ' + MD.data.realms[r.realm].name };

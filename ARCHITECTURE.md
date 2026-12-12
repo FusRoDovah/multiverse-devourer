@@ -370,6 +370,10 @@ Rules that watch every cast use `anyCast` (multiplier; 0 wastes the cast) and `a
 `MD.beingX`, v1.101.0): Faith 0–100 in `state.beingX`, the Miracle (`miracleReady`/`spendMiracle`, ward in `rt.fight.miracleWard`),
 Pray or Defy keyed to the life (`prestige.count:dragon.count`), and the Daily Trial (`trial()` hashes the local date over reached
 realms; `onSpawn` doubles `rewardMult` and sets the Hourglass `timeLimit`; `blocksHeal` in `healPlayer`, `blocksCast` in `canCast`).
+Phase 4 (v1.102.0): hooks `dodge` (from `combat.onDodge`) and `taken(c)` with `c.mult`; `deal` sees `opts.crit`. `MD.sig.NATIVE` lists
+Uniques/Ultimates whose rule lives in a realm script. Shadow ranks live in `scripts/shadows.js` (`rank`, `promote`, `strikeMult`,
+`monarch()`; `state.shadows.rank`, `data.shadowRanks`, `namedShadows[id].maxRank`). Eidolons: `MD.eidolons` in `scripts/starrail.js`
+(`state.starrail.eid`, `data.eidolonSkills` maps skill → raid or dungeon; `dmg(id)` multiplies `sig.castMult`, `rule(id)` scales the rule).
 
 Fate (v15): abilities with `servant: classId` live in `state.servant`; their passive and class skill (`MD.fate.mods()`) apply only while
 summoned. The Noble Phantasm is released by `MD.fate.releaseNP` → `MD.combat.applyAbility` (gauge `MD.fate.np`, transient). Class

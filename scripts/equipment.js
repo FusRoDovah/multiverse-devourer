@@ -125,7 +125,7 @@
     IMPRINT_MAX: 5,
     imprint(id) { return (EQ.eq().imprints || {})[id] || null; },
     imprintCap() {
-      return 5 + 2 * MD.resources.upgradeLevel('stomach') + 5 * MD.evolution.tier('predator'); // Gluttony +5, Beelzebuth +10, Azathoth +15
+      return 5 + 2 * MD.resources.upgradeLevel('stomach') + 5 * MD.evolution.tier('predator') + (MD.abilities.owned('firstSlimeCore') ? 5 : 0); // Gluttony +5, Beelzebuth +10, Azathoth +15; the First Slime +5
     },
     absorbBlock(id) {
       const d = EQ.def(id); if (!d) return 'Unknown item';
