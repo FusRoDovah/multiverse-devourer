@@ -358,6 +358,15 @@ absorbs any item without `noAbsorb`: `state.equipment.imprints[id] = { n, q, h }
 (`EQ.IMPRINT_PCT` × n × q) through `EQ.mods()`; only the strongest `EQ.imprintCap()` count. Dungeons have a third secret kind,
 `abyss` (floor 200), and threat grows a quarter as fast past `dungeonRules.ABYSS_FROM`.
 
+**Signature effects (v1.100.0).** `scripts/signatures.js` (`MD.sig`, loaded after combat.js) holds one rule per skill in `SIG[id]`
+(or `'eq:<gear>'` for worn gear), each a set of optional hooks: `castMult`/`element`/`after`/`hold` for the skill's own cast
+(`c.pierce = 1` ignores armour), and `start`, `incoming`, `taken`, `lethal`, `defeat`, `kill`, `charge`, `tick`, `deal`, `regen`,
+`cost`, `stats` for owned skills whose passive works (Stands and Servants only while in their slot). Combat calls them at fixed
+points (spawn, `hitEnemy`, `enemyAttack`, the death checks in `fightStep`, `applyAbility`, `shouldAutoCast`); per-fight scratch
+lives in `rt.fight.sig[id]`. `MD.sig.text(id)` is the "✦" line in the ability card. Content of the overhaul phases (chains,
+new skills, `absorbSkill` on God items, floor-200 secrets incl. the `wish` kind) is in `data/overhaul.js`, loaded after every
+other data file and changing entries in place.
+
 Fate (v15): abilities with `servant: classId` live in `state.servant`; their passive and class skill (`MD.fate.mods()`) apply only while
 summoned. The Noble Phantasm is released by `MD.fate.releaseNP` → `MD.combat.applyAbility` (gauge `MD.fate.np`, transient). Class
 affinity (`MD.fate.affinity(def[, cls])`) multiplies damage in `hitEnemy`/`enemyAttack` and in `estimate`. Grail Draft (v1.78.0): while a

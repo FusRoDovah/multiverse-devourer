@@ -1506,6 +1506,7 @@
     if (MD.ultrakill.weaponStyle(id)) out.push('+' + MD.ultrakill.weaponStyle(id) + ' extra Style per cast while the Style meter runs (ULTRAKILL weapon)');
     if (eff.branch && id === 'shadowMotion' && eff.branch.id === 'step') out.push('After a dodge: next basic attack deals 2.5×');
     for (const n of d.notes || []) out.push(n);
+    { const sg = MD.sig.text(id); if (sg) out.push('<span class="sig">✦ ' + esc(sg) + '</span>'); } // signature effect (scripts/signatures.js)
     if (owned && pw > 1) out.push('<span class="dim">Power ×' + pw.toFixed(2) + ' from level and mastery</span>');
     return out;
   }
@@ -2011,7 +2012,7 @@
       }
       if (d.servant) {
         const FT = MD.fate, asc = FT.stageOwned(id), AC = MD.data.ascensionConfig, cost = FT.ascendCost(id);
-        foot += '<div class="asc-row"><span class="asc-stars" data-tip="Ascension: +' + Math.round(AC.powerPer * 100) + '% power, class skill ×' + (1 + AC.classSkillPer).toFixed(2) + ' and +' + Math.round(AC.npGainPer * 100) + '% NP gain per stage.">' + '★'.repeat(asc) + '☆'.repeat(AC.max - asc) + (asc >= AC.max ? ' <b class="c-good">Masterwork</b>' : '') + '</span>' +
+        foot += '<div class="asc-row"><span class="asc-stars" data-tip="Ascension: +' + Math.round(AC.powerPer * 100) + '% power, class skill ×' + (1 + AC.classSkillPer).toFixed(2) + ' and +' + Math.round(AC.npGainPer * 100) + '% NP gain per stage.">' + '★'.repeat(asc) + '☆'.repeat(FT.maxAsc() - asc) + (asc >= AC.max ? ' <b class="c-good">Masterwork</b>' : '') + '</span>' +
           (cost ? '<button class="btn sm" data-action="ascend" data-id="' + id + '" data-can="ascend:' + id + '" data-tip="' + esc('Stage ' + (asc + 1) + ': ' + cost.shards + ' Grail Shards, ' + MD.fmt(cost.essence) + ' Essence, ' + Object.keys(cost.mats).map(it => cost.mats[it] + ' ' + MD.data.items[it].name).join(', ') + '; needs mastery ' + cost.mastery + '.') + '">Ascend ★' + (asc + 1) + ' · 🏆 ' + cost.shards + '</button>' : '') + '</div>';
         if (id === 'meltlilith') { const MC = MD.data.meltConfig, h = FT.heart(), m = FT.melt();
           foot += '<div class="asc-row"><span data-tip="Her heart: +1 per Sakura Labyrinth clear and per ' + MC.heartPerBoss + ' boss wins with her summoned. +' + Math.round(MC.npPerHeart * 100) + '% Noble Phantasm power per point; a full heart upgrades Saraswati Meltout (buffs stripped first, Melt Virus to the cap).">💧 Heart ' + '♥'.repeat(h) + '♡'.repeat(MC.heartMax - h) + '</span>' +
@@ -2144,6 +2145,7 @@
       if (src.type === 'dungeon') return 'Hidden somewhere deep in a dungeon.';
       if (src.type === 'steal') return 'Only a successful Steal on a Pickpocket Thief can take it — ' + MD.equipment.rareText(0.0001) + ' per steal (KonoSuba).';
       if (src.type === 'drop') return 'A one-in-ten-thousand drop (' + MD.equipment.rareText(0.0001) + ') from the monsters of ' + (MD.realms.unlocked(src.realm) ? MD.data.realms[src.realm].name : 'a realm you have not reached') + '.';
+      if (src.type === 'absorbItem') return MD.equipment.owned(src.item) || (MD.state.equipment.imprints || {})[src.item] ? 'Absorb ' + MD.data.equipment[src.item].name + ' with Predator (Inventory).' : 'Absorb a certain legendary item with Predator.';
       if (src.type === 'tech') return 'Invented in the Technology workshop (Research → Technology).';
       if (src.type === 'loops') return 'Solve every Return by Death Loop with ★★★ (Raids & Quests, Re:Zero).';
       if (src.type === 'tournament') return id === MD.data.grailWarConfig.champion ? 'Granted with your first Holy Grail War title.' : 'Tournament-exclusive: win a Holy Grail War Tournament where their Master is the headliner.';

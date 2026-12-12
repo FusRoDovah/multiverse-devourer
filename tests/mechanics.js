@@ -995,7 +995,8 @@ const ow=r2.stand;ok(AR.odds(0)[ow]<o0[ow],'arrow: owned Stands become less like
 MD.abilities.acquire('goldExperience');MD.abilities.equipStand('goldExperience');MD.state.abilities.goldExperience.mastery=99999;
 ok(AR.requiemReady(2)&&!AR.requiemReady(1)&&!MD.abilities.canEvolveSkill('goldExperience').ok,'arrow: Requiem only via the Arrow at Golden Spirit');
 const r3=AR.pierce(2,()=>0);ok(r3.requiem&&MD.abilities.stage('goldExperience')===1&&MD.abilities.view('goldExperience').name==='Gold Experience Requiem','arrow: Golden Spirit pierces Gold Experience into Requiem');
-MD.abilities.acquire('echoes');MD.state.abilities.echoes.mastery=99999;MD.state.resources.evoPoints=10;ok(MD.abilities.evolveSkill('echoes')&&MD.abilities.view('echoes').name==='Echoes ACT3','Echoes evolves into ACT3 at mastery 10');
+MD.abilities.acquire('echoes');MD.state.abilities.echoes.mastery=99999;MD.state.resources.evoPoints=10;ok(MD.abilities.evolveSkill('echoes')&&MD.abilities.view('echoes').name==='Echoes ACT2','Echoes evolves into ACT2 at mastery 10');
+MD.state.abilities.echoes.mastery=99999;MD.state.resources.evoPoints=10;ok(MD.abilities.evolveSkill('echoes')&&MD.abilities.view('echoes').name==='Echoes ACT3','… and ACT2 into ACT3 (v1.100.0)');
 const leak=Object.keys(MD.data.abilities).filter(id=>MD.data.abilities[id].source.type==='arrow').filter(id=>Object.values(MD.data.enemies).some(e=>(e.copy&&e.copy.ability===id)||(e.absorb&&(e.absorb.grants||[]).some(g=>g.ability===id))));ok(leak.length===0,'Arrow Stands have no other source');
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.arrow.awakened===MD.state.arrow.awakened&&sv.arrow.rejections===1,'arrow: record survives save/load');}
 {const TA=MD.tarot,TC=MD.data.tarotConfig;fresh();MD.state.realm.unlocked.jojo=true;
@@ -2556,6 +2557,50 @@ fresh();EQ.gain('spiritPendant','craft');const mp=MD.stats.get().maxMana;EQ.abso
 const old=JSON.parse(JSON.stringify(MD.state));delete old.equipment.imprints;ok(MD.stateSchema.sanitize(old).equipment.imprints.spiritPendant.n===1,'old saves: an absorbed trait becomes an imprint');
 // floor 200
 const d0=Object.keys(D.dungeons)[0];ok(DG.threat(d0,150)/DG.threat(d0,149)<DG.threat(d0,80)/DG.threat(d0,79),'past floor 100 threat grows slower (floor 200 is a climb, not a wall)');
-D.dungeons[d0].abyss={floor:200,ability:'waterBlade',hint:'test'};fresh();ok(DG.claimSecret(d0,200)&&A.owned('waterBlade')&&DG.secretClaimed(d0,'abyss'),'floor-200 secrets are claimed like floor-100 ones');delete D.dungeons[d0].abyss;A._secretAbilities=null;}
+const svAbyss=D.dungeons[d0].abyss;D.dungeons[d0].abyss={floor:200,ability:'waterBlade',hint:'test'};fresh();ok(DG.claimSecret(d0,200)&&A.owned('waterBlade')&&DG.secretClaimed(d0,'abyss'),'floor-200 secrets are claimed like floor-100 ones');if(svAbyss)D.dungeons[d0].abyss=svAbyss;else delete D.dungeons[d0].abyss;A._secretAbilities=null;}
+
+console.log('Ability overhaul phase 2 (v1.100.0)');
+{const A=MD.abilities,D=MD.data,AB=D.abilities,C=MD.combat,S=MD.sig,DG=MD.dungeons,EQ=MD.equipment;
+// coverage: every Unique/Ultimate of TenSura and Jura → Fate has its own rule; every JoJo Stand and the new skills too
+const core=['predator','greatSage','starved','degenerate'],er={};for(const r in D.realms)for(const z of D.realms[r].zones){for(const p of z.pool||[])er[p.enemy]=er[p.enemy]||r;if(z.boss)er[z.boss]=er[z.boss]||r;}
+const inScope=id=>{const x=AB[id],s=x.source||{},R=s.raid&&D.raids[s.raid],dg=s.dungeon&&D.dungeons[s.dungeon];const r=x.realm||s.realm||(R&&R.realm)||(dg&&dg.realm)||er[s.enemy];return ['jura','konosuba','overlord','rezero','jojo','diaries'].indexOf(r)>=0;};
+const need=Object.keys(AB).filter(id=>['unique','ultimate'].indexOf(AB[id].rarity)>=0&&core.indexOf(id)<0&&inScope(id));
+const miss=need.filter(id=>!S.def(id));ok(need.length>=15&&!miss.length,'every Unique and Ultimate in these realms has a signature effect ('+need.length+')'+(miss.length?' — missing '+miss.join(', '):''));
+const stands=Object.keys(AB).filter(id=>AB[id].stand&&(AB[id].source.type!=='den')),noStand=stands.filter(id=>!S.def(id)&&['magiciansRed','justice','lovers','sun','wheelOfFortune','strength'].indexOf(id)<0);
+ok(['towerOfGray','theWorld','starPlatinum','echoes','killerQueen','goldExperience','kingCrimson','atum'].every(id=>S.def(id)),'the JoJo Stands carry their power as a rule');
+const texts=Object.keys(S.SIG).filter(id=>AB[id]&&['unique','ultimate'].indexOf(AB[id].rarity)>=0).map(id=>S.text(id));ok(new Set(texts).size===texts.length,'no two Unique/Ultimate signatures share a rule');
+ok(['goalOfDeath','returnByDeath','kingCrimson','ramirisBlessing','lichPhylactery','staffOfAinz','gateOfBabylon','avalonUtopia'].every(id=>AB[id]&&S.def(id)),'new skills exist, each with its rule');
+ok(!S.def('meltlilith')&&AB.meltlilith.active.tags.indexOf('erase')>=0,'Meltlilith keeps her own Noble Phantasm rules (Saraswati Meltout, Melt Virus, Crime Ballet)');
+ok(Object.keys(AB).filter(id=>AB[id].servant).every(id=>S.def(id)||(AB[id].active.tags||[]).length||['achilles','andersen','edmondDantes','jeanneAlter','spaceIshtar','illya','miyu','merlin'].indexOf(id)>=0),'every Servant has a lore rule (a signature or its Noble Phantasm tags)');
+// finisher, blocks, charges
+fresh();A.acquire('waterBlade');let en=fight('armorsaurus');en.hp=en.maxHp*0.05;S.after('waterBlade',A.activeInfo('waterBlade'),1);ok(en.hp<=0,'Water Blade finishes an ordinary enemy under 8%');
+fresh();A.acquire('bodyArmor');MD.state.abilities.bodyArmor.stage=2;MD.stats.invalidate();en=fight('armorsaurus');ok(C.enemyAttack(1)===0&&C.enemyAttack(1)>0,'Absolute Defense: one blow is blocked, the next lands');
+C.rt.fight.elapsed+=8;ok(C.enemyAttack(1)===0,'… and again 8 s later');
+fresh();A.acquire('bodyArmor');MD.state.abilities.bodyArmor.stage=3;MD.stats.invalidate();en=fight('armorsaurus');const ehp=en.hp;for(let i=0;i<3;i++){C.enemyAttack(1);C.rt.fight.elapsed+=6;}ok(en.hp<ehp&&A.view('bodyArmor').name==='Uriel, Lord of Vows','Uriel: every third blocked blow comes back as judgement');
+fresh();A.acquire('explosion');en=fight('armorsaurus');const ix=A.activeInfo('explosion');ok(S.castMult('explosion',ix)===1,'Explosion: no charge at the start');C.rt.fight.elapsed=8;ok(S.castMult('explosion',ix)===3,'… ×3 after 8 s');C.rt.fight.elapsed=30;MD.state.abilities.explosion.stage=2;ok(S.castMult('explosion',ix)===5,'Crimson Demon\'s Pride: up to ×5');
+fresh();A.acquire('goalOfDeath');en=fight('armorsaurus');S.after('goalOfDeath',A.activeInfo('goalOfDeath'),0);C.rt.fight.elapsed+=11;S.tick(1);ok(en.hp>0,'The Goal of All Life is Death: nothing before twelve seconds');C.rt.fight.elapsed+=1.5;S.tick(0.5);ok(en.hp<=0,'… then the ordinary enemy simply dies');
+fresh();A.acquire('returnByDeath');MD.state.meta.playtime=9e4;en=fight('armorsaurus');MD.state.player.hp=0;en.hp=en.maxHp*0.3;ok(S.defeat()&&MD.state.player.hp>0&&en.hp===en.maxHp&&MD.sage.analysis(en.id)>=100,'Return by Death: the lost fight starts over, and you remember everything');
+MD.state.player.hp=0;ok(!S.defeat(),'… once per hour of play');
+fresh();A.acquire('heracles');MD.state.servant='heracles';MD.stats.invalidate();en=fight('armorsaurus');const lives=[];for(let i=0;i<4;i++){MD.state.player.hp=0;S.lethal();lives.push(MD.state.player.hp>0);}ok(lives.join()==='true,true,true,false','God Hand: three refused deaths per fight, not four');
+fresh();A.acquire('killerQueen');MD.state.abilities.killerQueen.stage=2;MD.state.stand='killerQueen';MD.stats.invalidate();en=fight('armorsaurus');const kq=en.hp;ok(S.charge()&&en.hp<kq,'Bites the Dust: the charge is undone and the bomb goes off');ok(!S.charge(),'… then not again for 20 s');
+fresh();A.acquire('kingCrimson');MD.state.stand='kingCrimson';MD.stats.invalidate();en=fight('armorsaurus');S.after('kingCrimson',A.activeInfo('kingCrimson'),0);ok(C.enemyAttack(3,'Tail Slam')===0&&S.charge(),'King Crimson: erased time — no attacks, no charges');C.rt.fight.elapsed+=7;ok(!S.charge(),'… for 6 s');
+fresh();A.acquire('gilgamesh');en=fight('armorsaurus');S.castMult('gilgamesh',A.activeInfo('gilgamesh'));ok(C.rt.sigPierce===1,'Enuma Elish ignores all armour');
+fresh();A.acquire('demonLordHaki');en=fight('armorsaurus');ok(en.statuses.some(x=>x.id==='stun'),'Demon Lord Haki: ordinary enemies freeze in fear');
+fresh();A.acquire('mangaMastery');MD.state.abilities.mangaMastery.stage=2;en=fight('armorsaurus');ok(MD.sage.analysis(en.id)>=100,'Faust reads every enemy the moment it appears');
+fresh();A.acquire('dragoNova');MD.state.abilities.dragoNova.mastery=99999;MD.state.abilities.dragoNova.stage=1;MD.state.resources.evoPoints=99;ok(!A.canEvolveSkill('dragoNova').ok&&A.canEvolveSkill('dragoNova').why.some(w=>/Milim/i.test(w)),'Satanael only for someone Milim truly calls a friend');
+fresh();A.acquire('fireworks');MD.state.abilities.fireworks.stage=1;MD.state.abilities.fireworks.mastery=99999;MD.state.resources.evoPoints=99;ok(!A.canEvolveSkill('fireworks').ok,'Amaterasu waits for Benimaru');
+fresh();const lk0=MD.stats.get().luck;A.acquire('goddessPanties');MD.stats.invalidate();ok(MD.stats.get().luck>=lk0*1.5-1e-9&&MD.stats.get().luck>lk0,'Luck Goddess\' Panties: Luck ×1.5');
+// gear
+fresh();ok(DG.deathKeep()<1,'a dungeon death costs half the satchel');A.acquire('ramirisBlessing');ok(DG.deathKeep()===1,'Labyrinth Blessing: nobody really dies');
+fresh();ok(S.costMult('fireball')===1,'tiered magic at full price');A.acquire('lichPhylactery');ok(S.costMult('fireball')===0.7&&S.costMult('dragoNova')===1,'Phylactery of the Arch-Wizard: tiered magic costs 30% less');
+EQ.gain('keelePhylactery','raid');EQ.equip('keelePhylactery');ok(S.costMult('drainTouch')===0,'Keele\'s Phylactery worn: Drain Touch costs nothing');
+fresh();EQ.gain('babylonKey','raid');EQ.absorb('babylonKey');ok(A.owned('gateOfBabylon'),'absorbing the Key of the King\'s Law opens the Gate of Babylon');
+// floor 200
+ok(['labyrinth','keeleDungeon','katzeCatacombs','watchtower','cairoUnderground','grailCavern','diaryPages'].every(id=>D.dungeons[id].abyss&&D.dungeons[id].abyss.floor===200),'seven floor-200 secrets in these realms');
+fresh();A._secretAbilities=null;DG.claimSecret('labyrinth',200);ok(A.stage('bodyArmor')===3&&A.view('bodyArmor').rarity==='ultimate','Ramiris\' Labyrinth, floor 200: Body Armor becomes Uriel');
+fresh();A.acquire('artoria');MD.state.ascension.artoria=4;ok(MD.fate.maxAsc()===4&&!MD.fate.ascendCost('artoria'),'Masterwork is the end — until the Grail');DG.claimSecret('grailCavern',200);ok(MD.fate.maxAsc()===5&&MD.fate.ascendCost('artoria').grail,'the Holy Grail: a fifth ascension');
+// save: Echoes ACT3 stays ACT3
+{const o=JSON.parse(JSON.stringify(MD.state));o.version=30;o.abilities.echoes={level:3,mastery:9,uses:1,acquired:1,kills:0,procs:0,manual:0,stage:1};const m=MD.stateSchema.sanitize(o);ok(m.abilities.echoes.stage===2&&A.stageDef('echoes',2).name==='Echoes ACT3','old save: Echoes ACT3 stays ACT3 (ACT2 slots in before it)');}
+}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

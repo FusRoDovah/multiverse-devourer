@@ -298,7 +298,7 @@
       const s = MD.stats.get(), pw = MD.stats.abilityPower(id), a = eff.active;
       return {
         active: a,
-        cost: a.cost * (1 - s.manaCostPct) * A.manaScale(s),
+        cost: a.cost * (1 - s.manaCostPct) * A.manaScale(s) * (MD.sig ? MD.sig.costMult(id) : 1), // signatures: phylacteries
         cooldown: a.cooldown * (1 - s.cooldownPct) * (id === 'explosion' && MD.sage.has('manatiteRefine') ? 0.8 : 1),
         mult: a.mult * pw * A.band(id).active * (1 + s.abilityDmgPct + (A.def(id).tier ? s.tieredDmgPct : 0)) * (A.isStand(id) ? 1 + s.standPowerPct : 1) * (A.def(id).hero ? MD.heroX.heroMult() : 1),
         tier: A.def(id).tier || 0,
