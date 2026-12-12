@@ -99,18 +99,23 @@
     },
 
     /* ---------- Eating ---------- */
-    eat(id) {
-      const st = RF.st(), d = RF.def(id); if (!d || d.kind !== 'eat' || !RF.has(id)) return false;
-      st.have[id]--; st.eaten[id] = (st.eaten[id] || 0) + 1;
+    /** Eat n of a stack (default 1; Infinity or more than you hold eats them all). Returns how many were eaten (0 = none). */
+    eat(id, n) {
+      const st = RF.st(), d = RF.def(id); if (!d || d.kind !== 'eat' || !RF.has(id)) return 0;
+      const k = Math.min(RF.count(id), Math.max(1, Math.floor(n || 1))), x = k > 1 ? ' ×' + k : '';
+      st.have[id] -= k; st.eaten[id] = (st.eaten[id] || 0) + k;
       const c = CF();
-      if (id === 'walkingMushroom') MD.log('🍄 Senshi nods. Perfectly cooked. +1% ATK, DEF and max HP, for good.', 'level');
-      else if (id === 'coffeeJelly') { st.jellyUntil = Math.max(Date.now(), st.jellyUntil || 0) + c.jelly.sec * 1000; MD.log('🍮 Coffee jelly. Everything moves twice as fast for 10 minutes. Saiki: "Good grief. …This is nice."', 'level'); }
+      if (id === 'walkingMushroom') MD.log('🍄' + x + ' Senshi nods. Perfectly cooked. +' + k + '% ATK, DEF and max HP, for good.', 'level');
+      else if (id === 'coffeeJelly') { st.jellyUntil = Math.max(Date.now(), st.jellyUntil || 0) + k * c.jelly.sec * 1000; MD.log('🍮' + x + ' Coffee jelly. Everything moves twice as fast for ' + MD.fmtTime(k * c.jelly.sec) + '. Saiki: "Good grief. …This is nice."', 'level'); }
       else if (id === 'shionBento') {
-        if (Math.random() < 0.5) { st.bento.buffUntil = RF.playtime() + c.bento.buffSec; MD.log('🍱 You eat Shion\'s bento. It tastes like… power? +100% ATK for 10 minutes. Shion beams.', 'level'); }
-        else { st.bento.poisonUntil = RF.playtime() + c.bento.poisonSec; MD.log('🍱 You eat Shion\'s bento. Benimaru, who watched, faints. You are poisoned for 30 seconds. Great Sage: «Analysis impossible. Recommend not eating.»', 'warn'); }
+        let good = 0; for (let i = 0; i < k; i++) if (Math.random() < 0.5) good++;
+        if (good) st.bento.buffUntil = RF.playtime() + c.bento.buffSec;
+        if (good < k) st.bento.poisonUntil = RF.playtime() + c.bento.poisonSec;
+        if (k === 1) MD.log(good ? '🍱 You eat Shion\'s bento. It tastes like… power? +100% ATK for 10 minutes. Shion beams.' : '🍱 You eat Shion\'s bento. Benimaru, who watched, faints. You are poisoned for 30 seconds. Great Sage: «Analysis impossible. Recommend not eating.»', good ? 'level' : 'warn');
+        else MD.log('🍱 You eat ' + k + ' of Shion\'s bentos. ' + good + ' tasted like power' + (good ? ' (+100% ATK for 10 minutes)' : '') + ', ' + (k - good) + ' did not' + (good < k ? ' (poisoned for 30 seconds; Benimaru faints)' : '') + '. Shion beams anyway.', good ? 'level' : 'warn');
       }
       MD.stats.invalidate(); MD.bus.emit('rare:changed');
-      return true;
+      return k;
     },
     speed() { return MD.state && MD.state.rareFinds && (MD.state.rareFinds.jellyUntil || 0) > Date.now() ? CF().jelly.speed : 1; },
 
