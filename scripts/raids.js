@@ -57,6 +57,8 @@
         for (const ab of r.exclusive.abilities) MD.abilities.acquire(ab, 'raid-exclusive: ' + r.name);
         for (const eq of r.exclusive.equipment) if (!MD.equipment.owned(eq)) MD.equipment.gain(eq, 'raid');
       } else {
+        // A raid ability that went missing (it was not granted on the first clear) comes with the next clear
+        for (const ab of r.exclusive.abilities) if (!MD.abilities.owned(ab)) MD.abilities.acquire(ab, 'raid-exclusive: ' + r.name);
         // Repeat clears: a 50% chance per exclusive item to get it again — a fresh quality roll, the better one is kept
         for (const eq of r.exclusive.equipment) if (MD.equipment.owned(eq) && Math.random() < RD.repeatGearChance()) MD.equipment.gain(eq, 'raid');
       }

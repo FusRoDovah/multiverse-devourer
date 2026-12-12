@@ -206,6 +206,11 @@
     luckReroll(luck) { return Math.min(0.25, Math.max(0, luck || 0) * 0.001); },
     /** Chance that a kill is a jackpot: 1 in (2000 − 5 × luck), never better than 1 in 200. */
     jackpotChance(luck) { return 1 / Math.max(200, 2000 - 5 * Math.max(0, luck || 0)); },
+    /** Average copies one luckRoll gives: the chance itself, plus the second roll a failed drop gets (only when it can fail). */
+    luckExpected(base, luck) {
+      const c = EQ.luckChance(base, luck);
+      return c < 1 ? c + (1 - c) * EQ.luckReroll(luck) * c : c;
+    },
     /** Rolls one drop. Returns { n: copies, saved: true when only the second roll gave it }. */
     luckRoll(base, luck, rnd) {
       rnd = rnd || Math.random;
@@ -253,7 +258,7 @@
         const base = d.chance * dropPct * (jackpot ? 10 : 1), r = EQ.luckRoll(base, luck);
         let n = r.n;
         if (jackpot && !d.ability) n *= 10;
-        if (!d.ability) MD.loot.record(enemyDef.id, d.item || d.equip, n, EQ.luckChance(base, luck) * (jackpot ? 10 : 1)); // Loot Ledger
+        if (!d.ability) MD.loot.record(enemyDef.id, d.item || d.equip, n, EQ.luckExpected(base, luck) * (jackpot ? 10 : 1)); // Loot Ledger: the second roll counts in what you should get
         if (!n) continue;
         if (d.ability) {
           if (!MD.abilities.owned(d.ability)) { MD.abilities.acquire(d.ability, 'drop'); MD.log('‼ ' + enemyDef.name + ' dropped something impossible: ' + MD.data.abilities[d.ability].name + '!', 'level'); MD.bus.emit('ability:rareDrop', { id: d.ability }); }

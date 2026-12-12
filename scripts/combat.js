@@ -9,7 +9,7 @@
   // Transient runtime
   const rt = {
     phase: 'resting', timer: 0.5, fight: null, cooldowns: {}, focusCd: 0, potionCd: 0,
-    playerStatuses: [], pTimer: 0, consecutiveDefeats: 0, bossRetry: 0, advanceHold: 0, lastAbsorbMsg: {}, clog: [], modeCd: {}, raid: null
+    playerStatuses: [], pTimer: 0, consecutiveDefeats: 0, bossRetry: 0, advanceHold: 0, lastAbsorbMsg: {}, corpse: null, clog: [], modeCd: {}, raid: null
   };
 
   function clog(text, type) {
@@ -595,16 +595,30 @@
       return true;
     },
 
+    /** Does one hit of this ability carry enough to shatter the enemy's barrier (the same multiplier hitEnemy checks)? */
+    breaksBarrier(id, en) {
+      const tr = en.def.traits.barrier; if (!tr) return true;
+      const info = MD.abilities.activeInfo(id); if (!info) return false;
+      let mult = info.mult;
+      if (id === 'explosion') mult *= 1 + MD.stats.get().explosionMult;
+      mult *= MD.gintama.abilityMult(id);
+      return mult >= tr.minMult;
+    },
     /** Great Sage's auto-cast decision for one ability. */
     shouldAutoCast(id) {
       const st = MD.state, info = MD.abilities.activeInfo(id), act = Object.assign({}, info.active, { cost: info.cost }), en = rt.fight.enemy;
       if (en.def.atk === 0 && en.def.interval === 0) return false; // never waste mana on objects
       const tags = act.tags || [], predict = MD.sage.has('prediction');
-      { const u = MD.ultrakill.shouldAutoCast(id, en); if (u !== null) return u; } // ULTRAKILL: parry timing, Slam Storage, arms
+      // Barrier units (every realm): only a single hit of minMult × ATK breaks the barrier. Cast anything that hits that
+      // hard, hold every weaker damage skill; buffs and other non-damage skills still follow the usual rules.
+      const breaker = en.barrierUp && act.kind === 'damage' && info.mult > 0 ? C.breaksBarrier(id, en) : null;
       // keep mana for absorbing this target
-      if (st.predator.autoAbsorb && en.def.absorb && MD.predator.eligibility(en.id, null).reasons.filter(r => r.indexOf('finished') < 0).length === 0) {
-        if (st.player.mana - MD.alchemy.manaCost(id, act.cost) < MD.predator.manaCost(en.id)) return false;
-      }
+      const reserve = st.predator.autoAbsorb && en.def.absorb && MD.predator.eligibility(en.id, null).reasons.filter(r => r.indexOf('finished') < 0).length === 0
+        && st.player.mana - MD.alchemy.manaCost(id, act.cost) < MD.predator.manaCost(en.id);
+      if (breaker === false) return false;
+      if (breaker === true) return !reserve;
+      { const u = MD.ultrakill.shouldAutoCast(id, en); if (u !== null) return u; } // ULTRAKILL: parry timing, Slam Storage, arms
+      if (reserve) return false;
       if (tags.indexOf('interrupt') >= 0 || tags.indexOf('dodge') >= 0) {
         if (!predict) return true;
         if (!en.charging || !C.chargeVisible(en)) return false;
@@ -612,11 +626,9 @@
         return true;
       }
       if (id === 'explosion') {
-        // Only worth it against barriers, or big targets that will survive long enough to matter
-        if (en.barrierUp) return true;
-        if (!(en.boss || rt.raid) || en.hp / en.maxHp < 0.4) return false;
+        // Only worth it against barriers (handled above), or big targets that will survive long enough to matter
+        if (!en.barrierUp && (!(en.boss || rt.raid) || en.hp / en.maxHp < 0.4)) return false;
       }
-      if (en.barrierUp) return false; // nothing else gets through
       if (act.element && en.def.affinity[act.element] === 0 && MD.sage.tier(en.id) >= 2) return false;
       for (const sx of act.statuses || []) if (sx.id !== 'stun' && has(en.statuses, sx.id) && act.mult === 0) return false;
       if (predict && en.def.traits.reform && en.def.traits.reform.element === act.element) {
@@ -933,10 +945,25 @@
     },
     absorbAfterKill(d, mult, en) {
       const r = MD.predator.tryAbsorb(d.id, mult, { killingElement: en.killingElement });
+      // The last unabsorbed body stays for the manual Absorb button (Combat tab, key B) until the next kill
+      rt.corpse = !r.done && d.absorb && (r.reason === 'off' || r.reason.indexOf('Not enough mana') === 0) ? { id: d.id, name: d.name, mult, killingElement: en.killingElement } : null;
       if (!r.done && r.reason !== 'off') {
         if (rt.lastAbsorbMsg[d.id] !== r.reason) { MD.log('Predator could not absorb ' + d.name + ': ' + r.reason, 'warn'); rt.lastAbsorbMsg[d.id] = r.reason; }
         clog('Absorption failed: ' + r.reason, 'miss');
       } else if (r.done) { rt.lastAbsorbMsg[d.id] = null; clog('Predator absorbed ' + d.name + '.', 'absorb'); }
+    },
+    /** Manual absorb: Predator eats the last defeated enemy it did not absorb (auto-absorb off, or mana ran short). */
+    canAbsorbCorpse() {
+      const c = rt.corpse; if (!c) return false;
+      return MD.predator.eligibility(c.id, { killingElement: c.killingElement }).ok && MD.state.player.mana >= MD.predator.manaCost(c.id);
+    },
+    absorbCorpse() {
+      const c = rt.corpse; if (!c) return false;
+      const r = MD.predator.tryAbsorb(c.id, c.mult, { killingElement: c.killingElement }, true);
+      if (!r.done) { clog('Absorption failed: ' + r.reason, 'miss'); return false; }
+      rt.corpse = null; rt.lastAbsorbMsg[c.id] = null;
+      clog('Predator absorbed ' + c.name + '.', 'absorb');
+      return true;
     },
     unlockNext(zi, realmId) {
       const r = realmId || MD.state.realm.current, prog = C.progress(r), zones = MD.data.realms[r].zones, nxt = C.nextMain(zi, r);
@@ -1211,7 +1238,7 @@
       const log = rt.clog;
       rt.raid = null;
       rt.phase = 'resting'; rt.timer = 0.5; rt.fight = null; rt.cooldowns = {}; rt.focusCd = 0; rt.potionCd = 0;
-      rt.playerStatuses = []; rt.pTimer = 0; rt.consecutiveDefeats = 0; rt.bossRetry = 0; rt.advanceHold = 0; rt.lastAbsorbMsg = {}; rt.clog = keepLog ? log : []; rt.modeCd = {};
+      rt.playerStatuses = []; rt.pTimer = 0; rt.consecutiveDefeats = 0; rt.bossRetry = 0; rt.advanceHold = 0; rt.lastAbsorbMsg = {}; rt.corpse = null; rt.clog = keepLog ? log : []; rt.modeCd = {};
     }
   };
 })(window.MD);

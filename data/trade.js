@@ -60,6 +60,15 @@
   /** Tradable goods: { item: { realm, base } } (base = Essence value at its home market). */
   MD.data.tradeGoods = {};
   for (const r in goods) for (const it of goods[r]) if (MD.data.items[it]) MD.data.tradeGoods[it] = { realm: r, base: V[r] };
+  /** Research: carry more, run more caravans (v1.95.4). Stats caravanCapPct / caravanSlots (also open to gear and meals). */
+  Object.assign(MD.data.research, {
+    tradeLogistics: { id: 'tradeLogistics', name: 'Trade Logistics', group: 'repeat', sage: 6, cost: 2000, time: 900, req: ['recursion'],
+      needs: [{ type: 'building', id: 'market', value: 1 }], repeatable: { growth: 1.6, timeGrowth: 1.2 }, modsPer: { caravanCapPct: 0.25 },
+      desc: 'Repeatable. Great Sage packs the wagons properly: +25% caravan capacity per level.' },
+    tradeNetwork: { id: 'tradeNetwork', name: 'Trade Network', group: 'realm', sage: 8, cost: 15000, time: 2400, req: ['tradeLogistics'],
+      needs: [{ type: 'building', id: 'market', value: 3 }], mods: { caravanSlots: 1 },
+      desc: 'Tempest\'s merchants open more routes at once: +1 caravan on the road.' }
+  });
   /** Escorts: named allies who travel with a caravan (one caravan each). */
   MD.data.escorts = {
     ranga: { time: 0.85, risk: 0.6, text: 'runs ahead through the shadows: −15% time, −40% risk' },

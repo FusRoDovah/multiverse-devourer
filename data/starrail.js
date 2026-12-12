@@ -148,7 +148,7 @@
     srSilvermane: X(E('srSilvermane', 'Silvermane Soldier', '🛡', 'Belobog\'s guard, loyal to the Supreme Guardian, freezing in the plains.',
       9.4, 0.94, 12, 1.0, 'physical', W('fire', 'sonic'), { charge: { name: 'Shield Bash', every: 3, windup: 1.6, mult: 3.6 } }, { drops: [{ item: 'geomarrow', chance: 0.2 }], hidden: 'Weak to fire and sonic.' }), 1.03),
     srHound: X(E('srHound', 'Automaton Hound', '🐺', 'A clockwork dog of the old Architects. It still guards a city that forgot it.',
-      8.6, 0.86, 10, 0.85, 'lightning', W('lightning', 'physical'), { evasion: 0.1 }, { kind: 'construct', absorb: { mana: 450, conditions: [], grants: [{ ability: 'automatonCore', n: 30 }], items: { geomarrow: [0, 1] } }, hidden: 'Fast. Weak to lightning and physical.' }), 1.03),
+      8.6, 0.86, 10, 0.85, 'lightning', W('lightning', 'physical'), { evasion: 0.1 }, { kind: 'construct', absorb: { mana: 450, conditions: [], grants: [{ ability: 'automatonCore', req: 30 }], items: { geomarrow: [0, 1] } }, hidden: 'Fast. Weak to lightning and physical.' }), 1.03),
     srVagrant: X(E('srVagrant', 'Vagrant', '🧊', 'A Fragmentum creature that walked out of the snow and kept walking.',
       9.8, 0.98, 11, 1.1, 'water', W('fire', 'lightning'), { regen: 0.003 }, { kind: 'spirit', drops: [{ item: 'geomarrow', chance: 0.25 }], hidden: 'Regenerates. Weak to fire and lightning.' }), 1.05),
     srCannoneer: X(E('srCannoneer', 'Silvermane Cannoneer', '💣', 'A Silvermane with a cannon and too much faith in the Guardian\'s orders.',
@@ -193,7 +193,7 @@
     srPraetor: X(E('srPraetor', 'Furiae Praetor', '🔱', 'A praetor of Strife who forgot why he was angry and stayed angry anyway.',
       10, 1, 12, 1.0, 'water', W('water', 'arcane'), { counter: { chance: 0.15, mult: 1.7 } }, { drops: [{ item: 'coreflame', chance: 0.25 }], hidden: 'Counters. Weak to water and arcane.' }), 1.31),
     srDaemon: X(E('srDaemon', 'Black Tide\'s Corroded Daemon', '🦠', 'Where the Black Tide flows, things melt into this.',
-      10.2, 1.02, 12, 1.1, 'poison', W('holy', 'lightning'), { onHit: { status: 'poison', chance: 0.35, dur: 5, power: 0.35 } }, { kind: 'undead', absorb: { mana: 500, conditions: [], grants: [{ ability: 'blackTideHunger', n: 40 }], items: { coreflame: [0, 1] } }, hidden: 'Poisons. Weak to holy and lightning.' }), 1.34),
+      10.2, 1.02, 12, 1.1, 'poison', W('holy', 'lightning'), { onHit: { status: 'poison', chance: 0.35, dur: 5, power: 0.35 } }, { kind: 'undead', absorb: { mana: 500, conditions: [], grants: [{ ability: 'blackTideHunger', req: 40 }], items: { coreflame: [0, 1] } }, hidden: 'Poisons. Weak to holy and lightning.' }), 1.34),
     srDarkGryphon: X(E('srDarkGryphon', 'Dark Sun Gryphon', '🌑', 'The Noontide Gryphon\'s shadow, flying under a sun that went black.',
       10.4, 1.04, 12, 0.9, 'arcane', W('water', 'holy'), { evasion: 0.15, charge: { name: 'Eclipse Dive', every: 4, windup: 2, mult: 5 } }, { kind: 'beast', hidden: 'Evasive; interrupt the dive. Weak to water and holy.' }), 1.34),
     // Planarcadia

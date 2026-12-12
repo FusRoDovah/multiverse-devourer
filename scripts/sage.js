@@ -23,17 +23,20 @@
     tier(enemyId) { const a = S.analysis(enemyId); let t = 0; while (t < 4 && a >= S.TIERS[t + 1]) t++; return t; },
     analysisMult() { const s = MD.stats.get(); return (1 + 0.2 * (MD.state.sage.level - 1)) * (1 + s.analysisPct) * (MD.evolution.ciel() ? 3 : MD.evolution.raphael() ? 2 : 1); },
 
+    /** Great Sage replicates skills of sapient beings it has fully understood. */
+    copyCheck(enemyId) {
+      const e = MD.data.enemies[enemyId], cp = e && e.copy;
+      if (cp && S.analysis(enemyId) >= cp.analysis && !MD.abilities.owned(cp.ability)) MD.abilities.acquire(cp.ability, 'replicated by analysing ' + e.name);
+    },
     /** Add analysis to an enemy. base is in percentage points before multipliers. */
     analyze(enemyId, base) {
       const st = MD.state, before = S.analysis(enemyId);
-      if (before >= 100) return 0;
+      if (before >= 100) { S.copyCheck(enemyId); return 0; } // a skill missed earlier is still replicated
       const gain = Math.min(100 - before, base * S.analysisMult());
       st.sage.analysis[enemyId] = before + gain;
       const tb = S.tierOf(before), ta = S.tier(enemyId);
       MD.resources.add('research', gain * 0.1 * (1 + MD.stats.get().researchPct), 'analysis'); // Research Data bonuses apply to analysis too
-      // Great Sage replicates skills of sapient beings it has fully understood
-      const cp = MD.data.enemies[enemyId] && MD.data.enemies[enemyId].copy;
-      if (cp && st.sage.analysis[enemyId] >= cp.analysis && !MD.abilities.owned(cp.ability)) MD.abilities.acquire(cp.ability, 'replicated by analysing ' + MD.data.enemies[enemyId].name);
+      S.copyCheck(enemyId);
       S.addXp(gain * 0.5);
       MD.abilities.gainMastery('greatSage', gain * 0.05);
       if (ta > tb) {
@@ -73,12 +76,17 @@
     researchSpeed() { return (1 + 0.1 * (MD.state.sage.level - 1)) * (MD.evolution.ciel() ? 2 : MD.evolution.raphael() ? 1.5 : 1) * (1 + MD.stats.get().researchSpeedPct); },
     slotCount() { return MD.evolution.ciel() ? 3 : MD.evolution.raphael() ? 2 : 1; },
     queueMax() { return S.has('researchQueue') ? 3 : 0; },
+    /** Great Sage level a project needs. Realm projects are capped at REALM_SAGE_CAP: Sage XP grows ×1.9 per level, so the
+        old 18–30 gates of the later realms were out of reach (Sage Lv 17 at the end of the main realms in the balance bot's
+        48 h run); those projects stay gated by their realm and the previous realm's project. World Lines keep their levels. */
+    REALM_SAGE_CAP: 16,
+    sageReq(id) { const r = MD.data.research[id]; return r.realm ? Math.min(r.sage || 1, S.REALM_SAGE_CAP) : r.sage || 1; },
     researchState(id) {
       const r = MD.data.research[id], R = MD.state.sage.research, sg = MD.state.sage;
       if (R.done[id]) return 'done';
       if (R.slots.some(x => x.id === id)) return 'active';
       if (R.queue.indexOf(id) >= 0) return 'queued';
-      if (sg.level < r.sage) return 'lockedSage';
+      if (sg.level < S.sageReq(id)) return 'lockedSage';
       if (r.req.some(q => !R.done[q] && !R.slots.some(x => x.id === q) && R.queue.indexOf(q) < 0)) return 'lockedReq';
       if (r.needs && !S.needsStatus(id).ok) return 'lockedNeeds';
       return 'available';

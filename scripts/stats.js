@@ -61,7 +61,7 @@
       // Later-realm fusions (v1.88.0)
       lowHpRegen: 0, killHealPct: 0, poisonPct: 0, basicSpell: 0,
       // ULTRAKILL (v1.89.0)
-      styleGainPct: 0, styleDecayPct: 0, hardDmgReduce: 0
+      styleGainPct: 0, styleDecayPct: 0, hardDmgReduce: 0, caravanCapPct: 0, caravanSlots: 0
     };
     let hpPct = 0, atkPct = 0, defPct = 0, manaPct = 0;
 
