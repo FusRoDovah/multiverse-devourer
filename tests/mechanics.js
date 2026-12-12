@@ -2515,7 +2515,7 @@ MD.newGame();ok(!MD.realms.reached('saiki')&&MD.realms.reached('jura'),'realms r
 ok(!MD.realms.reached('konosuba'),'KonoSuba not reached on a new game');MD.state.stats.killsBy.flyingCabbage=1;MD.realms.noteReached(true);ok(MD.realms.reached('konosuba'),'old saves: realms with kills count as reached');
 const src=fs.readFileSync(root+'/scripts/ui.js','utf8');
 ok(/MD\.realms\.reached/.test(src.slice(src.indexOf('PANELS.prestige'))),'reincarnation text hides lines about realms you have not reached');
-ok(/equippedBar\(\) \+ PANELS\.abilities\.standSection/.test(src)&&/equippedBar\(\) \+ PANELS\.abilities\.fusionSection/.test(src),'equipped abilities and presets show on every Abilities sub-tab');
+ok(['standSection','servantSection','heroSection','arsenalSection','synergySection','fusionSection'].every(f=>src.includes('loadoutBlock() + PANELS.abilities.'+f))&&/return tabs \+ PANELS\.abilities\.loadoutBlock\(\)/.test(src),'presets and the full loadout show on every Abilities sub-tab (v1.98.1)');
 ok(/loreBox\(r\.desc, 'realm-'/.test(src)&&/loreBox\(d\.desc, 'dungeon-'/.test(src)&&/loreBox\(r\.desc, 'raid-'/.test(src),'realm, raid and dungeon flavour text sits in a Lore details panel');}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

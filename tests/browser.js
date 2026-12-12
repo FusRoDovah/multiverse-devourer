@@ -596,9 +596,9 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '48-tarot-reading.png') });
   await page.evaluate(() => MD.ui.closeModal()); await page.waitForTimeout(200);
   await page.click('[data-action="abView"][data-v="synergies"]'); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => /Synergies/.test(document.querySelector('.panel.active h2').textContent) && !document.querySelector('.panel.active .ability')), 'Synergies subtab');
+  ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active h2')].some(h => /Synergies/.test(h.textContent)) && !document.querySelector('.panel.active .ability') && !!document.querySelector('.panel.active .loadout-row')), 'Synergies subtab (with the loadout above it)');
   await page.click('[data-action="abView"][data-v="fusions"]'); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => /Skill Fusion/.test(document.querySelector('.panel.active h2').textContent)), 'Fusions subtab');
+  ok(await page.evaluate(() => [...document.querySelectorAll('.panel.active h2')].some(h => /Skill Fusion/.test(h.textContent)) && !!document.querySelector('.panel.active .presets-card')), 'Fusions subtab (with presets and loadout)');
   await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(300);
   await page.evaluate(() => { MD.resources.addItem('dragonTooth', 100000); MD.state.resources.essence += 1e12; MD.ui.markDirty('upgrades'); });
   await clickTab('upgrades'); await page.waitForTimeout(400);

@@ -746,8 +746,6 @@ body.retro { --r-common: #8dff8d; --r-intrinsic: #6dff6d; --r-extra: #9dff9d; --
 .presets-card[open] > summary { margin-bottom: 10px; }
 .presets-card > summary::-webkit-details-marker { display: none; }
 .preset-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 12.5px; }
-.equipped-bar { padding: 10px 12px; margin-bottom: 12px; }
-.equipped-bar .preset-row + .preset-row { margin-top: 6px; }
 [data-search][hidden] { display: none !important; }
 .event-strip.iron-strip { border-color: rgba(255, 82, 102, .55); background: rgba(255, 82, 102, .08); color: #ffb3bd; }
 .event-strip.abyss-strip { border-color: rgba(255, 82, 102, .45); background: rgba(120, 20, 40, .18); color: #ffc2cb; }
