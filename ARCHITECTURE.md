@@ -366,6 +366,10 @@ points (spawn, `hitEnemy`, `enemyAttack`, the death checks in `fightStep`, `appl
 lives in `rt.fight.sig[id]`. `MD.sig.text(id)` is the "✦" line in the ability card. Content of the overhaul phases (chains,
 new skills, `absorbSkill` on God items, floor-200 secrets incl. the `wish` kind) is in `data/overhaul.js`, loaded after every
 other data file and changing entries in place.
+Rules that watch every cast use `anyCast` (multiplier; 0 wastes the cast) and `afterAny`. **Being X** (`scripts/beingx.js`,
+`MD.beingX`, v1.101.0): Faith 0–100 in `state.beingX`, the Miracle (`miracleReady`/`spendMiracle`, ward in `rt.fight.miracleWard`),
+Pray or Defy keyed to the life (`prestige.count:dragon.count`), and the Daily Trial (`trial()` hashes the local date over reached
+realms; `onSpawn` doubles `rewardMult` and sets the Hourglass `timeLimit`; `blocksHeal` in `healPlayer`, `blocksCast` in `canCast`).
 
 Fate (v15): abilities with `servant: classId` live in `state.servant`; their passive and class skill (`MD.fate.mods()`) apply only while
 summoned. The Noble Phantasm is released by `MD.fate.releaseNP` → `MD.combat.applyAbility` (gauge `MD.fate.np`, transient). Class

@@ -1084,6 +1084,9 @@
         buttons: [{ label: 'Read again', onClick: () => { if (!MD.tarot.can()) { U.toast('Not enough Tarot Cards or Essence.', 'warn'); return false; } setTimeout(() => ACTIONS.tarotRead(), 0); } }, { label: 'OK', cls: 'primary' }] });
     },
     deal: d => { if (MD.den.deal(+d.i)) U.markDirty('den'); },
+    bxPray: () => { if (MD.beingX.choose('pray')) { U.toast('✝ You pray. Faith will bring the Miracle.', 'level'); U.markDirty('abilities', 'combat'); } },
+    bxDefy: () => U.modal({ title: 'Defy Being X?', html: '<p>For the rest of this life: no Faith, no Miracle and no mental pollution. Instead, <b>+8% cooldown speed</b> and <b>+20% XP</b>. You choose again after reincarnating.</p>',
+      buttons: [{ label: 'Defy him', cls: 'primary', onClick: () => { if (MD.beingX.choose('defy')) { U.toast('✝ You defy Being X.', 'level'); U.markDirty('abilities', 'combat'); } } }, { label: 'Not yet' }] }),
     ascend: d => { if (MD.fate.ascend(d.id)) { const n = MD.fate.ascension(d.id); U.toast('⚜ ' + esc(MD.data.abilities[d.id].name) + (n >= MD.data.ascensionConfig.max ? ' is now a <b>Masterwork Servant</b>!' : ' ascends to ★' + n + '.'), 'level'); U.markDirty('abilities', 'combat'); } },
     wpConvene: () => { if (MD.walpurgis.convene()) U.markDirty('raids'); },
     wpChoose: d => {
@@ -1573,6 +1576,7 @@
       return '<div class="grid grid-combat"><div class="stack"><div class="card">' +
         '<div data-k="raidbar"></div>' +
         (MD.codes.on('ironman') ? '<div class="event-strip iron-strip" role="note">⛓ <b>Ironman</b> — one defeat deletes the game in save slot ' + MD.saveManager.active() + '.</div>' : '') +
+        (MD.beingX.trial() ? '<div class="event-strip" role="note">' + esc(MD.beingX.trialText()) + (MD.beingX.here() ? ' <b>Active here.</b>' : '') + '</div>' : '') +
         (MD.cabbage.unlocked() && MD.cabbage.active() && !MD.combat.rt.raid ? '<div class="event-strip">🥬 <b>Cabbage Season</b> in KonoSuba — <span data-k="cabbageLeft"></span> left · ' + MD.state.cabbage.caught + ' caught' + (MD.state.realm.current !== 'konosuba' ? ' <button class="btn sm" data-action="goCabbage">Go to KonoSuba</button>' : '') + '</div>' : '') +
         (MD.alchemy.active() ? (() => { const k = MD.alchemy.stone() ? null : MD.alchemy.material(), pick = MD.state.alchemy.pick;
           return '<div class="event-strip" role="note">⚗ <b>Equivalent Exchange</b> — ' + (MD.alchemy.stone() ? 'the Philosopher\'s Stone pays for every cast' : k ? 'casts are paid with ' + MD.data.items[k].icon + ' ' + esc(MD.data.items[k].name) + ' (' + fmt(MD.resources.itemCount(k)) + ')' + (pick && k === pick ? ', your choice' : ', the most plentiful') : 'nothing to pay with: double mana') +
@@ -2020,6 +2024,10 @@
         foot += st.servant === id ? '<button class="btn sm on" data-action="dismissServant">Contracted · dismiss</button>' : '<button class="btn sm" data-action="summonServant" data-id="' + id + '">Form a contract</button>';
         if (auto && st.servant === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto NP', 'data-id="' + id + '"');
       }
+      if (id === 'prayerOfFaith' && MD.abilities.owned(id)) { const B = MD.beingX, ch = B.choice(); // Being X: Faith, the Miracle, Pray or Defy
+        foot += '<div class="asc-row">' + (ch === 'defy' ? '<span class="dim">You defied Being X this life: +8% cooldown speed, +20% XP.</span>'
+          : '<span data-tip="Holy skills +5, Deus Lo Vult +25 (×2 from Elinium Sync, ×1.5 with the Elinium Type 95 worn). Each point of Faith: −0.4% mana regeneration.">✝ Faith <b>' + Math.floor(B.faith()) + '</b> / 100' + (B.miracleReady() ? ' · <b class="c-good">the Miracle is ready</b>' : '') + '</span>') + '</div>'
+          + (ch ? '' : '<div class="asc-row"><button class="btn sm" data-action="bxPray">Pray</button> <button class="btn sm" data-action="bxDefy">Defy</button> <span class="dim" style="font-size:12px">once per life</span></div>'); }
       if (d.arm) foot += st.arm === id ? '<button class="btn sm on" data-action="unequipArm">🤜 On your arm · take off</button>' : '<button class="btn sm" data-action="equipArm" data-id="' + id + '">Put on arm (G)</button>';
       if (d.arm && auto && st.arm === id) foot += toggle(st.autoCast[id], 'toggleAuto', 'Auto-cast', 'data-id="' + id + '"');
       if (d.slottable) {
