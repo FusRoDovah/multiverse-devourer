@@ -2440,6 +2440,9 @@ ok(Object.keys(R).filter(id=>/^worldLine/.test(id)).every(id=>S.sageReq(id)===(R
 {MD.newGame();const EQ=MD.equipment;let g=0;const N=200000;for(let i=0;i<N;i++)g+=EQ.luckRoll(0.002,300).n;
 ok(Math.abs(g/N-EQ.luckExpected(0.002,300))<0.01,'Loot Ledger: expected drops include the second roll ('+(g/N).toFixed(4)+' vs '+EQ.luckExpected(0.002,300).toFixed(4)+')');}
 {MD.newGame();const st=MD.state,CV=MD.caravans;
+{st.evolution.species=1;st.tempest.buildings.market=5;MD.stats.invalidate();const c0=CV.capacity(),n0=CV.slots();st.sage.research.levels.tradeLogistics=2;st.sage.research.done.tradeNetwork=true;MD.stats.invalidate();
+ok(CV.capacity()===Math.floor(c0*1.5)&&CV.slots()===n0+1,'Trade Logistics: +25% capacity per level; Trade Network: +1 caravan ('+c0+'→'+CV.capacity()+', '+n0+'→'+CV.slots()+')');
+ok(MD.evolution.checkAll(MD.data.research.tradeLogistics.needs).ok===(MD.tempest.level('market')>=1),'Trade Logistics needs the Market District');}
 ok(CV.rate('wolfFang','boneDust','overlord')>0&&Math.abs(CV.rate('wolfFang','boneDust','overlord')*CV.price('boneDust','overlord')-CV.price('wolfFang','overlord')*CV.saleMult())<1e-6*CV.price('wolfFang','overlord'),'caravans: the exchange rate follows market prices');}
 
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

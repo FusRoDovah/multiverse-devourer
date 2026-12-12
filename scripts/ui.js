@@ -61,7 +61,7 @@
   };
 
   const U = MD.ui = {
-    tab: 'combat', denView: 'darby', tpView: 'town', champion: '', army: { unit: '', realm: '', hours: 4 }, den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', preView: 'life', towerView: 'tower', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
+    tab: 'combat', denView: 'darby', tpView: 'town', champion: '', army: { unit: '', realm: '', hours: 4 }, den: { last: null }, caravan: { dest: null, cargo: null, qty: 0, ret: '', escort: '', sort: 'route' }, kitchen: { sel: [null, null, null] }, inv: { view: 'gear', slot: 'all', craftable: false, realm: 'all' }, abf: { cls: 'all', kind: 'all', realm: 'all', q: '' }, achView: 'list', preView: 'life', towerView: 'tower', abView: 'abilities', upView: 'essence', upRealm: 'all', rqView: 'raids', raidRealm: 'here', rf: 'available', rmode: 'list', rsel: null, czoom: 1, scrollMemo: {}, dirty: {}, panelKeys: {}, hdrKeys: null, modalQueue: [], modalOpen: false,
 
     init() {
       U.buildHeader();
@@ -1090,6 +1090,8 @@
       if (r.done) U.modal({ title: '🌙 The banquet ends', html: '<p>+◆ ' + fmt(r.essence) + ' and a <b>Walpurgis Summons</b>.</p>' + (r.first ? '<p>Clayman refuses to accept the council\'s verdict. <b>The trial</b> is open in Raids (Jura) — the Summons is your key.</p>' : '') + '<p class="dim">The next banquet convenes in ' + MD.fmtTime((MD.walpurgis.nextPeriod() - Date.now()) / 1000) + '.</p>', buttons: [{ label: 'OK', cls: 'primary' }] });
     },
     cvSend: () => { const c = MD.caravans.send(PANELS.tempest.cvOrder()); if (c) { U.toast('🐎 Caravan on its way to ' + esc(MD.data.caravanRoutes[c.dest].name) + '.', 'good'); U.caravan.qty = 0; U.markDirty('tempest'); } },
+    cvSort: d => { U.caravan.sort = d.v; U.markDirty('tempest'); },
+    cvPick: d => { U.caravan.dest = d.id; U.markDirty('tempest'); },
     cvMax: () => { const o = PANELS.tempest.cvOrder(); U.caravan.qty = Math.min(MD.caravans.capacity(o.escort), MD.resources.itemCount(o.cargo || '')); U.markDirty('tempest'); },
     goCabbage: () => { if (MD.realms.travel('konosuba') || MD.state.realm.current === 'konosuba') U.setTab('combat'); },
     pokerAct: d => {
@@ -2698,7 +2700,7 @@
     shrug: () => 'Shrug off the first harmful status of every fight', devourChance: v => MD.fmtPct(Math.min(0.75, v)) + ' chance for an absorption to count twice',
     defeatAnalysis: v => '+' + MD.fmtPct(v) + ' analysis from defeats', foresight: () => 'Foresight: dodge the first charged attack of every fight',
     adaptation: () => 'Adaptation: resist elements that hit you (up to +30% each)', stunDurPct: v => '+' + MD.fmtPct(v) + ' stun duration',
-    allyDmgPct: v => '+' + MD.fmtPct(v) + ' ally, shadow and pup damage'
+    allyDmgPct: v => '+' + MD.fmtPct(v) + ' ally, shadow and pup damage', caravanCapPct: v => '+' + MD.fmtPct(v) + ' caravan capacity', caravanSlots: v => '+' + Math.round(v) + ' caravan' + (Math.round(v) === 1 ? '' : 's') + ' on the road'
   };
   function modText(mods, f) {
     const out = [];
@@ -3257,7 +3259,10 @@
       const CV = MD.caravans, st = MD.state.caravans, R = MD.data.caravanRoutes, I = MD.data.items, G = MD.data.tradeGoods;
       const head = '<div class="section-title"><h2>🐎 Trade Caravans</h2><span class="dim">' + (CV.unlocked() ? st.list.length + '/' + CV.slots() + ' on the road · ' + st.trips + ' trips · earned ◆ ' + fmt(st.earned) : 'needs the Market District') + '</span></div>';
       if (!CV.unlocked()) return head + '<div class="card dashed"><p class="dim" style="margin:0">Build the <b>Market District</b> and Tempest\'s merchants will start sending caravans to the realms you have reached.</p></div>';
-      const o = PANELS.tempest.cvOrder(), routes = CV.routes(), goods = CV.goods();
+      const o = PANELS.tempest.cvOrder(), goods = CV.goods(), sortBy = U.caravan.sort || 'route';
+      // Markets sorted as the player chose: route order, best sell price for the cargo, cheapest buy price, or most return goods per unit
+      const key = { sell: r => -CV.price(o.cargo, r), buy: r => o.ret ? CV.price(o.ret, r) : 0, rate: r => o.ret ? -CV.rate(o.cargo, o.ret, r, o.escort) : 0 }[sortBy];
+      const routes = key && o.cargo ? CV.routes().slice().sort((a, b) => key(a) - key(b)) : CV.routes();
       const sel = (ch, cur, opts) => '<select class="btn" data-change="' + ch + '">' + opts.map(x => '<option value="' + x[0] + '"' + (String(cur || '') === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
       const fmtRate = x => x >= 100 ? fmt(x) : x >= 1 ? x.toFixed(2) : x > 0 ? '1/' + fmt(1 / x, 1) : '0';
       const arrow = t => t > 0 ? '<span class="c-good">▲</span>' : t < 0 ? '<span class="c-warn">▼</span>' : '<span class="dim">→</span>';
@@ -3272,7 +3277,10 @@
           return '<div class="cv-est">' + o.qty + '× ' + esc(I[o.cargo].name) + ' sell for about <b>◆ ' + fmt(est) + '</b> in ' + esc(R[o.dest].name) + ' at today\'s prices' + (o.ret ? ' → about <b>' + fmt(ret) + '× ' + esc(I[o.ret].name) + '</b>' + (est - ret * CV.price(o.ret, o.dest) > 1 ? ' and ◆ ' + fmt(est - ret * CV.price(o.ret, o.dest)) + ' change' : '') + ' (exchange rate: 1 ' + esc(I[o.cargo].name) + ' ≈ ' + fmtRate(CV.rate(o.cargo, o.ret, o.dest, o.escort)) + ' ' + esc(I[o.ret].name) + ')' : '') + '. Trip ' + MD.fmtTime(CV.duration(o.dest, o.escort) / 1000) + ' · ambush risk ' + Math.round(CV.risk(o.dest, o.escort) * 100) + '% · capacity ' + CV.capacity(o.escort) + '.</div>'; })() : '') +
         '<button class="btn primary" data-action="cvSend" data-can="cvSend">Send caravan</button>';
       // price board for the chosen cargo (and return good) across routes
-      const board = o.cargo ? '<table class="cv-board"><tr><th>Market</th><th>' + I[o.cargo].icon + ' sell</th>' + (o.ret ? '<th>' + I[o.ret].icon + ' buy</th>' : '') + '</tr>' + routes.map(r => '<tr' + (r === o.dest ? ' class="on"' : '') + '><td>' + R[r].icon + ' ' + esc(R[r].name) + (G[o.cargo].realm === r ? ' <span class="dim">(home)</span>' : '') + '</td><td>◆ ' + fmt(CV.price(o.cargo, r)) + ' ' + arrow(CV.trend(o.cargo, r)) + '</td>' + (o.ret ? '<td>◆ ' + fmt(CV.price(o.ret, r)) + ' ' + arrow(CV.trend(o.ret, r)) + '</td>' : '') + '</tr>').join('') + '</table><p class="dim" style="font-size:12px;margin:4px 0 0">Per unit, now (▲▼ = next hour). Goods are cheapest at home and dearer the further they travel; prices drift every hour. A caravan sells at the price when it arrives.</p>' : '';
+      const sortChip = (v, label) => '<button class="chip-btn' + (sortBy === v ? ' on' : '') + '" data-action="cvSort" data-v="' + v + '">' + label + '</button>';
+      const sorter = o.cargo ? '<div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:6px"><span class="dim" style="font-size:12px">Sort markets:</span>' + sortChip('route', 'Route') + sortChip('sell', 'Best sell price') +
+        (o.ret ? sortChip('buy', 'Cheapest buy price') + sortChip('rate', 'Best exchange rate') : '') + '</div>' : '';
+      const board = o.cargo ? sorter + '<table class="cv-board"><tr><th>Market</th><th>' + I[o.cargo].icon + ' sell</th>' + (o.ret ? '<th>' + I[o.ret].icon + ' buy</th>' : '') + '</tr>' + routes.map(r => '<tr data-action="cvPick" data-id="' + r + '" style="cursor:pointer" title="Send the caravan here"' + (r === o.dest ? ' class="on"' : '') + '><td>' + R[r].icon + ' ' + esc(R[r].name) + (G[o.cargo].realm === r ? ' <span class="dim">(home)</span>' : '') + '</td><td>◆ ' + fmt(CV.price(o.cargo, r)) + ' ' + arrow(CV.trend(o.cargo, r)) + '</td>' + (o.ret ? '<td>◆ ' + fmt(CV.price(o.ret, r)) + ' ' + arrow(CV.trend(o.ret, r)) + '</td>' : '') + '</tr>').join('') + '</table><p class="dim" style="font-size:12px;margin:4px 0 0">Per unit, now (▲▼ = next hour). Goods are cheapest at home and dearer the further they travel; prices drift every hour. A caravan sells at the price when it arrives.</p>' : '';
       const active = st.list.map(c => '<div class="cv-trip"><div>' + R[c.dest].icon + ' <b>' + esc(R[c.dest].name) + '</b> · ' + c.qty + '× ' + I[c.cargo].icon + (c.ret ? ' → ' + I[c.ret].icon : '') + (c.escort ? ' · ' + MD.data.allies[c.escort].icon : '') + ' <span class="dim" data-k="cv_' + c.id + '"></span></div><div class="bar xp"><i data-k="cvb_' + c.id + '"></i></div></div>').join('');
       const log = st.log.slice(0, 5).map(e => '<li>' + R[e.dest].icon + ' ' + e.qty + '× ' + I[e.cargo].icon + ' → ' + (e.bought ? e.bought + '× ' + I[e.ret].icon + ' ' : '') + (e.essence > 1 ? '◆ ' + fmt(e.essence) : '') + (e.ambushed ? ' <span class="c-warn">ambushed</span>' : '') + (e.haggled ? ' <span class="c-good">haggled</span>' : '') + '</li>').join('');
       return head + '<div class="card"><div class="grid grid-2"><div>' + form + '</div><div>' + board + '</div></div>' +

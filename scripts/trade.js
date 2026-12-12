@@ -50,7 +50,7 @@
     st() { return MD.state.caravans; },
     marketLevel() { return MD.tempest.level(KC().building); },
     unlocked() { return MD.tempest.unlocked() && CV.marketLevel() >= 1; },
-    slots() { const l = CV.marketLevel(); return l < 1 ? 0 : KC().slotsBase + Math.floor(l / KC().slotEvery); },
+    slots() { const l = CV.marketLevel(); return l < 1 ? 0 : KC().slotsBase + Math.floor(l / KC().slotEvery) + Math.round(MD.stats.get().caravanSlots || 0); },
     routes() { return Object.keys(MD.data.caravanRoutes).filter(r => MD.data.realms[r] && MD.realms.unlocked(r)); },
     /** Goods you can sell or buy: tradable items whose home realm you have reached. */
     goods() { return Object.keys(MD.data.tradeGoods).filter(it => MD.realms.unlocked(MD.data.tradeGoods[it].realm)); },
@@ -59,7 +59,7 @@
       return Object.keys(MD.data.escorts).filter(a => MD.tempest.active(a) && !busy.has(a));
     },
     esc(id) { return (id && MD.data.escorts[id]) || {}; },
-    capacity(escort) { const c = KC(); return Math.floor((c.capacity + c.capacityPerLevel * CV.marketLevel()) * (CV.esc(escort).capacity || 1)); },
+    capacity(escort) { const c = KC(); return Math.floor((c.capacity + c.capacityPerLevel * CV.marketLevel()) * (CV.esc(escort).capacity || 1) * (1 + (MD.stats.get().caravanCapPct || 0))); }, // Trade Logistics
     duration(dest, escort) { return MD.data.caravanRoutes[dest].min * 60000 * (CV.esc(escort).time || 1); },
     risk(dest, escort) { const e = CV.esc(escort); return MD.data.caravanRoutes[dest].risk * (e.risk == null ? 1 : e.risk); },
     /** Price of one unit of `item` at `realm`'s market at time t (deterministic, drifts hourly). */
