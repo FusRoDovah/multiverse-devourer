@@ -2603,4 +2603,39 @@ fresh();A.acquire('artoria');MD.state.ascension.artoria=4;ok(MD.fate.maxAsc()===
 {const o=JSON.parse(JSON.stringify(MD.state));o.version=30;o.abilities.echoes={level:3,mastery:9,uses:1,acquired:1,kills:0,procs:0,manual:0,stage:1};const m=MD.stateSchema.sanitize(o);ok(m.abilities.echoes.stage===2&&A.stageDef('echoes',2).name==='Echoes ACT3','old save: Echoes ACT3 stays ACT3 (ACT2 slots in before it)');}
 }
 
+console.log('Ability overhaul phase 3 (v1.101.0)');
+{const A=MD.abilities,D=MD.data,AB=D.abilities,C=MD.combat,S=MD.sig,DG=MD.dungeons,B=MD.beingX;
+const er={};for(const r in D.realms)for(const z of D.realms[r].zones){for(const p of z.pool||[])er[p.enemy]=er[p.enemy]||r;if(z.boss)er[z.boss]=er[z.boss]||r;}
+const R3=['herox','mushoku','dragonball','onepunch','nokotan','chainsaw','ultrakill','dandadan','youjo'],realm=id=>{const x=AB[id],s=x.source||{},Rd=s.raid&&D.raids[s.raid],dg=s.dungeon&&D.dungeons[s.dungeon];return x.realm||s.realm||(Rd&&Rd.realm)||(dg&&dg.realm)||er[s.enemy];};
+const bespoke=['slamStorage','wrathOfApostle','fingertipDimension']; // their rules already live in ultrakill.js / combat.js
+const need=Object.keys(AB).filter(id=>(['unique','ultimate'].indexOf(AB[id].rarity)>=0||AB[id].hero)&&R3.indexOf(realm(id))>=0&&bespoke.indexOf(id)<0);
+const miss=need.filter(id=>!S.def(id));ok(need.length>=30&&!miss.length,'every Unique, Ultimate and hero power from Hero X to Youjo Senki has its own rule ('+need.length+')'+(miss.length?' — missing '+miss.join(', '):''));
+const texts=Object.keys(S.SIG).filter(id=>AB[id]&&['unique','ultimate'].indexOf(AB[id].rarity)>=0).map(id=>S.text(id));ok(new Set(texts).size===texts.length,'still no two Unique/Ultimate signatures alike');
+ok(A.maxStage('superSaiyan')===5&&A.stageDef('superSaiyan',5).name==='Ultra Instinct'&&A.maxStage('onePunch')===3&&A.stageDef('onePunch',3).name==='Zero Punch','chains: Super Saiyan to Ultra Instinct, Normal Punch to Zero Punch');
+ok(['heroTower','teleportLabyrinth','gravityChamber','monsterLair','antlerSpace','eternityHotel','cyberGrind','ballHunt','rhineTrenches'].every(id=>D.dungeons[id].abyss&&D.dungeons[id].abyss.floor===200),'nine more floor-200 secrets');
+fresh();DG.claimSecret('gravityChamber',200);ok(A.stage('superSaiyan')===5&&A.view('superSaiyan').name==='Ultra Instinct','Gravity Chamber, floor 200: Ultra Instinct');
+fresh();A.acquire('superSaiyan');MD.state.abilities.superSaiyan.stage=2;MD.state.abilities.superSaiyan.mastery=99999;MD.state.resources.evoPoints=99;ok(!A.canEvolveSkill('superSaiyan').ok&&/allies/.test(A.canEvolveSkill('superSaiyan').why.join()),'Super Saiyan God needs the ritual (five named allies)');
+fresh();A.acquire('kaioken');MD.state.abilities.kaioken.stage=1;MD.state.abilities.kaioken.mastery=99999;MD.state.resources.evoPoints=99;ok(!A.canEvolveSkill('kaioken').ok,'Blue Kaioken waits for Super Saiyan Blue');A.acquire('superSaiyan');MD.state.abilities.superSaiyan.stage=4;ok(A.canEvolveSkill('kaioken').ok,'… and opens with it');
+fresh();A.acquire('superSaiyan');MD.state.abilities.superSaiyan.stage=5;MD.stats.invalidate();let en=fight('armorsaurus');let miss2=0;for(let i=0;i<200;i++)if(C.enemyAttack(1)===0)miss2++;ok(miss2>30&&miss2<100,'Ultra Instinct: about 30% of attacks miss ('+miss2+'/200)');
+fresh();A.acquire('onePunch');MD.state.abilities.onePunch.stage=3;en=fight('armorsaurus');C.rt.fight.taken=500;MD.state.player.hp=MD.stats.get().maxHp-500;const hpz=MD.state.player.hp;S.after('onePunch',A.activeInfo('onePunch'),1);ok(MD.state.player.hp>hpz&&C.rt.fight.taken===0,'Zero Punch: the fight rewinds — what it cost you comes back');
+fresh();A.acquire('seriousPunch');en=fight('flameSpirit');S.after('seriousPunch',A.activeInfo('seriousPunch'),0);ok(en.hp<=en.maxHp*0.7+1e-6,'Serious Punch: a boss loses at least 30%');
+fresh();A.acquire('heroHunter');en=fight('armorsaurus');const h1=C.enemyAttack(3,'Tail Slam'),h2=C.enemyAttack(3,'Tail Slam');ok(h2<h1*0.3,'Hero Hunter: a charged attack only works on Garou once');
+fresh();A.acquire('darknessFear');en=fight('flameSpirit');ok(en.statuses.some(x=>x.id==='frozen'),'Primal fear of darkness freezes even bosses at the start');
+fresh();A.acquire('controlContract');en=fight('armorsaurus');S.kill();en=fight('armorsaurus');const cc=en.hp;C.rt.fight.elapsed+=2;S.tick(2);ok(en.hp<cc,'Control Devil\'s Contract: the last enemy you beat fights for you');
+// Being X
+fresh();A.acquire('prayerOfFaith');en=fight('armorsaurus');ok(B.active()&&B.faith()===0,'Being X\'s Miracle starts with no Faith');B.gain(30);ok(B.faith()===30,'holy prayers fill Faith');
+const mr0=MD.stats.get().manaRegen;B.gain(40);MD.stats.invalidate();ok(MD.stats.get().manaRegen<mr0,'mental pollution: more Faith, less mana regeneration');
+B.gain(50);ok(B.miracleReady(),'full Faith: the Miracle is ready');MD.state.player.hp=1;const mm=S.anyCast('waterBlade',A.activeInfo('waterBlade'));ok(mm===5&&MD.state.player.hp===MD.stats.get().maxHp&&B.faith()===0,'the Miracle: ×5, a full heal, Faith spent');
+MD.state.player.hp=0;S.lethal();ok(MD.state.player.hp>0,'… and one killing blow refused that fight');
+fresh();A.acquire('prayerOfFaith');const cd0=MD.stats.get().cooldownPct;ok(B.choose('defy')&&!B.active()&&MD.stats.get().cooldownPct>cd0,'Defy: no Miracle, cold rational bonuses');ok(!B.choose('pray'),'… one choice per life');
+MD.state.prestige.count++;ok(B.choice()===null&&B.active(),'a new life, a new choice');
+fresh();A.acquire('prayerOfFaith');MD.state.abilities.prayerOfFaith.mastery=99999;MD.state.resources.evoPoints=99;ok(!A.canEvolveSkill('prayerOfFaith').ok,'Elinium Sync needs the Elinium Type 95');MD.equipment.gain('type95','raid');ok(A.canEvolveSkill('prayerOfFaith').ok,'… and opens with it');
+// Daily Trial
+fresh();ok(!B.trial(),'no Daily Trial before Youjo Senki');MD.state.realm.unlocked.youjo=true;const t=B.trial();ok(t&&MD.state.realm.unlocked[t.realm]&&B.RULES[t.rule],'a Daily Trial: one realm you reached, one rule');ok(JSON.stringify(B.trial())===JSON.stringify(t),'… the same all day');
+MD.state.realm.current=t.realm;MD.state.realm.zone=D.realms[t.realm].zones[0].id;en=fight(D.realms[t.realm].zones[0].pool[0].enemy);ok(en.rewardMult>=2&&en.beingXTrial===t.rule,'fights in the trial realm pay double');
+{const T0=B.trial;B.trial=()=>({realm:t.realm,rule:'noHeal'});MD.state.player.hp=1;C.healPlayer(100);ok(MD.state.player.hp===1,'No Mercy: no healing');B.trial=()=>({realm:t.realm,rule:'oneSkill'});A.acquire('waterBlade');A.acquire('blackFlame');MD.state.loadout=['waterBlade','blackFlame',null,null];ok(C.canCast('waterBlade')&&!C.canCast('blackFlame'),'One Prayer: only the first slot casts');B.trial=T0;}
+MD.state.realm.current='jura';MD.state.realm.zone='sealedCave';
+{const o=JSON.parse(JSON.stringify(MD.state));o.beingX={faith:900,choice:'maybe'};const m=MD.stateSchema.sanitize(o);ok(m.beingX.faith===100&&m.beingX.choice===null,'save: Faith and the choice are cleaned');}
+}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

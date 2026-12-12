@@ -114,6 +114,79 @@
     text: 'Every Servant can ascend one stage past Masterwork (★5).' };
   DG.diaryPages.abyss = { floor: 200, evolve: 'mangaMastery', stage: 2, hint: 'Veldora annotated the last page. Then the margins. Then a second notebook. Then a third.' };
 
+  /* ================= Phase 3 (v1.101.0): To Be Hero X → Youjo Senki, and Being X ================= */
+  Object.assign(AB, {
+    magicArmor: skill({ id: 'magicArmor', name: 'Magic Armor: Version One', rarity: 'unique', category: 'defensive', dungeonOnly: 'teleportLabyrinth',
+      description: 'Dungeon secret (Teleportation Labyrinth, floor 200). The suit Rudeus built with Zanoba and Cliff to face a god\'s champion: a mountain of steel run on mana, which it drinks without pause.',
+      source: { type: 'dungeon', dungeon: 'teleportLabyrinth' }, passive: { defPct: 0.6, hpPct: 0.25, atkPct: 0.15 }, upgrade: up(2e12), restrictions: ['Dungeon-exclusive', 'Drains 1% of your max mana per second in a fight'] }),
+    controlContract: skill({ id: 'controlContract', name: 'Control Devil\'s Contract', rarity: 'ultimate', category: 'passive', dungeonOnly: 'eternityHotel',
+      description: 'Dungeon secret (The Eternity Hotel, floor 200). Makima\'s power, copied: whatever she considers beneath her becomes hers. Every enemy you defeat obeys you in the next fight.',
+      source: { type: 'dungeon', dungeon: 'eternityHotel' }, passive: { atkPct: 0.2, allyDmgPct: 0.3 }, upgrade: up(2e12, 1.7), restrictions: ['Dungeon-exclusive'] })
+  });
+
+  // Dragon Ball: Super Saiyan to Ultra Instinct; Kaioken on top of Blue
+  EV.superSaiyan.stages = [
+    { name: 'Super Saiyan 3', rarity: 'unique', ep: 6, description: 'Hair to the waist, no eyebrows, and a power that eats your ki faster than you can make it. Goku against Majin Buu.',
+      passive: { atkPct: 0.5, speedPct: 0.15, hpPct: 0.15, critMult: 0.45, crit: 0.05 }, scaling: SC, upgrade: up(2e11) },
+    { name: 'Super Saiyan God', rarity: 'ultimate', ep: 8, gate: [{ type: 'alliesNamed', value: 5 }],
+      description: 'The ritual needs six righteous Saiyans holding hands. Five named allies and you will have to do. Red hair, a calm god\'s ki.',
+      passive: { atkPct: 0.45, speedPct: 0.2, hpPct: 0.3, critMult: 0.4, crit: 0.06, regenPct: 0.003 }, scaling: SC, upgrade: up(2e12) },
+    { name: 'Super Saiyan Blue', rarity: 'ultimate', ep: 10,
+      description: 'Super Saiyan God Super Saiyan: god ki inside a Super Saiyan body. Blue hair, perfect control — and no stamina to waste.',
+      passive: { atkPct: 0.6, speedPct: 0.2, hpPct: 0.3, critMult: 0.5, crit: 0.08, manaCostPct: 0.1 }, scaling: SC, upgrade: up(2e13) },
+    { name: 'Ultra Instinct', rarity: 'ultimate', ep: 0, secretOnly: 'gravityChamber', secretWhich: 'abyss',
+      description: 'The secret of the gods of destruction: the body moves on its own, without a single thought behind it. Silver eyes. Even Beerus could not do it.',
+      passive: { atkPct: 0.7, speedPct: 0.3, hpPct: 0.35, critMult: 0.6, crit: 0.1, playerEvasion: 0.1 }, scaling: SC, upgrade: up(2e14) }
+  ];
+  EV.kaioken.stages = [{ name: 'Super Saiyan Blue Kaioken', rarity: 'unique', ep: 8, gate: [{ type: 'stage', ability: 'superSaiyan', value: 4 }],
+    description: 'Kaioken on top of Super Saiyan Blue, against Hit and then Jiren. It should not be possible. It shreds your body from the inside.',
+    active: { kind: 'damage', cost: 30, cooldown: 10, mult: 3.4, hits: 6, element: 'physical', statuses: [{ id: 'stun', dur: 1 }], tags: ['interrupt', 'recoil'] },
+    passive: { speedPct: 0.15, atkPct: 0.1 }, scaling: { perLevel: 0.12, perMastery: 0.05 }, upgrade: up(5e12), restrictions: ['Recoil: 12% of your max HP per use'] }];
+
+  // One Punch Man: Normal Punch → Consecutive Normal Punches → Serious Series → Zero Punch
+  EV.onePunch.stages = [
+    { name: 'Serious Series', rarity: 'unique', ep: 8, gate: [{ type: 'owns', ability: 'seriousPunch' }],
+      description: 'Serious Side Hops so fast the afterimages crowd the battlefield; a Serious Table Flip that turns the ground over. He is being serious, for once.',
+      active: { kind: 'damage', cost: 1, cooldown: 120, mult: 16, hits: 6, pierce: 1, element: 'physical', statuses: [], tags: ['burst'] }, passive: { atkPct: 0.2, playerEvasion: 0.05 }, scaling: SC, upgrade: up(2e12, 1.7) },
+    { name: 'Zero Punch', rarity: 'ultimate', ep: 0, secretOnly: 'monsterLair', secretWhich: 'abyss',
+      description: 'In the fight with Cosmic Garou, Saitama went back in time and punched first. It is a normal punch. It also undoes what the fight did to you.',
+      active: { kind: 'damage', cost: 1, cooldown: 120, mult: 30, hits: 6, pierce: 1, element: 'physical', statuses: [], tags: ['burst'] }, passive: { atkPct: 0.3, playerEvasion: 0.05 }, scaling: SC, upgrade: up(2e13, 1.7) }
+  ];
+
+  // Single new stages for floor-200 secrets
+  EV.fingertipDimension = { name: 'X: The Number One', rarity: 'hero', ep: 0, secretOnly: 'heroTower', secretWhich: 'abyss',
+    description: 'At the top of the Hero Tower everyone believes in X — and in this world, what people believe in becomes true. The dimension changes with a flick of his finger, and it stays changed.',
+    active: { kind: 'damage', cost: 36, cooldown: 14, mult: 4.5, hits: 3, element: 'arcane', statuses: [{ id: 'stun', dur: 1.5 }], tags: ['interrupt', 'erase', 'flatten'] },
+    passive: { atkPct: 0.25, dmgPct: 0.2 }, scaling: SC, upgrade: up(5e7) };
+  EV.railcannon = { name: 'Malicious Railcannon', rarity: 'unique', ep: 0, secretOnly: 'cyberGrind', secretWhich: 'abyss',
+    description: 'The third variant: the railcannon fires a Malicious Face\'s beam and explodes where it lands. V1 is not bothered by the blast. You will be, a little.',
+    active: { kind: 'damage', cost: 40, cooldown: 22, mult: 13, pierce: 1, element: 'lightning', statuses: [], tags: ['burst'] }, scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: up(5e12) };
+  EV.shikanokoSong = { name: 'Shikanoko Nokonoko Koshitantan (Full Version)', rarity: 'unique', ep: 0, secretOnly: 'antlerSpace', secretWhich: 'abyss',
+    description: 'The full song, all of it, including the part nobody remembers. It does not leave your head. It does not leave anyone\'s head.',
+    active: { kind: 'damage', cost: 40, cooldown: 30, mult: 11, hits: 4, pierce: 1, element: 'holy', statuses: [{ id: 'stun', dur: 3 }], tags: ['interrupt', 'burst'] }, passive: { dmgPct: 0.2, luck: 20 }, scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: up(5e12) };
+  EV.turboPower.stages = [{ name: 'Full Turbo', rarity: 'unique', ep: 0, secretOnly: 'ballHunt', secretWhich: 'abyss',
+    description: 'Both golden balls back where they belong — and Turbo Granny, for once, on the same side. Faster than anything in the city.',
+    passive: { speedPct: 0.5, playerEvasion: 0.12, atkPct: 0.25 }, scaling: SC, upgrade: up(1e13) }];
+
+  // Youjo Senki: Being X's Miracle → Elinium Sync → Miracle of God
+  Object.assign(AB.prayerOfFaith, { description: 'Copied from an angel of the being that calls itself God. It is very strong. It also wants you to pray. Holy skills fill your Faith; full Faith brings a Miracle. Every life you choose once: pray, or defy him.' });
+  EV.prayerOfFaith = { name: 'Elinium Sync', rarity: 'unique', ep: 6, gate: [{ type: 'gearHad', item: 'type95' }],
+    description: 'Your mana runs through the Elinium Type 95 as if it were made for you. It was: Being X made it for whoever would pray.',
+    passive: { abilityDmgPct: 0.18, regenPct: 0.004, mindProtection: 1 }, scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: up(1e12),
+    stages: [{ name: 'Miracle of God', rarity: 'ultimate', ep: 0, secretOnly: 'rhineTrenches', secretWhich: 'abyss',
+      description: 'At the end of the Rhine trenches, Being X finally gets what he wanted: a prayer that means it. Or at least one that sounds like it.',
+      passive: { abilityDmgPct: 0.3, regenPct: 0.005, mindProtection: 1 }, scaling: { perLevel: 0.1, perMastery: 0.05 }, upgrade: up(2e13) }] };
+
+  DG.heroTower.abyss = { floor: 200, evolve: 'fingertipDimension', stage: 1, hint: 'The real top floor. Everyone in the city is watching it, and believing.' };
+  DG.teleportLabyrinth.abyss = { floor: 200, ability: 'magicArmor', hint: 'Below the deepest teleport circle: a workshop, and a suit of armour taller than a house.' };
+  DG.gravityChamber.abyss = { floor: 200, evolve: 'superSaiyan', stage: 5, hint: 'At this gravity you stop thinking about dodging. Then you stop thinking at all.' };
+  DG.monsterLair.abyss = { floor: 200, evolve: 'onePunch', stage: 3, hint: 'A crater from a fight that has not happened yet.' };
+  DG.antlerSpace.abyss = { floor: 200, evolve: 'shikanokoSong', stage: 1, hint: 'Deep inside the antlers, the song is still playing. All of it.' };
+  DG.eternityHotel.abyss = { floor: 200, ability: 'controlContract', hint: 'On the last floor, a woman with ringed eyes is waiting. She says you are a good dog.' };
+  DG.cyberGrind.abyss = { floor: 200, evolve: 'railcannon', stage: 1, hint: 'Wave 200. The arena is scorched in the shape of a face.' };
+  DG.ballHunt.abyss = { floor: 200, evolve: 'turboPower', stage: 2, hint: 'The second golden ball, at the very end of the hunt. Turbo Granny wants it too.' };
+  DG.rhineTrenches.abyss = { floor: 200, evolve: 'prayerOfFaith', stage: 2, hint: 'The last trench ends in a church. Someone is waiting at the altar, and he is very pleased to see you.' };
+
   // The Holy Grail's wish: a fifth ascension stage
   D.ascensionConfig.stages.push({ shards: 25, essence: 4e10, mats: { blackMud: 10, projectedSword: 12 }, mastery: 10, grail: true });
 })(window.MD);

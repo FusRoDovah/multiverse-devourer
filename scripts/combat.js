@@ -95,6 +95,7 @@
       clog((d.boss ? '★ BOSS: ' : '') + d.name + ' appears.', d.boss ? 'boss' : 'spawn');
       MD.loot.onSpawn(en); // Named Monsters
       MD.rareFinds.onSpawn(en); // Rare Finds: Sukuna takes over, I am atomic
+      MD.beingX.onSpawn(en); // Being X's Daily Trial
       MD.sig.start(); // signature effects: Haki, carried black flame, Faust
       MD.bus.emit('combat:spawn', { id: d.id });
     },
@@ -300,6 +301,7 @@
       if (dmg > 0) { en.killingElement = element; if (source) en.lastSource = source; }
     },
     healPlayer(v) {
+      if (MD.beingX.blocksHeal()) return; // Daily Trial: No Mercy
       const p = MD.state.player, max = MD.stats.get().maxHp;
       p.hp = Math.min(max, p.hp + Math.max(0, v));
     },
@@ -430,6 +432,7 @@
       if (disabled()) return false;
       if (MD.fool.blocks(id)) return false; // Akashic Records: the Fool's World seals magic
       if (MD.between.sealed(id)) return false; // the Devourer ate this slot for the fight
+      if (MD.beingX.blocksCast(id)) return false; // Daily Trial: One Prayer
       if (d.arm && !MD.ultrakill.armUsable()) return false; // ULTRAKILL: arms work outside Hell only after Minos Prime
       if (id === 'explosion' && MD.resources.itemCount('manatite') > 0) return true;
       return MD.state.player.mana + 1e-9 >= MD.alchemy.manaCost(id, MD.abilities.activeInfo(id).cost); // Fullmetal Alchemist: Equivalent Exchange
@@ -462,7 +465,8 @@
     applyAbility(id, info, echo) {
       const act = info.active, en = rt.fight.enemy, s = MD.stats.get(), st = MD.state, name = MD.abilities.displayName(id);
       let mult = info.mult;
-      if (!echo) { rt.sigPierce = 0; rt.sigMult = MD.sig.castMult(id, info); } // signature effects: charge, combos, finishers
+      if (!echo) { rt.sigPierce = 0; rt.sigMult = MD.sig.castMult(id, info) * MD.sig.anyCast(id, info); } // signature effects: charge, combos, finishers; the Miracle
+      if (!echo && rt.sigMult === 0) return; // a forced prayer: the cast is wasted
       mult *= rt.sigMult || 1;
       const el = MD.sig.element(id, act.element); let dealt = 0;
       if (id === 'explosion') mult *= 1 + s.explosionMult;
@@ -542,7 +546,7 @@
         if (sx.id === 'domain') MD.jujutsu.onPlayerDomain(en); // Jujutsu Kaisen: domain clash
       }
       if (act.heal) { const h = s.maxHp * act.heal * info.power; C.healPlayer(h); clog(name + ': you recover ' + MD.fmt(h) + ' HP.', 'good'); }
-      if (!echo) MD.sig.after(id, info, dealt);
+      if (!echo) { MD.sig.after(id, info, dealt); MD.sig.afterAny(id, info, dealt); }
       if (!echo && act.kind === 'damage' && s.spellEcho && en.hp > 0 && N.chance(s.spellEcho)) C.applyAbility(id, info, true);
     },
     /** Steal: a luck roll. Takes a stealable item (or ends the fight for `completes`), else Essence; Disarm branch disarms. */
