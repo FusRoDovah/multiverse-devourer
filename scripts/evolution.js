@@ -43,7 +43,7 @@
         case 'towerFloor': return { ok: st.tower.best >= r.value, text: 'Clear Infinite Tower floor ' + r.value, have: st.tower.best };
         case 'dungeonFloor': { const b = Math.max(0, ...Object.values(st.dungeons.best)); return { ok: b >= r.value, text: 'Reach floor ' + r.value + ' in any dungeon', have: b }; }
         case 'raidsCleared': { const n = Object.keys(st.raids.cleared).filter(k => st.raids.cleared[k] > 0).length; return { ok: n >= r.value, text: 'Clear ' + r.value + ' different raids', have: n }; }
-        case 'gearOwned': return { ok: Object.keys(st.equipment.owned).length >= r.value, text: 'Own ' + r.value + ' pieces of gear', have: Object.keys(st.equipment.owned).length };
+        case 'gearOwned': { const n = new Set(Object.keys(st.equipment.owned).concat(Object.keys(st.equipment.imprints || {}))).size; return { ok: n >= r.value, text: 'Own ' + r.value + ' pieces of gear (absorbed ones count)', have: n }; }
         case 'prestige': return { ok: MD.state.prestige.count >= r.value, text: r.value === 1 ? 'Reincarnate once' : 'Reincarnate ' + r.value + ' times', have: MD.state.prestige.count };
         case 'favour': { const f = MD.walpurgis.favour(r.lord), L = MD.data.demonLords[r.lord]; return { ok: f >= r.value, text: (L ? L.name : r.lord) + '\'s favour ' + r.value + '+', have: f }; }
         case 'walpurgis': return { ok: !!(st.walpurgis && st.walpurgis.sessions >= r.value), text: 'Attend the Walpurgis Banquet' };

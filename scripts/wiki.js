@@ -126,7 +126,7 @@
       }
       for (const id in D.dungeons) {
         const d = D.dungeons[id]; push(ix.realmDungeons, d.realm, id);
-        for (const s of [d.secret, d.deep]) if (s) { if (s.equip) WK.dsecret.add('equipment/' + s.equip); if (s.ability) WK.dsecret.add('abilities/' + s.ability); }
+        for (const s of [d.secret, d.deep, d.abyss]) if (s) { if (s.equip) WK.dsecret.add('equipment/' + s.equip); if (s.ability) WK.dsecret.add('abilities/' + s.ability); }
         if (d.secret && d.secret.equip) push(ix.gearFrom, d.secret.equip, () => WK.dungeonLink(id) + ', floor ' + d.secret.floor + ' (secret)');
         if (d.deep && d.deep.equip) push(ix.gearFrom, d.deep.equip, () => WK.dungeonLink(id) + ', floor ' + d.deep.floor + ' (deep secret)');
       }
@@ -377,7 +377,7 @@
         const abil = Object.keys(D.abilities).filter(a => D.abilities[a].source && D.abilities[a].source.dungeon === id).map(WK.abilityLink);
         return '<p class="wk-crumb"><a href="#dungeons">Dungeons</a> ›</p><h1>' + (d.icon || '') + ' ' + E(d.name) + '</h1><p class="lead">' + E(d.desc || '') + '</p>' +
           WK.card('🔓 Unlock', WK.list(WK.conds(d.unlock), 'Open once its realm is.')) +
-          WK.card('🗝 Secrets', '<ul class="wk-list">' + sec(d.secret, 'Secret') + sec(d.deep, 'Deep secret') + '</ul>') +
+          WK.card('🗝 Secrets', '<ul class="wk-list">' + sec(d.secret, 'Secret') + sec(d.deep, 'Deep secret') + sec(d.abyss, 'Abyss secret (floor 200)') + '</ul>') +
           (abil.length ? WK.card('✦ Abilities found here', WK.list(abil)) : '');
       },
       growth() {

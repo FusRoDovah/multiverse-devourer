@@ -157,7 +157,7 @@
       desc: 'Raid-exclusive. Pull it. VRRRRRRM. Somewhere, a small devil dog answers: WOOF.', mods: { atkPct: 0.3, dmgPct: 0.2, lifesteal: 0.05 } },
     publicSafetyBadge: { id: 'publicSafetyBadge', name: 'Public Safety Badge', slot: 'accessory', rarity: 'legend', realm: 'chainsaw', source: 'dungeon', dungeonOnly: 'eternityHotel',
       desc: 'Dungeon relic (The Eternity Hotel). Devil Hunter, Division 4. The pay is bad; the bonuses are good.', mods: { essencePct: 0.2, bossDmgPct: 0.1, hpPct: 0.1 } },
-    pochitaHeart: { id: 'pochitaHeart', name: 'Pochita', slot: 'artifact', rarity: 'god', realm: 'chainsaw', source: 'dungeon', dungeonOnly: 'eternityHotel',
+    pochitaHeart: { id: 'pochitaHeart', noAbsorb: 'Pochita is a devil with a heart of his own. Predator does not eat friends.', name: 'Pochita', slot: 'artifact', rarity: 'god', realm: 'chainsaw', source: 'dungeon', dungeonOnly: 'eternityHotel',
       desc: 'Dungeon secret (The Eternity Hotel, floor 100). A small orange devil dog with a chainsaw on his head. In exchange for your dream, he will be your heart.', mods: { atkPct: 0.35, hpPct: 0.35, regenPct: 0.005, lifesteal: 0.05 } }
   });
   Object.assign(MD.data.recipes, {

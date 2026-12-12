@@ -81,7 +81,7 @@
       dragon: { count: 0, factors: 0, totalFactors: 0, tree: {}, souls0: 0, lives0: 0, auto: { on: false, target: 100 }, best: {} }, // v1.52.0 True Dragon Ascension (state.ascension = Servant ascension)
       evolution: { species: 0, uniques: { greatSage: 0, predator: 0 }, nodes: {}, ranks: {}, paths: { primary: null, secondary: null, until: 0, changes: 0, v: 0 }, branches: {}, branchOwned: {}, branchSpent: {}, synergies: {}, claimed: {}, respecs: 0, branchRespecs: 0 },
       automation: { autoBuy: {}, autoSynth: true, autoModes: true, autoKeys: true },
-      equipment: { owned: {}, equipped: {}, traits: {}, recipes: {} },
+      equipment: { owned: {}, equipped: {}, traits: {}, recipes: {}, imprints: {} },
       raids: { cleared: {}, best: {}, inProgress: null },
       expeditions: { slots: [] },
       guild: { quests: [], rank: 0, completed: 0, refreshAt: 0 },
@@ -313,7 +313,7 @@
     for (const id in st.upgrades) if (!MD.data.upgrades[id]) delete st.upgrades[id];
     for (const id in st.abilities) {
       const a = st.abilities[id];
-      a.stage = MD.data.skillEvolutions[id] ? MD.num.clamp(Math.floor(a.stage || 0), 0, 1) : 0;
+      a.stage = MD.data.skillEvolutions[id] ? MD.num.clamp(Math.floor(a.stage || 0), 0, MD.abilities.maxStage(id)) : 0;
       if (a.mergedInto && !(st.abilities[a.mergedInto] || MD.data.uniques[a.mergedInto])) delete a.mergedInto;
     }
 
@@ -324,6 +324,10 @@
     for (const id in eqs.owned) { if (!MD.data.equipment[id]) delete eqs.owned[id]; else fillDefaults(eqs.owned[id], { level: 1, quality: 1, analysed: false }); }
     for (const sl in eqs.equipped) { const d = MD.data.equipment[eqs.equipped[sl]]; if (!d || !eqs.owned[d.id] || !(sl === d.slot || (d.slot === 'accessory' && sl === 'accessory2'))) delete eqs.equipped[sl]; }
     for (const id in eqs.traits) if (!MD.data.equipment[id]) delete eqs.traits[id];
+    if (!eqs.imprints || typeof eqs.imprints !== 'object') eqs.imprints = {};
+    for (const id in eqs.imprints) { const im = eqs.imprints[id]; if (!MD.data.equipment[id] || !im || typeof im !== 'object') { delete eqs.imprints[id]; continue; }
+      im.n = MD.num.clamp(Math.floor(MD.num.safe(im.n)), 1, MD.equipment ? MD.equipment.IMPRINT_MAX : 5); im.q = Math.max(0, MD.num.safe(im.q)) || 1; im.h = !!im.h; }
+    for (const id in eqs.traits) if (eqs.traits[id] && !eqs.imprints[id]) eqs.imprints[id] = { n: 1, q: 1, h: false }; // pre-v1.99 trait absorptions count as an imprint
     for (const id in eqs.recipes) if (!MD.data.recipes[id]) delete eqs.recipes[id];
     if (st.raids.inProgress && !MD.data.raids[st.raids.inProgress]) st.raids.inProgress = null;
     if (!Array.isArray(st.expeditions.slots)) st.expeditions.slots = [];

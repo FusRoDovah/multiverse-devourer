@@ -159,7 +159,7 @@
       desc: 'Ropes, hooks, a pack and a whistle cord. The Belchero Orphanage teaches you to pack it before you can read.', mods: { hpPct: 0.34, defPct: 0.18, curseStrain: 0.1 } },
     moonWhistle: { id: 'moonWhistle', name: 'Moon Whistle', slot: 'accessory', rarity: 'legend', realm: 'abyss', source: 'craft',
       desc: 'The rank of Habo and Leader: allowed down to the fourth layer. Blow it once for "help", twice for "found something".', mods: { atkPct: 0.2, materialPct: 0.12, curseStrain: 0.08 } },
-    prushkaWhistle: { id: 'prushkaWhistle', name: 'Prushka', slot: 'accessory', rarity: 'god', realm: 'abyss', source: 'raid', raidOnly: 'idofront',
+    prushkaWhistle: { id: 'prushkaWhistle', noAbsorb: 'Prushka is still in there. Predator will not eat her.', name: 'Prushka', slot: 'accessory', rarity: 'god', realm: 'abyss', source: 'raid', raidOnly: 'idofront',
       desc: 'Raid-exclusive. A White Whistle made from a girl who loved her papa and wanted to go on an adventure. She is going on one now.', mods: { atkPct: 0.35, hpPct: 0.25, curseStrain: 0.25, dmgPct: 0.1 } },
     unheardBell: { id: 'unheardBell', name: 'The Unheard Bell', slot: 'artifact', rarity: 'god', realm: 'abyss', source: 'raid', raidOnly: 'ilblu',
       desc: 'Raid-exclusive. A relic of the sixth layer. It rings, and only the person holding it does not hear it.', mods: { abilityDmgPct: 0.3, hpPct: 0.2, regenPct: 0.003, curseStrain: 0.2 } },

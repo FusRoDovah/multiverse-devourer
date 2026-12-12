@@ -95,7 +95,7 @@
       if (skill === 'greatSage') { MD.sage.fillSlots(); MD.evolution.grantRaphaelBranches(); }
       return AD.done(skill + ' set to ' + chain[i].name);
     },
-    evolveAllSkills() { AD.guard(); for (const id in MD.data.skillEvolutions) if (MD.abilities.owned(id) && !MD.abilities.stage(id)) { const a = MD.state.abilities[id]; a.stage = 1; a.level = 1; a.mastery = 0; } return AD.done('every owned passive evolved'); },
+    evolveAllSkills() { AD.guard(); for (const id in MD.data.skillEvolutions) if (MD.abilities.owned(id) && MD.abilities.stage(id) < MD.abilities.maxStage(id)) { const a = MD.state.abilities[id]; a.stage = MD.abilities.maxStage(id); a.level = 1; a.mastery = 0; } MD.stats.invalidate(); return AD.done('every owned skill evolved to its last stage'); },
     heal() { AD.guard(); const s = MD.stats.get(); MD.state.player.hp = s.maxHp; MD.state.player.mana = s.maxMana; return AD.done('fully healed'); },
     killEnemy() { AD.guard(); const f = MD.combat.rt.fight; if (!f) return false; f.enemy.hp = 0; f.enemy.def.traits && (f.enemy.undyingUsed = true); return AD.done('enemy struck down'); },
     timeSkip(minutes) {

@@ -847,3 +847,7 @@ details.lore > summary::-webkit-details-marker { display: none; }
 details.lore > summary::after { content: ' ▸'; }
 details.lore[open] > summary::after { content: ' ▾'; }
 details.lore > p { margin: 4px 0 0; color: var(--muted); font-style: italic; }
+
+/* Relic skills (v1.99.0): raid/dungeon-exclusive and dungeon-secret skills, one power band above their class */
+.card.ability.relic { box-shadow: inset 0 0 0 1px rgba(245, 197, 66, .55), 0 0 14px rgba(245, 197, 66, .12); }
+.relic-note { color: #f5c542; }
