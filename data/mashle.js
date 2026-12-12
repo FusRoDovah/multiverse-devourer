@@ -171,9 +171,9 @@
   });
   Object.assign(MD.data.upgrades, {
     pushUps: { id: 'pushUps', name: 'One-Arm Handstand Push-ups', group: 'material', realm: 'mashle', desc: 'On one finger, eventually. Basic attacks hit harder.',
-      cost: { item: 'brokenWand', base: 4, growth: 1.4 }, perLevel: { basicMult: 0.04, hpPct: 0.01 }, maxLevel: 15 },
+      cost: { item: 'brokenWand', base: 4, growth: 1.12 }, perLevel: { basicMult: 0.04, hpPct: 0.01 }, maxLevel: 60 },
     coinCollection: { id: 'coinCollection', name: 'Coin Collection', group: 'material', realm: 'mashle', desc: 'Gold coins for great deeds: the academy pays for your growth.',
-      cost: { item: 'eastonCoin', base: 3, growth: 1.4 }, perLevel: { essencePct: 0.03, dmgPct: 0.01 }, maxLevel: 15 }
+      cost: { item: 'eastonCoin', base: 3, growth: 1.12 }, perLevel: { essencePct: 0.03, dmgPct: 0.01 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     muscleScience: { id: 'muscleScience', name: 'Muscle Science', group: 'realm', realm: 'mashle', sage: 23, cost: 4e9, time: 3600, req: ['jujutsuTheory'], needs: [{ type: 'realm', realm: 'mashle' }], mods: { basicMult: 0.15, hpPct: 0.05 },

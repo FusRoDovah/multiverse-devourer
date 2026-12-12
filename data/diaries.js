@@ -190,9 +190,9 @@
   });
   Object.assign(MD.data.upgrades, {
     potatoHarvest: { id: 'potatoHarvest', name: 'Sweet Potato Harvest', group: 'material', realm: 'diaries', desc: 'Roasted sweet potatoes for everyone, every autumn. Warm hands, full stomachs.',
-      cost: { item: 'sweetPotato', base: 3, growth: 1.4 }, perLevel: { hpPct: 0.02, regenPct: 0.0002 }, maxLevel: 15 },
+      cost: { item: 'sweetPotato', base: 3, growth: 1.12 }, perLevel: { hpPct: 0.02, regenPct: 0.0002 }, maxLevel: 60 },
     lanternFestival: { id: 'lanternFestival', name: 'Lantern Festival', group: 'material', realm: 'diaries', desc: 'More lanterns every summer. The goblins have stopped asking how many.',
-      cost: { item: 'festivalLantern', base: 3, growth: 1.4 }, perLevel: { essencePct: 0.03, xpPct: 0.02 }, maxLevel: 15 }
+      cost: { item: 'festivalLantern', base: 3, growth: 1.12 }, perLevel: { essencePct: 0.03, xpPct: 0.02 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     diaryKeeping: { id: 'diaryKeeping', name: 'Keeping a Diary', group: 'realm', realm: 'diaries', sage: 10, cost: 12000, time: 1200, req: ['spiritSight'], needs: [{ type: 'realm', realm: 'diaries' }], mods: { xpPct: 0.08, analysisPct: 0.1 },

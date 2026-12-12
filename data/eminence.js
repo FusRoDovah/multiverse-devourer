@@ -169,9 +169,9 @@
   });
   Object.assign(MD.data.upgrades, {
     slimeTailoring: { id: 'slimeTailoring', name: 'Slime Tailoring', group: 'material', realm: 'eminence', desc: 'Shadow Garden slime, cut to fit. It tightens when you need it to.',
-      cost: { item: 'slimeGel', base: 3, growth: 1.4 }, perLevel: { defPct: 0.02, speedPct: 0.01 }, maxLevel: 15 },
+      cost: { item: 'slimeGel', base: 3, growth: 1.12 }, perLevel: { defPct: 0.02, speedPct: 0.01 }, maxLevel: 60 },
     diablosDistillate: { id: 'diablosDistillate', name: 'Diablos Distillate', group: 'material', realm: 'eminence', desc: 'Eta purified the Cult\'s elixir. It still tastes like a demon.',
-      cost: { item: 'diablosDrop', base: 3, growth: 1.4 }, perLevel: { hpPct: 0.02, bossDmgPct: 0.02 }, maxLevel: 15 }
+      cost: { item: 'diablosDrop', base: 3, growth: 1.12 }, perLevel: { hpPct: 0.02, bossDmgPct: 0.02 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     shadowGardenCodex: { id: 'shadowGardenCodex', name: 'Shadow Garden Codex', group: 'realm', realm: 'eminence', sage: 20, cost: 2e8, time: 3600, req: ['giverTraining'], needs: [{ type: 'realm', realm: 'eminence' }], mods: { bossDmgPct: 0.15, crit: 0.03 },

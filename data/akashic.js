@@ -180,9 +180,9 @@
   });
   Object.assign(MD.data.upgrades, {
     chantAbbreviation: { id: 'chantAbbreviation', name: 'Chant Abbreviation', group: 'material', realm: 'akashic', desc: 'Three phrases, then one, then a single word. Study the notes and your spells come faster.',
-      cost: { item: 'academyNotes', base: 4, growth: 1.4 }, perLevel: { cooldownPct: 0.004, abilityDmgPct: 0.02 }, maxLevel: 15 },
+      cost: { item: 'academyNotes', base: 4, growth: 1.12 }, perLevel: { cooldownPct: 0.004, abilityDmgPct: 0.02 }, maxLevel: 60 },
     catalystRefining: { id: 'catalystRefining', name: 'Catalyst Refining', group: 'material', realm: 'akashic', desc: 'Grind gemstone catalysts finer; every spell draws a little more from them.',
-      cost: { item: 'gemCatalyst', base: 3, growth: 1.4 }, perLevel: { tieredDmgPct: 0.03, critMult: 0.02 }, maxLevel: 15 }
+      cost: { item: 'gemCatalyst', base: 3, growth: 1.12 }, perLevel: { tieredDmgPct: 0.03, critMult: 0.02 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     alzanoCurriculum: { id: 'alzanoCurriculum', name: 'The Alzano Curriculum', group: 'realm', realm: 'akashic', sage: 28, cost: 1.5e11, time: 3600, req: ['cardinalHeroes'], needs: [{ type: 'realm', realm: 'akashic' }], mods: { abilityDmgPct: 0.06, basicPct: 0.1 },

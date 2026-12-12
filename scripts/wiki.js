@@ -244,7 +244,7 @@
         const un = WK.conds(r.unlock);
         const zones = r.zones.map(z => {
           if (z.secret && !WK.spoilers) return '<li class="dim">🔒 A hidden zone (spoiler)</li>';
-          return '<li><b>' + E(z.name) + '</b>' + (z.secret ? ' <span class="wk-chip warn">hidden zone</span>' : '') + ' <span class="dim">· level ×' + F(z.mult) + ' · ' + z.killsToClear + ' kills to clear</span><br><span class="dim">' + E(z.desc || '') + '</span><br>' +
+          return '<li><b>' + E(z.name) + '</b>' + (z.secret ? ' <span class="wk-chip warn">hidden zone</span>' : '') + ' <span class="dim">· ' + E(MD.threat.zone(z)) + ' (level ×' + F(z.mult) + ') · ' + z.killsToClear + ' kills to clear</span><br><span class="dim">' + E(z.desc || '') + '</span><br>' +
             (z.pool || []).map(p => WK.enemyLink(p.enemy)).join(' · ') + (z.boss ? ' · Boss: ' + WK.enemyLink(z.boss) : '') +
             (z.secret && WK.spoilers ? '<br><span class="dim">Opens with: ' + WK.conds(z.secret).join(', ') + '</span>' : '') + '</li>';
         }).join('');
@@ -263,7 +263,7 @@
         const ids = Object.keys(D.enemies).filter(id => { const r = WK.enemyRealm(id); if (!WK.enemyVisible(id)) { hidden++; return false; } return !realm || r === realm; });
         const rows = ids.map(id => { const e = D.enemies[id], r = WK.enemyRealm(id);
           return '<tr><td>' + WK.enemyLink(id) + (e.boss ? ' <span class="wk-chip warn">boss</span>' : '') + (e.raid ? ' <span class="wk-chip">raid</span>' : '') + '</td><td>' + (r ? WK.realmLink(r) : '<span class="dim">—</span>') + '</td><td>' + WK.element(e.element) + '</td><td class="num">' + F(e.hp) + '</td><td class="num">' + F(e.atk) + '</td><td class="num">' + F(e.def) + '</td></tr>'; });
-        return '<h1>Enemies</h1><p class="lead">Base stats; each zone multiplies them by its level (×) shown on the realm page.</p><div class="wk-tools">' + WK.realmFilter(realm) + ' <span class="dim">' + ids.length + ' shown</span></div>' +
+        return '<h1>Enemies</h1><p class="lead">Base stats; each zone multiplies them by its level (×), and from level ×150 on the threat curve adds more. The realm page shows each zone\'s TenSura rank and EP.</p><div class="wk-tools">' + WK.realmFilter(realm) + ' <span class="dim">' + ids.length + ' shown</span></div>' +
           WK.table(['Enemy', 'Realm', 'Element', 'HP', 'ATK', 'DEF'], rows) + WK.hiddenCount(hidden);
       },
       enemy(id) {
@@ -352,8 +352,8 @@
       raids() {
         let hidden = 0;
         const rows = D.realmOrder.flatMap(rid => (WK.ix.realmRaids[rid] || [])).map(id => { const r = D.raids[id]; if (!WK.vis('raids', id, r.realm)) { hidden++; return ''; }
-          return '<tr><td>' + WK.raidLink(id) + '</td><td>' + WK.realmLink(r.realm) + '</td><td>' + (r.phases || []).length + '</td><td>' + WK.itemLink(r.key) + '</td><td class="num">×' + F(r.mult) + '</td></tr>'; });
-        return '<h1>Raids</h1><p class="lead">Multi-phase fights. Each one needs its key item and has rewards you cannot get anywhere else.</p>' + WK.table(['Raid', 'Realm', 'Phases', 'Key', 'Level'], rows) + WK.hiddenCount(hidden);
+          return '<tr><td>' + WK.raidLink(id) + '</td><td>' + WK.realmLink(r.realm) + '</td><td>' + (r.phases || []).length + '</td><td>' + WK.itemLink(r.key) + '</td><td>' + E(MD.threat.raid(r, true)) + '</td></tr>'; });
+        return '<h1>Raids</h1><p class="lead">Multi-phase fights. Each one needs its key item and has rewards you cannot get anywhere else.</p>' + WK.table(['Raid', 'Realm', 'Phases', 'Key', 'Threat'], rows) + WK.hiddenCount(hidden);
       },
       raid(id) {
         const r = D.raids[id]; if (!r) return WK.notFound();

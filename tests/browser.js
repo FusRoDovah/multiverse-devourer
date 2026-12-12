@@ -600,7 +600,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="abView"][data-v="fusions"]'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => /Skill Fusion/.test(document.querySelector('.panel.active h2').textContent)), 'Fusions subtab');
   await page.click('[data-action="abView"][data-v="abilities"]'); await page.waitForTimeout(300);
-  await page.evaluate(() => { MD.resources.addItem('dragonTooth', 5000); MD.state.resources.essence += 1e12; MD.ui.markDirty('upgrades'); });
+  await page.evaluate(() => { MD.resources.addItem('dragonTooth', 100000); MD.state.resources.essence += 1e12; MD.ui.markDirty('upgrades'); });
   await clickTab('upgrades'); await page.waitForTimeout(400);
   await page.hover('[data-action="buyUpgradeN"][data-id="viscousStrike"][data-n="10"]');
   await page.evaluate(() => { window.__hb = document.querySelector('[data-action="buyUpgradeN"][data-id="viscousStrike"][data-n="10"]'); MD.resources.addItem('dragonTooth', 1); });
@@ -614,7 +614,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('[data-action="upRealm"][data-v="fate"]'); await page.waitForTimeout(250);
   ok(await page.waitForFunction(() => !!document.querySelector('[data-id="familiarBinding"]') && [...document.querySelectorAll('.panel.active .up-row [data-action="buyUpgrade"]')].every(b => MD.data.upgrades[b.dataset.id].realm === 'fate'), null, { timeout: 3000 }).then(() => true, () => false), 'Material Upgrades: the realm filter shows one realm');
   await page.click('[data-action="buyUpgradeN"][data-id="familiarBinding"][data-n="max"]'); await page.waitForTimeout(200);
-  ok(await page.evaluate(() => MD.resources.upgradeLevel('familiarBinding') === 15), 'realm upgrade appears with its material; Max buys to the cap');
+  ok(await page.evaluate(() => MD.resources.upgradeLevel('familiarBinding') === MD.data.upgrades.familiarBinding.maxLevel && MD.data.upgrades.familiarBinding.maxLevel >= 60), 'realm upgrade appears with its material; Max buys to the cap');
   await page.screenshot({ path: path.join(out, '41-upgrades.png'), fullPage: true });
   await page.click('[data-action="upRealm"][data-v="all"]'); await page.waitForTimeout(250);
   await page.evaluate(() => { MD.state.items.wolfFang = 0; MD.ui.markDirty('upgrades'); }); await page.waitForTimeout(300);

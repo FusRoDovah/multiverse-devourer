@@ -171,9 +171,9 @@
   });
   Object.assign(MD.data.upgrades, {
     senzuDiet: { id: 'senzuDiet', name: 'Senzu Diet', group: 'material', realm: 'dragonball', desc: 'One bean a day. Korin would be horrified.',
-      cost: { item: 'senzuBean', base: 2, growth: 1.45 }, perLevel: { hpPct: 0.03, regenPct: 0.0003 }, maxLevel: 15 },
+      cost: { item: 'senzuBean', base: 2, growth: 1.135 }, perLevel: { hpPct: 0.03, regenPct: 0.0003 }, maxLevel: 60 },
     gravityTraining: { id: 'gravityTraining', name: 'Gravity Training', group: 'material', realm: 'dragonball', desc: 'A capsule gravity room in your stomach. Every level adds another G.',
-      cost: { item: 'capsule', base: 3, growth: 1.4 }, perLevel: { atkPct: 0.03, speedPct: 0.01 }, maxLevel: 15 }
+      cost: { item: 'capsule', base: 3, growth: 1.12 }, perLevel: { atkPct: 0.03, speedPct: 0.01 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     kiControl: { id: 'kiControl', name: 'Ki Control', group: 'realm', realm: 'dragonball', sage: 13, cost: 250000, time: 3600, req: ['chantlessStudy'], needs: [{ type: 'realm', realm: 'dragonball' }], mods: { dmgPct: 0.05, manaRegenPct: 0.1 },

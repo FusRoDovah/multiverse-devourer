@@ -1636,7 +1636,7 @@
         const en = f.enemy, tier = tierOf(en.id), key = en.id + '|' + en.boss + '|' + tier + '|' + (en.named ? en.name : '');
         if (k.ebody._key !== key) {
           k.ebody._key = key;
-          k.ebody.innerHTML = '<div class="who"><div class="avatar">' + MD.codes.icon(en.def) + '</div><div><div class="nm">' + (en.boss ? '★ ' : '') + esc(en.name) + '</div><div class="sub">' + esc(en.def.kind) + ' · ' + (tier >= 1 ? 'ATK ' + approx(en.atk, tier) + ' · DEF ' + approx(en.armor, tier) : 'stats unknown') + '</div></div></div>' +
+          k.ebody.innerHTML = '<div class="who"><div class="avatar">' + MD.codes.icon(en.def) + '</div><div><div class="nm">' + (en.boss ? '★ ' : '') + esc(en.name) + '</div><div class="sub">' + esc(en.def.kind) + ' · ' + MD.threat.text(Math.sqrt(en.maxHp * en.atk) * MD.threat.EP_K, true) + ' · ' + (tier >= 1 ? 'ATK ' + approx(en.atk, tier) + ' · DEF ' + approx(en.armor, tier) : 'stats unknown') + '</div></div></div>' +
             '<div><div class="bar-label"><span>HP</span><b data-e="hp"></b></div><div class="bar hp thick"><i data-e="hpb"></i></div></div>' +
             '<div class="dim" style="font-size:12.5px" data-e="tm"></div><div data-e="tele"></div><div class="statuses" data-e="st"></div>';
           k.ebody._e = {}; k.ebody.querySelectorAll('[data-e]').forEach(n => { k.ebody._e[n.dataset.e] = n; });
@@ -1957,7 +1957,7 @@
         '<dt>Max HP</dt><dd>' + fmt(s.maxHp) + '</dd><dt>Attack</dt><dd>' + fmt(s.atk, 1) + '</dd><dt>Defence</dt><dd>' + fmt(s.def, 1) + '</dd>' +
         '<dt>Interval</dt><dd>' + s.interval.toFixed(2) + 's</dd><dt>Critical</dt><dd' + (s.critOverflow > 0 ? ' data-tip="' + MD.fmtPct(s.critOverflow, 1) + ' crit chance over the 75% cap became +' + (2 * s.critOverflow).toFixed(2) + ' crit damage."' : '') + '>' + MD.fmtPct(s.crit, 1) + ' ×' + (+s.critMult).toFixed(2) + (s.critOverflow > 0 ? '*' : '') + '</dd>' +
         '<dt>Accuracy</dt><dd>' + MD.fmtPct(s.accuracy, 1) + '</dd><dt>Lifesteal</dt><dd>' + MD.fmtPct(s.lifesteal, 1) + '</dd>' +
-        '<dt>Regen</dt><dd>' + fmt(s.regen + s.regenPct * s.maxHp, 2) + '/s</dd><dt>Mana</dt><dd>' + fmt(s.maxMana) + ' (+' + fmt(s.manaRegen, 2) + '/s)</dd>' +
+        '<dt>Regen</dt><dd>' + fmt(s.regen + s.regenPct * s.maxHp, 2) + '/s' + (s.regenCapped ? ' <span class="dim" data-tip="Regeneration is capped at ' + MD.fmtPct(MD.stats.REGEN_CAP) + ' of max HP per second (you have ' + fmt(s.regenRaw, 2) + '/s).">(capped)</span>' : '') + '</dd><dt>Mana</dt><dd>' + fmt(s.maxMana) + ' (+' + fmt(s.manaRegen, 2) + '/s)</dd>' +
         '<dt>Luck</dt><dd data-tip="' + esc(MD.equipment.luckTip(s.luck || 0)) + '">' + fmt(s.luck || 0) + '</dd><dt>Evasion</dt><dd>' + MD.fmtPct(s.playerEvasion || 0, 1) + '</dd>' +
         '</dl><p class="dim" style="margin-top:8px;font-size:12px">Essence ' + fmt(s.essenceRate, 2) + '/s passive · kill Essence +' + MD.fmtPct(s.essencePct) + ' · ' + fmt(st.resources.evoPoints) + ' EP unspent · loadout ' + st.loadout.filter(Boolean).length + '/' + st.loadout.length +
         (st.stand ? ' · Stand 「' + esc(MD.abilities.displayName(st.stand)) + '」' : '') + (st.servant ? ' · Servant ' + esc(MD.abilities.displayName(st.servant)) : '') + (st.hero ? ' · Hero ' + esc(MD.abilities.displayName(st.hero)) : '') + '</p></div>' +
@@ -2932,7 +2932,7 @@
         if (z.secret && !MD.combat.zoneOpen(i)) return '<div class="card zone-card locked secret"><div class="row between"><h3>✧ ???</h3><span class="chip">Secret</span></div><p class="dim" style="margin:0;font-size:13px">' + esc(z.secretHint || 'Something is hidden here.') + '</p></div>';
         const unlocked = MD.combat.zoneOpen(i), cur = i === MD.combat.zi(), zk = MD.combat.kills(i);
         const pool = z.pool.map(p => { const e = MD.data.enemies[p.enemy]; return (st.stats.killsBy[e.id] || MD.sage.analysis(e.id)) ? e.icon + ' ' + esc(e.name) : '?'; }).join(' · ');
-        return '<div class="card zone-card' + (cur ? ' current' : '') + (unlocked ? '' : ' locked') + (z.secret ? ' secret' : '') + '"><div class="row between"><h3>' + (z.secret ? '✧ ' : (realm.zones.slice(0, i + 1).filter(q => !q.secret).length) + '. ') + esc(z.name) + '</h3><span class="chip">' + (z.secret ? 'Secret · ' : '') + 'Threat ×' + z.mult + '</span></div>' +
+        return '<div class="card zone-card' + (cur ? ' current' : '') + (unlocked ? '' : ' locked') + (z.secret ? ' secret' : '') + '"><div class="row between"><h3>' + (z.secret ? '✧ ' : (realm.zones.slice(0, i + 1).filter(q => !q.secret).length) + '. ') + esc(z.name) + '</h3><span class="chip">' + (z.secret ? 'Secret · ' : '') + MD.threat.zone(z, true) + '</span></div>' +
           '<p class="muted" style="font-size:13px;margin:0">' + esc(z.desc) + '</p>' +
           (unlocked ? '<div class="bar-label"><span>Explored</span><b>' + Math.min(zk, z.killsToClear) + '/' + z.killsToClear + '</b></div><div class="bar xp"><i style="width:' + (100 * Math.min(1, zk / z.killsToClear)).toFixed(0) + '%"></i></div>' +
             '<div class="dim" style="font-size:12px">' + pool + '</div>' +
@@ -3006,7 +3006,7 @@
       const open = Object.keys(DU).filter(l => MD.raids.unlocked(DU[l].raid));
       const list = Object.keys(DU).map(l => { const r = MD.data.raids[DU[l].raid], rank = WP.duelRank(l), on = MD.raids.unlocked(r.id), sk = MD.data.abilities[DU[l].skill];
         return '<div class="wp-duel' + (on ? '' : ' locked') + '"><div class="row between"><b>' + L[l].icon + ' ' + esc(L[l].name) + '</b><span class="' + (rank ? 'c-good' : 'dim') + '">' + (rank ? 'rank ' + rank : on ? 'ready' : 'favour ' + WP.favour(l) + '/' + C.favour) + '</span></div>' +
-          '<div class="dim" style="font-size:12px">Threat ×' + fmt(r.mult) + ' · first win: ' + (MD.abilities.owned(sk.id) ? '✓ ' : '') + esc(sk.name) + '</div>' +
+          '<div class="dim" style="font-size:12px">' + MD.threat.raid(r) + ' · first win: ' + (MD.abilities.owned(sk.id) ? '✓ ' : '') + esc(sk.name) + '</div>' +
           (on ? '<button class="btn sm' + (rank ? '' : ' primary') + '" style="margin-top:6px" data-action="duelView" data-id="' + r.id + '">' + (rank ? 'Rematch' : 'Challenge') + '…</button>' : '') + '</div>'; }).join('');
       const pick = U.duelPick && MD.data.raids[U.duelPick] && MD.raids.unlocked(U.duelPick) ? PANELS.raids.raidCard(U.duelPick) : '';
       return '<div class="section-title"><h2>⚔ Demon Lord Duels</h2><span class="dim">' + open.length + '/' + Object.keys(DU).length + ' open · favour ' + C.favour + '+ to challenge · each costs a Walpurgis Summons</span></div>' +
@@ -3058,7 +3058,7 @@
         const m = M[mid], o = GW.matchOdds(mid, r), [oc, ot] = oddsTxt(o), cur = run && run.round === r, done = run && run.round > r;
         const team = GW.team(mid).map((e, i) => { const en = MD.data.enemies[e], c = en.traits.servantClass; return '<span class="chip' + (i === 2 ? ' weak' : '') + '">' + (SC[c] ? SC[c].icon + ' ' : '') + esc(en.name) + '</span>'; }).join(' ');
         return '<div class="item-row' + (cur ? ' active' : done ? ' done' : '') + '"><div class="body"><div class="nm">' + cfg.rounds[r] + ' · ' + m.icon + ' ' + esc(m.name) + '</div><div class="ds">' + team + '</div>' +
-          '<div class="ds dim">Threat ×' + cfg.mult[r] + ' · win: ' + cfg.shards[r] + ' Grail Shard' + (cfg.shards[r] > 1 ? 's' : '') + '</div></div>' +
+          '<div class="ds dim">' + MD.threat.text(Math.max.apply(null, GW.team(mid).map(e => MD.threat.ep(MD.data.enemies[e], cfg.mult[r]))), true) + ' · win: ' + cfg.shards[r] + ' Grail Shard' + (cfg.shards[r] > 1 ? 's' : '') + '</div></div>' +
           (done ? '<span class="chip weak">✓ Won</span>' : '<span class="chip ' + oc + '" data-tip="Great Sage: your weakest margin in this match (each Servant at full HP; HP carries over, so it is optimistic).">' + ot + ' ×' + (o < 0.1 ? '<0.1' : o.toFixed(1)) + '</span>') + '</div>';
       }).join('');
       const action = run ? '<button class="btn danger" data-action="gwForfeit">Forfeit</button> <button class="btn" data-action="tab" data-tab="combat">To the fight</button>'
@@ -3095,7 +3095,7 @@
       const matches = path.map((mid, r) => {
         const m = M[mid], cur = drafting && run.round === r, done = drafting && run.round > r;
         const team = GW.team(mid).map((e, i) => { const en = MD.data.enemies[e], c = en.traits.servantClass, beaten = cur && i < run.wave; return '<span class="chip' + (i === 2 ? ' weak' : '') + '"' + (beaten ? ' style="text-decoration:line-through;opacity:.6"' : '') + '>' + (SC[c] ? SC[c].icon + ' ' : '') + esc(en.name) + '</span>'; }).join(' ');
-        return '<div class="item-row' + (cur ? ' active' : done ? ' done' : '') + '"><div class="body"><div class="nm">' + cfg.rounds[r] + ' · ' + m.icon + ' ' + esc(m.name) + '</div><div class="ds">' + team + '</div><div class="ds dim">Threat ×' + cfg.mult[r] + ' · win: ' + cfg.shards[r] + ' Grail Shard' + (cfg.shards[r] > 1 ? 's' : '') + '</div></div>' + (done ? '<span class="chip weak">✓ Won</span>' : '') + '</div>';
+        return '<div class="item-row' + (cur ? ' active' : done ? ' done' : '') + '"><div class="body"><div class="nm">' + cfg.rounds[r] + ' · ' + m.icon + ' ' + esc(m.name) + '</div><div class="ds">' + team + '</div><div class="ds dim">' + MD.threat.text(Math.max.apply(null, GW.team(mid).map(e => MD.threat.ep(MD.data.enemies[e], cfg.mult[r]))), true) + ' · win: ' + cfg.shards[r] + ' Grail Shard' + (cfg.shards[r] > 1 ? 's' : '') + '</div></div>' + (done ? '<span class="chip weak">✓ Won</span>' : '') + '</div>';
       }).join('');
       let body;
       if (!drafting) {
@@ -3146,7 +3146,7 @@
       let action;
       if (act && act.id === id) action = '<button class="btn danger" data-action="abandonRaid">Abandon raid</button>';
       else action = '<button class="btn primary" data-action="enterRaid" data-id="' + id + '" data-can="raid:' + id + '">' + 'Enter raid · ' + keyItem.icon + ' 1 ' + esc(keyItem.name) + (here ? '' : ' (travels to ' + esc(MD.data.realms[r.realm].name) + ')') + jitMark('raid', id, MD.raids.canEnter(id)) + '</button>';
-      return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + r.icon + ' ' + esc(r.name) + '</h2><span class="kicker">' + esc(MD.data.realms[r.realm].name) + ' · threat ×' + r.mult + '</span></div>' +
+      return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + r.icon + ' ' + esc(r.name) + '</h2><span class="kicker">' + esc(MD.data.realms[r.realm].name) + ' · ' + MD.threat.raid(r) + '</span></div>' +
         '<p class="muted">' + esc(r.desc) + '</p>' + (un ? '' : reqs) + phases +
         '<div class="excl"><div class="kicker">Raid-exclusive rewards (first clear) — obtainable nowhere else</div><div>' + excl.map(x => '<span class="chip weak">' + esc(x) + '</span>').join(' ') + '</div>' +
         '<div class="dim" style="font-size:12px;margin-top:4px">Every clear: ' + Object.keys(r.repeat.items).map(i => MD.data.items[i].name).join(', ') + ', ' + r.repeat.fragments + ' Realm Fragments (×3 on first clear), 5 EP once.' + (r.exclusive.equipment.length ? ' Repeat clears: ' + Math.round(MD.raids.REPEAT_GEAR_CHANCE * 100) + '% chance to get its exclusive gear again with a new quality roll (the better one is kept); you can also reforge it in Gear & Crafting.' : '') + '</div></div>' +
@@ -3708,7 +3708,7 @@
       if (r.enemy) {
         const e = MD.data.enemies[r.enemy], known = MD.sage.analysis(e.id) > 0 || MD.state.stats.killsBy[e.id];
         const o = MD.combat.estimate(e, r.mult);
-        body = '<div class="ds">' + (known ? e.icon + ' ' + esc(e.name) : '❔ Unknown foe') + ' · threat ×' + r.mult + '</div>' +
+        body = '<div class="ds">' + (known ? e.icon + ' ' + esc(e.name) : '❔ Unknown foe') + ' · ' + MD.threat.of(e, r.mult) + '</div>' +
           '<div class="ds ' + (o.win ? (o.margin > 2 ? 'c-good' : '') : 'c-bad') + '">Great Sage: ' + (o.win ? (o.margin > 2 ? 'a safe win' : 'winnable, but it will hurt') : 'you would probably lose') + '</div>' +
           '<div class="ds dim">' + (r.type === 'boss' ? 'Loot ×3, +3 Fragments, choose a boon' : r.type === 'elite' ? 'Loot ×2, +1 Fragment, choose a boon' : 'Loot to the satchel') + '</div>';
       } else if (r.type === 'treasure') body = '<div class="ds">Essence, materials and maybe a Realm Fragment — no fight.</div>';
@@ -3740,7 +3740,7 @@
           const ev = MD.data.dungeonEvents[run.event];
           main = '<div class="card"><div class="card-head"><h2>' + ev.icon + ' ' + esc(ev.name) + '</h2></div><p class="muted">' + esc(ev.text) + '</p><div class="row">' + ev.options.map(o => '<button class="btn" data-action="dgEvent" data-opt="' + o.id + '">' + esc(o.label) + '</button>').join('') + '</div></div>';
         } else if (run.room) {
-          main = '<div class="card"><p>Fighting <b>' + esc(MD.data.enemies[run.room.enemy].name) + '</b> (' + ROOM_NAME[run.room.type] + ', threat ×' + run.room.mult + ').</p><div class="row"><button class="btn primary" data-action="tab" data-tab="combat">Go to combat</button><button class="btn danger" data-action="dgGiveUp">Give up (keep half)</button></div></div>';
+          main = '<div class="card"><p>Fighting <b>' + esc(MD.data.enemies[run.room.enemy].name) + '</b> (' + ROOM_NAME[run.room.type] + ', ' + MD.threat.of(MD.data.enemies[run.room.enemy], run.room.mult) + ').</p><div class="row"><button class="btn primary" data-action="tab" data-tab="combat">Go to combat</button><button class="btn danger" data-action="dgGiveUp">Give up (keep half)</button></div></div>';
         } else {
           main = '<div class="section-title"><h2>Floor ' + run.floor + (DG.isBossFloor(run.floor) ? ' — guardian floor' : '') + '</h2><span class="dim">pick a room · HP does not regenerate between rooms</span></div>' +
             '<div class="grid grid-cards">' + run.choices.map(PANELS.dungeons.roomCard).join('') + '</div>' +
@@ -3748,7 +3748,7 @@
         }
         const le = run.lastEvent;
         if (le) main = '<div class="dg-result ' + le.kind + '" role="status"><span class="ic">' + le.icon + '</span><div><b>' + esc(le.name) + '</b><div>' + esc(le.text) + '</div></div></div>' + main;
-        return PANELS.ciel('dungeons') + '<div class="card"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">floor ' + run.floor + ' · threat ×' + DG.threat(run.id, run.floor) + ' · best ' + (st.dungeons.best[run.id] || 0) + '</span></div>' +
+        return PANELS.ciel('dungeons') + '<div class="card"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">floor ' + run.floor + ' · ' + MD.threat.text(MD.threat.poolEp(DG.pool(run.id), DG.threat(run.id, run.floor)), true) + ' · best ' + (st.dungeons.best[run.id] || 0) + '</span></div>' +
           '<dl class="kv"><dt>HP</dt><dd>' + fmt(Math.max(0, st.player.hp)) + ' / ' + fmt(MD.stats.get().maxHp) + '</dd><dt>Satchel</dt><dd>' + satchel + '</dd><dt>Boons</dt><dd>' + boons + '</dd></dl></div>' + main;
       }
       const cards = Object.keys(MD.data.dungeons).map(id => {
@@ -3759,7 +3759,7 @@
         // The deep-floor secret: ??? (with a hint) until claimed
         const secretChip = ['secret', 'deep'].map(w => { const sc = d[w]; if (!sc) return ''; return DG.secretClaimed(id, w) ? ' <span class="chip weak secret-chip">✓ F' + sc.floor + ': ' + esc(DG.secretName(sc)) + '</span>' : ' <span class="chip secret-chip" data-tip="' + esc(sc.hint) + '">✧ F' + sc.floor + ': ???</span>'; }).join('');
         const reqs = un ? '' : '<ul class="reqs">' + d.unlock.concat([{ type: 'realm', realm: d.realm }]).map(q => { const c = MD.evolution.check(q); return '<li class="' + (c.ok ? 'ok' : '') + '">' + (c.ok ? '✓' : '✗') + ' ' + esc(c.text) + '</li>'; }).join('') + '</ul>';
-        return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">' + esc(MD.data.realms[d.realm].name) + ' · threat ×' + d.baseMult + ' +' + +((d.growth - 1) * 100).toFixed(1) + '%/floor, half past F' + R.DEEP_FROM + '</span></div>' +
+        return '<div class="card raid-card' + (un ? '' : ' locked') + '"><div class="card-head"><h2>' + d.icon + ' ' + esc(d.name) + '</h2><span class="kicker">' + esc(MD.data.realms[d.realm].name) + ' · from ' + MD.threat.text(MD.threat.poolEp(DG.pool(id), d.baseMult), true) + ', +' + +((d.growth - 1) * 100).toFixed(1) + '%/floor, half past F' + R.DEEP_FROM + '</span></div>' +
           '<p class="muted">' + esc(d.desc) + '</p>' + reqs +
           '<div style="margin:6px 0">' + ms + secretChip + '</div>' +
           '<div class="dim" style="font-size:12px">Floor 10 relic (dungeon-exclusive): <b>' + esc(relic.name) + '</b> — ' + esc(modText(relic.mods).join(', ')) + '. Guardian floors past 10 have a ' + Math.round(R.RELIC_REPEAT_CHANCE * 100) + '% chance to drop it again (better quality kept).</div>' +
@@ -3795,7 +3795,7 @@
           if (!MD.combat.zoneClearedIn(r.id, i)) return '';
           const o = X.odds(r.id, i), c = X.deployCost(r.id, i), busy = slots.some(x => x.realm === r.id && x.zone === z.id), l = itemList(X.materialRates(r.id, i), true), lt = X.lifetime(r.id, i);
           n++; if (!(o.lossShare > 0)) safe++;
-          return '<div class="dup-zone' + (busy ? ' busy' : '') + (o.lossShare > 0 ? ' risky' : '') + '"><div class="row between"><b class="nm">' + esc(z.name) + '</b><span class="chip">×' + z.mult + '</span></div>' +
+          return '<div class="dup-zone' + (busy ? ' busy' : '') + (o.lossShare > 0 ? ' risky' : '') + '"><div class="row between"><b class="nm">' + esc(z.name) + '</b><span class="chip" data-tip="Zone level ×' + z.mult + '">' + MD.threat.zone(z, 'bare') + '</span></div>' +
             '<div class="ds">◆ ' + fmt(o.rates.essence * 3600) + '/h · ' + z.pool.map(p => MD.data.enemies[p.enemy].icon).join('') + ' · ' + (o.lossShare > 0 ? '<span class="c-bad" data-tip="Great Sage: ' + MD.fmtPct(o.lossShare) + ' of fights here would destroy a duplicate' + (isFinite(lt) ? ' (it lasts ~' + MD.fmtTime(lt) + ')' : '') + '.">⚠ ' + MD.fmtPct(o.lossShare) + ' risk</span>' : '<span class="c-good">safe</span>') + '</div>' +
             (l ? '<div class="ds dup-mats">' + l + '</div>' : '') +
             (busy ? '<span class="chip weak">Deployed</span>' : '<button class="btn sm" data-action="deployDup" data-realm="' + r.id + '" data-zone="' + i + '" data-can="deploy:' + r.id + '|' + i + '">Deploy · ◆ ' + fmt(c.essence) + ' · ' + c.mana + ' MP</button>') + '</div>';
@@ -3897,7 +3897,7 @@
     floorRow(f, cur, given) {
       const fl = given || MD.tower.floor(f), e = MD.data.enemies[fl.enemy], k = MD.tower.k(), known = MD.sage.analysis(e.id) > 0 || MD.state.stats.killsBy[e.id];
       const o = MD.combat.estimate(e, fl.mult);
-      return '<div class="item-row' + (cur ? ' active' : '') + '"><div class="ic">' + (fl.boss ? '★' : f) + '</div><div class="body"><div class="nm">' + (fl.boss ? 'Floor ' + f + ' — guardian: ' : 'Floor ' + f + ': ') + (known ? e.icon + ' ' + esc(e.name) : '❔ Unknown foe') + (fl.rift ? '' : ' <span class="chip">×' + fl.mult + '</span>') + '</div>' +
+      return '<div class="item-row' + (cur ? ' active' : '') + '"><div class="ic">' + (fl.boss ? '★' : f) + '</div><div class="body"><div class="nm">' + (fl.boss ? 'Floor ' + f + ' — guardian: ' : 'Floor ' + f + ': ') + (known ? e.icon + ' ' + esc(e.name) : '❔ Unknown foe') + (fl.rift ? '' : ' <span class="chip">' + MD.threat.of(e, fl.mult, 'bare') + '</span>') + '</div>' +
         '<div class="ds">' + (fl.rules.length ? fl.rules.map(r => '<span class="chip status bad" title="' + esc(MD.data.towerRules[r].text(k)) + '">' + MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name) + ': ' + esc(MD.data.towerRules[r].text(k)) + '</span>').join(' ') : '<span class="dim">no rules</span>') + '</div>' +
         '<div class="ds ' + (o.win ? '' : 'c-bad') + '">Great Sage (before rules): ' + (o.win ? (o.margin > 2 ? 'a safe win' : 'winnable') : 'you would probably lose') + '</div></div></div>';
     },

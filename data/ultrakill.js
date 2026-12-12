@@ -381,9 +381,9 @@
   });
   Object.assign(MD.data.upgrades, {
     bloodRefining: { id: 'bloodRefining', name: 'Blood Refining', group: 'material', realm: 'ultrakill', desc: 'Blood is fuel. Better fuel, better machine.',
-      cost: { item: 'hellBlood', base: 3, growth: 1.45 }, perLevel: { lifesteal: 0.005, hpPct: 0.02 }, maxLevel: 15 },
+      cost: { item: 'hellBlood', base: 3, growth: 1.225 }, perLevel: { lifesteal: 0.005, hpPct: 0.02 }, maxLevel: 30 },
     scrapArmour: { id: 'scrapArmour', name: 'Scrap Armour', group: 'material', realm: 'ultrakill', desc: 'Bolt another machine\'s plating onto your own.',
-      cost: { item: 'machineScrap', base: 3, growth: 1.42 }, perLevel: { defPct: 0.025, atkPct: 0.02 }, maxLevel: 15 }
+      cost: { item: 'machineScrap', base: 3, growth: 1.126 }, perLevel: { defPct: 0.025, atkPct: 0.02 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     bloodMetabolism: { id: 'bloodMetabolism', name: 'Blood Metabolism', group: 'realm', realm: 'ultrakill', sage: 17, cost: 6e6, time: 3600, req: ['devilHunting'], needs: [{ type: 'realm', realm: 'ultrakill' }], mods: { lifesteal: 0.02, killHealPct: 0.01 },

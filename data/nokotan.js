@@ -169,9 +169,9 @@
   });
   Object.assign(MD.data.upgrades, {
     bananaStorage: { id: 'bananaStorage', name: 'Banana Storage', group: 'material', realm: 'nokotan', desc: 'Store bananas in your antlers. You do not have antlers. It works anyway.',
-      cost: { item: 'banana', base: 3, growth: 1.4 }, perLevel: { hpPct: 0.03, regenPct: 0.0003 }, maxLevel: 15 },
+      cost: { item: 'banana', base: 3, growth: 1.12 }, perLevel: { hpPct: 0.03, regenPct: 0.0003 }, maxLevel: 60 },
     chalkDiet: { id: 'chalkDiet', name: 'Chalk Diet', group: 'material', realm: 'nokotan', desc: 'Tsucchi seems healthy on it.',
-      cost: { item: 'chalkDust', base: 3, growth: 1.45 }, perLevel: { materialPct: 0.04, luck: 1 }, maxLevel: 15 }
+      cost: { item: 'chalkDust', base: 3, growth: 1.135 }, perLevel: { materialPct: 0.04, luck: 1 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     deerLogicStudy: { id: 'deerLogicStudy', name: 'Deer Logic', group: 'realm', realm: 'nokotan', sage: 15, cost: 1.5e6, time: 3600, req: ['disasterLevels'], needs: [{ type: 'realm', realm: 'nokotan' }], mods: { luck: 10, critMult: 0.15 },

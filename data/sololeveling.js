@@ -182,9 +182,9 @@
   });
   Object.assign(MD.data.upgrades, {
     shadowLegion: { id: 'shadowLegion', name: 'Shadow Legion', group: 'material', realm: 'sololeveling', desc: 'Room for more shadows: +2 soldiers in your army per level, and they hit a little harder.',
-      cost: { item: 'shadowEssence', base: 3, growth: 1.4 }, perLevel: { shadowCap: 2, shadowPowerPct: 0.02 }, maxLevel: 15 },
+      cost: { item: 'shadowEssence', base: 3, growth: 1.12 }, perLevel: { shadowCap: 2, shadowPowerPct: 0.02 }, maxLevel: 60 },
     manaCrystalInfusion: { id: 'manaCrystalInfusion', name: 'Mana Crystal Infusion', group: 'material', realm: 'sololeveling', desc: 'Raw mana from Gate crystals, taken in like a Player.',
-      cost: { item: 'manaCrystal', base: 4, growth: 1.4 }, perLevel: { hpPct: 0.02, abilityDmgPct: 0.02 }, maxLevel: 15 }
+      cost: { item: 'manaCrystal', base: 4, growth: 1.12 }, perLevel: { hpPct: 0.02, abilityDmgPct: 0.02 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     systemInterface: { id: 'systemInterface', name: 'The System Interface', group: 'realm', realm: 'sololeveling', sage: 21, cost: 5e8, time: 3600, req: ['shadowGardenCodex'], needs: [{ type: 'realm', realm: 'sololeveling' }], mods: { xpPct: 0.15, shadowPowerPct: 0.15 },

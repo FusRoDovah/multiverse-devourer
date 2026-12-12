@@ -171,9 +171,9 @@
   });
   Object.assign(MD.data.upgrades, {
     senshiRecipes: { id: 'senshiRecipes', name: 'Senshi\'s Recipes', group: 'material', realm: 'delicious', desc: 'Senshi teaches you to cook monsters properly. Meals hit harder.',
-      cost: { item: 'monsterMeat', base: 4, growth: 1.4 }, perLevel: { mealPowerPct: 0.05, regenPct: 0.0005 }, maxLevel: 15 },
+      cost: { item: 'monsterMeat', base: 4, growth: 1.12 }, perLevel: { mealPowerPct: 0.05, regenPct: 0.0005 }, maxLevel: 60 },
     armorPolish: { id: 'armorPolish', name: 'Mollusc-Shell Polish', group: 'material', realm: 'delicious', desc: 'Living-armour shells, ground and polished into your scales.',
-      cost: { item: 'armorShell', base: 3, growth: 1.4 }, perLevel: { defPct: 0.02, hpPct: 0.02 }, maxLevel: 15 }
+      cost: { item: 'armorShell', base: 3, growth: 1.12 }, perLevel: { defPct: 0.02, hpPct: 0.02 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     dungeonEcology: { id: 'dungeonEcology', name: 'Dungeon Ecology', group: 'realm', realm: 'delicious', sage: 22, cost: 1.2e9, time: 3600, req: ['systemInterface'], needs: [{ type: 'realm', realm: 'delicious' }], mods: { materialPct: 0.15, mealPowerPct: 0.15 },

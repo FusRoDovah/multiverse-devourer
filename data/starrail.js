@@ -332,9 +332,9 @@
   });
   Object.assign(MD.data.upgrades, {
     trailblazePower: { id: 'trailblazePower', name: 'Trailblaze Power', group: 'material', realm: 'starrail', desc: 'Geomarrow keeps the Express\'s engine warm. Spend it on the next stop.',
-      cost: { item: 'geomarrow', base: 4, growth: 1.4 }, perLevel: { atkPct: 0.015, speedPct: 0.01 }, maxLevel: 15 },
+      cost: { item: 'geomarrow', base: 4, growth: 1.12 }, perLevel: { atkPct: 0.015, speedPct: 0.01 }, maxLevel: 60 },
     dreamscapeMemory: { id: 'dreamscapeMemory', name: 'Dreamscape Memory', group: 'material', realm: 'starrail', desc: 'Pop a Dreamflux bubble and keep what you dreamed.',
-      cost: { item: 'dreamflux', base: 3, growth: 1.4 }, perLevel: { xpPct: 0.03, analysisPct: 0.03 }, maxLevel: 15 }
+      cost: { item: 'dreamflux', base: 3, growth: 1.12 }, perLevel: { xpPct: 0.03, analysisPct: 0.03 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     trailblazing: { id: 'trailblazing', name: 'The Path of the Trailblaze', group: 'realm', realm: 'starrail', sage: 29, cost: 1.2e11, time: 3600, req: ['alchemyBasics'], needs: [{ type: 'realm', realm: 'starrail' }], mods: { dmgPct: 0.06, speedPct: 0.04 },

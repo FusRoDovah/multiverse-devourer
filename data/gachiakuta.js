@@ -163,9 +163,9 @@
   });
   Object.assign(MD.data.upgrades, {
     animaTempering: { id: 'animaTempering', name: 'Anima Tempering', group: 'material', realm: 'gachiakuta', desc: 'Feelings left in junk, folded into your skills.',
-      cost: { item: 'animaShard', base: 3, growth: 1.4 }, perLevel: { abilityDmgPct: 0.03, masteryPct: 0.01 }, maxLevel: 15 },
+      cost: { item: 'animaShard', base: 3, growth: 1.12 }, perLevel: { abilityDmgPct: 0.03, masteryPct: 0.01 }, maxLevel: 60 },
     scrapPlating: { id: 'scrapPlating', name: 'Scrap Plating', group: 'material', realm: 'gachiakuta', desc: 'Armour made from Pit scrap. It is ugly. It works.',
-      cost: { item: 'scrapMetal', base: 4, growth: 1.4 }, perLevel: { defPct: 0.02, hpPct: 0.02 }, maxLevel: 15 }
+      cost: { item: 'scrapMetal', base: 4, growth: 1.12 }, perLevel: { defPct: 0.02, hpPct: 0.02 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     giverTraining: { id: 'giverTraining', name: 'Giver Training', group: 'realm', realm: 'gachiakuta', sage: 19, cost: 8e7, time: 3600, req: ['aerialDoctrine'], needs: [{ type: 'realm', realm: 'gachiakuta' }], mods: { masteryPct: 0.15, abilityDmgPct: 0.04 },

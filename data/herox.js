@@ -216,9 +216,9 @@
   /* ---------- Realm material upgrades ---------- */
   Object.assign(MD.data.upgrades, {
     publicImage: { id: 'publicImage', name: 'Public Image', group: 'material', realm: 'herox', desc: 'Fans, posters, a jingle. Trust turns into Essence.',
-      cost: { item: 'trustToken', base: 3, growth: 1.4 }, perLevel: { essencePct: 0.04 }, maxLevel: 15 },
+      cost: { item: 'trustToken', base: 3, growth: 1.12 }, perLevel: { essencePct: 0.04 }, maxLevel: 60 },
     fearInoculation: { id: 'fearInoculation', name: 'Fear Inoculation', group: 'material', realm: 'herox', desc: 'Small, controlled doses of Fear. The big ones stop working on you.',
-      cost: { item: 'fearParticle', base: 3, growth: 1.45 }, perLevel: { fearResist: 0.04 }, maxLevel: 10 }
+      cost: { item: 'fearParticle', base: 3, growth: 1.135 }, perLevel: { fearResist: 0.04 }, maxLevel: 40 }
   });
   MD.data.epSources.boss.carnival = 16;
 })(window.MD);

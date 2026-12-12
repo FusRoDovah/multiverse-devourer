@@ -192,9 +192,9 @@
   /* ---------- Material upgrades ---------- */
   Object.assign(MD.data.upgrades, {
     magicStoneInfusion: { id: 'magicStoneInfusion', name: 'Magic Stone Infusion', group: 'material', realm: 'mushoku', desc: 'Every magic item of the Six-Faced World runs on magic stones. So, now, do you.',
-      cost: { item: 'magicStone', base: 3, growth: 1.4 }, perLevel: { abilityDmgPct: 0.03, manaPct: 0.02 }, maxLevel: 15 },
+      cost: { item: 'magicStone', base: 3, growth: 1.12 }, perLevel: { abilityDmgPct: 0.03, manaPct: 0.02 }, maxLevel: 60 },
     swordStyleStudy: { id: 'swordStyleStudy', name: 'Three Great Styles', group: 'material', realm: 'mushoku', desc: 'Sword God, Water God, North God: a little of each, Paul-style.',
-      cost: { item: 'swordScroll', base: 3, growth: 1.45 }, perLevel: { crit: 0.01, accuracy: 0.015, playerEvasion: 0.003 }, maxLevel: 15 }
+      cost: { item: 'swordScroll', base: 3, growth: 1.135 }, perLevel: { crit: 0.01, accuracy: 0.015, playerEvasion: 0.003 }, maxLevel: 60 }
   });
 
   /* ---------- Research (realm one-time + repeatable) ---------- */

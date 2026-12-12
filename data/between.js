@@ -218,9 +218,9 @@
   });
   Object.assign(MD.data.upgrades, {
     voidTempering: { id: 'voidTempering', name: 'Void Tempering', group: 'material', realm: 'between', desc: 'Quench yourself in nothing. It hurts, and it works.',
-      cost: { item: 'voidShard', base: 4, growth: 1.4 }, perLevel: { atkPct: 0.015, hpPct: 0.01 }, maxLevel: 15 },
+      cost: { item: 'voidShard', base: 4, growth: 1.12 }, perLevel: { atkPct: 0.015, hpPct: 0.01 }, maxLevel: 60 },
     mirrorPolish: { id: 'mirrorPolish', name: 'Mirror Polish', group: 'material', realm: 'between', desc: 'Polish the glass until the reflections cannot quite hold on to you: mirrors copy your skills 3% weaker per level.',
-      cost: { item: 'mirrorGlass', base: 3, growth: 1.4 }, perLevel: { enemyAtkReduce: 0.003 }, maxLevel: 15 }
+      cost: { item: 'mirrorGlass', base: 3, growth: 1.12 }, perLevel: { enemyAtkReduce: 0.003 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     echoReading: { id: 'echoReading', name: 'Echo Reading', group: 'realm', realm: 'between', sage: 30, cost: 1.6e11, time: 3600, req: ['trailblazing'], needs: [{ type: 'realm', realm: 'between' }], mods: { analysisPct: 0.2 },

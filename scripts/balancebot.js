@@ -286,7 +286,7 @@
           const mats = Object.keys(c).filter(k => k !== 'essence' && k !== 'research' && MD.resources.itemCount(k) < c[k]).map(k => (MD.data.items[k] || {}).name || k);
           if (!rec) return nr.name + ': ' + r.name + ' key (' + ((MD.data.items[r.key] || {}).name || r.key) + ') only drops.';
           if (mats.length) return nr.name + ': ' + r.name + ' key needs ' + mats.join(', ') + '.';
-          if (c.essence && S.resources.essence < c.essence) return nr.name + ': saving ' + MD.fmt(c.essence) + ' Essence for the ' + r.name + ' key (has ' + MD.fmt(S.resources.essence) + ').';
+          if (c.essence && S.resources.essence < c.essence) return nr.name + ': saving ' + MD.fmt(c.essence) + ' Essence for the key to ' + r.name + ' (has ' + MD.fmt(S.resources.essence) + ').';
         }
         if (worst <= 1.1) return nr.name + ': ' + r.name + ' too strong (Great Sage odds ' + worst.toFixed(2) + ').';
         return nr.name + ': ' + r.name + ' ready.';

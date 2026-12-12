@@ -168,9 +168,9 @@
   });
   Object.assign(MD.data.upgrades, {
     bloodTransfusion: { id: 'bloodTransfusion', name: 'Blood Transfusion', group: 'material', realm: 'chainsaw', desc: 'A hybrid needs blood. You have vials.',
-      cost: { item: 'bloodVial', base: 3, growth: 1.45 }, perLevel: { lifesteal: 0.005, hpPct: 0.02 }, maxLevel: 15 },
+      cost: { item: 'bloodVial', base: 3, growth: 1.225 }, perLevel: { lifesteal: 0.005, hpPct: 0.02 }, maxLevel: 30 },
     devilMeat: { id: 'devilMeat', name: 'Devil Meat', group: 'material', realm: 'chainsaw', desc: 'Public Safety does not recommend it. Predator does.',
-      cost: { item: 'devilFlesh', base: 3, growth: 1.4 }, perLevel: { atkPct: 0.03, devourBonus: 0.005 }, maxLevel: 15 }
+      cost: { item: 'devilFlesh', base: 3, growth: 1.12 }, perLevel: { atkPct: 0.03, devourBonus: 0.005 }, maxLevel: 60 }
   });
   Object.assign(MD.data.research, {
     devilHunting: { id: 'devilHunting', name: 'Devil Hunting', group: 'realm', realm: 'chainsaw', sage: 16, cost: 4e6, time: 3600, req: ['deerLogicStudy'], needs: [{ type: 'realm', realm: 'chainsaw' }], mods: { dmgPct: 0.05, fearResist: 0.1, mindProtection: 1 },
