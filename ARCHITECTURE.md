@@ -68,6 +68,7 @@ data/loops.js              Return by Death Loops: scenarios, Witch's Scent
 data/tech.js               Technology tree: projects, new materials/recipes/gear/skills
 data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard shop
 data/system.js             the System (code PLAYER): config, the five stats, Daily Quests, jobs, hidden quests/titles
+data/styles.js             style features: Exploit, Aha's masks, Results Screen ranks (pure data)
 data/cards.js              Great Sage's Card Table: card config, Great Sage's Wheel, card kinds, card backs, card achievements
 data/fate.js               Servant classes (class skills, affinity, Avenger), Fate, tournament and Grail Draft configuration
 data/melt.js               Meltlilith (Alter Ego), the Sakura Labyrinth raid and its enemies, Two Kinds of Hunger, meltConfig
@@ -128,6 +129,7 @@ scripts/tech.js            Technology tree: workshops, real-time projects, outpu
 scripts/supply.js          Just-in-Time Synthesis: plan/run crafting of missing materials (recursive) before a Technology project, craft or raid
 scripts/minigames.js       Kaijin's Forge (timing strikes for crafting), Shion's Kitchen (meals), Grail Shard shop
 scripts/system.js          the System (MD.system): Player Level from lifetime counters, stats, Daily Quests + Penalty Zone, Job Change trial, hidden quests/titles
+scripts/styles.js          one feature per interface style (MD.styles): Analysis Report, Command Line, Exploit, Aha's Masquerade, Results Screen
 scripts/cards.js           Great Sage's Card Table (MD.cards): skill cards, decks, Skill Deck Duel, Predator Draft, Great Sage's Gamble, Realm Conquest
 scripts/ciel.js            Raphael's guidance (auto room/boon/event choices) and Ciel's operations (dungeon delves, raid farming)
 scripts/fate.js            Servant slot: Noble Phantasm gauge, Command Seals, class affinity (Fate)
@@ -202,6 +204,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   grailWar:{ run: null|{ period, opponents:[3 master ids], round, wave }, titles, matches, best }   // tournament                   // v17
   grailWar.blessing, grailWar.reroll:{ period, n } · kitchen:{ meal: null|{ name, tastes, mult, disaster, devoured, until }, cooked, disasters, book } · settings.handForge · flags.flawlessForge   // v18
   system:{ awakened, xp, level, points, alloc, respecDay, seen, daily:{ day, quests, done, streak, best, total }, penalty, job, jobReady, jobQuest, hidden, title, counters }   // v1.104.0 the System (default-filled, kept)
+  styles:{ report, forecast, ranks:{ 'realm:zone': 0..5 }, badges, last, mask:{ next, offer, until, active, activeUntil }, exploits }   // v1.105.0 style features (default-filled, kept)
   cards:{ auto, deck, back, backs, daily:{ day, n }, duel:{ wins, losses, beat }, draft:{ runs, best, clears }, conquest:{ wins, losses, draws, sweeps }, gamble:{ hlBest, hlWins, bjHands, tricks, staked, paid }, game }   // v1.103.0 (default-filled)
   arrow:{ attempts, awakened, rejections, streak, rejectedUntil } · tarot:{ readings, progress:{ cardId: n }, fated:{ enemyId: 'pending'|'met' }, last }   // v19
   den:{ patience, patienceAt, hands, won, lost, streak, best, caught, hand: null|{ stake, mine, his, cheated, tell, suspicious, raised }, dolls:{ id: true }, matches, match: null|{ doll, me, him, rounds, planned, hint, log }, games:{ cat, coin, rps, fmega, baseball }, week:{ id, points, rps, claimed, best, history }, bought:{ flag: true } }   // v20 (games v1.70.0, week/bought v1.71.0; default-filled)

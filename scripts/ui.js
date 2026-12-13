@@ -162,6 +162,9 @@
       B.on('den:changed', () => U.markDirty('den'));
       B.on('walpurgis:changed', () => U.markDirty('raids'));
       B.on('cards:changed', () => U.markDirty('raids'));
+      B.on('styles:offer', () => { U.markDirty('combat'); U.toast('🎭 Aha offers you three masks. Pick one on the Combat tab within two minutes.', 'level'); });
+      B.on('styles:badge', p => U.toast('🩸 P-RANK on every zone of <b>' + esc(MD.data.realms[p.realm].name) + '</b>. Badge earned.', 'level'));
+      B.on('codes:changed', () => U.cmdline());
       // The System (v1.104.0): System windows instead of plain toasts
       { const sys = () => U.markDirty('system', 'overview'), win = (t, b) => U.sysWindow(t, b);
         B.on('system:tick', () => U.markDirty('system')); B.on('system:changed', sys);
@@ -425,6 +428,25 @@
       setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 3800);
     },
 
+    /** RETRO: the Command Line, a prompt fixed at the bottom of the screen while the theme is on. */
+    cmdline() {
+      let el = document.getElementById('cmdline'); const on = MD.codes.on('retro');
+      if (!on) { if (el) el.remove(); return; }
+      if (el) return;
+      document.body.insertAdjacentHTML('beforeend', '<div class="cmdline" id="cmdline"><div class="cmd-out" id="cmd-out" aria-live="polite"></div><label class="cmd-in"><span>C:\\SAGE&gt;</span><input id="cmd-input" type="text" autocomplete="off" spellcheck="false" aria-label="Command line (type help)"></label></div>');
+      el = document.getElementById('cmdline'); const inp = document.getElementById('cmd-input'), outEl = document.getElementById('cmd-out'), hist = U.cmdHist || (U.cmdHist = []); let hi = hist.length;
+      const print = lines => { for (const l of lines) { const d = document.createElement('div'); d.textContent = l; outEl.appendChild(d); } while (outEl.children.length > 60) outEl.firstChild.remove(); outEl.scrollTop = outEl.scrollHeight; };
+      print(['Great Sage terminal. Type help.']);
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { const v = inp.value; inp.value = ''; if (!v.trim()) return; hist.push(v); hi = hist.length; print(['> ' + v]); const r = MD.styles.command(v);
+          if (r.clear) outEl.innerHTML = ''; print(r.lines); if (r.tab) { if (PANELS[r.tab]) U.setTab(r.tab); else print(['tab: no tab called "' + r.tab + '"']); } U.markDirty('combat'); }
+        else if (e.key === 'ArrowUp') { if (hi > 0) { hi--; inp.value = hist[hi]; } e.preventDefault(); }
+        else if (e.key === 'ArrowDown') { if (hi < hist.length) { hi++; inp.value = hist[hi] || ''; } e.preventDefault(); }
+        else if (e.key === 'Tab') { const w = inp.value.trim().toLowerCase(), m = MD.styles.commandNames().filter(c => c.startsWith(w)); if (w && m.length === 1) inp.value = m[0] + ' '; else if (w && m.length) print([m.join('  ')]); e.preventDefault(); }
+        e.stopPropagation();
+      });
+    },
+
     /** The System: a glowing blue window (a toast with a header). */
     sysWindow(head, body) { U.toast('<div class="sys-head">[ ' + esc(head) + ' ]</div><div class="sys-body">' + esc(body) + '</div>', 'system'); },
     sysOffer() {
@@ -618,6 +640,7 @@
     applySettings() {
       document.body.classList.toggle('reduce-motion', !!MD.state.settings.reduceMotion);
       document.body.classList.toggle('retro', MD.codes.on('retro')); // RETRO
+      U.cmdline(); // RETRO: the Command Line
       { const th = MD.codes.uiTheme(), T = MD.data.uiThemes, b = document.body, keys = Object.keys(T.silverWolf.vars); // SILVER-WOLF, AHA, PATHSTRIDER
         if (th) { b.dataset.theme = th; for (const k in T[th].vars) b.style.setProperty(k, T[th].vars[k]); } else { delete b.dataset.theme; keys.forEach(k => b.style.removeProperty(k)); } }
       if (!MD.codes.on('photoMode')) U.photo(false);
@@ -1085,6 +1108,10 @@
     deckAdd: d => { MD.cards.addToDeck(d.id); },
     deckRemove: d => { MD.cards.removeFromDeck(d.id); },
     cardBack: d => { MD.cards.setBack(d.id); },
+    // Style features (v1.105.0)
+    exploitStart: () => { MD.styles.exploitStart(); U.markDirty('combat'); },
+    exploitPress: d => { MD.styles.exploitPress(d.v); },
+    takeMask: d => { MD.styles.takeMask(d.id); },
     // The System (v1.104.0)
     sysAwaken: () => U.sysOffer(),
     sysAssign: d => { MD.system.assign(d.id, d.v === 'all' ? MD.system.st().points : +d.v || 1); },
@@ -1582,6 +1609,46 @@
 
   /* ---------------- Combat ---------------- */
   PANELS.combat = {
+    /** The live card of the current style's feature (v1.105.0): Analysis Report, Exploit, Aha's masks, Results Screen. */
+    styleHTML() {
+      const ST = MD.styles, S = ST.st(), look = ST.look(), f = MD.combat.rt.fight, pct = v => Math.round(v * 100) + '%';
+      const card = (cls, t, b) => '<div class="card style-card ' + cls + '"><div class="card-head"><h2>' + t + '</h2></div>' + b + '</div>';
+      const list = (rows, empty) => rows.length ? '<ul class="fx">' + rows.map(r => '<li>' + esc(r.k) + ' <b>' + pct(r.pct) + '</b></li>').join('') + '</ul>' : '<p class="dim" style="margin:0">' + empty + '</p>';
+      if (look === 'sage') {
+        if (MD.codes.silent()) return '';
+        const r = S.report, fc = S.forecast, out = [];
+        if (fc && f && f.enemy && f.enemy.name === fc.enemy && f.enemy.boss) out.push('<div class="style-line"><b>Forecast · ' + esc(fc.enemy) + ':</b> ' + (fc.win ? 'you should win' : 'you are likely to lose') + ' (odds ×' + fc.margin.toFixed(2) + '). This fight is decided by <b>' + fc.need + '</b>.</div>');
+        if (r) { out.push('<div class="style-line"><b>' + (r.won ? '✓ Victory' : '✗ Defeat') + ' · ' + esc(r.enemy) + '</b> <span class="dim">in ' + r.secs + ' s</span></div>' +
+          '<div class="grid grid-2"><div><div class="kicker">Your damage</div>' + list(r.dealt, 'None recorded.') + '</div><div><div class="kicker">Damage taken</div>' + list(r.taken, 'Nothing hit you.') + '</div></div>' +
+          (r.next ? '<div class="style-line"><b>Next step:</b> ' + esc(r.next.name) + ' for ◆ ' + fmt(r.next.cost) + (r.next.can ? ' (you can afford it now)' : '') + '.</div>' : '')); }
+        if (!out.length) return '';
+        const who = MD.evolution.uniqueName('greatSage');
+        return card('sage-report', '◉ ' + esc(who) + ' · Analysis Report', out.join(''));
+      }
+      if (look === 'silverWolf') {
+        const x = f && f.exploit;
+        if (x) { const left = Math.max(0, Math.ceil((x.until - Date.now()) / 1000));
+          return card('exploit', '🐺 EXPLOIT · ' + left + ' s', '<div class="exploit-seq">' + x.seq.map((g, i) => '<span class="' + (i < x.i ? 'done' : i === x.i ? 'cur' : '') + '">' + g + '</span>').join('') + '</div>' +
+            '<div class="exploit-pad">' + x.pool.map(g => '<button class="btn" data-action="exploitPress" data-v="' + esc(g) + '">' + g + '</button>').join('') + '</div><p class="dim" style="margin:6px 0 0;font-size:12px">Enter the sequence in order.</p>'); }
+        if (ST.exploitReady()) return card('exploit', '🐺 EXPLOIT', '<p style="margin:0 0 8px">A boss. Implant a bug: solve the sequence in ' + MD.data.styleConfig.exploit.secs + ' s and it is weak to every hit for ' + MD.data.styleConfig.exploit.dur + ' s.</p><button class="btn primary" data-action="exploitStart">Run exploit.exe</button>');
+        if (f && f.enemy && f.enemy.bug && f.elapsed < f.enemy.bug.until) return card('exploit', '🐺 BUG ACTIVE', '<p style="margin:0">' + esc(f.enemy.name) + ' is weak to every hit for <b>' + Math.ceil(f.enemy.bug.until - f.elapsed) + ' s</b>.</p>');
+        return '';
+      }
+      if (look === 'aha') {
+        const m = S.mask, now = MD.state.meta.playtime, A = MD.data.ahaMasks;
+        if (m.offer) return card('masks', '🎭 Aha\'s Masquerade · ' + Math.ceil(m.until - now) + ' s', '<p class="dim" style="margin:0 0 8px">Pick one. Aha promises at least one is a joke.</p><div class="mask-row">' +
+          m.offer.map(id => '<button class="btn mask-btn" data-action="takeMask" data-id="' + id + '"><span class="mask-ic">' + A[id].icon + '</span><b>' + esc(A[id].name) + '</b><span class="dim">' + esc(A[id].text) + '</span></button>').join('') + '</div>');
+        if (m.active && now < m.activeUntil) return card('masks', '🎭 ' + esc(A[m.active].name), '<p style="margin:0">' + esc(A[m.active].text) + ' <span class="dim">' + Math.ceil(m.activeUntil - now) + ' s left.</span></p>');
+        return card('masks', '🎭 Aha\'s Masquerade', '<p class="dim" style="margin:0">The next masks in ' + MD.fmtTime(Math.max(0, (m.next || now + MD.data.styleConfig.mask.every) - now)) + ' of play.</p>');
+      }
+      if (look === 'blood') {
+        const r = S.last; if (!r) return card('results', '🩸 RESULTS', '<p class="dim" style="margin:0">Win a zone fight to be ranked.</p>');
+        const key = MD.state.realm.current + ':' + MD.state.realm.zone, best = S.ranks[key], R = MD.data.realms[MD.state.realm.current], main = R.zones.filter(z => !z.secret), ps = main.filter(z => S.ranks[R.id + ':' + z.id] === 5).length;
+        return card('results', '🩸 RESULTS', '<div class="uk-res"><div class="uk-rank r-' + r.rank + '">' + r.rank + '</div><dl class="kv"><dt>Enemy</dt><dd>' + esc(r.enemy) + '</dd><dt>Time</dt><dd>' + r.secs + ' s</dd><dt>Damage taken</dt><dd>' + pct(r.hurt) + ' of max HP</dd><dt>Skills used</dt><dd>' + r.skills + '</dd><dt>Best here</dt><dd>' + (best != null ? ['D', 'C', 'B', 'A', 'S', 'P'][best] : '—') + '</dd></dl></div>' +
+          '<p class="dim" style="margin:6px 0 0;font-size:12px">P-ranks in ' + esc(R.name) + ': ' + ps + ' / ' + main.length + (S.badges[R.id] ? ' · 🩸 badge earned' : ' · all of them earn a badge') + '. Badges: ' + Object.keys(S.badges).length + '.</p>');
+      }
+      return '';
+    },
     build() {
       const st = MD.state, prog = MD.combat.progress(), zones = MD.combat.realm().zones, z = MD.combat.zone();
       const auto = MD.sage.has('autocast'), routine = MD.combat.automation();
@@ -1683,7 +1750,7 @@
         (MD.codes.on('dpsMeter') ? '<div class="card"><div class="card-head"><h2>📊 DPS meter</h2><span class="dim" style="font-size:12px">last ' + MD.codes.WINDOW + ' s of game time</span></div><div data-k="dps"></div></div>' : '') +
         '<div class="card"><div class="card-head"><h2>Combat Log</h2><span class="dim" style="font-size:12px">newest first</span></div><ul class="log" data-k="clog"></ul></div>' +
         '</div>' +
-        '<div class="stack"><div class="card sage-card"><div class="card-head"><h2>' + esc(MD.evolution.uniqueName('greatSage')) + ' · Analysis</h2><span class="kicker" data-k="sagelvl"></span></div><div data-k="sagebody"></div></div></div>' +
+        '<div class="stack"><div data-k="style"></div><div class="card sage-card"><div class="card-head"><h2>' + esc(MD.evolution.uniqueName('greatSage')) + ' · Analysis</h2><span class="kicker" data-k="sagelvl"></span></div><div data-k="sagebody"></div></div></div>' +
         '</div>';
     },
     live(k) {
@@ -1846,6 +1913,8 @@
       if (k.dps) { const D = MD.codes.dpsRows(), top = D.rows.slice(0, 10), mx = top.length ? top[0].dps : 1;
         setHTML(k.dps, !top.length ? '<p class="dim" style="margin:0">No damage dealt yet.</p>' : '<div class="dps-total">Total <b>' + fmt(D.total, 1) + '</b> /s</div>' +
           top.map(r => '<div class="dps-row"><span class="nm">' + esc(r.key) + '</span><span class="dps-bar"><i style="width:' + (100 * r.dps / mx).toFixed(1) + '%"></i></span><b>' + fmt(r.dps, 1) + '</b><span class="dim">' + MD.fmtPct(r.dps / Math.max(1e-9, D.total)) + '</span></div>').join('')); }
+      if (k.style) setHTML(k.style, PANELS.combat.styleHTML()); // one feature per interface style (v1.105.0)
+      document.body.classList.toggle('aha-tiny', MD.styles.joke('tiny'));
       // Great Sage card
       setText(k.sagelvl, 'Sage Lv ' + st.sage.level);
       setHTML(k.sagebody, PANELS.combat.sageHTML());

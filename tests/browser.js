@@ -1050,6 +1050,21 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '61-system.png'), fullPage: true });
   await page.evaluate(() => { MD.codes.toggle('player'); MD.ui.applySettings(); MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !document.body.dataset.theme && MD.system.awakened() && !document.querySelector('.tabs [data-tab="system"]').hidden), 'System: switching the look off keeps the System');
+  // Style features (v1.105.0): RETRO's Command Line, AHA's masks, BLOOD-IS-FUEL's Results Screen
+  await page.evaluate(() => { MD.codes.redeem('RETRO'); MD.ui.applySettings(); MD.ui.setTab('combat'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !!document.getElementById('cmd-input')), 'RETRO: the Command Line appears');
+  await page.fill('#cmd-input', 'help'); await page.press('#cmd-input', 'Enter'); await page.waitForTimeout(150);
+  await page.fill('#cmd-input', 'tab realms'); await page.press('#cmd-input', 'Enter'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /Commands:/.test(document.getElementById('cmd-out').textContent) && MD.ui.tab === 'realms'), 'RETRO: typed commands answer and can open a tab');
+  await page.screenshot({ path: path.join(out, '63-retro-cmdline.png') });
+  await page.evaluate(() => { const S = MD.state.styles; MD.codes.redeem('AHA'); MD.ui.applySettings(); S.mask.offer = ['greed', 'ha', 'nothing']; S.mask.until = MD.state.meta.playtime + 100; MD.ui.setTab('combat'); MD.ui.markDirty('*'); }); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !document.getElementById('cmdline') && document.querySelectorAll('[data-action="takeMask"]').length === 3), 'AHA: the Command Line goes; Aha offers three masks on the Combat tab');
+  await page.click('[data-action="takeMask"][data-id="greed"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.state.styles.mask.active === 'greed'), 'AHA: picking a mask puts it on');
+  await page.evaluate(() => { MD.codes.redeem('BLOOD-IS-FUEL'); MD.ui.applySettings(); MD.state.styles.last = { rank: 'P', i: 5, enemy: 'Test', secs: 1, hurt: 0, skills: 3 }; MD.ui.markDirty('*'); }); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => /RESULTS/.test(document.querySelector('.panel.active').textContent) && !!document.querySelector('.uk-rank.r-P')), 'BLOOD-IS-FUEL: the Results Screen shows the last rank');
+  await page.screenshot({ path: path.join(out, '64-results.png') });
+  await page.evaluate(() => { MD.codes.toggle('bloodIsFuel'); MD.ui.applySettings(); MD.ui.markDirty('*'); });
   // True Dragon Ascension via the UI (the game is restored afterwards: later checks expect this life's progress)
   await page.evaluate(() => { window._preAscend = MD.saveManager.exportString(); });
   await page.evaluate(() => { const st = MD.state, fb = MD.ascension.finalBoss(); st.prestige.count = Math.max(5, st.prestige.count); st.dragon.lives0 = 0; st.evolution.species = Math.max(3, st.evolution.species);
