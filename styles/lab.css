@@ -43,3 +43,9 @@ details#lab-from summary { cursor: pointer; color: var(--accent); }
 .lab-log { list-style: none; padding: 0; margin: 8px 0 0; max-height: 360px; overflow: auto; font-size: 13px; }
 .lab-log li { padding: 2px 0; }
 .lab-log .k-realm { color: var(--accent); } .lab-log .k-prestige { color: #c9a7ff; } .lab-log .k-death, .lab-log .k-error { color: #ff9a9a; } .lab-log .k-stuck { color: #f4a261; }
+/* Fight sandbox (v1.110.0) */
+.lab-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+.lab-table th, .lab-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.lab-table th { color: var(--dim); font-weight: 500; }
+#sb-card select, #sb-card input[type=number] { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: 6px; padding: 4px 6px; }
+#sb-card textarea { width: 100%; }

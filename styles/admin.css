@@ -61,3 +61,8 @@
   .adm-nav-btn { white-space: nowrap; }
   .adm-search { width: 100%; }
 }
+.adm-tree { border-top: 1px solid var(--a-line); padding: 4px 0; }
+.adm-tree summary { cursor: pointer; padding: 3px 0; }
+.adm-tree[open] { padding-bottom: 8px; }
+.adm-tree .adm-row { padding-left: 14px; }
+.adm .c-good { color: var(--a-acc); }

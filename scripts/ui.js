@@ -230,6 +230,8 @@
       U.applySettings();
     },
 
+    /** Run a named click action from another file (the Admin console reuses Export / Import). */
+    act(name, d) { const fn = ACTIONS[name]; if (fn) fn(d || {}); },
     markDirty(...names) { for (const n of names) U.dirty[n] = true; },
     flagTab(name) { if (U.tab !== name) { const b = $('.tabs [data-tab="' + name + '"]'); if (b && !b.querySelector('.badge-dot')) b.insertAdjacentHTML('beforeend', '<span class="badge-dot"></span>'); MD.nav.sync(); } },
 

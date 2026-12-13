@@ -12,6 +12,7 @@ fonts/                     Cinzel, Inter, JetBrains Mono (subset WOFF, SIL OFL; 
 styles/main.css            design tokens, base typography, theme
 styles/layout.css          app grid, header, sidebar/tabs, responsive breakpoints
 styles/components.css      cards, bars, buttons, modals, toasts, log, rarity styles
+data/adminpresets/*.js     Admin scenario presets (balance-bot save codes), loaded on demand by the Admin console only
 styles/admin.css           the Admin console's own dark console look (scoped under .adm, ignores the UI theme)
 scripts/core.js            namespace MD, event bus, number formatting, math helpers
 data/abilities.js          ability definitions (pure data)
@@ -44,6 +45,7 @@ data/ultrakill.js          secret realm ULTRAKILL (Blood is Fuel, style meter, a
 scripts/threat.js          enemy threat: the threat curve (HP/ATK factor above zone level ×150, boss HP, kill rewards) and TenSura ranks + EP for display; loaded by the game and the wiki
 scripts/wiki.js            the player wiki (wiki.html): reads MD.data only, hash routes, spoiler toggle, cross references (where to get / used in)
 scripts/balancebot.js      the balance-pass bot (a player who uses every mechanic, fake clock); used by lab.html and tests/balance.js, never by the game
+scripts/sandbox.js         the Fight sandbox on lab.html (v1.110.0): fights one enemy many times with a save from the URL or pasted; never touches the real save
 scripts/labpage.js         the Balance lab page (lab.html, linked from the Admin tab): live run, realm timeline, compare reports, save codes
 data/diaries.js            secret realm The Slime Diaries (Seasons of Tempest: the season follows the clock; scripts/diaries.js)
 data/starrail.js           secret realm Honkai: Star Rail (Weakness Break, Paths, six arc raids, God Mode; scripts/starrail.js)

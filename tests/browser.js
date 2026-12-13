@@ -495,6 +495,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => document.querySelectorAll('.panel.active .adm-nav-btn').length >= 12 && !!document.querySelector('.panel.active [data-f="path"][data-id="den.patience"]')), 'admin: a section for every system (Minigames shown)');
   await page.fill('[data-f="path"][data-id="den.patience"]', '7'); await page.press('[data-f="path"][data-id="den.patience"]', 'Enter'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.state.den.patience === 7), 'admin: edit a value by its state path via UI');
+  // v1.110.0: time, testing tools, inspector, raw tree
+  for (const sec of ['time', 'tools', 'inspect', 'raw']) { await page.click('[data-action="adm"][data-op="sec"][data-v="' + sec + '"]'); await page.waitForTimeout(150); }
+  ok(await page.evaluate(() => document.querySelectorAll('.panel.active details.adm-tree').length > 20), 'admin: the raw state tree lists every part of the save');
+  await page.click('[data-action="adm"][data-op="sec"][data-v="tools"]'); await page.click('[data-action="adm"][data-op="doctor"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => /No problems found|Fix/.test(document.querySelector('.panel.active .adm-main').textContent)), 'admin: the save doctor reports');
   await page.screenshot({ path: path.join(out, '22-admin.png'), fullPage: true });
   await clickTab('settings'); await page.waitForTimeout(300);
   await page.click('[data-action="adminRevoke"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
@@ -1215,6 +1220,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
     ok(lr.done && lr.snaps === 1 && !lr.errs.length && lr.svg && lr.rows >= 1 && lr.md > 1000, 'Balance lab: a 1.25 h run finishes with a chart, a table, a save code and a summary ' + JSON.stringify(lr));
     ok(!lerr.length && !ext.length, 'Balance lab: no page errors, nothing loaded from other sites ' + JSON.stringify(lerr.concat(ext)));
     await lp.close();
+    // v1.110.0 Fight sandbox: the Admin tab opens the lab with this save, an enemy and a number of fights in the URL
+    { const code = await page.evaluate(() => MD.saveManager.exportString()); const sp = await browser.newPage(); const serr = []; sp.on('pageerror', e => serr.push(e.message));
+      await sp.goto('file://' + path.join(__dirname, '..', 'lab.html') + '#sandbox=1&enemy=caveSpring&n=3&save=' + encodeURIComponent(code));
+      await sp.waitForSelector('#sb-out h3', { timeout: 60000 });
+      ok(/3 \/ 3 won|won/.test(await sp.textContent('#sb-out')) && !serr.length, 'Fight sandbox: runs fights with the save from the URL and reports them ' + JSON.stringify(serr)); await sp.close(); }
     ok(await page.evaluate(() => MD.saveManager.exportString().length) > 0 && saveBefore > 0, 'the game page is unaffected by the lab');
     if (tabBefore === 'settings') await page.evaluate(() => MD.ui.setTab('settings')); }
   // The player wiki (wiki.html): linked from Settings, every section renders, spoilers stay hidden until asked
