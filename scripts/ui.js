@@ -924,7 +924,7 @@
       title: 'Absorb ' + MD.data.equipment[d.id].name + '?',
       html: '<p>' + esc(MD.equipment.absorbText(d.id)) + '.</p><p><b>The item is destroyed.</b> You keep the imprint forever instead of wearing it. Get the item again and absorb it again to raise the imprint (up to Lv ' + MD.equipment.IMPRINT_MAX + ').</p>' +
         '<p class="dim">Imprints that count: ' + Math.min(MD.equipment.activeImprints().length, MD.equipment.imprintCap()) + ' / ' + MD.equipment.imprintCap() + ' (Stomach Expansion and Predator\'s evolutions raise this; the strongest count first).</p>',
-      buttons: [{ label: 'Keep the item' }, { label: 'Absorb', cls: 'danger', onClick: () => { MD.equipment.absorb(d.id); } }]
+      buttons: [{ label: 'Keep the item' }, { label: 'Absorb', cls: 'danger', onClick: () => { if (MD.equipment.absorb(d.id)) U.markDirty('inventory', 'abilities', 'overview'); } }]
     }),
     craft2: d => {
       if (!MD.equipment.canCraft(d.id)) { if (!d.supplied) U.supplyThen('craft2', d.id, 'craft', () => ACTIONS.craft2(Object.assign({}, d, { supplied: true }))); return; }
@@ -2766,7 +2766,7 @@
       all.sort((a, b) => EQ.imprintWeight(b) - EQ.imprintWeight(a));
       const chips = all.map(id => { const im = EQ.imprint(id), act = on.indexOf(id) >= 0;
         return '<span class="chip' + (act ? ' weak' : '') + '" data-tip="' + esc(Math.round(EQ.imprintWeight(id) * 100) + '% of its stats' + (act ? '' : ' — not counting: the stomach is full')) + '">' + esc(EQ.def(id).name) + ' · Lv ' + im.n + '</span>'; }).join(' ');
-      return '<details class="lore-box" style="margin-top:6px"><summary>🫧 Imprints: ' + on.length + ' / ' + cap + ' counting (' + all.length + ' absorbed)</summary><p class="dim" style="font-size:12.5px">Every absorbed item leaves a share of its stats. Stomach Expansion (+2 each level) and Predator\'s evolutions (+5 each) let more of them count; the strongest count first.</p><div>' + chips + '</div></details>';
+      return '<details class="lore-box" data-dk="imprints" style="margin-top:6px"><summary>🫧 Imprints: ' + on.length + ' / ' + cap + ' counting (' + all.length + ' absorbed)</summary><p class="dim" style="font-size:12.5px">Every absorbed item leaves a share of its stats. Stomach Expansion (+2 each level) and Predator\'s evolutions (+5 each) let more of them count; the strongest count first.</p><div>' + chips + '</div></details>';
     },
     /** Great Sage's Loot Ledger, Named Monsters, chests, Zone Trophies and pristine materials. */
     ledgerView() {
