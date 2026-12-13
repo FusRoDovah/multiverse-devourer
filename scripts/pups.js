@@ -27,7 +27,7 @@
       if (!PU.canBreed(a, b)) return false;
       const c = PU.cost(), st = PU.st();
       MD.resources.spend('essence', c.essence); MD.resources.spendItem('wolfFang', c.wolfFang);
-      st.litter = { a: +a, b: +b, end: Date.now() + C().breedMin * 60000 };
+      st.litter = { a: +a, b: +b, end: Date.now() + C().breedMin * 60000 * MD.utility.litterMult() }; // Monster User Shield: twice as fast
       st.bred++;
       MD.log('🐺 ' + PU.parentName(a) + ' and ' + PU.parentName(b) + ' are expecting a litter.', 'info');
       MD.bus.emit('pups:changed');

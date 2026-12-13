@@ -98,7 +98,7 @@
     /** Settle a caravan that has arrived. Returns the log entry. */
     settle(c, rng) {
       const r = rng || Math.random, st = CV.st(), e = CV.esc(c.escort);
-      let mult = CV.saleMult(c.escort), haggled = false;
+      let mult = CV.saleMult(c.escort) + MD.utility.saleBonus(c), haggled = false; // Mitsugoshi caravans sell higher
       if (e.haggle && r() < e.haggle.chance) { mult += e.haggle.bonus; haggled = true; }
       let proceeds = c.qty * CV.price(c.cargo, c.dest, c.end) * mult;
       const ambushed = r() < CV.risk(c.dest, c.escort);

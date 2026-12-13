@@ -19,7 +19,7 @@
       const items = MD.state.items, a = MD.state.alchemy, lock = a.locked || {}, pick = a.pick;
       if (pick && AL.payable(pick) && (items[pick] || 0) >= need) return pick; // your choice first
       let best = null, bestN = 0;
-      for (const k in MD.data.tradeGoods) { if (!AL.payable(k) || lock[k]) continue; const n = items[k] || 0; if (n > bestN) { best = k; bestN = n; } }
+      for (const k in MD.data.tradeGoods) { if (!AL.payable(k) || lock[k] || MD.utility.vaulted(k)) continue; /* Treasury Guardian: the vault is never spent */ const n = items[k] || 0; if (n > bestN) { best = k; bestN = n; } }
       return best && bestN >= need ? best : null;
     },
     /** Can this item ever pay (a trade good that is not reserved)? */

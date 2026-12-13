@@ -226,6 +226,8 @@
       B.on('save:done', () => U.saveIndicator('saved'));
       B.on('save:error', p => { U.saveIndicator('error'); U.toast('Save failed: ' + esc(p.error), 'warn'); });
       B.on('offline:summary', s => U.showOfflineSummary(s));
+      B.on('utility:changed', () => U.markDirty('inventory', 'tempest'));
+      B.on('utility:room', s => { U.markDirty('inventory'); if (s) U.modal({ title: '⏳ Room of Spirit and Time', html: () => '<p>A day outside, a year inside: <b>' + MD.fmtTime(s.applied) + '</b> passed in the Room while no time passed outside.</p>' + U.awayHTML(s) }); });
       U.markDirty('*');
       U.applySettings();
     },
@@ -1311,6 +1313,10 @@
       buttons: [{ label: 'Keep fighting' }, { label: 'Give up', cls: 'danger', onClick: () => { MD.dungeons.giveUp(); } }] }),
     abandonRaid: () => U.modal({ title: 'Abandon the raid?', html: '<p>This counts as a failure. The key is not refunded.</p>', buttons: [{ label: 'Keep fighting' }, { label: 'Abandon', cls: 'danger', onClick: () => { MD.raids.abandon(); } }] }),
     toggleAutoSynth: () => MD.automation.toggleSynth(),
+    utilToggle: d => { MD.utility.toggle(d.v); U.markDirty('inventory'); },
+    utilFollow: () => { const it = U.utilTrail || (MD.utility.st().trail || {}).item; if (!it) return; if (MD.utility.follow(it)) U.toast('🧵 Following the trail of ' + esc(MD.data.items[it].name) + '.', 'good'); else U.toast('No reachable zone yields that material right now.', 'warn'); U.markDirty('inventory', 'combat'); },
+    utilRoom: d => { const sec = d.v === 'all' ? MD.utility.bank() : Number(d.v) || 0; if (!MD.utility.spend(sec)) U.toast('The Room cannot be used right now (finish your raid, dungeon, climb or run first).', 'warn'); },
+    utilEgg: () => { const p = MD.utility.egg(); if (p) U.toast('🥚 ' + esc(p.name) + ' hatched from the egg lottery!', 'level'); U.markDirty('inventory', 'tempest'); },
     craft: () => MD.resources.craftPotion(),
     travel: d => { MD.combat.selectZone(+d.zone); U.setTab('combat'); },
     adminUnlock: () => {
@@ -1464,6 +1470,9 @@
     rebirthTarget: v => { const n = Math.max(1, Math.floor(+v || 0)); MD.state.dragon.auto.target = n; U.markDirty('prestige'); },
     abRealm: v => { U.abf.realm = v; U.markDirty('abilities'); },
     invRealm: v => { U.inv.realm = v; U.markDirty('inventory'); },
+    utilTrail: v => { U.utilTrail = v; U.markDirty('inventory'); },
+    utilVault: v => { MD.utility.setVault(v || null); U.markDirty('inventory'); },
+    utilKeep: v => { MD.utility.setKeep(Number(v) / 100); U.markDirty('inventory'); },
     pupA: v => { (U.pupSel = U.pupSel || { a: 0, b: '' }).a = v; U.markDirty('tempest'); },
     pupB: v => { (U.pupSel = U.pupSel || { a: 0, b: '' }).b = v; U.markDirty('tempest'); },
     gwReserve: v => { MD.grailWar.auto().reserve = Math.max(0, Math.floor(+v || 0)); U.markDirty('raids'); },
@@ -2261,6 +2270,8 @@
     whereFrom(id) {
       const d = MD.data.abilities[id], src = (d && d.source) || {}, st = MD.state;
       if (src.via === 'tarot') { const met = (st.stats.killsBy[src.enemy] || 0) > 0; return met ? 'Fully analyse ' + MD.data.enemies[src.enemy].name + ' (a fated encounter in the JoJo realm).' : 'Draw its tarot card in Avdol\'s readings (Abilities › Stands) until its user comes for you.'; }
+      if (src.type === 'foodChain') { const al = MD.data.allies[src.ally]; return 'Food Chain: with Gluttony, ' + (al ? al.name : 'an ally') + ' teaches it once evolved at the Harvest Festival (Tempest).'; }
+      if (src.type === 'den' && src.game === 'rps') return 'Win ' + MD.data.utilityConfig.rpsWins + ' games of rock-paper-scissors against Aqua (Gamblers\' Den): ' + Math.min(MD.data.utilityConfig.rpsWins, st.den.games.rps.won) + ' so far.';
       if (src.type === 'den') { const dl = MD.data.soulDolls.find(x => x.id === src.doll); return 'Win ' + (dl && dl.final ? 'against Terence himself' : 'the soul doll of ' + (dl ? dl.name : '???')) + ' in Terence\'s game room (Gamblers\' Den).'; }
       if (src.type === 'arrow') return 'Awakened by the Stand Arrow (Abilities › Stands).';
       if (src.enemy && (src.type === 'absorb' || src.type === 'copy' || src.type === 'boss')) {
@@ -2974,6 +2985,33 @@
           (own ? '<button class="btn sm ghost" data-action="rfSkill" data-tip="Open it in the Abilities tab">owned · skill</button>' : '<span class="chip weak">not found</span>') + '</div>';
       }).join('');
     },
+    /** Utility skills (v1.111.0): one block per owned skill, with its controls. Empty when you own none. */
+    utilityCard() {
+      const UT = MD.utility, u = UT.st(), CF = MD.data.utilityConfig, parts = [], nm = id => esc(MD.abilities.displayName(id));
+      const opt = (v, label, cur) => '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + esc(label) + '</option>';
+      if (UT.has('analyst')) {
+        const list = UT.trailable(), cur = U.utilTrail || (u.trail || {}).item || '', src = cur ? UT.sources(cur) : [], b = src[0];
+        parts.push('<h3>🧵 ' + nm('analyst') + '</h3><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select class="btn sm" data-change="utilTrail" aria-label="Material to trail"><option value="">Choose a material…</option>' + list.map(it => opt(it, MD.data.items[it].name, cur)).join('') + '</select>' +
+          (b ? '<button class="btn sm primary" data-action="utilFollow">Follow the trail</button>' : '') + '</div>' +
+          (cur ? '<p class="muted" style="font-size:12.5px;margin:6px 0 0">' + (b ? 'Best: <b>' + esc(b.zoneName) + '</b> (' + esc(MD.data.realms[b.realm].name) + ') · ≈' + fmt(b.perKill) + ' per kill' + (b.enemy ? ' · ' + esc(MD.data.enemies[b.enemy].name) + ' ≈' + fmt(b.enemyPer) + (MD.sage.has('scentTracking') ? ' (hunted with Scent Tracking)' : '') : '') + (src[1] ? ' · next: ' + esc(src[1].zoneName) + ' ≈' + fmt(src[1].perKill) : '') : 'No zone you can reach yields it.') + '</p>' : '') +
+          (u.trail ? '<p class="dim" style="font-size:12px;margin:4px 0 0">Trailing ' + esc(MD.data.items[u.trail.item].name) + ': duplicates in that zone bring it ×' + CF.trailMult + '.</p>' : ''));
+      }
+      if (UT.has('gospelInstructions')) parts.push('<h3>📖 ' + nm('gospelInstructions') + '</h3><div style="margin-top:6px">' + toggle(u.gospel, 'utilToggle', 'Start the cheapest research when a slot is free', 'data-v="gospel"') + '</div>');
+      if (UT.has('mitsugoshiCompany')) parts.push('<h3>💴 ' + nm('mitsugoshiCompany') + '</h3><div style="margin-top:6px">' + toggle(u.mitsugoshi, 'utilToggle', 'Send every free caravan with the best surplus', 'data-v="mitsugoshi"') + '</div>' +
+        '<label class="row" style="gap:6px;margin-top:6px"><span class="dim">Keep at home</span><select class="btn sm" data-change="utilKeep" aria-label="Share kept at home">' + [0, 25, 50, 75, 90].map(v => opt(String(v), v + '% of each good', String(Math.round(UT.keep() * 100)))).join('') + '</select></label>' + (MD.caravans.unlocked() ? '' : '<p class="c-warn" style="font-size:12.5px;margin:6px 0 0">Needs the Market in Tempest.</p>'));
+      if (UT.has('spiritTimeRoom')) { const bk = UT.bank(), can = UT.canSpend(60);
+        parts.push('<h3>⏳ ' + nm('spiritTimeRoom') + '</h3><p class="muted" style="font-size:12.5px;margin:6px 0">Stored: <b>' + MD.fmtTime(bk) + '</b> / ' + MD.fmtTime(CF.bankCap) + ' (10 min per hour of play)</p><div class="row" style="gap:6px;flex-wrap:wrap">' +
+          [[1800, '30 min'], [3600, '1 h'], ['all', 'All']].map(x => '<button class="btn sm" data-action="utilRoom" data-v="' + x[0] + '"' + (can && (x[0] === 'all' || bk >= x[0]) ? '' : ' disabled') + '>Spend ' + x[1] + '</button>').join('') + '</div>'); }
+      if (UT.has('treasuryGuardian')) { const have = Object.keys(MD.state.items).filter(it => UT.vaultable(it) && MD.resources.itemCount(it) > 0), v = u.vault || '';
+        if (v && have.indexOf(v) < 0) have.push(v);
+        parts.push('<h3>🎩 ' + nm('treasuryGuardian') + '</h3><label class="row" style="gap:6px;margin-top:6px"><span class="dim">Vault</span><select class="btn sm" data-change="utilVault" aria-label="Vault material"><option value="">Nothing</option>' + have.sort().map(it => opt(it, MD.data.items[it].name, v)).join('') + '</select></label>' +
+          '<p class="dim" style="font-size:12px;margin:4px 0 0">Automation never spends it; ' + Math.round(UT.carryShare() * 100) + '% survives reincarnation' + (v ? ' (now ' + fmt(Math.floor(MD.resources.itemCount(v) * UT.carryShare())) + ')' : '') + '.</p>'); }
+      if (UT.has('partyTricks')) parts.push('<h3>🎉 ' + nm('partyTricks') + '</h3><p class="muted" style="font-size:12.5px;margin:6px 0 0">' + (UT.showOn() ? '<b class="c-good">Aqua\'s show is on: ×' + CF.showMult + ' visitors!</b>' : 'Every Founder\'s Festival opens with a show: ×' + CF.showMult + ' visitors for ' + CF.showMin + ' minutes.') + '</p>');
+      if (UT.has('monsterUserShield')) parts.push('<h3>🐣 ' + nm('monsterUserShield') + '</h3><div style="margin-top:6px">' + toggle(u.autoBreed, 'utilToggle', 'Pair the two best wolves again after each litter', 'data-v="autoBreed"') + '</div>' +
+        '<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-action="utilEgg"' + (UT.eggReady() ? '' : ' disabled') + '>🥚 Egg lottery</button><span class="dim" style="font-size:12px">' + (u.eggDay === UT.dayKey() ? 'Back tomorrow.' : !MD.pups.unlocked() ? 'Needs Ranga\'s pups.' : MD.pups.room() < 1 ? 'The kennel is full.' : 'A free pup with a rare trait, once a day.') + '</span></div>');
+      if (UT.has('removeRust')) { const t = UT.polishTarget(); parts.push('<h3>🗿 ' + nm('removeRust') + '</h3><p class="muted" style="font-size:12.5px;margin:6px 0 0">' + (u.polishDay === UT.dayKey() ? 'Polished today. ' : '') + (t ? 'Next: ' + esc(MD.data.equipment[t].name) + ' (' + MD.equipment.qText(MD.state.equipment.owned[t].quality) + ').' : 'Every piece of gear already shines.') + '</p>'); }
+      return parts.length ? '<div class="section-title" style="margin-top:14px"><h2>⚙ Utility skills</h2></div><div class="card util-card">' + parts.join('<hr class="soft">') + '</div>' : '';
+    },
     /** Where each material comes from: { itemId: realmId } (enemies' absorb/drops, raid rewards, trade goods). Computed once. */
     itemHome() {
       if (PANELS.inventory._home) return PANELS.inventory._home;
@@ -3044,7 +3082,7 @@
         body = '<div class="mat-layout" style="margin-top:14px"><div><div class="section-title"><h2>Materials</h2><span class="dim">' + have.length + ' kinds · hover a material for what it is used for</span></div>' + mats + '</div>' +
           '<div><div class="section-title"><h2>Synthesis</h2></div><div class="card"><h3>🧪 Full Potion</h3><p class="muted" style="margin-top:6px">' + MD.resources.POTION_HERBS + ' Hipokute Herbs → 1 Full Potion (heals 60% below 30% HP). Carry up to ' + MD.resources.POTION_MAX + '. You have ' + MD.resources.itemCount('fullPotion') + '.</p>' +
           (potion ? '<button class="btn primary" data-action="craft" data-can="craft">Synthesise</button>' : '<p class="c-warn">Requires research: Full Potion Synthesis.</p>') +
-          (MD.automation.canAutoSynth() ? '<div style="margin-top:10px">' + toggle(MD.state.automation.autoSynth, 'toggleAutoSynth', 'Great Sage synthesises automatically') + '</div>' : '') + '</div></div></div>';
+          (MD.automation.canAutoSynth() ? '<div style="margin-top:10px">' + toggle(MD.state.automation.autoSynth, 'toggleAutoSynth', 'Great Sage synthesises automatically') + '</div>' : '') + '</div>' + PANELS.inventory.utilityCard() + '</div></div>';
       }
       return tabs + head + body;
     }
@@ -4325,7 +4363,7 @@
         ['Stands, the Stand Arrow\'s record and tarot destinies', 'jojo'], ['Servants, Holy Grail War and Grail Draft titles and the Grail Blessing', 'fate'], ['Meltlilith\'s heart', MD.state.melt && MD.state.melt.heart ? null : 'never'], ['The System: Player Level, stats, job, titles and your Daily Quest streak (an unfinished Job Change trial starts over)', MD.system.awakened() ? null : 'never'], ['Demon Purge: cleared levels, best times and its achievement', MD.codes.redeemed('ripAndTear') ? null : 'never'], ['Simulated Run: records and titles per Path, the weekly bonus', MD.codes.redeemed('paths') ? null : 'never'],
         ['Your walked Path in Honkai: Star Rail (each Path re-opens with its arc\'s raid)', 'starrail'], ['Shion\'s cooking experience (and your current meal)'], ['Souls freed from Terence\'s dolls and your poker record', 'jojo'],
         ['Servant ascension (Masterwork)', 'fate'], ['Hero powers and your best Trust', 'herox'], ['Your best Zenkai record', 'dragonball'], ['Your best Hero Association record', 'onepunch'],
-        ['Demon Lord favour from the Walpurgis Banquet'], ['Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road'], ['The Tempest Army: corps levels and missions on the march'], ['Harvest Festival evolutions of your allies'], ['Labyrinth guardians and Masters, treaties, tournament records (dormant until the Labyrinth Gate and the Embassy are rebuilt)'],
+        ['Utility skills: the Room of Spirit and Time\'s stored time, your autopilot switches, the trail — and part of the Treasury\'s vault material', MD.utility.owned().length ? null : 'never'], ['Demon Lord favour from the Walpurgis Banquet'], ['Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road'], ['The Tempest Army: corps levels and missions on the march'], ['Harvest Festival evolutions of your allies'], ['Labyrinth guardians and Masters, treaties, tournament records (dormant until the Labyrinth Gate and the Embassy are rebuilt)'],
         ['Your Shadow Army (soldiers and named shadows)', 'sololeveling'], ['Senshi\'s current meal and what is in his pot', 'delicious'], ['Sukuna\'s fingers you have eaten', 'jujutsu'], ['Your attention in Saiki\'s world (it calms down anyway)', 'saiki'], ['The strain of ascending, if you carry it (it wears off by itself)', 'abyss'],
         ['Isekai Quartet\'s Band Together! record', 'quartet'], ['Your Equivalent Exchange record', 'fma'], ['Gintama\'s current arc and episode count', 'gintama'], ['Your shield counter record', 'shield'], ['The Slime Diaries\' season record', 'diaries'], ['Return by Death Loop stars and Witch\'s Scent', 'rezero'],
         ['Finished Technology projects (the workshop reopens with the Research Institute)'], ['Rift Shards, Rift gear and Rift records'], ['Your Dragon Tree and Dragon Factors'], ['Loadout presets (abilities and gear you still own)'], ['Codes, challenge counters and lore secrets'], ['Total EP: species and archetype nodes are refunded in full']];

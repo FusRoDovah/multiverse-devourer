@@ -179,6 +179,7 @@
         case 'tournament': return 'The tournament.';
         case 'tech': return 'The tech tree.';
         case 'den': return 'Won in the Gamblers\' Den.';
+        case 'foodChain': return 'Food Chain: an evolved Tempest ally (' + E((D.allies[s.ally] || {}).name || '?') + ') teaches it once Predator is Gluttony.';
         case 'drop': case 'realm': return 'Found in ' + WK.realmLink(s.realm) + '.';
         case 'draft': case 'draftReward': return 'The Draft.';
         case 'loops': return 'The time loops.';

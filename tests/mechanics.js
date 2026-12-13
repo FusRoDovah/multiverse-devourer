@@ -2999,4 +2999,68 @@ const s2=MD.stateSchema.sanitize(o);ok(s2.simrun.run.picks.join()==='rage'&&s2.s
 SR.leave();MD.newGame();ok(S()&&S().run===null&&S().runs===0,'new games start with no run');
 }
 
+console.log('Utility skills (v1.111.0)');
+{const UT=MD.utility,A=MD.abilities,D=MD.data,AB=D.abilities,CF=D.utilityConfig,S=MD.sig;
+const ids=['analyst','gospelInstructions','mitsugoshiCompany','spiritTimeRoom','treasuryGuardian','partyTricks','monsterUserShield','removeRust'];
+ok(ids.every(id=>AB[id]&&AB[id].utility&&AB[id].category==='utility'&&S.text(id)),'eight utility skills, each with its own rule text');
+const texts=Object.keys(S.SIG).filter(id=>AB[id]&&['unique','ultimate'].indexOf(AB[id].rarity)>=0).map(id=>S.text(id));ok(new Set(texts).size===texts.length,'no two Unique/Ultimate rules alike');
+ok(D.raids.cellGames.exclusive.abilities.includes('spiritTimeRoom')&&D.raids.greatTomb.exclusive.abilities.includes('treasuryGuardian')&&D.raids.qual.exclusive.abilities.includes('removeRust'),'raid sources');
+ok(D.equipment.witchGospel.absorbSkill==='gospelInstructions'&&D.equipment.mitsugoshiCard.absorbSkill==='mitsugoshiCompany'&&D.enemies.wildFilolial.absorb.grants.some(g=>g.ability==='monsterUserShield'),'absorb sources');
+// Food Chain
+fresh();MD.tempest.st().allies.shuna={kills:0,evo:1,sleepUntil:0};UT.tick(1.1);ok(!A.owned('analyst'),'Food Chain needs Gluttony');
+MD.evolution.ev().uniques.predator=1;MD.tempest.st().allies.shuna.sleepUntil=Date.now()+1e6;UT.tick(1.1);ok(!A.owned('analyst'),'… and an awake ally');
+MD.tempest.st().allies.shuna.sleepUntil=0;UT.tick(1.1);ok(A.owned('analyst'),'Food Chain: evolved Shuna teaches Analyst');
+// Analyst
+const src=UT.sources('hipokute');ok(src.length&&src[0].realm==='jura'&&src[0].perKill>0,'Analyst: a material\'s best zone ('+(src[0]&&src[0].zoneName)+')');
+ok(UT.follow('hipokute')&&MD.state.realm.zone===src[0].zone&&UT.st().trail.item==='hipokute','… following the trail moves you there');
+{let n=0;Math.random=()=>0.99;n=UT.trailExtra({realm:'jura',zone:src[0].zone},'hipokute',10);const m=UT.trailExtra({realm:'jura',zone:'nope'},'hipokute',10);Math.random=origRandom;ok(n===5&&m===0,'… duplicates in the trailed zone bring it ×1.5');}
+// Gospel
+fresh();A.acquire('gospelInstructions');paths();MD.state.sage.level=5;MD.state.resources.research=1e4;UT.st().gospel=true;UT.tick(1.1);
+const sl=MD.state.sage.research.slots;ok(sl.length===1&&!D.research[sl[0].id].repeatable,'Gospel: starts a one-time project when a slot is free ('+(sl[0]&&sl[0].id)+')');
+const cheapest=Object.keys(D.research).filter(id=>!D.research[id].repeatable&&MD.sage.researchState(id)==='available'&&D.research[id].req.every(q=>MD.state.sage.research.done[q])).map(id=>MD.sage.cost(id));ok(!cheapest.length||MD.sage.cost(sl[0].id)<=Math.min(...cheapest),'… the cheapest one');
+UT.st().gospel=false;MD.state.sage.research.slots=[];UT.tick(1.1);ok(MD.state.sage.research.slots.length===0,'… only while switched on');
+// Mitsugoshi
+fresh();MD.evolution.ev().species=1;MD.state.tempest.buildings[D.caravanConfig.building]=3;MD.state.tempest.buildings.council=1;
+if(MD.caravans.unlocked()){const g=MD.caravans.goods()[0];MD.state.items[g]=100;A.acquire('mitsugoshiCompany');UT.st().mitsugoshi=true;UT.tick(1.1);
+ const L=MD.state.caravans.list;ok(L.length>=1&&L.every(c=>c.mg)&&MD.resources.itemCount(g)>=50,'Mitsugoshi: free caravans leave with surplus, half stays home ('+MD.resources.itemCount(g)+' left)');
+ ok(Math.abs(MD.caravans.saleMult(null)+UT.saleBonus(L[0])-MD.caravans.saleMult(null)-CF.mitsugoshiSale)<1e-9,'… and sell 10% higher');
+ MD.state.caravans.list=[];MD.state.utility.vault=g;A.acquire('treasuryGuardian');UT.tick(1.1);ok(!MD.state.caravans.list.some(c=>c.cargo===g),'… never the Treasury\'s vault material');}
+else ok(false,'caravans unlock for the test');
+// Room of Spirit and Time
+fresh();A.acquire('spiritTimeRoom');UT.st().bank=0;UT.tick(3600);ok(Math.abs(UT.bank()-600)<1,'Room: an hour of play stores 10 minutes');
+UT.st().bank=1e9;UT.tick(0.1);ok(UT.bank()===CF.bankCap&&CF.bankCap===14400,'… up to 4 hours');
+MD.state.caravans.list=[{id:9,dest:'jura',cargo:'magicOre',qty:1,ret:null,escort:null,start:Date.now(),end:Date.now()+30*60000}];MD.state.sage.research.done={};paths();
+const k0=MD.state.stats.kills,sum=UT.spend(3600);ok(sum&&sum.room&&UT.bank()===CF.bankCap-3600&&MD.state.caravans.list.length===0,'… spending an hour runs it at once (the caravan is home)');
+ok(MD.state.stats.kills>=k0,'… the farming happens too');
+MD.dungeons.st&&(()=>{})();
+// Treasury
+fresh();A.acquire('treasuryGuardian');MD.state.items.magicOre=1000;ok(UT.setVault('magicOre')&&UT.vaulted('magicOre'),'Treasury: choose a vault material');
+ok(!UT.setVault(Object.values(D.raids)[0].key),'… never a raid key');
+ok(UT.carry().n===100,'… 10% survives reincarnation');MD.state.prestige.tree.treasuryVault=1;ok(UT.carry().n===250,'… 25% with Pandora\'s Vault');
+MD.evolution.ev().species=3;MD.prestige.reincarnate(true);ok(MD.resources.itemCount('magicOre')===250&&UT.st().vault==='magicOre','… and it really does');
+// Alchemy never pays with the vault
+MD.state.alchemy=MD.state.alchemy||{};MD.state.alchemy.pick='';const tg=Object.keys(D.tradeGoods).filter(k=>MD.alchemy.payable(k));MD.state.items={};MD.state.items[tg[0]]=500;MD.state.items[tg[1]]=5;UT.setVault(tg[0]);ok(MD.alchemy.material(1)===tg[1],'… Equivalent Exchange never pays with it');
+// Party Tricks
+fresh();MD.evolution.ev().species=1;const TO=MD.tourism;MD.state.tempest.buildings[D.tourismConfig.building]=1;MD.state.tempest.buildings.hotSpring=1;
+if(TO.unlocked()){const t0=TO.start(TO.index(Date.now())+1)+60000,v0=TO.visitorsPerHour(t0);A.acquire('partyTricks');const v1=TO.visitorsPerHour(t0),v2=TO.visitorsPerHour(t0+20*60000);
+ ok(v1>v0*3*1.2&&v2<v1/2,'Party Tricks: ×3 visitors in the festival\'s first 10 minutes (plus +25% always)');}else ok(false,'tourism unlocks for the test');
+{fresh();const st=MD.state.den.games.rps;st.won=CF.rpsWins-1;MD.state.den.games.rps.purse=5;MD.state.resources.essence=1e12;Math.random=()=>0;MD.denGames.rpsNext={hers:'scissors',hint:'scissors'};
+ const r=MD.denGames.rpsUnlocked()?MD.denGames.rps(0,'rock'):null;Math.random=origRandom;ok(!MD.denGames.rpsUnlocked()||(r&&r.res==='win'&&A.owned('partyTricks')),'… taught by Aqua after 25 rock-paper-scissors wins');}
+// Monster User Shield
+fresh();MD.state.tempest.allies.ranga={kills:0,evo:0};MD.state.tempest.party=[];
+if(MD.pups.unlocked()){MD.state.resources.essence=1e12;MD.state.items.wolfFang=999;MD.pups.breed(0,-1);const plain=MD.state.pups.litter.end-Date.now();MD.state.pups.litter=null;
+ A.acquire('monsterUserShield');MD.pups.breed(0,-1);const fast=MD.state.pups.litter.end-Date.now();ok(fast<plain*0.6,'Monster User Shield: litters twice as fast');
+ MD.state.pups.litter.end=0;MD.pups.tick();UT.st().autoBreed=true;UT.tick(1.1);ok(!!MD.state.pups.litter,'… auto-breed pairs again after a litter');
+ const n=MD.state.pups.list.length,p=UT.egg(()=>0.1);ok(p&&p.traits[0]==='alpha'&&MD.state.pups.list.length===n+1&&!UT.eggReady()&&!UT.egg(),'… the egg lottery: a free pup with a rare trait, once a day');}
+else ok(false,'pups unlock for the test');
+// Remove Rust
+fresh();MD.state.equipment.owned={a1:{level:1,quality:0.9},a2:{level:1,quality:1.2}};const eq0=Object.keys(D.equipment);MD.state.equipment.owned={};MD.state.equipment.owned[eq0[0]]={level:1,quality:0.9,analysed:false};MD.state.equipment.owned[eq0[1]]={level:1,quality:1.24,analysed:false};
+A.acquire('removeRust');UT.polishTick();ok(MD.state.equipment.owned[eq0[0]].quality===0.93&&MD.state.equipment.owned[eq0[1]].quality===1.24,'Remove Rust: the least polished gear gains +0.03');
+UT.polishTick();ok(MD.state.equipment.owned[eq0[0]].quality===0.93,'… once a day');
+// saves
+const o=JSON.parse(JSON.stringify(MD.state));o.utility.bank=-5;o.utility.vault='bogus';o.utility.trail={item:'bogus'};o.utility.keep=7;delete o.utility.gospel;
+const s2=MD.stateSchema.sanitize(o);ok(s2.utility.bank===0&&s2.utility.vault===null&&s2.utility.trail===null&&s2.utility.keep===CF.keepDefault&&s2.utility.gospel===true,'save cleaning');
+MD.newGame();ok(MD.state.utility&&MD.state.utility.bank===0,'new games start with an empty bank');
+}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

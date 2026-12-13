@@ -19,6 +19,7 @@
       v *= 1 + c.colosseumBonus * TP.level('colosseum');
       v *= 1 + (s.visitorPct || 0);
       if (TO.festivalOn(now)) v *= c.festival.visitors;
+      v *= MD.utility.showMult(now); // Party Tricks: the festival opens with Aqua's show
       return v;
     },
     /** The zone whose monsters set the price of things: the furthest main zone opened in your furthest reached realm. */
