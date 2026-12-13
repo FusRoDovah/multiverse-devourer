@@ -908,3 +908,29 @@ body:not(.reduce-motion) .toast.system { animation: sys-in .35s ease-out; }
 body[data-theme="system"] .card { border-color: rgba(80, 170, 255, .3); box-shadow: 0 0 12px rgba(61, 155, 255, .08), inset 0 0 20px rgba(61, 155, 255, .04); }
 body[data-theme="system"] .card-head h2 { letter-spacing: .04em; }
 body[data-theme="system"] .toast { border-color: rgba(80, 170, 255, .5); box-shadow: 0 0 12px rgba(61, 155, 255, .3); }
+
+/* ---------- Style features (v1.105.0) ---------- */
+.style-card .style-line { margin: 4px 0 8px; font-size: 13.5px; }
+.style-card .fx { margin: 4px 0 0; }
+.exploit-seq { display: flex; gap: 8px; justify-content: center; font-size: 26px; margin: 4px 0 10px; font-family: var(--mono, monospace); }
+.exploit-seq span { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: 6px; opacity: .55; }
+.exploit-seq span.cur { opacity: 1; border-color: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.exploit-seq span.done { opacity: .9; color: var(--good, #6ee7a8); border-color: var(--good, #6ee7a8); }
+.exploit-pad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.exploit-pad .btn { font-size: 20px; padding: 8px 0; }
+.mask-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mask-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; text-align: center; white-space: normal; height: auto; }
+.mask-btn .mask-ic { font-size: 28px; }
+.mask-btn .dim { font-size: 11.5px; }
+body.aha-tiny [data-k="efighter"] .who > *:first-child { transform: scale(.45); transition: transform .4s; }
+.uk-res { display: flex; gap: 14px; align-items: center; }
+.uk-rank { font: 800 54px/1 var(--mono, monospace); width: 72px; text-align: center; color: #fff; text-shadow: 0 0 12px rgba(232, 32, 46, .9); }
+.uk-rank.r-P { color: #ffd600; text-shadow: 0 0 14px rgba(255, 214, 0, .9); }
+.uk-rank.r-S { color: #ff3040; }
+.uk-res .kv { flex: 1; margin: 0; }
+.cmdline { position: fixed; left: 12px; right: 12px; bottom: 10px; z-index: 50; background: rgba(2, 10, 2, .94); border: 1px solid #155015; border-radius: 6px; font-family: var(--mono, monospace); font-size: 13px; color: #39ff14; box-shadow: 0 0 14px rgba(57, 255, 20, .15); max-width: 900px; margin: 0 auto; }
+.cmdline .cmd-out { max-height: 132px; overflow-y: auto; padding: 6px 10px 0; white-space: pre-wrap; }
+.cmdline .cmd-in { display: flex; gap: 6px; align-items: center; padding: 6px 10px; }
+.cmdline input { flex: 1; background: transparent; border: 0; outline: 0; color: #39ff14; font: inherit; caret-color: #39ff14; }
+body.retro #main { padding-bottom: 190px; }
+@media (max-width: 760px) { .mask-row { grid-template-columns: 1fr; } .exploit-pad { grid-template-columns: repeat(3, 1fr); } .cmdline .cmd-out { max-height: 80px; } }

@@ -235,6 +235,7 @@
       let dmg = raw * raw / (raw + armor);
       let aff = en.def.affinity[element]; aff = aff == null ? 1 : aff;
       if (aff > 1) aff += s.weaknessBonus;
+      aff = MD.styles.affinity(en, aff); // SILVER-WOLF: Exploit
       dmg *= aff;
       let critChance = s.crit;
       if (Ev.synergy('echoHunter') && has(en.statuses, 'stun')) critChance += 0.25;
@@ -299,7 +300,7 @@
     dealEnemy(dmg, element, source, meter) {
       const en = rt.fight.enemy;
       if (C.crackerShield(en)) return;
-      en.hp -= Math.max(0, dmg); MD.codes.meterAdd(source, meter, dmg); MD.statistics.hit(dmg, source, en); // DPS-METER, best hit
+      en.hp -= Math.max(0, dmg); MD.codes.meterAdd(source, meter, dmg); MD.styles.onDealt(source, meter, dmg); MD.statistics.hit(dmg, source, en); // DPS-METER, best hit
       if (dmg > 0) { en.killingElement = element; if (source) en.lastSource = source; }
     },
     healPlayer(v) {
@@ -374,7 +375,7 @@
       dmg *= 1 + s.dmgTakenPct;     // Chronarch keystone trade-off
       dmg *= MD.between.takenMult(en); // Echo Step; the Devourer won the analysis race
       if (f.kaleido > 0 && dmg > 0) { const soak = Math.min(f.kaleido, dmg); f.kaleido -= soak; dmg -= soak; if (f.kaleido <= 0) clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
-      p.hp -= dmg; MD.rareFinds.onHitTaken(en, dmg); // Stellaron Core: Preservation reflects
+      p.hp -= dmg; MD.styles.onTaken(label || en.name + '\'s attack', dmg); MD.rareFinds.onHitTaken(en, dmg); // Stellaron Core: Preservation reflects
       MD.ultrakill.onHitTaken(dmg, s); // ULTRAKILL: Hard Damage, the meter drains
       if (dmg > 0) { f.taken = (f.taken || 0) + dmg; MD.fate.onHitTaken(); } // damage taken this fight: Spartacus and Angra Mainyu
       if (en.def.traits.drain && dmg > 0 && !en.cursedWound) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
@@ -1085,7 +1086,7 @@
     zenkaiHere() { return MD.realms.has('zenkai') || !!(rt.raid && MD.data.raids[rt.raid.id].realm === 'dragonball'); },
     defeat(reason) {
       const st = MD.state, en = rt.fight.enemy;
-      st.stats.deaths++; MD.statistics.onDefeat(en); MD.codes.onDefeat(); // BEING-X, IRONMAN
+      st.stats.deaths++; MD.statistics.onDefeat(en); MD.codes.onDefeat(); MD.styles.report(false, en); // BEING-X, IRONMAN, the Analysis Report
       if (C.zenkaiHere() && !MD.tower.active() && st.zenkai.stacks < MD.data.zenkaiConfig.max) { st.zenkai.stacks++; st.zenkai.best = Math.max(st.zenkai.best, st.zenkai.stacks); MD.stats.invalidate(); clog('💪 Zenkai! You come back stronger (' + st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ').', 'good'); }
       C.gainInsight(en); MD.rareFinds.onDefeat();
       if (rt.raid) {

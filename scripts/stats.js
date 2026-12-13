@@ -129,7 +129,7 @@
     { const ym = MD.system.mods(); for (const k in ym) { if (sepAdd(k, ym[k])) continue; const v = ym[k]; if (k === 'manaPct') manaPct += v; else if (k in s) s[k] += v; } }
     // Shion's Kitchen (meal) and the Grail Blessing
     { const km = MD.kitchen.mods(); for (const k in km) { if (sepAdd(k, km[k])) continue; const v = km[k]; if (k === 'manaRegenPct') manaRegenPct += v; else if (k in s) s[k] += v; } }
-    for (const src of [MD.starrail.mods(), MD.between.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.ultrakill.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.diaries.mods(), MD.tourism.mods(), MD.labyrinth.mods(), MD.diplomacy.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods(), MD.rareFinds.mods(), MD.loot.mods()]) for (const k in src) {
+    for (const src of [MD.styles.maskMods(), MD.starrail.mods(), MD.between.mods(), MD.grailShop.mods(), MD.arrow.mods(), MD.heroX.mods(), MD.pups.mods(), MD.tech.mods(), MD.heroAssoc.mods(), MD.shadows.mods(), MD.senshi.mods(), MD.jujutsu.mods(), MD.saiki.mods(), MD.ultrakill.mods(), MD.abyss.mods(), MD.quartet.mods(), MD.gintama.mods(), MD.diaries.mods(), MD.tourism.mods(), MD.labyrinth.mods(), MD.diplomacy.mods(), MD.codes.mods(), MD.ascension.mods(), MD.rift.mods(), MD.rareFinds.mods(), MD.loot.mods()]) for (const k in src) {
       const v = src[k];
       if (k === 'hpPct') hpPct += v; else if (k === 'atkPct') atkPct += v; else if (k === 'defPct') defPct += v;
       else if (k === 'manaRegenPct') manaRegenPct += v; // technology (Magic Stone Engine) and others

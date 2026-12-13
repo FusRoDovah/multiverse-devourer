@@ -2805,4 +2805,46 @@ S.jobQuest={kills:3};S.penalty={day:'x',left:50,active:true};const lv=S.level;MD
 ok(MD.state.system.awakened&&MD.state.system.level===lv&&MD.state.system.job==='monarch'&&MD.state.system.jobQuest===null&&!MD.state.system.penalty.active,'reincarnation keeps the System; an unfinished trial is cancelled, the penalty paused');
 }
 
+console.log('Style features (v1.105.0)');
+{fresh();const ST=MD.styles,st=MD.state,S=st.styles,NC=MD.codes,B=MD.bus,seqR=a=>{let i=0;return()=>a[i++%a.length];};
+ok(ST.look()==='sage','the default look is Great Sage\'s');
+// Analysis Report
+C.spawn('direWolf');C.rt.fight.enemy.boss=true;C.rt.fight.elapsed=4;ST.onDealt('basic',null,300);ST.onDealt('waterBlade',null,100);ST.onTaken('Bite',50);
+let r=ST.report(true,C.rt.fight.enemy);ok(r&&r.dealt[0].k==='Basic attacks'&&Math.abs(r.dealt[0].pct-0.75)<1e-9&&r.taken[0].k==='Bite'&&S.report===r,'Analysis Report: damage dealt and taken by source');
+ok(!r.next,'… Great Sage reports; the next-step line is Ciel\'s');
+MD.evolution.ev().uniques.greatSage=2;r=ST.report(true,C.rt.fight.enemy);ok(r.next===null||(r.next&&r.next.cost>0&&MD.data.upgrades[r.next.id]),'Ciel adds the cheapest ATK/HP upgrade');
+MD.evolution.ev().uniques.greatSage=1;const fc=ST.forecast(MD.data.enemies.direWolfLeader,1);ok(fc&&fc.margin>0&&(fc.need==='damage'||fc.need==='survival'),'Raphael: a forecast before a boss');
+NC.redeem('NO-SAGE');NC.toggle('noSage');ok(ST.report(true,C.rt.fight.enemy)===null&&ST.forecast(MD.data.enemies.direWolfLeader,1)===null,'NO-SAGE silences the report');NC.toggle('noSage');
+// Results Screen
+NC.redeem('BLOOD-IS-FUEL');ok(ST.look()==='blood'&&ST.report(true,C.rt.fight.enemy)===null,'BLOOD-IS-FUEL: the Results Screen instead of the report');
+ok(ST.rankOf(1,0,3).rank==='P'&&ST.rankOf(30,0.5,0).rank==='D'&&ST.rankOf(3,0.05,2).rank==='A','ranks: fast, unhurt, varied = P; slow and hurt = D');
+C.spawn('direWolf');C.rt.fight.elapsed=1;['a','b','c'].forEach(x=>{});ST.fight().skills={waterBlade:1,blackFlame:1,poisonBreath:1};r=ST.result(C.rt.fight.enemy);
+const key=st.realm.current+':'+st.realm.zone;ok(r.rank==='P'&&S.ranks[key]===5&&S.last===r,'a result is recorded as the zone\'s best');
+C.rt.fight.elapsed=30;ST.onTaken('Bite',1e9);ST.result(C.rt.fight.enemy);ok(S.ranks[key]===5&&S.last.rank!=='P','a worse rank does not replace the best');
+for(const z of MD.data.realms.jura.zones)if(!z.secret)S.ranks['jura:'+z.id]=5;ok(ST.checkBadge('jura')&&S.badges.jura,'a P in every main zone of a realm earns its badge');
+// Exploit
+NC.redeem('SILVER-WOLF');ok(ST.look()==='silverWolf','SILVER-WOLF: Exploit');
+C.spawn('direWolf');C.rt.phase='fighting';ok(!ST.exploitReady(),'Exploit only against bosses');
+C.spawn('direWolfLeader');C.rt.phase='fighting';C.rt.fight.enemy.boss=true;C.rt.fight.elapsed=0;const x=ST.exploitStart(seqR([0.1,0.7,0.3,0.9,0.5,0.2]));
+ok(x&&x.seq.length===4&&!ST.exploitReady(),'one exploit per boss fight');
+ok(ST.exploitPress(x.seq[0])==='next'&&ST.exploitPress('nope')==='fail'&&!C.rt.fight.exploit,'a wrong glyph fails it');
+C.rt.fight.enemy.exploited=false;const x2=ST.exploitStart();let res;for(const g of x2.seq)res=ST.exploitPress(g);ok(res==='done'&&C.rt.fight.enemy.bug&&ST.affinity(C.rt.fight.enemy,0.5)===1.5&&ST.affinity(C.rt.fight.enemy,2)===2,'solved: every hit counts as a weakness (×1.5 at least)');
+C.rt.fight.elapsed=99;ok(ST.affinity(C.rt.fight.enemy,0.5)===0.5,'… for 20 seconds');
+// Aha's Masquerade
+NC.redeem('AHA');ok(ST.look()==='aha','AHA: the Masquerade');S.mask={next:0,offer:null,until:0,active:null,activeUntil:0};ST.tick();ok(S.mask.next>0&&!S.mask.offer,'the first offer comes after 10 minutes of play');
+st.meta.playtime=S.mask.next+1;ST.tick();ok(S.mask.offer&&S.mask.offer.length===3&&S.mask.offer.some(id=>MD.data.ahaMasks[id].joke),'three masks, at least one a joke');
+S.mask.offer[0]='greed';MD.stats.invalidate();const e0=MD.stats.get().essencePct;ok(ST.takeMask('greed')&&(MD.stats.invalidate(),Math.abs(MD.stats.get().essencePct-e0-0.5)<1e-9)&&!S.mask.offer,'Mask of Greed: +50% Essence');
+st.meta.playtime+=61;ST.tick();MD.stats.invalidate();ok(!S.mask.active&&Math.abs(MD.stats.get().essencePct-e0)<1e-9,'… for a minute');
+S.mask.offer=['ha'];ST.takeMask('ha');ok(ST.joke('ha'),'a joke mask works while Aha\'s look is on');
+// Command Line
+NC.redeem('RETRO');ok(ST.look()==='retro'||NC.uiTheme()===null,'RETRO switches the other themes off');
+ok(/Commands/.test(ST.command('help').lines[0])&&/not found/.test(ST.command('foo').lines[0])&&ST.command('clear').clear&&ST.command('tab realms').tab==='realms','Command Line: help, unknown commands, clear, tab');
+ok(/Veldora/.test(ST.command('sudo absorb veldora').lines[0]),'… and Great Sage refuses to absorb Veldora');
+ok(/Jura/.test(ST.command('where').lines[0])&&/not open/.test(ST.command('zone 99').lines[0])&&/zone 1/.test(ST.command('goto jura 1').lines[0]),'… where, zone, goto');
+const ab=st.predator.autoAbsorb;ST.command('absorb');ok(st.predator.autoAbsorb!==ab,'… absorb toggles auto-absorb');
+// save
+{const o=JSON.parse(JSON.stringify(st));o.styles.ranks={'jura:x':9,'nowhere:y':3,'jura:sealedCave':2};o.styles.mask.offer=['bogus'];o.styles.mask.active='bogus';o.styles.badges={nowhere:true};const s2=MD.stateSchema.sanitize(o);
+ok(!('jura:x' in s2.styles.ranks)&&!('nowhere:y' in s2.styles.ranks)&&s2.styles.ranks['jura:sealedCave']===2&&s2.styles.mask.offer===null&&s2.styles.mask.active===null&&!s2.styles.badges.nowhere,'save: junk is cleaned');}
+}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
