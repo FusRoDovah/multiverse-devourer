@@ -1078,6 +1078,18 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => !MD.fpsView.isOpen() && MD.fps.run === null && MD.state.fps.runs === 1), 'Demon Purge: Esc leaves (run cleared, counted)');
   await page.evaluate(() => { MD.codes.toggle('ripAndTear'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !document.querySelector('.fps-card')), 'RIP-AND-TEAR off: the card hides');
+  // Simulated Run (v1.107.0): PATHSTRIDER shows the card; Start opens Combat with a blessing pick; picking it starts fight 1 under the banner
+  await page.evaluate(() => { MD.codes.redeem('PATHSTRIDER'); MD.ui.applySettings(); MD.ui.setTab('raids'); MD.ui.rqView = 'events'; MD.ui.markDirty('*'); }); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !!document.querySelector('.sr-card-main') && !!document.querySelector('.sr-card-main [data-action="srStart"]:not([disabled])')), 'PATHSTRIDER: Simulated Run card in Events & Minigames');
+  await page.click('.sr-card-main [data-action="srStart"]'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => MD.simrun.active() && MD.ui.tab === 'combat' && document.querySelectorAll('[data-action="srPick"]').length === 3 && !!document.querySelector('.sr-banner')), 'Simulated Run: Start opens Combat with three blessings and the run banner');
+  await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(out, '66-simrun.png') });
+  await page.click('[data-action="srPick"]'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => { const r = MD.simrun.run(); return r && r.picks.length >= 1 && (r.offer || !!document.querySelector('.sr-chip')); }), 'Simulated Run: picking a blessing holds it and the fight goes on');
+  await page.click('.sr-banner [data-action="srLeave"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !MD.simrun.active() && MD.state.simrun.runs === 1), 'Simulated Run: Leave ends the run');
+  await page.evaluate(() => { MD.codes.toggle('paths'); MD.ui.applySettings(); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
   // True Dragon Ascension via the UI (the game is restored afterwards: later checks expect this life's progress)
   await page.evaluate(() => { window._preAscend = MD.saveManager.exportString(); });
   await page.evaluate(() => { const st = MD.state, fb = MD.ascension.finalBoss(); st.prestige.count = Math.max(5, st.prestige.count); st.dragon.lives0 = 0; st.evolution.species = Math.max(3, st.evolution.species);

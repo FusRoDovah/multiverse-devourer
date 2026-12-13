@@ -131,7 +131,7 @@
     cur(f) { const c = T.st().climb; return c && c.rift ? MD.rift.floor(f, c.week) : T.floor(f); },
     rift() { const c = T.st().climb; return !!(c && c.rift); },
     /* ---------- Climb lifecycle ---------- */
-    canStart(from) { return T.unlocked() && !T.active() && !MD.raids.active() && !MD.dungeons.active() && !MD.grailWar.active() && T.starts().indexOf(from || 1) >= 0; },
+    canStart(from) { return T.unlocked() && !T.active() && !MD.raids.active() && !MD.dungeons.active() && !MD.grailWar.active() && !MD.simrun.active() && T.starts().indexOf(from || 1) >= 0; },
     start(from) {
       from = from || 1;
       if (!T.canStart(from)) return false;

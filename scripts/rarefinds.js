@@ -84,7 +84,7 @@
 
     /* ---------- Truck-kun ---------- */
     soulMult() { const b = CF().bumper; return b.mult + b.perDent * Math.min(b.maxDents, RF.st().dents || 0); },
-    canIsekai() { return RF.has('truckBumper') && !MD.raids.active() && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active(); },
+    canIsekai() { return RF.has('truckBumper') && !MD.raids.active() && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active() && !MD.simrun.active(); },
     isekai() {
       if (!RF.canIsekai()) return false;
       const st = RF.st(), mult = RF.soulMult();
@@ -146,7 +146,7 @@
     onKill(enemyDef, jackpot) {
       if (!MD.state || !MD.state.rareFinds) return;
       const rt = MD.combat.rt;
-      if (rt.raid || MD.tower.active() || MD.grailWar.active() || enemyDef.boss || enemyDef.raid) return;
+      if (rt.raid || MD.tower.active() || MD.grailWar.active() || MD.simrun.active() || enemyDef.boss || enemyDef.raid) return;
       RF.rollRealm(MD.state.realm.current, jackpot ? 10 : 1);
       RF.afterKill(enemyDef);
     },
@@ -196,7 +196,7 @@
     ainzSave() {
       if (!MD.state.rareFinds || !RF.has('ainzScript')) return false;
       const rt = MD.combat.rt;
-      if (rt.raid || MD.tower.active() || MD.dungeons.active() || MD.grailWar.active()) return false;
+      if (rt.raid || MD.tower.active() || MD.dungeons.active() || MD.grailWar.active() || MD.simrun.active()) return false;
       const st = RF.st(), day = RF.today(); if (st.ainzDay === day) return false;
       st.ainzDay = day; st.ainzSaves = (st.ainzSaves || 0) + 1;
       MD.combat.log('📜 "Everything went according to plan." The enemy falls over for reasons nobody can explain. Demiurge: "As expected of Lord Ainz." (Ainz is sweating.)', 'crit');
@@ -214,7 +214,7 @@
       const rt = MD.combat.rt, f = rt.fight, st = RF.st(), c = CF();
       if (!f) return;
       if (RF.has('finger21') && Math.random() < c.sukuna.chance) { f.sukuna = true; st.sukuna = (st.sukuna || 0) + 1; MD.combat.log('👁 Sukuna takes over. "Know your place, fool." You deal double damage — and take 25% more.', 'danger'); }
-      if (st.hunterNext && !en.boss && !en.named && !rt.raid && !MD.tower.active() && !MD.dungeons.active() && !MD.grailWar.active()) {
+      if (st.hunterNext && !en.boss && !en.named && !rt.raid && !MD.tower.active() && !MD.dungeons.active() && !MD.grailWar.active() && !MD.simrun.active()) {
         const sc = MD.data.stellaronConfig, h = sc.hunters[st.hunterNext - 1] || sc.hunters[0]; st.hunterNext = 0;
         en.hunter = true; en.name = h.name + ' (Stellaron Hunter)'; en.maxHp *= sc.hunterHp; en.hp = en.maxHp; en.atk *= sc.hunterAtk; en.rewardMult *= sc.hunterReward;
         MD.combat.log('🌌 ' + h.line + ' She took the place of ' + en.def.name + '.', 'boss');

@@ -25,7 +25,7 @@
     inRealm() { return MD.state && MD.state.realm.current === 'herox'; },
     /** Realm power from Trust (only while in the realm, its raids and its dungeon). */
     mods() {
-      if (!HX.inRealm() || MD.tower.active() || MD.grailWar.active()) return {};
+      if (!HX.inRealm() || MD.tower.active() || MD.grailWar.active() || MD.simrun.active()) return {};
       const f = HX.frac();
       return { dmgPct: lerp(C().realmDmg, f), hpPct: lerp(C().realmHp, f) };
     },
@@ -56,11 +56,11 @@
 
   /* ---------- Trust from what you do in the realm ---------- */
   MD.bus.on('combat:victory', p => {
-    if (!MD.state || !HX.inRealm() || p.tower || p.grailWar) return;
+    if (!MD.state || !HX.inRealm() || p.tower || p.grailWar || p.simrun) return;
     const d = MD.data.enemies[p.id]; if (!d) return;
     const c = C();
     HX.add(p.boss ? c.perBoss : d.traits && d.traits.fear ? c.perFearKill : c.perKill, 'victory');
   });
   MD.bus.on('raid:complete', p => { const r = MD.data.raids[p.id]; if (MD.state && r && r.realm === 'herox') HX.add(C().perRaid, 'raid'); });
-  MD.bus.on('combat:defeat', p => { if (MD.state && HX.inRealm() && !p.tower && !p.grailWar) HX.add(C().perDefeat, 'defeat'); });
+  MD.bus.on('combat:defeat', p => { if (MD.state && HX.inRealm() && !p.tower && !p.grailWar && !p.simrun) HX.add(C().perDefeat, 'defeat'); });
 })(window.MD);

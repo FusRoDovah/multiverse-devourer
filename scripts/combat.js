@@ -30,7 +30,7 @@
 
   const C = MD.combat = {
     log: (text, type) => clog(text, type),
-    rt, clog,
+    rt, clog, addStatus,
     realm() { return MD.data.realms[MD.state.realm.current]; },
     progress(realmId) { const st = MD.state; return st.realm.progress[realmId || st.realm.current]; },
 
@@ -87,6 +87,7 @@
       if (!rt.raid && !MD.tower.active()) { MD.realms.onSpawn(en); MD.gintama.onSpawn(en); MD.diaries.onSpawn(en); } // Gintama: the current arc
       MD.codes.onSpawn(en); // BEING-X-TRIAL
       MD.system.onSpawn(en); // the System: Penalty Zone
+      MD.simrun.onSpawn(en); // Simulated Run: shields, IX's Silence, Fuli's freeze
       MD.cabbage.onSpawn(en);
       MD.evolution.autoModes(d);
       rt.playerStatuses = [];
@@ -106,6 +107,7 @@
       if (MD.dungeons.active()) { MD.dungeons.spawnPending(); return; }
       if (MD.tower.active()) { MD.tower.spawnPending(); return; }
       if (MD.grailWar.active()) { MD.grailWar.spawnPending(); return; }
+      if (MD.simrun.active()) { MD.simrun.spawnPending(); return; }
       if (C.bossAvailable() && C.automation() && st.combat.autoBoss && rt.bossRetry <= 0 && (!C.bossDone(C.zi()) || C.bossAbsorbPending())) {
         // Combat Routine only challenges when Great Sage projects a win; otherwise it keeps farming.
         const z = C.zone(), odds = C.estimate(MD.data.enemies[z.boss], z.mult);
@@ -182,12 +184,12 @@
       return !!(e && e.absorb && e.absorb.grants.some(g => !MD.abilities.owned(g.ability)));
     },
     challengeBoss() {
-      if (rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || !C.bossAvailable()) return false;
+      if (rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || MD.simrun.active() || !C.bossAvailable()) return false;
       C.spawn(C.zone().boss);
       return true;
     },
     selectZone(i) {
-      if (rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active()) return false;
+      if (rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || MD.simrun.active()) return false;
       if (i < 0 || i >= C.realm().zones.length || !C.zoneOpen(i)) return false;
       const from = { realm: MD.state.realm.current, zone: MD.state.realm.zone };
       MD.state.realm.zone = C.realm().zones[i].id;
@@ -248,8 +250,9 @@
         en.barrierUp = false;
         clog('💥 The barrier SHATTERS!', 'crit');
       }
-      const fs = MD.system.firstStrike(opts); if (fs) { critChance = 1; dmg *= fs; } // the System: Assassin
-      const crit = fs ? true : N.chance(Math.min(0.95, critChance)); if (crit) { dmg *= s.critMult; if (opts.source !== 'ally') { MD.codes.onCrit(); MD.statistics.onCrit(); MD.rareFinds.onCrit(); } }
+      let fs = MD.system.firstStrike(opts); if (fs) { critChance = 1; dmg *= fs; } // the System: Assassin
+      { const la = MD.simrun.forceCrit(opts); if (la) { fs = fs || 1; dmg *= la; } } // Simulated Run: Lan's Arrow
+      const crit = fs ? true : N.chance(Math.min(0.95, critChance)); if (crit) { dmg *= s.critMult * MD.simrun.critArmor(raw, armor); if (opts.source !== 'ally') { MD.codes.onCrit(); MD.statistics.onCrit(); MD.rareFinds.onCrit(); } }
       if (myDomain) dmg *= 1 + MD.data.jujutsuConfig.domainDmg;                     // inside your own domain
       if (en.def.traits.manaReader && !rt.fight.manaReleased && opts.source && opts.source !== 'ally' && MD.data.abilities[opts.source] && MD.realms.has('manaSuppression') && !MD.tower.active()) { // Frieren: the release
         rt.fight.manaReleased = true; dmg *= MD.data.manaSuppression.release; addStatus(en.statuses, 'stun', MD.data.manaSuppression.shock, 0, 0);
@@ -275,10 +278,12 @@
       dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
       dmg *= MD.fool.dealMult(opts);
       opts.crit = crit; dmg *= MD.sig.deal(opts); // signature effects (Satanael, Ashura Form, Reid…)
+      dmg *= MD.simrun.dealMult(en, opts, crit); // Simulated Run: blessings and Resonance
       dmg *= MD.ultrakill.dealMult(en, opts); // ULTRAKILL: coin, Slam Storage, overheat, Last Stand
       if (opts.source === 'ally') dmg *= 1 + s.allyDmgPct;                // Commander: allies, shadows and pups                                         // Akashic Records: fists in the Fool's World
       C.dealEnemy(dmg, element, opts.source || 'basic', opts.meter);
       MD.between.onDealt(dmg, opts); // Imaginary Space stores a share
+      MD.simrun.afterHit(en, dmg, opts, crit);
       if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
       if (opts.basic) MD.ultrakill.onBasicHit(dmg); // Blood is Fuel
       MD.ultrakill.onDealt(en, dmg); // Geryon: overheat
@@ -305,7 +310,7 @@
     },
     healPlayer(v) {
       if (MD.beingX.blocksHeal()) return; // Daily Trial: No Mercy
-      const p = MD.state.player, max = MD.stats.get().maxHp;
+      const p = MD.state.player, max = MD.stats.get().maxHp; v = MD.simrun.heal(v); // Simulated Run: Overgrowth, overflow
       p.hp = Math.min(max, p.hp + Math.max(0, v));
     },
     /** Devourer node: stacking ATK buff after absorbing. */
@@ -374,6 +379,7 @@
       dmg *= MD.sig.taken(label, mult); // Thoth, Echoes ACT1, Yellow Temperance…
       dmg *= 1 + s.dmgTakenPct;     // Chronarch keystone trade-off
       dmg *= MD.between.takenMult(en); // Echo Step; the Devourer won the analysis race
+      dmg = MD.simrun.taken(dmg, raw); // Simulated Run: Qlipoth's Wall, shields, Counterweight
       if (f.kaleido > 0 && dmg > 0) { const soak = Math.min(f.kaleido, dmg); f.kaleido -= soak; dmg -= soak; if (f.kaleido <= 0) clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
       p.hp -= dmg; MD.styles.onTaken(label || en.name + '\'s attack', dmg); MD.rareFinds.onHitTaken(en, dmg); // Stellaron Core: Preservation reflects
       MD.ultrakill.onHitTaken(dmg, s); // ULTRAKILL: Hard Damage, the meter drains
@@ -670,7 +676,7 @@
        per zone (state.combat.calib); offline time in that zone uses it. */
     CALIB_WINDOW: 90, CALIB_MIN: 0.3, CALIB_MAX: 3,
     calibKey(zi, realmId) { const r = realmId || MD.state.realm.current, z = MD.data.realms[r].zones[zi == null ? C.zi() : zi]; return r + ':' + (z ? z.id : '?'); },
-    calibFarming() { return !rt.raid && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active() && !(rt.fight && rt.fight.enemy.boss); },
+    calibFarming() { return !rt.raid && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active() && !MD.simrun.active() && !(rt.fight && rt.fight.enemy.boss); },
     calibTick(dt) {
       if (!C.calibFarming()) { rt.cal = null; return; }
       const key = C.calibKey();
@@ -701,7 +707,7 @@
         return; // between dungeon rooms: waiting for your choice, no healing
       }
       if (rt.phase === 'resting') {
-        if (!MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active()) C.healPlayer(s.maxHp * 0.12 * dt); // HP carries between dungeon rooms / tower floors
+        if (!MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active() && !MD.simrun.active()) C.healPlayer(s.maxHp * 0.12 * dt); // HP carries between dungeon rooms / tower floors
         rt.timer -= dt;
         if (rt.timer <= 0) C.nextEncounter();
         return;
@@ -875,6 +881,7 @@
       if (en.hp <= 0 && tr.undying && !en.undyingUsed && en.killingElement !== 'steal') { en.undyingUsed = true; en.hp = 1; clog(en.name + ' refuses to die! (Undying)', 'danger'); }
       if (p.hp <= 0 && MD.admin.god()) p.hp = s.maxHp; // admin god mode
       if (p.hp <= 0 && en.hp > 0 && MD.rareFinds.immortal() && !f.immortalUsed) { f.immortalUsed = true; p.hp = 1; clog('♾ Shenron\'s wish holds: you cannot die. Not this time.', 'good'); }
+      if (p.hp <= 0 && en.hp > 0) MD.simrun.lethal(p, s); // Simulated Run: Nanook's Pyre, Yaoshi's Gift
       if (p.hp <= 0 && en.hp > 0 && s.undying && !f.undyingUsed) { f.undyingUsed = true; p.hp = 1; clog('Undying: you endure the killing blow at 1 HP!', 'good'); }
       if (p.hp <= 0 && en.hp > 0) MD.sig.lethal(); // Gold Experience Requiem, God Hand
       if (p.hp <= 0 && en.hp > 0 && C.reviveReady()) { rt.reviveAt = MD.state.meta.playtime; p.hp = s.maxHp * Math.min(1, s.revive); clog('💫 The Resurrection Bracelet glows — you get back up!', 'good'); MD.bus.emit('player:revived'); }
@@ -925,6 +932,11 @@
         C.absorbAfterKill(d, mult, en);
         MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, tower: true });
         MD.tower.onVictory();
+        return;
+      }
+      if (MD.simrun.active()) {
+        MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, simrun: true });
+        MD.simrun.onVictory();
         return;
       }
       if (MD.grailWar.active()) {
@@ -1098,6 +1110,13 @@
         return;
       }
       MD.sage.analyze(en.id, en.def.analysisRate * 0.5 * MD.stats.get().defeatAnalysis * (C.learning() ? 3 : 1));
+      if (MD.simrun.active()) {
+        MD.simrun.fail(en.name);
+        clog('The simulation ends. Reforming…', 'danger');
+        rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
+        MD.bus.emit('combat:defeat', { id: en.id, simrun: true });
+        return;
+      }
       if (MD.grailWar.active()) {
         MD.grailWar.fail(en.name);
         clog('You fall in the Holy Grail War. Reforming…', 'danger');
@@ -1229,7 +1248,7 @@
       st.combat.hunt[k] = id; MD.bus.emit('combat:hunt', { id }); return true; },
     /** The encounter mix of a zone: its pool, or (hunting) the target at huntShare and the rest by their weights. */
     poolFor(z, realmId) {
-      if (MD.tower.active() || rt.raid || MD.dungeons.active() || MD.grailWar.active()) return z.pool;
+      if (MD.tower.active() || rt.raid || MD.dungeons.active() || MD.grailWar.active() || MD.simrun.active()) return z.pool;
       const t = C.huntTarget(z, realmId); return t ? C.huntPool(z, t) : z.pool;
     },
     /** A zone's mix with target t at huntShare and the rest by their weights. */

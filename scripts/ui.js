@@ -163,6 +163,10 @@
       B.on('walpurgis:changed', () => U.markDirty('raids'));
       B.on('cards:changed', () => U.markDirty('raids'));
       B.on('fps:changed', () => { if (!MD.fps.run) U.markDirty('raids'); });
+      B.on('simrun:changed', () => U.markDirty('raids', 'combat'));
+      B.on('simrun:offer', () => { if (U.tab !== 'combat' && U.tab !== 'raids') U.toast('✦ Simulated Run: choose a blessing (Combat tab).', 'level'); });
+      B.on('simrun:resonance', p => U.toast('✦ <b>' + esc(MD.data.simrunResonance[p.path].name) + '</b> awakens.', 'level'));
+      B.on('simrun:over', o => U.toast('✦ Simulated Run ' + (o.won ? '<b>cleared</b>' : 'over') + ': ' + o.wins + '/' + MD.data.simrunConfig.fights + ' fights.', o.won ? 'level' : 'warn'));
       B.on('styles:offer', () => { U.markDirty('combat'); U.toast('🎭 Aha offers you three masks. Pick one on the Combat tab within two minutes.', 'level'); });
       B.on('styles:badge', p => U.toast('🩸 P-RANK on every zone of <b>' + esc(MD.data.realms[p.realm].name) + '</b>. Badge earned.', 'level'));
       B.on('codes:changed', () => U.cmdline());
@@ -776,7 +780,7 @@
     }
     return out;
   };
-  const busyWhy = () => MD.raids.active() ? 'a raid is in progress' : MD.dungeons.active() ? 'a dungeon run is in progress' : MD.tower.active() ? 'you are climbing the Infinite Tower' : MD.grailWar.active() ? (MD.grailWar.drafting() ? 'you are in the Grail Draft' : 'you are in the Holy Grail War') : '';
+  const busyWhy = () => MD.raids.active() ? 'a raid is in progress' : MD.dungeons.active() ? 'a dungeon run is in progress' : MD.tower.active() ? 'you are climbing the Infinite Tower' : MD.grailWar.active() ? (MD.grailWar.drafting() ? 'you are in the Grail Draft' : 'you are in the Holy Grail War') : MD.simrun.active() ? 'you are in a Simulated Run' : '';
   const reqsWhy = reqs => (reqs || []).map(q => MD.evolution.check(q)).filter(c => !c.ok).map(c => c.text);
   const LACK = {
     riftStart: () => [MD.tower.active() ? 'you are already climbing' : 'finish your raid, dungeon or Grail War match first'],
@@ -1088,6 +1092,9 @@
     upRealm: d => { U.upRealm = d.v; U.markDirty('upgrades'); },
     rqView: d => { U.rqView = d.v; U.markDirty('raids'); },
     fpsPlay: d => { if (MD.fpsView) MD.fpsView.open(+d.i || 0); },
+    srStart: () => { if (MD.simrun.start(U.srLevel || MD.simrun.maxLevel())) U.setTab('combat'); },
+    srPick: d => { MD.simrun.choose(d.id); },
+    srLeave: () => { MD.simrun.leave(); },
     // Great Sage's Card Table (v1.103.0)
     cardView: d => { U.cardView = d.v; U.markDirty('raids'); },
     cardDuel: d => { if (!MD.cards.duelStart(d.id)) U.toast('Finish the game on the table first.', 'warn'); },
@@ -1481,6 +1488,7 @@
   const realmPass = (kind, id, f) => f === 'all' || (f === '_other' ? !U.homeRealm(kind, id) : U.homeRealm(kind, id) === f);
 
   const CHANGES = {
+    srLevel: v => { U.srLevel = Math.max(1, Math.floor(+v || 1)); U.markDirty('raids'); },
     pathTheme: v => { MD.state.settings.pathTheme = MD.data.starrailConfig.paths[v] ? v : 'follow'; U.applySettings(); },
     pfpFile: (v, el) => { const f = el && el.files && el.files[0]; if (!f) return; MD.avatars.upload(f).then(() => { U.toast('🖼 Profile picture updated.', 'good'); U.closeModal(); ACTIONS.pfpPick(); }, e => U.toast(esc(e.message), 'warn')); },
     rebirthTarget: v => { const n = Math.max(1, Math.floor(+v || 0)); MD.state.dragon.auto.target = n; U.markDirty('prestige'); },
@@ -1612,6 +1620,17 @@
   /* ---------------- Combat ---------------- */
   PANELS.combat = {
     /** The live card of the current style's feature (v1.105.0): Analysis Report, Exploit, Aha's masks, Results Screen. */
+    /** Simulated Run (v1.107.0): the blessing pick and the run's blessings, at the top of the Combat tab's right column. */
+    simrunHTML() {
+      const SR = MD.simrun, r = SR.run(); if (!r) return '';
+      const BL = MD.data.simrunBlessings, P = MD.data.starrailConfig.paths, stars = n => '★'.repeat(n);
+      const chip = id => { const b = BL[id]; return '<span class="chip sr-chip sr-' + b.path + '" data-tip="' + esc(P[b.path].name + ' ' + stars(b.star) + ': ' + b.text) + '">' + P[b.path].icon + ' ' + esc(b.name) + '</span>'; };
+      if (r.offer) return '<div class="card style-card sr-pick"><div class="card-head"><h2>✦ Choose a blessing</h2><span class="dim">' + (r.fight === 1 && !r.wins ? 'before the first fight' : 'fight ' + r.fight + ' next') + '</span></div><div class="sr-offer">' +
+        r.offer.ids.map(id => { const b = BL[id], cnt = SR.count(b.path); return '<button class="sr-card sr-' + b.path + (b.path !== r.path ? ' other' : '') + '" data-action="srPick" data-id="' + id + '"><span class="sr-stars">' + stars(b.star) + '</span><b>' + esc(b.name) + '</b><span class="dim">' + P[b.path].icon + ' ' + esc(P[b.path].name) + (cnt ? ' · you hold ' + cnt : '') + '</span><span>' + esc(b.text) + '</span></button>'; }).join('') +
+        '</div><p class="dim" style="margin:6px 0 0;font-size:12px">' + (r.res ? '' : 'Hold ' + MD.data.simrunConfig.resonanceAt + ' blessings of one Path to wake its Resonance. ') + 'Herta picks the first one for you after a minute.</p></div>';
+      return '<div class="card style-card sr-held"><div class="card-head"><h2>✦ Blessings</h2>' + (r.res ? '<span class="chip good" data-tip="' + esc(MD.data.simrunResonance[r.res].text) + '">' + esc(MD.data.simrunResonance[r.res].name) + '</span>' : '') + '</div>' +
+        (r.picks.length ? '<div class="row" style="gap:4px;flex-wrap:wrap">' + r.picks.map(chip).join('') + '</div>' : '<p class="dim" style="margin:0">None yet.</p>') + '</div>';
+    },
     styleHTML() {
       const ST = MD.styles, S = ST.st(), look = ST.look(), f = MD.combat.rt.fight, pct = v => Math.round(v * 100) + '%';
       const card = (cls, t, b) => '<div class="card style-card ' + cls + '"><div class="card-head"><h2>' + t + '</h2></div>' + b + '</div>';
@@ -1721,7 +1740,7 @@
         (MD.between.inRealm() ? '<div class="event-strip finale" role="note">🔊 <b>Echoes</b> — every enemy here brings a rule from its world. <span data-k="betweenState"></span></div>' : '') +
         (MD.gintama.active() && !MD.combat.rt.raid ? '<div class="event-strip" role="note">' + MD.gintama.def().icon + ' <b>' + esc(MD.gintama.def().name) + '</b> — ' + esc(MD.gintama.def().desc) + '</div>' : '') +
         (MD.abyss.level() ? '<div class="event-strip abyss-strip" role="note">🩸 <b>Strain of ascending</b> (layer ' + MD.abyss.level() + ': ' + esc(MD.data.abyssConfig.layers[MD.abyss.level()]) + ') — −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP' + (MD.abyss.numb() ? ', no telegraphs' : '') + ' · <span class="mono" data-until="' + MD.state.abyss.until + '">' + MD.fmtTime(MD.abyss.left()) + '</span> left</div>' : '') +
-        '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
+        '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || MD.simrun.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
         '<div class="zp"><div class="bar-label"><span data-tip="' + esc(z.desc) + '">Exploring ' + esc(z.name) + ' <span class="dim">ⓘ</span></span><b data-k="zkills"></b></div>' + bar('xp', 'zbar') + '</div>' +
         (MD.sage.has('scentTracking') ? (() => { const t = MD.combat.huntTarget(z); return '<button class="btn sm' + (t ? ' primary' : '') + '" data-action="huntPick" data-tip="' + (t ? 'Hunting ' + esc(MD.data.enemies[t].name) + ': about ' + Math.round(MD.combat.huntShare() * 100) + '% of encounters. Click to change or stop.' : 'Scent Tracking: choose an enemy of this zone to hunt.') + '">🎯 ' + (t ? esc(MD.data.enemies[t].name) : 'Hunt') + '</button>'; })() : '') +
         (z.boss ? '<button class="btn sm" data-action="boss" data-can="boss" data-k="bossbtn" data-tip="Challenge ' + esc(MD.data.enemies[z.boss].name) + '. Available after exploring the zone.">★ Challenge ' + esc(MD.data.enemies[z.boss].name) + '</button>' : '') +
@@ -1898,6 +1917,9 @@
       } else if (MD.grailWar.active()) {
         const c = MD.grailWar.current(), m = MD.data.grailMasters[c.master], cfg = MD.data.grailWarConfig;
         setHTML(k.raidbar, '<div class="raid-banner grail-banner"><div><div class="kicker">Holy Grail War · ' + cfg.rounds[c.round] + ' (' + (c.round + 1) + '/3)</div><b>' + m.icon + ' ' + esc(m.name) + '</b> — Servant ' + (c.wave + 1) + '/3' + (c.wave === 2 ? ' (ace)' : '') + ' · ' + esc(MD.data.enemies[c.enemy].name) + '</div><button class="btn sm danger" data-action="gwForfeit">Forfeit</button></div>');
+      } else if (MD.simrun.active()) {
+        const r = MD.simrun.run(), P = MD.data.starrailConfig.paths[r.path], kind = MD.simrun.kind(r.fight);
+        setHTML(k.raidbar, '<div class="raid-banner sr-banner sr-' + r.path + '"><div><div class="kicker">Simulated Run · difficulty ' + r.level + ' · the Path of ' + esc(P.name) + ' · ' + r.picks.length + ' blessing' + (r.picks.length === 1 ? '' : 's') + (r.res ? ' · Resonance' : '') + '</div><b>' + P.icon + ' Fight ' + r.fight + '/' + MD.data.simrunConfig.fights + '</b>' + (kind !== 'regular' ? ' — ' + kind : '') + (r.offer ? ' · <b>choose a blessing</b>' : '') + '</div><button class="btn sm danger" data-action="srLeave" data-tip="End the run now. You keep the rewards for the fights you won.">Leave</button></div>');
       } else if (MD.rift.active()) {
         const c = MD.state.tower.climb, fl = MD.tower.cur(c.floor), wk = MD.rift.weekly(c.week), bn = MD.data.riftBoons[wk.boon];
         setHTML(k.raidbar, '<div class="raid-banner tower-banner rift-banner"><div><div class="kicker">Multiverse Rift · this week\'s best ' + MD.rift.st().best + ' · 💠 ' + fmt(MD.rift.st().shards) + '</div><b>🌀 Floor ' + fl.floor + '</b>' + (fl.boss ? ' — guardian' : '') + ' — ' + fl.rules.map(r => MD.data.towerRules[r].icon + ' ' + esc(MD.data.towerRules[r].name)).join(' · ') + ' · ' + bn.icon + ' ' + esc(bn.name) + '</div><button class="btn sm danger" data-action="towerLeave">Leave the Rift</button></div>');
@@ -1915,7 +1937,7 @@
       if (k.dps) { const D = MD.codes.dpsRows(), top = D.rows.slice(0, 10), mx = top.length ? top[0].dps : 1;
         setHTML(k.dps, !top.length ? '<p class="dim" style="margin:0">No damage dealt yet.</p>' : '<div class="dps-total">Total <b>' + fmt(D.total, 1) + '</b> /s</div>' +
           top.map(r => '<div class="dps-row"><span class="nm">' + esc(r.key) + '</span><span class="dps-bar"><i style="width:' + (100 * r.dps / mx).toFixed(1) + '%"></i></span><b>' + fmt(r.dps, 1) + '</b><span class="dim">' + MD.fmtPct(r.dps / Math.max(1e-9, D.total)) + '</span></div>').join('')); }
-      if (k.style) setHTML(k.style, PANELS.combat.styleHTML()); // one feature per interface style (v1.105.0)
+      if (k.style) setHTML(k.style, PANELS.combat.simrunHTML() + PANELS.combat.styleHTML()); // one feature per interface style (v1.105.0)
       document.body.classList.toggle('aha-tiny', MD.styles.joke('tiny'));
       // Great Sage card
       setText(k.sagelvl, 'Sage Lv ' + st.sage.level);
@@ -3317,6 +3339,24 @@
         '<div class="dim" style="font-size:12px;margin-top:4px">Every clear: ' + Object.keys(r.repeat.items).map(i => MD.data.items[i].name).join(', ') + ', ' + r.repeat.fragments + ' Realm Fragments (×3 on first clear), 5 EP once.' + (r.exclusive.equipment.length ? ' Repeat clears: ' + Math.round(MD.raids.REPEAT_GEAR_CHANCE * 100) + '% chance to get its exclusive gear again with a new quality roll (the better one is kept); you can also reforge it in Gear & Crafting.' : '') + '</div></div>' +
         '<div class="row between" style="margin-top:10px"><span class="dim">Key: ' + keyItem.icon + ' ' + esc(keyItem.name) + ' ×' + MD.resources.itemCount(r.key) + (keyRec ? (MD.equipment.recipeKnown(keyRec) ? ' (craft in Gear & Crafting)' : ' (recipe not yet known)') : '') + ' · cleared ' + cleared + '× · best ' + best + '/' + r.phases.length + '</span>' + action + '</div></div>';
     },
+    /** Simulated Run (v1.107.0, PATHSTRIDER's style feature): start a run, records per Path, the last run. */
+    simrun() {
+      const SR = MD.simrun, S = SR.st(), r = SR.run(); if (!SR.available() && !r) return '';
+      const P = MD.data.starrailConfig.paths, c = MD.data.simrunConfig, path = r ? r.path : SR.path(), last = S.last, BL = MD.data.simrunBlessings;
+      SR.week();
+      const recs = Object.keys(P).map(p => { const x = S.records[p]; return '<div class="item-row' + (p === path ? ' active' : '') + '"><div class="body"><div class="nm">' + P[p].icon + ' ' + esc(P[p].name) + (x && x.clears ? ' <span class="chip good">cleared ×' + x.clears + '</span>' : '') + '</div><div class="ds">' + (x ? (x.level ? 'highest difficulty cleared ' + x.level + ' · ' : '') + (x.best ? 'best clear ' + MD.fmtTime(x.best) + ' · ' : '') + 'furthest fight ' + x.furthest + '/' + c.fights : 'not run yet') + '</div></div></div>'; }).join('');
+      const why = !r && !SR.canStart() ? (SR.busy() ? 'Finish what you are doing first.' : '') : '', lvSel = Math.min(SR.maxLevel(), U.srLevel || SR.maxLevel());
+      return '<div class="card sr-card-main sr-' + path + '"><div class="card-head"><h2>✦ Simulated Run</h2><span class="chip">' + Object.keys(P).filter(p => S.records[p] && S.records[p].clears).length + ' / 9 Paths cleared</span></div>' +
+        '<p class="muted" style="margin-top:0">Herta\'s simulation: ' + c.fights + ' fights against enemies from the realms you have reached. Difficulty 1 matches your frontier zone; each level is ×' + c.step + ' stronger, and clearing one opens the next (elites at ' + c.elites.join(' and ') + ', a boss at ' + c.boss + '). After each fight, take one of ' + c.choices + ' blessings of your Path; hold ' + c.resonanceAt + ' of one Path to wake its Resonance. Blessings last for the run. A defeat ends it, and you keep what you earned.</p>' +
+        '<div class="row between" style="gap:8px;flex-wrap:wrap"><div><div class="kicker">Your Path</div><b>' + P[path].icon + ' ' + esc(P[path].name) + '</b> <span class="dim">(' + esc(P[path].aeon) + ') · set next to the PATHSTRIDER switch</span></div>' +
+        (r ? '<div class="row" style="gap:6px"><span class="chip">fight ' + r.fight + '/' + c.fights + '</span><button class="btn sm" data-action="tab" data-tab="combat">To the fight</button><button class="btn sm danger" data-action="srLeave">Leave</button></div>'
+          : '<div class="row" style="gap:6px"><select class="btn" data-change="srLevel" aria-label="Difficulty">' + Array.from({ length: SR.maxLevel() }, (_, j) => SR.maxLevel() - j).map(lv => '<option value="' + lv + '"' + (lv === lvSel ? ' selected' : '') + '>Difficulty ' + lv + (lv === SR.maxLevel() ? ' (newest)' : lv < SR.maxLevel() - 1 ? ' (rewards ×' + c.lowLevel + ')' : '') + '</option>').join('') + '</select><button class="btn primary" data-action="srStart"' + (SR.canStart() ? '' : ' disabled') + '>✦ Start a run</button></div>') + '</div>' +
+        (why ? '<p class="dim" style="margin:4px 0 0">' + why + '</p>' : '') +
+        '<div class="dim" style="font-size:12px;margin-top:6px">Rewards: ' + MD.cards.rewardText(MD.cards.topRealm(), c.perWin) + ' per fight won; a full clear adds ' + MD.cards.rewardText(MD.cards.topRealm(), c.clearBox) + (S.weekly ? ' (this week\'s ×' + c.weeklyMult + ' bonus is claimed)' : ', ×' + c.weeklyMult + ' on the first clear this week') + '. The box comes with your first clear each day' + (S.day === MD.beingX.dayKey() ? ' (claimed today)' : '') + '. First clear on each Path: a title.</div>' +
+        (last && !r ? '<div class="sr-last"><div class="kicker">Last run</div><b>' + (last.won ? '✓ Cleared' : '✗ Ended at fight ' + (last.wins + 1)) + '</b> · difficulty ' + (last.level || 1) + ' · ' + esc(P[last.path].name) + ' · ' + last.wins + '/' + c.fights + ' · ' + MD.fmtTime(last.secs) + (last.res ? ' · ' + esc(MD.data.simrunResonance[last.res].name) : '') +
+          '<div class="dim" style="font-size:12px">' + last.picks.map(b => BL[b] ? esc(BL[b].name) : '').join(', ') + '</div>' + (last.rewards && last.rewards.length ? '<div style="font-size:12px">' + last.rewards.map(esc).join(' · ') + '</div>' : '') + '</div>' : '') +
+        '<details style="margin-top:8px"><summary>Records per Path</summary><div class="list">' + recs + '</div></details></div>';
+    },
     /** Demon Purge (v1.106.0, code RIP-AND-TEAR): the level list. Shown whenever the code's switch is on, events unlocked or not. */
     fps() {
       if (!MD.codes.on('ripAndTear')) return '';
@@ -3337,7 +3377,7 @@
       const tabs = '<div class="subtabs">' + [['raids', '⚑ Raids', act], ['events', '✦ Events & Minigames', evReady], ['cards', '🃏 Card Table', !!(MD.cards.game() && !MD.cards.game().result)], ['quests', '📜 Quests', qReady]].map(t =>
         '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="rqView" data-v="' + t[0] + '">' + t[1] + (t[2] ? ' <span class="badge-dot"></span>' : '') + '</button>').join('') + '</div>';
       if (V === 'cards') return tabs + PANELS.cards.build();
-      if (V === 'events') return tabs + (evUnlocked ? PANELS.raids.walpurgis() + PANELS.raids.loops() + PANELS.raids.grailWar() + PANELS.raids.grailDraft() : '<div class="card dashed"><p class="dim" style="margin:0">Events open as you go: Return by Death Loops in Re:Zero, the Holy Grail War after Heracles, and the Walpurgis Banquet once you are a True Demon Lord.</p></div>') + PANELS.raids.fps();
+      if (V === 'events') return tabs + (evUnlocked ? PANELS.raids.walpurgis() + PANELS.raids.loops() + PANELS.raids.grailWar() + PANELS.raids.grailDraft() : '<div class="card dashed"><p class="dim" style="margin:0">Events open as you go: Return by Death Loops in Re:Zero, the Holy Grail War after Heracles, and the Walpurgis Banquet once you are a True Demon Lord.</p></div>') + PANELS.raids.simrun() + PANELS.raids.fps();
       // Realm filter for raids: this realm (default), all, or one realm
       const realmsWith = MD.data.realmOrder.filter(r => MD.realms.unlocked(r) || !MD.data.realms[r].secret).filter(r => Object.keys(MD.data.raids).some(id => MD.data.raids[id].realm === r));
       let RF = U.raidRealm === 'here' ? st.realm.current : U.raidRealm;
@@ -4312,7 +4352,7 @@
       const seen = r => !r || MD.realms.reached(r), pick = L => L.filter(x => seen(x[1])).map(x => x[0]);
       const hidden = L => L.filter(x => !seen(x[1])).length;
       const keepL = [['All abilities, their levels, mastery and evolutions'], ['Gluttony, Raphael and later unique skills'], ['Your gear (quality and levels) and absorbed traits'], ['Great Sage\'s analysis and Insight'], ['Dungeon and Tower records, guild rank, lifetime statistics'], ['Your named allies and their levels'],
-        ['Stands, the Stand Arrow\'s record and tarot destinies', 'jojo'], ['Servants, Holy Grail War and Grail Draft titles and the Grail Blessing', 'fate'], ['Meltlilith\'s heart', MD.state.melt && MD.state.melt.heart ? null : 'never'], ['The System: Player Level, stats, job, titles and your Daily Quest streak (an unfinished Job Change trial starts over)', MD.system.awakened() ? null : 'never'], ['Demon Purge: cleared levels, best times and its achievement', MD.codes.redeemed('ripAndTear') ? null : 'never'],
+        ['Stands, the Stand Arrow\'s record and tarot destinies', 'jojo'], ['Servants, Holy Grail War and Grail Draft titles and the Grail Blessing', 'fate'], ['Meltlilith\'s heart', MD.state.melt && MD.state.melt.heart ? null : 'never'], ['The System: Player Level, stats, job, titles and your Daily Quest streak (an unfinished Job Change trial starts over)', MD.system.awakened() ? null : 'never'], ['Demon Purge: cleared levels, best times and its achievement', MD.codes.redeemed('ripAndTear') ? null : 'never'], ['Simulated Run: records and titles per Path, the weekly bonus', MD.codes.redeemed('paths') ? null : 'never'],
         ['Your walked Path in Honkai: Star Rail (each Path re-opens with its arc\'s raid)', 'starrail'], ['Shion\'s cooking experience (and your current meal)'], ['Souls freed from Terence\'s dolls and your poker record', 'jojo'],
         ['Servant ascension (Masterwork)', 'fate'], ['Hero powers and your best Trust', 'herox'], ['Your best Zenkai record', 'dragonball'], ['Your best Hero Association record', 'onepunch'],
         ['Demon Lord favour from the Walpurgis Banquet'], ['Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road'], ['The Tempest Army: corps levels and missions on the march'], ['Harvest Festival evolutions of your allies'], ['Labyrinth guardians and Masters, treaties, tournament records (dormant until the Labyrinth Gate and the Embassy are rebuilt)'],

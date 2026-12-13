@@ -2894,4 +2894,72 @@ ok(!S().cleared.bogus&&!S().best.bogus&&!('castle' in S().best)&&S().runs===0&&!
 MD.newGame();ok(S()&&S().runs===0&&typeof S().cleared==='object','new games start with an empty Demon Purge record');
 }
 
+console.log('Simulated Run (v1.107.0)');
+{MD.newGame();const SR=MD.simrun,BL=MD.data.simrunBlessings,RS=MD.data.simrunResonance,P=MD.data.starrailConfig.paths,S=()=>MD.state.simrun,c=MD.data.simrunConfig;
+ok(Object.keys(BL).length===45&&Object.keys(P).every(p=>Object.keys(BL).filter(b=>BL[b].path===p).length===5&&RS[p]),'45 blessings: five for each of the nine Paths, each Path with a Resonance');
+ok(Object.keys(P).every(p=>[1,1,2,2,3].join()===Object.keys(BL).filter(b=>BL[b].path===p).map(b=>BL[b].star).sort().join()),'… two 1★, two 2★ and one 3★ per Path');
+const probe=MD.stats.get();ok(Object.keys(BL).every(b=>Object.keys(BL[b].mods).every(k=>k in probe||['manaPct','atkPct','hpPct','defPct'].indexOf(k)>=0)),'every blessing stat exists in stats.js');
+ok(!SR.available()&&!SR.canStart(),'no run without the PATHSTRIDER look');
+MD.codes.redeem('PATHSTRIDER');if(!MD.codes.on('paths'))MD.codes.toggle('paths');MD.state.settings.pathTheme='preservation';
+ok(SR.available()&&SR.path()==='preservation','PATHSTRIDER on: the run takes the Path picked next to its switch');
+MD.state.settings.pathTheme='follow';ok(SR.path()==='destruction','… "the Path I walk" with no Path walked: Destruction');MD.state.settings.pathTheme='preservation';
+ok([1,2,3,4,6,7,8,9,10].every(i=>SR.kind(i)==='regular')&&SR.kind(5)==='elite'&&SR.kind(11)==='elite'&&SR.kind(12)==='boss','12 fights: elites at 5 and 11, the boss at 12');
+{const t=i=>SR.targetEp(i,1);ok(t(12)>t(11)&&t(11)>t(10)&&t(10)>t(1)&&t(5)>t(6),'fights get harder as the run goes on; elites and the boss hardest');ok(Math.abs(SR.targetEp(3,3)/SR.targetEp(3,1)-c.step*c.step)<1e-9,'each difficulty level is ×'+c.step+' stronger');}
+{const d=MD.data.enemies.direWolf,ep=SR.targetEp(3,2),m=SR.multFor(d,ep);ok(Math.abs(MD.threat.ep(d,m)/ep-1)<0.01,'every enemy is scaled to the level\'s EP, whatever realm it comes from');}
+ok(SR.maxLevel()===1&&SR.start(5)&&SR.run().level===1&&SR.active()&&S().runs===1&&SR.run().path==='preservation'&&SR.run().offer&&SR.run().offer.ids.length===3,'start: a run on your Path with a free pick before fight 1');
+ok(!SR.start()&&!MD.tower.canStart(1)&&!MD.dungeons.canEnter(Object.keys(MD.data.dungeons)[0])&&!MD.prestige.canReincarnate(),'one thing at a time: no Tower, dungeon or reincarnation during a run');
+C.step(1);ok(!rt.fight,'no fight while a blessing waits to be picked');
+const pick0=SR.run().offer.ids[0];ok(SR.choose(pick0)&&SR.run().picks[0]===pick0&&!SR.run().offer,'choosing a blessing');
+C.step(1);ok(rt.fight&&rt.fight.enemy.simrun==='regular'&&rt.fight.sr,'fight 1 spawns from the run');
+// blessing stats
+const r=SR.run();r.picks=[];const a0=MD.stats.get().atk;r.picks=['rage'];MD.stats.invalidate();ok(Math.abs(MD.stats.get().atk/a0-1.15)<1e-6,'Rage: ATK ×1.15 (a separate multiplier)');
+r.picks=[];MD.stats.invalidate();const h0=MD.stats.get().maxHp;r.picks=['fortitude'];MD.stats.invalidate();ok(Math.abs(MD.stats.get().maxHp/h0-1.12)<1e-6,'Fortitude: max HP ×1.12');r.picks=[];MD.stats.invalidate();ok(MD.stats.get().maxHp===h0,'… and it is gone without the blessing');
+// resonance
+r.picks=[];r.res=null;r.offer={ids:['bulwark'],at:0};SR.choose('bulwark');r.offer={ids:['fortitude'],at:0};SR.choose('fortitude');ok(!r.res,'two of a Path: no Resonance yet');
+r.offer={ids:['amberShell'],at:0};SR.choose('amberShell');ok(r.res==='preservation','three of a Path wake its Resonance');
+// shield + overflow
+rt.fight=null;C.step(0.1);C.step(1);const sx=MD.stats.get();ok(rt.fight.sr.shield>0&&Math.abs(rt.fight.sr.shield-sx.maxHp*0.15)<1e-6,'Amber Shell: a shield of 15% max HP at the start of each fight');
+MD.state.player.hp=sx.maxHp;C.healPlayer(sx.maxHp*0.1);ok(rt.fight.sr.shield>sx.maxHp*0.15+1,'Preservation Resonance: overflow healing becomes shield');
+ok(rt.fight.sr.shield<=sx.maxHp*0.3+1e-6,'… up to 30% of max HP');
+{const sh=rt.fight.sr.shield,left=SR.taken(sh+100,sh+100);ok(Math.abs(left-100)<1e-6&&rt.fight.sr.shield===0,'the shield soaks damage first');}
+// lethal saves
+r.picks.push('yaoshiGift');MD.state.player.hp=0;SR.lethal(MD.state.player,MD.stats.get());ok(Math.abs(MD.state.player.hp-MD.stats.get().maxHp*0.5)<1e-6,"Yaoshi's Gift: survive a lethal hit at 50%");
+MD.state.player.hp=0;SR.lethal(MD.state.player,MD.stats.get());ok(MD.state.player.hp===0,'… once per run');
+r.res='destruction';r.used={};MD.state.player.hp=0;SR.lethal(MD.state.player,MD.stats.get());ok(MD.state.player.hp===1,"Nanook's Pyre: 1 HP once per run");r.res='preservation';
+// deal hooks
+{const en=rt.fight.enemy;r.picks=['tracking'];en.simrun='elite';ok(Math.abs(SR.dealMult(en,{basic:true},false)-1.15)<1e-9,'Tracking: +15% on elites');en.simrun='regular';ok(SR.dealMult(en,{basic:true},false)===1,'… not on regulars');
+ r.picks=['nousEquation'];rt.fight.sr.firstSkill=true;ok(SR.dealMult(en,{source:'waterBlade'},false)===3&&SR.dealMult(en,{source:'waterBlade'},false)===1,"Nous' Equation: the first skill hit of a fight ×3");
+ r.picks=['lansArrow'];rt.fight.sr.first=true;ok(SR.forceCrit({basic:true})===2&&SR.forceCrit({basic:true})===0,"Lan's Arrow: the first hit crits for ×2");
+ r.res='nihility';en.statuses=[{id:'stun',t:1},{id:'poison',t:1}];ok(Math.abs(SR.dealMult(en,{basic:true},false)-1.16)<1e-9,'Nihility Resonance: +8% per debuff');en.statuses=[];
+ r.res='harmony';rt.fight.sr.allies={};SR.dealMult(en,{source:'ally',meter:'🐺 Pups'},false);const hm=SR.dealMult(en,{source:'ally',meter:'Shadows'},false);ok(Math.abs(hm-1.08)<1e-9,'Harmony Resonance: +4% per different ally that struck');
+ r.res=null;r.picks=['crescendo'];r.wins=4;MD.stats.invalidate();ok(Math.abs(SR.mods().dmgPct-0.08)<1e-9,'Crescendo: +2% per fight won');r.wins=0;}
+// victory flow
+r.picks=[];r.res=null;r.fight=1;r.wins=0;rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);
+ok(r.fight===2&&r.wins===1&&r.offer&&!rt.fight,'a win: next fight, and a blessing to pick');
+// play to the end
+const ess0=MD.state.resources.essence;Math.random=()=>0.5;
+for(let g=0;g<40&&SR.active();g++){if(SR.run().offer)SR.choose(SR.run().offer.ids[0]);C.step(1.5);if(rt.fight&&MD.simrun.active()){rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);}}
+Math.random=origRandom;
+ok(!SR.active()&&S().last&&S().last.won&&S().last.wins===12,'twelve wins clear the run');
+ok(S().records.preservation.clears===1&&S().records.preservation.furthest===12&&S().records.preservation.level===1&&S().weekly&&S().last.weekly&&S().last.box,'records; the day\'s clear box with the weekly bonus');
+ok(SR.maxLevel()===2,'clearing difficulty 1 opens difficulty 2');
+ok(MD.state.resources.essence>=ess0&&S().last.rewards.length>0,'rewards are given');
+ok(MD.achievements.has('simrunPreservation'),'first clear on a Path: its achievement and title');
+{SR.start(2);Math.random=()=>0.5;for(let g=0;g<40&&SR.active();g++){if(SR.run().offer)SR.choose(SR.run().offer.ids[0]);C.step(1.5);if(rt.fight&&SR.active()){rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);}}Math.random=origRandom;
+ ok(S().last.won&&S().last.level===2&&!S().last.box&&SR.maxLevel()===3,'a second clear the same day: no box, but the next level opens');
+ ok(SR.targetEp(1,3)>SR.targetEp(1,2),'… and it is harder');}
+// defeat keeps what was earned
+SR.start();SR.choose(SR.run().offer.ids[0]);C.step(1);rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);
+if(SR.run().offer)SR.choose(SR.run().offer.ids[0]);C.step(1.5);const fr0=MD.state.resources.fragments;MD.state.player.hp=0;rt.fight.enemy.hp=rt.fight.enemy.maxHp;rt.fight.enemy.atk=1e30;
+C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(!SR.active()&&!S().last.won&&S().last.wins===1&&MD.state.resources.fragments>fr0,'a defeat ends the run; the fight won still pays');
+ok(!S().last.weekly&&S().records.preservation.clears===2,'… no clear, no weekly box');
+// auto-pick
+SR.start();MD.state.meta.playtime+=c.autoPickAfter+1;SR.tick();ok(SR.run().picks.length===1&&!SR.run().offer,'an open pick resolves itself after a minute');
+ok(SR.leave()&&!SR.active(),'leaving ends the run');
+// saves
+SR.start();const o=JSON.parse(JSON.stringify(MD.state));o.simrun.run.picks=['rage','bogus','rage'];o.simrun.run.res='hunt';o.simrun.run.fight=99;o.simrun.records.bogus={clears:3};o.simrun.records.hunt={clears:'2',best:-5};o.simrun.all=true;
+const s2=MD.stateSchema.sanitize(o);ok(s2.simrun.run.picks.join()==='rage'&&s2.simrun.run.res===null&&s2.simrun.run.fight===12&&!s2.simrun.records.bogus&&s2.simrun.records.hunt.clears===2&&s2.simrun.records.hunt.best===0&&!s2.simrun.all,'save cleaning: blessings, Resonance, fight, records');
+SR.leave();MD.newGame();ok(S()&&S().run===null&&S().runs===0,'new games start with no run');
+}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

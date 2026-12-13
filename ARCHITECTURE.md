@@ -70,6 +70,7 @@ data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard
 data/system.js             the System (code PLAYER): config, the five stats, Daily Quests, jobs, hidden quests/titles
 data/styles.js             style features: Exploit, Aha's masks, Results Screen ranks (pure data)
 data/fps.js                Demon Purge: config, weapons, monsters (pixel art), three level maps (pure data)
+data/simrun.js             Simulated Run: config, 45 blessings, 9 Path Resonances (pure data)
 data/cards.js              Great Sage's Card Table: card config, Great Sage's Wheel, card kinds, card backs, card achievements
 data/fate.js               Servant classes (class skills, affinity, Avenger), Fate, tournament and Grail Draft configuration
 data/melt.js               Meltlilith (Alter Ego), the Sakura Labyrinth raid and its enemies, Two Kinds of Hunger, meltConfig
@@ -133,6 +134,7 @@ scripts/system.js          the System (MD.system): Player Level from lifetime co
 scripts/styles.js          one feature per interface style (MD.styles): Analysis Report, Command Line, Exploit, Aha's Masquerade, Results Screen
 scripts/fps.js             Demon Purge logic (MD.fps): runs, DDA raycast, movement, weapons, monsters, rewards (no DOM)
 scripts/fpsview.js         Demon Purge screen (MD.fpsView): full-screen canvas raycaster, HUD, keyboard/mouse/touch input
+scripts/simrun.js          Simulated Run (MD.simrun): 12-fight runs, blessings, Resonances, difficulty levels, rewards, combat hooks
 scripts/cards.js           Great Sage's Card Table (MD.cards): skill cards, decks, Skill Deck Duel, Predator Draft, Great Sage's Gamble, Realm Conquest
 scripts/ciel.js            Raphael's guidance (auto room/boon/event choices) and Ciel's operations (dungeon delves, raid farming)
 scripts/fate.js            Servant slot: Noble Phantasm gauge, Command Seals, class affinity (Fate)
@@ -209,6 +211,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   system:{ awakened, xp, level, points, alloc, respecDay, seen, daily:{ day, quests, done, streak, best, total }, penalty, job, jobReady, jobQuest, hidden, title, counters }   // v1.104.0 the System (default-filled, kept)
   styles:{ report, forecast, ranks:{ 'realm:zone': 0..5 }, badges, last, mask:{ next, offer, until, active, activeUntil }, exploits }   // v1.105.0 style features (default-filled, kept)
   fps:{ cleared:{ levelId:true }, best:{ levelId:secs }, runs, kills, all }   // v1.106.0 Demon Purge (kept on reincarnation)
+  simrun:{ run, records:{ path:{clears,best,furthest,level} }, week, weekly, runs, all, last, unlocked, day }   // v1.107.0 Simulated Run (kept on reincarnation; an open run ends)
   cards:{ auto, deck, back, backs, daily:{ day, n }, duel:{ wins, losses, beat }, draft:{ runs, best, clears }, conquest:{ wins, losses, draws, sweeps }, gamble:{ hlBest, hlWins, bjHands, tricks, staked, paid }, game }   // v1.103.0 (default-filled)
   arrow:{ attempts, awakened, rejections, streak, rejectedUntil } · tarot:{ readings, progress:{ cardId: n }, fated:{ enemyId: 'pending'|'met' }, last }   // v19
   den:{ patience, patienceAt, hands, won, lost, streak, best, caught, hand: null|{ stake, mine, his, cheated, tell, suspicious, raised }, dolls:{ id: true }, matches, match: null|{ doll, me, him, rounds, planned, hint, log }, games:{ cat, coin, rps, fmega, baseball }, week:{ id, points, rps, claimed, best, history }, bought:{ flag: true } }   // v20 (games v1.70.0, week/bought v1.71.0; default-filled)

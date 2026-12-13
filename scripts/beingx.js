@@ -64,7 +64,7 @@
     /** The trial applies right now: its realm, an ordinary fight (no raid, dungeon, Tower or Grail War). */
     here() {
       const t = B.trial(); if (!t || MD.state.realm.current !== t.realm) return null;
-      const C = MD.combat; if (C.rt.raid || MD.dungeons.active() || MD.tower.active() || (MD.grailWar && MD.grailWar.active && MD.grailWar.active())) return null;
+      const C = MD.combat; if (C.rt.raid || MD.dungeons.active() || MD.tower.active() || (MD.grailWar && MD.grailWar.active && MD.grailWar.active()) || (MD.simrun && MD.simrun.active())) return null;
       return t;
     },
     rule(id) { const t = B.here(); return !!(t && t.rule === id); },

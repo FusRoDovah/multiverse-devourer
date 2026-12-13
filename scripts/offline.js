@@ -44,7 +44,7 @@
 
       // 3. Combat estimate in the current zone (bosses are never fought while away)
       // Dungeon runs never progress while away: the current fight restarts, no zone farming happens.
-      const inDungeon = MD.dungeons.active() || MD.tower.active() || MD.grailWar.active(); if (MD.dungeons.active()) MD.dungeons.pause(); if (MD.tower.active()) MD.tower.pause(); if (MD.grailWar.active()) MD.grailWar.pause();
+      const inDungeon = MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || MD.simrun.active(); if (MD.dungeons.active()) MD.dungeons.pause(); if (MD.tower.active()) MD.tower.pause(); if (MD.grailWar.active()) MD.grailWar.pause(); if (MD.simrun.active()) MD.simrun.pause();
       const zi = MD.combat.zi(), z = MD.combat.zone(zi), rates = inDungeon ? { killRates: {}, essence: 0, xp: 0 } : MD.combat.zoneRates(zi);
       // Great Sage's calibration from live play in this zone (branches, synergies, auto-cast…), see combat.calib
       const cal = inDungeon ? 1 : MD.combat.calib(zi);

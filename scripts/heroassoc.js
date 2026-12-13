@@ -18,7 +18,7 @@
     }
   };
   MD.bus.on('combat:victory', p => {
-    if (!MD.state || p.raid || p.tower || p.dungeon || p.grailWar || MD.state.realm.current !== 'onepunch' || MD.dungeons.active() || MD.grailWar.active()) return;
+    if (!MD.state || p.raid || p.tower || p.dungeon || p.grailWar || p.simrun || MD.state.realm.current !== 'onepunch' || MD.dungeons.active() || MD.grailWar.active() || MD.simrun.active()) return;
     HA.add(p.boss ? C().perBoss : C().perKill);
   });
   MD.bus.on('raid:complete', p => { if (MD.state && MD.data.raids[p.id] && MD.data.raids[p.id].realm === 'onepunch') HA.add(C().perRaid); });

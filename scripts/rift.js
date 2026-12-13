@@ -55,7 +55,7 @@
       s.week = w; s.best = 0;
     },
     starts() { const every = CFG().CHECKPOINT, out = [1]; for (let f = every + 1; f <= RF.st().best + 1; f += every) out.push(f); return out; },
-    canStart(from) { return RF.unlocked() && !MD.tower.active() && !MD.raids.active() && !MD.dungeons.active() && !MD.grailWar.active() && RF.starts().indexOf(from || 1) >= 0; },
+    canStart(from) { return RF.unlocked() && !MD.tower.active() && !MD.raids.active() && !MD.dungeons.active() && !MD.grailWar.active() && !MD.simrun.active() && RF.starts().indexOf(from || 1) >= 0; },
     start(from) {
       RF.roll(); from = from || 1; if (!RF.canStart(from)) return false;
       const st = MD.state;
