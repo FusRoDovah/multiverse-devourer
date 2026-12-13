@@ -305,6 +305,22 @@ MD.admin.setItem('magicOre',5);ok(MD.resources.itemCount('magicOre')===5,'admin:
 MD.admin.setLevelOf('predator',1);ok(MD.state.predator.level===1,'admin: levels can go down');
 MD.admin.setPaused(true);ok(MD.admin.rate()===0,'admin: pause stops the clock');MD.admin.setPaused(false);ok(MD.admin.rate()===MD.admin.speed(),'admin: resume');
 ok(MD.admin.history.length>0&&MD.admin.history.length<=20,'admin: changes are logged (at most 20)');
+// v1.109.0 admin console: every system
+{const AD=MD.admin;
+ok(AD.setPath('zenkai.stacks',7)&&MD.state.zenkai.stacks===7,'admin: set any number by state path');
+ok(AD.setPath('tower.autoRetry','false')&&MD.state.tower.autoRetry===false,'admin: a true/false path stays boolean');
+ok(AD.setPath('nope.x',1)===false&&AD.setPath('player',1)===false,'admin: unknown paths and objects are refused');
+AD.goTo('overlord',2);ok(MD.state.realm.current==='overlord'&&MD.state.realm.zone===MD.data.realms.overlord.zones[2].id&&C.zoneOpen(2,'overlord'),'admin: go to any realm and zone');
+AD.lockRealm('overlord');ok(!MD.state.realm.unlocked.overlord&&MD.state.realm.current==='jura','admin: lock a realm (sends you home)');
+AD.spawn('flameSpirit');ok(C.rt.fight&&C.rt.fight.enemy.id==='flameSpirit','admin: spawn any enemy');AD.setEnemyHpPct(10);ok(Math.abs(C.rt.fight.enemy.hp/C.rt.fight.enemy.maxHp-0.1)<1e-9,'admin: set enemy HP %');
+AD.dungeonSecrets('labyrinth');ok(MD.abilities.owned('spatialMotion')&&MD.dungeons.secretClaimed('labyrinth','deep'),'admin: claim a dungeon\'s floor secrets');
+AD.setTreeNode('soul','soulResonance',5);ok(MD.state.prestige.tree.soulResonance===5,'admin: set a Soul Tree node');
+AD.setCode('explosion','on');ok(MD.codes.on('explosion'),'admin: switch a code on without typing it');AD.setCode('explosion','remove');ok(!MD.codes.redeemed('explosion'),'admin: remove a code');
+AD.awakenSystem();ok(MD.system.awakened(),'admin: awaken the System');
+AD.setBuilding('residential',3);ok(MD.state.tempest.buildings.residential===3,'admin: set a building level');
+AD.setAlly('ranga',true);ok(!!MD.state.tempest.allies.ranga,'admin: recruit an ally');AD.setAlly('ranga',false);ok(!MD.state.tempest.allies.ranga,'admin: dismiss an ally');
+AD.clearRaid('destroyer');AD.resetRaid('destroyer');ok(!MD.state.raids.cleared.destroyer,'admin: reset a raid');
+const pc=MD.prestige.count();AD.reincarnateNow();ok(MD.prestige.count()===pc+1,'admin: reincarnate now at any species');}
 MD.admin.revoke();ok(!MD.admin.on()&&!MD.admin.god()&&MD.admin.speed()===1&&MD.admin.history.length===0,'admin: access removed');
 }
 // ---- crafting result, Steal class ----

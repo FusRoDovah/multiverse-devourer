@@ -144,7 +144,7 @@ scripts/background.js      animated backdrop (Great Sage / Raphael / Ciel), pres
 scripts/achievements.js    achievements, points bonus, titles
 scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties and guild rank bonuses
 scripts/admin.js           admin mode (code in Settings): every admin change (logged through MD.admin.op for undo), snapshots, god mode, pause, game speed, raw state editor; no DOM (lab.html loads it too)
-scripts/adminui.js         the Admin console (v1.108.0): section list, live status strip, search, Dashboard / Player / Abilities / Items & gear / … editors, change log; PANELS.admin and the `adm` action/change in ui.js hand off to it
+scripts/adminui.js         the Admin console (v1.108.0): section list, live status strip, search, an editor per system (v1.109.0; most values through MD.admin.setPath), change log; PANELS.admin and the `adm` action/change in ui.js hand off to it
 scripts/statistics.js      lifetime statistics (deaths by enemy, best hit, time per realm…) for the Statistics page; homeOf(kind, id) = home realm of an ability/gear
 scripts/presets.js         loadout presets (abilities, Stand, Hero, Servant, gear)
 scripts/avatars.js         profile pictures (experimental): emblems earned per realm boss, uploads shrunk to 128×128 in settings.avatar

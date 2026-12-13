@@ -13,7 +13,11 @@
     ['abilities', '✦', 'Abilities'],
     ['items', '▣', 'Items & gear'],
     ['realms', '⚔', 'Realms & combat'],
+    ['endgame', '⛩', 'Dungeons & endgame'],
     ['evolution', '❖', 'Evolution & prestige'],
+    ['codes', '⌘', 'Codes & features'],
+    ['town', '⌂', 'Town & allies'],
+    ['games', '♠', 'Minigames'],
     ['time', '⧗', 'Time & saves'],
     ['raw', '{}', 'Raw state'],
     ['log', '↶', 'Log']
@@ -21,7 +25,7 @@
 
   const AU = MD.adminUI = {
     sec: 'dash',
-    f: { ab: '', abCls: '', abOwn: 'all', abPage: 0, it: '', itOwn: 'all', itPage: 0, gr: '', grOwn: 'all', grPage: 0, search: '' },
+    f: { realm: '', raid: '', rdPage: 0, ab: '', abCls: '', abOwn: 'all', abPage: 0, it: '', itOwn: 'all', itPage: 0, gr: '', grOwn: 'all', grPage: 0, search: '' },
 
     /* ---------- small builders ---------- */
     btn(op, label, cls, attrs) { return '<button class="btn sm' + (cls ? ' ' + cls : '') + '" data-action="adm" data-op="' + op + '"' + (attrs || '') + '>' + label + '</button>'; },
@@ -39,6 +43,16 @@
     },
     page(key, list) { const pages = Math.max(1, Math.ceil(list.length / PAGE)); AU.f[key] = Math.max(0, Math.min(AU.f[key], pages - 1)); return list.slice(AU.f[key] * PAGE, AU.f[key] * PAGE + PAGE); },
     match(text, q) { return !q || String(text).toLowerCase().indexOf(q.toLowerCase()) >= 0; },
+    /** Rows of editable state values: [label, 'dotted.path', hint?]. Numbers and text apply on Enter; true/false is a toggle. Paths a
+        save does not have are left out. */
+    fields(list) {
+      return list.map(([label, path, hint]) => {
+        const v = MD.admin.getPath(path); if (v === undefined || (v !== null && typeof v === 'object')) return '';
+        const ctl = typeof v === 'boolean' ? AU.btn('pathToggle', v ? 'Yes' : 'No', v ? 'on' : '', ' data-id="' + path + '"')
+          : AU.field('path', typeof v === 'number' ? (Number.isInteger(v) ? v : +v.toFixed(4)) : v == null ? '' : v, ' data-id="' + path + '"', typeof v === 'number' ? 'number' : 'text', typeof v === 'number' ? 120 : 160);
+        return '<div class="adm-row" title="' + esc(path) + '"><span class="adm-lab">' + label + (hint ? ' <span class="dim">' + hint + '</span>' : '') + '</span><span class="adm-ctl">' + ctl + '</span></div>';
+      }).join('');
+    },
 
     /* ---------- the panel ---------- */
     build() {
@@ -87,7 +101,7 @@
       for (const id in D.enemies) add('Enemy', id, D.enemies[id].name, 'realms', '');
       const shown = out.slice(0, 30);
       return AU.card('Search: “' + esc(q) + '”', shown.length ? '<div class="adm-list">' + shown.map(r =>
-        '<button class="adm-hit" data-action="adm" data-op="jump" data-sec="' + r.sec + '" data-kind="' + r.kind + '" data-v="' + esc(r.name) + '"><span class="adm-kind">' + r.kind + '</span>' + esc(r.name) + ' <span class="dim mono">' + esc(r.id) + '</span>' + (r.extra ? ' <span class="adm-chip">' + esc(r.extra) + '</span>' : '') + '</button>').join('') + '</div>' +
+        '<button class="adm-hit" data-action="adm" data-op="jump" data-sec="' + r.sec + '" data-kind="' + r.kind + '" data-id="' + esc(r.id) + '" data-v="' + esc(r.name) + '"><span class="adm-kind">' + r.kind + '</span>' + esc(r.name) + ' <span class="dim mono">' + esc(r.id) + '</span>' + (r.extra ? ' <span class="adm-chip">' + esc(r.extra) + '</span>' : '') + '</button>').join('') + '</div>' +
         (out.length > shown.length ? '<p class="dim">' + (out.length - shown.length) + ' more: type more of the name.</p>' : '') : '<p class="dim">Nothing matches.</p>', AU.btn('clearSearch', '✕ Close', 'ghost'));
     },
 
@@ -192,15 +206,45 @@
         '</tbody></table></div>', '<span class="adm-btns">' + AU.btn('allGear', 'Give all gear') + '</span>');
   };
 
-  /* ---------- Realms & combat (phase 1: today's tools; phase 2 extends it) ---------- */
+  /* ---------- Realms & combat ---------- */
   S.realms = () => {
+    const D = MD.data, s = st(), F = AU.f;
+    const ids = Object.keys(D.realms).filter(k => D.realms[k].implemented);
+    if (!D.realms[F.realm] || !D.realms[F.realm].implemented) F.realm = s.realm.current;
+    const r = D.realms[F.realm], p = s.realm.progress[F.realm] || { zoneKills: {}, bossesDefeated: {}, frontier: '' }, cur = s.realm.current === F.realm;
+    const realmRows = ids.map(id => { const R = D.realms[id], un = !!s.realm.unlocked[id], pr = s.realm.progress[id], bosses = R.zones.filter(z => z.boss), beat = pr ? bosses.filter(z => pr.bossesDefeated[z.id]).length : 0;
+      return '<tr class="' + (un ? 'own' : '') + '"><td>' + esc(R.name) + (R.secret ? ' <span class="adm-chip">secret</span>' : '') + (s.realm.current === id ? ' <span class="adm-chip">here</span>' : '') + '<div class="dim mono">' + id + '</div></td><td class="mono">' + beat + ' / ' + bosses.length + '</td>' +
+        '<td class="adm-act">' + AU.btn('rView', 'Zones', F.realm === id ? 'on' : '', ' data-id="' + id + '"') + AU.btn('rGo', 'Go', 'primary', ' data-id="' + id + '"') + AU.btn('rClear', 'Clear', '', ' data-id="' + id + '"') + AU.btn('rReset', 'Reset', 'danger', ' data-id="' + id + '"') + (un && id !== 'jura' ? AU.btn('rLock', 'Lock', 'danger', ' data-id="' + id + '"') : '') + '</td></tr>'; }).join('');
+    const zoneRows = r.zones.map((z, i) => '<tr class="' + ((p.zoneKills[z.id] || 0) >= (z.killsToClear || 0) ? 'own' : '') + '"><td>' + esc(z.name) + (z.secret ? ' <span class="adm-chip">secret</span>' : '') + (cur && s.realm.zone === z.id ? ' <span class="adm-chip">here</span>' : '') + (p.frontier === z.id ? ' <span class="adm-chip">frontier</span>' : '') + '</td>' +
+      '<td>' + AU.field('zKills', p.zoneKills[z.id] || 0, ' data-id="' + z.id + '" min="0"', 'number', 80) + '<span class="dim"> / ' + (z.killsToClear || 0) + '</span></td>' +
+      '<td>' + (z.boss ? AU.btn('zBoss', p.bossesDefeated[z.id] ? '★ ' + esc(D.enemies[z.boss].name) : '☆ ' + esc(D.enemies[z.boss].name), p.bossesDefeated[z.id] ? 'on' : '', ' data-id="' + z.id + '"') : '<span class="dim">—</span>') + '</td>' +
+      '<td class="adm-act">' + AU.btn('zGo', 'Go here', '', ' data-v="' + i + '"') + (z.boss ? AU.btn('spawnId', 'Fight boss', '', ' data-id="' + z.boss + '"') : '') + '</td></tr>').join('');
+    const enemies = Object.keys(D.enemies).sort((a, b) => D.enemies[a].name.localeCompare(D.enemies[b].name)).map(k => [k, D.enemies[k].name + (D.enemies[k].boss ? ' ★' : '')]);
+    const raids = Object.keys(D.raids).filter(id => AU.match(D.raids[id].name, F.raid) || AU.match(id, F.raid));
+    return AU.card('Realms', '<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Realm</th><th>Bosses</th><th></th></tr></thead><tbody>' + realmRows + '</tbody></table></div>', '<span class="adm-btns">' + AU.btn('realms', 'Unlock every realm') + '</span>') +
+      AU.card('Zones of ' + esc(r.name), '<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Zone</th><th>Kills</th><th>Boss</th><th></th></tr></thead><tbody>' + zoneRows + '</tbody></table></div><p class="dim">"Go here" travels to the realm and opens every zone before it. A filled star is a defeated boss: click to toggle.</p>') +
+      '<div class="adm-grid">' +
+      AU.card('Combat', AU.row('Spawn enemy', AU.sel('ad-enemy', enemies) + AU.btn('spawn', 'Spawn', 'primary')) + AU.row('Enemy HP %', AU.field('foeHp', 100, ' min="0" max="100"', 'number', 80)) + '<div class="adm-btns">' + AU.btn('heal', 'Full heal') + AU.btn('kill', 'Kill current enemy') + '</div><p class="dim">God mode, pause and game speed are in the strip on top.</p>') +
+      AU.card('Realm mechanics', AU.fields([['Zenkai stacks', 'zenkai.stacks'], ['Abyss strain', 'abyss.level'], ['Trust (Hero X)', 'trust.value'], ['Hero Association points', 'heroAssoc.points'], ['Sukuna\'s fingers', 'jujutsu.fingers'],
+        ['Saiki attention', 'saiki.attention'], ['Shadow soldiers', 'shadows.soldiers'], ['Gintama episodes left', 'gintama.left'], ['Meltlilith\'s heart', 'melt.heart'], ['Fool\'s World seals', 'akashic.seals'],
+        ['Philosopher\'s Stone', 'alchemy.stone'], ['Style (ULTRAKILL)', 'ultrakill.style'], ['Weakness Breaks', 'starrail.breaks'], ['Command Seals', 'fate.seals'], ['Shield counters', 'shield.counters']])) +
+      '</div>' +
+      AU.card('Raids', '<div class="adm-filters">' + AU.field('raidFilter', F.raid, ' placeholder="Filter by name (Enter)"', 'search', 220) + AU.pager('rdPage', raids.length) + '</div><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Raid</th><th>Cleared</th><th>Key</th><th></th></tr></thead><tbody>' + AU.page('rdPage', raids).map(id => { const R = D.raids[id];
+        return '<tr class="' + (s.raids.cleared[id] ? 'own' : '') + '"><td>' + esc(R.name) + '<div class="dim mono">' + id + '</div></td><td>' + AU.field('path', s.raids.cleared[id] || 0, ' data-id="raids.cleared.' + id + '" min="0"', 'number', 64) + '</td><td class="mono">' + (R.key ? '×' + fmt(MD.resources.itemCount(R.key)) : '—') + '</td>' +
+          '<td class="adm-act">' + (R.key ? AU.btn('raidKey', '+1 key', '', ' data-id="' + id + '"') : '') + AU.btn('raidClear', 'Clear (+ rewards)', '', ' data-id="' + id + '"') + AU.btn('raidReset', 'Reset', 'danger', ' data-id="' + id + '"') + '</td></tr>'; }).join('') + '</tbody></table></div>');
+  };
+
+  /* ---------- Dungeons & endgame ---------- */
+  S.endgame = () => {
     const D = MD.data, s = st();
-    const realms = Object.keys(D.realms).filter(k => D.realms[k].implemented).map(k => [k, D.realms[k].name + (s.realm.unlocked[k] ? '' : ' (locked)')]);
-    const raids = Object.keys(D.raids).map(k => [k, D.raids[k].name + (s.raids.cleared[k] ? ' ✓' : '')]);
-    return '<div class="adm-grid">' +
-      AU.card('Realms', '<div class="adm-btns">' + AU.btn('realms', 'Unlock every realm') + '</div>' + AU.row('Realm', AU.sel('ad-realm', realms, s.realm.current) + AU.btn('clearRealm', 'Clear all zones & bosses'))) +
-      AU.card('Raids', AU.row('Raid', AU.sel('ad-raid', raids) + AU.btn('key', 'Give key') + AU.btn('clearRaid', 'Mark cleared (+ rewards)'))) +
-      AU.card('Combat', '<div class="adm-btns">' + AU.btn('heal', 'Full heal') + AU.btn('kill', 'Kill current enemy') + '</div><p class="dim">God mode, pause and game speed are in the strip on top.</p>') +
+    return AU.card('Dungeons', '<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Dungeon</th><th>Best floor</th><th>Runs</th><th></th></tr></thead><tbody>' + Object.keys(D.dungeons).map(id => { const d = D.dungeons[id];
+        return '<tr class="' + (s.dungeons.best[id] ? 'own' : '') + '"><td>' + (d.icon || '') + ' ' + esc(d.name) + '<div class="dim mono">' + id + ' · ' + esc(d.realm) + '</div></td><td>' + AU.field('dBest', s.dungeons.best[id] || 0, ' data-id="' + id + '" min="0"', 'number', 80) + '</td><td class="mono">' + ((s.dungeons.runsBy || {})[id] || 0) + '</td>' +
+          '<td class="adm-act">' + AU.btn('dSecrets', 'Claim floor secrets', '', ' data-id="' + id + '"') + '</td></tr>'; }).join('') + '</tbody></table></div><p class="dim">Claim floor secrets gives the floor 40/50, 100 and 200 rewards at once and sets the best floor to at least 200.</p>') +
+      '<div class="adm-grid">' +
+      AU.card('Infinite Tower', AU.fields([['Best floor', 'tower.best'], ['Climbs', 'tower.climbs'], ['Auto-retry', 'tower.autoRetry']])) +
+      AU.card('Multiverse Rift', AU.fields([['Best (this week)', 'rift.best'], ['Best ever', 'rift.bestEver'], ['Rift shards', 'rift.shards'], ['Shards earned', 'rift.totalShards'], ['Runs', 'rift.runs'], ['Week', 'rift.week', '(−1 rolls the week)']])) +
+      AU.card('Holy Grail War', AU.fields([['Titles', 'grailWar.titles'], ['Matches', 'grailWar.matches'], ['Best', 'grailWar.best'], ['Blessing', 'grailWar.blessing'], ['Draft titles', 'grailWar.draft.titles'], ['Command Seals', 'fate.seals']])) +
+      AU.card('Raids & quests', AU.fields([['Guild rank', 'guild.rank'], ['Guild quests done', 'guild.completed'], ['Raid clears (stat)', 'stats.raidClears']])) +
       '</div>';
   };
 
@@ -208,12 +252,65 @@
   S.evolution = () => {
     const D = MD.data, s = st(), uq = [];
     for (const sk in D.uniques) D.uniques[sk].forEach((t, i) => uq.push([sk + ':' + i, t.name]));
+    const tree = (kind, data, cur) => '<div class="adm-table-wrap"><table class="adm-table"><tbody>' + Object.keys(data).map(id => { const n = data[id];
+      return '<tr class="' + (cur[id] ? 'own' : '') + '"><td>' + (n.icon || '') + ' ' + esc(n.name) + '<div class="dim">' + esc(typeof n.text === 'function' ? n.text(Math.max(1, cur[id] || 0)) : '') + '</div></td><td>' + AU.field('tree', cur[id] || 0, ' data-id="' + id + '" data-k="' + kind + '" min="0" max="' + n.max + '"', 'number', 64) + '<span class="dim"> / ' + n.max + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
     return '<div class="adm-grid">' +
       AU.card('Evolution', AU.row('Species', AU.sel('ad-species', D.species.map((x, i) => [i, x.name]), s.evolution.species) + AU.btn('species', 'Set', 'primary')) +
         AU.row('Unique tier', AU.sel('ad-uq', uq, 'greatSage:' + s.evolution.uniques.greatSage) + AU.btn('unique', 'Set', 'primary')) +
-        '<p class="dim">Bypasses every requirement and EP cost.</p>') +
+        AU.fields([['Evolution Points', 'resources.evoPoints'], ['Path changes', 'evolution.paths.changes'], ['Respecs', 'evolution.respecs']]) +
+        '<p class="dim">Bypasses every requirement and EP cost. Skill evolution stages are in Abilities.</p>') +
+      AU.card('Reincarnation', AU.fields([['Souls', 'resources.prestige'], ['Reincarnations', 'prestige.count'], ['Souls earned', 'prestige.totalSouls']]) +
+        '<div class="adm-btns">' + AU.btn('reincarnate', 'Reincarnate now (free)', 'danger') + '</div><p class="dim">Works at any species; follows the normal reincarnation rules otherwise.</p>') +
+      AU.card('True Dragon Ascension', AU.fields([['Ascensions', 'dragon.count'], ['Dragon Factors', 'dragon.factors'], ['Factors earned', 'dragon.totalFactors']])) +
+      '</div><div class="adm-grid">' +
+      AU.card('Soul Tree', tree('soul', D.soulTree, s.prestige.tree)) +
+      AU.card('Dragon Tree', tree('dragon', D.dragonTree, s.dragon.tree)) +
       '</div>';
   };
+
+  /* ---------- Codes & features ---------- */
+  S.codes = () => {
+    const D = MD.data, s = st(), C = MD.codes, kinds = {};
+    for (const id in D.codes) { const k = D.codes[id].kind || 'fun'; (kinds[k] = kinds[k] || []).push(id); }
+    const kName = { fun: 'Fun codes', challenge: 'Challenge modes', awakening: 'Awakening codes', theme: 'Looks', special: 'Special codes' };
+    const codeRows = ids => ids.map(id => { const c = D.codes[id], red = C.redeemed(id), on = C.on(id);
+      return '<tr class="' + (red ? 'own' : '') + '"><td>' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + esc(c.code) + '</span><div class="dim">' + esc(c.desc) + '</div></td>' +
+        '<td class="adm-act">' + AU.btn('code', on ? 'On' : 'Off', on ? 'on' : '', ' data-id="' + id + '" data-v="' + (on ? 'off' : 'on') + '"') + (red ? AU.btn('code', 'Remove', 'danger', ' data-id="' + id + '" data-v="remove"') : '') + '</td></tr>'; }).join('');
+    const fl = (s.flags && s.flags.lore) || {};
+    return Object.keys(kinds).map(k => AU.card((kName[k] || k) + ' · ' + kinds[k].filter(C.redeemed).length + ' / ' + kinds[k].length, '<div class="adm-table-wrap"><table class="adm-table"><tbody>' + codeRows(kinds[k]) + '</tbody></table></div>')).join('') +
+      AU.card('Lore secrets · ' + C.loreCount() + ' / ' + Object.keys(D.loreCodes).length, '<div class="adm-btns">' + Object.keys(D.loreCodes).map(id => AU.btn('lore', D.loreCodes[id].icon + ' ' + esc(D.loreCodes[id].name), fl[id] ? 'on' : '', ' data-id="' + id + '"')).join('') + '</div><p class="dim">Click to mark found or not found.</p>') +
+      '<div class="adm-grid">' +
+      AU.card('The System (PLAYER)', (MD.system.awakened() ? '' : '<div class="adm-btns">' + AU.btn('sysAwaken', '⬛ Awaken the System', 'primary') + '</div>') +
+        AU.fields([['Awakened', 'system.awakened'], ['Player Level', 'system.level'], ['System XP', 'system.xp'], ['Stat points', 'system.points'], ['Job ready', 'system.jobReady'], ['Daily streak', 'system.daily.streak'], ['Best streak', 'system.daily.best'], ['Dailies done', 'system.daily.total'], ['Today done', 'system.daily.done']])) +
+      AU.card('Being X', AU.fields([['Faith', 'beingX.faith'], ['Miracle ready', 'beingX.miracle'], ['Choice this life', 'beingX.choice', '(pray / defy)']])) +
+      AU.card('Style features', AU.fields([['Exploits used', 'styles.exploits'], ['Masquerade next (ms)', 'styles.mask.next'], ['Masquerade until (ms)', 'styles.mask.until']])) +
+      AU.card('Achievements', AU.fields([['Title', 'achievements.title']]) + '<p class="dim">' + Object.keys(s.achievements.done).length + ' / ' + Object.keys(D.achievements).length + ' done.</p>') +
+      '</div>';
+  };
+
+  /* ---------- Town & allies ---------- */
+  S.town = () => {
+    const D = MD.data, s = st(), T = s.tempest;
+    return '<div class="adm-grid">' +
+      AU.card('Tempest buildings', '<div class="adm-table-wrap"><table class="adm-table"><tbody>' + Object.keys(D.buildings).map(id => { const b = D.buildings[id];
+        return '<tr class="' + (T.buildings[id] ? 'own' : '') + '"><td>' + (b.icon || '') + ' ' + esc(b.name) + '</td><td>' + AU.field('bLevel', T.buildings[id] || 0, ' data-id="' + id + '" min="0" max="' + b.max + '"', 'number', 64) + '<span class="dim"> / ' + b.max + '</span></td></tr>'; }).join('') + '</tbody></table></div>') +
+      AU.card('Named allies', '<div class="adm-table-wrap"><table class="adm-table"><tbody>' + Object.keys(D.allies).map(id => { const a = D.allies[id], o = T.allies[id];
+        return '<tr class="' + (o ? 'own' : '') + '"><td>' + (a.icon || '') + ' ' + esc(a.name) + ' <span class="dim">' + esc(a.title || '') + '</span></td><td>' + (o ? AU.field('path', o.evo || 0, ' data-id="tempest.allies.' + id + '.evo" min="0"', 'number', 54) + '<span class="dim"> evo</span>' : '') + '</td>' +
+          '<td class="adm-act">' + AU.btn('ally', o ? 'Dismiss' : 'Recruit', o ? 'danger' : 'primary', ' data-id="' + id + '" data-v="' + (o ? 0 : 1) + '"') + '</td></tr>'; }).join('') + '</tbody></table></div>') +
+      AU.card('Town', AU.fields([['Festivals', 'tempest.festivals'], ['Tourism visitors', 'tourism.visitors'], ['Tournaments', 'tourism.tournaments'], ['Labyrinth adventurers', 'labyrinth.adventurers'], ['Caravan trips', 'caravans.trips'], ['Army missions done', 'army.done'], ['Pups bred', 'pups.bred'], ['Servant ascensions (see Abilities)', 'grailWar.blessing']])) +
+      '</div>';
+  };
+
+  /* ---------- Minigames ---------- */
+  S.games = () => '<div class="adm-grid">' +
+    AU.card('Card Table', AU.fields([['Duel wins', 'cards.duel.wins'], ['Duel losses', 'cards.duel.losses'], ['Draft runs', 'cards.draft.runs'], ['Draft best', 'cards.draft.best'], ['Conquest wins', 'cards.conquest.wins'], ['Gamble: higher-lower best', 'cards.gamble.hlBest'], ['Daily hands', 'cards.daily.n'], ['Auto-play', 'cards.auto']])) +
+    AU.card('Gamblers\' Den', AU.fields([['Patience', 'den.patience'], ['Hands', 'den.hands'], ['Won', 'den.won'], ['Lost', 'den.lost'], ['Streak', 'den.streak'], ['RPS purse', 'den.games.rps.purse'], ['High-Roller points', 'den.week.points']])) +
+    AU.card('Demon Purge', AU.fields([['Runs', 'fps.runs'], ['Kills', 'fps.kills'], ['Every level cleared', 'fps.all']]) + '<div class="adm-btns">' + AU.btn('fpsAll', 'Clear every level') + '</div>') +
+    AU.card('Simulated Run', AU.fields([['Difficulty unlocked', 'simrun.unlocked'], ['Runs', 'simrun.runs'], ['Weekly bonus taken', 'simrun.weekly'], ['Daily box day', 'simrun.day', '(empty = box ready)'], ['Every Path walked', 'simrun.all']])) +
+    AU.card('Kitchens', AU.fields([['Shion: cooked', 'kitchen.cooked'], ['Shion: disasters', 'kitchen.disasters'], ['Senshi: meals', 'senshi.meals'], ['Senshi: wins', 'senshi.wins']])) +
+    AU.card('ULTRAKILL', AU.fields([['Style', 'ultrakill.style'], ['Raw fish', 'ultrakill.raw'], ['Cooked fish', 'ultrakill.cooked'], ['Auto-fish', 'ultrakill.autoFish'], ['Difficulty', 'ultrakill.difficulty']])) +
+    AU.card('Stand Arrow & Loops', AU.fields([['Arrow attempts', 'arrow.attempts'], ['Awakened', 'arrow.awakened'], ['Loops solved', 'loops.solved'], ['Loop deaths', 'loops.deaths'], ['Tarot readings', 'tarot.readings']])) +
+    '</div>';
 
   /* ---------- Time & saves ---------- */
   S.time = () => {
@@ -255,6 +352,7 @@
           if (d.kind === 'Ability') { F.ab = d.v; F.abOwn = 'all'; F.abCls = ''; F.abPage = 0; }
           else if (d.kind === 'Item') { F.it = d.v; F.itOwn = 'all'; F.itPage = 0; }
           else if (d.kind === 'Gear') { F.gr = d.v; F.grOwn = 'all'; F.grPage = 0; }
+          else if (d.kind === 'Realm') F.realm = d.id;
           break;
         case 'clearSearch': F.search = ''; break;
         case 'pause': AD.setPaused(!AD.paused()); break;
@@ -294,6 +392,26 @@
         case 'clearRaid': AD.clearRaid(val('ad-raid')); break;
         case 'key': AD.giveItem(MD.data.raids[val('ad-raid')].key, 1); break;
         case 'species': AD.setSpecies(val('ad-species')); break;
+        case 'pathToggle': AD.setPath(d.id, !AD.getPath(d.id)); break;
+        case 'rView': F.realm = d.id; break;
+        case 'rGo': F.realm = d.id; AD.goTo(d.id); break;
+        case 'rClear': AD.clearRealm(d.id); break;
+        case 'rReset': confirm('Reset this realm?', '<p>Every zone kill and boss of ' + esc(MD.data.realms[d.id].name) + ' is cleared. You can undo it from the log.</p>', 'Reset realm', () => AD.resetRealm(d.id)); return;
+        case 'rLock': AD.lockRealm(d.id); break;
+        case 'zGo': AD.goTo(F.realm, d.v); break;
+        case 'zBoss': { const z = MD.data.realms[F.realm].zones.find(x => x.id === d.id), p = MD.state.realm.progress[F.realm]; AD.setZone(F.realm, d.id, 'boss', !(p && p.bossesDefeated[d.id])); break; }
+        case 'spawn': AD.spawn(val('ad-enemy')); break;
+        case 'spawnId': AD.spawn(d.id); break;
+        case 'raidKey': AD.giveItem(MD.data.raids[d.id].key, 1); break;
+        case 'raidClear': AD.clearRaid(d.id); break;
+        case 'raidReset': AD.resetRaid(d.id); break;
+        case 'dSecrets': AD.dungeonSecrets(d.id); break;
+        case 'reincarnate': confirm('Reincarnate now?', '<p>A normal reincarnation, at any species and for free. You can undo it from the log.</p>', 'Reincarnate', () => AD.reincarnateNow()); return;
+        case 'code': if (d.v === 'on' && MD.data.codes[d.id].permadeath) { confirm('Switch on Ironman?', '<p class="c-bad">One defeat deletes the game in this save slot for good.</p>', 'Switch on permadeath', () => AD.setCode(d.id, 'on')); return; } AD.setCode(d.id, d.v); break;
+        case 'lore': AD.setLore(d.id, !MD.codes.loreFound(d.id)); break;
+        case 'sysAwaken': AD.awakenSystem(); break;
+        case 'ally': AD.setAlly(d.id, d.v === '1'); break;
+        case 'fpsAll': AD.op('', () => { const f = MD.state.fps; (MD.data.fpsLevels || []).forEach((l, i) => { f.cleared[l.id || i] = true; }); f.all = true; return 'every Demon Purge level cleared'; }); break;
         case 'unique': AD.setUnique(val('ad-uq').split(':')[0], val('ad-uq').split(':')[1]); break;
         case 'loadJSON': { const t = document.getElementById('ad-json'); if (t) t.value = AD.stateJSON(); return; }
         case 'applyJSON': confirm('Replace the whole state?', '<p>The JSON in the box replaces this save (checked and sanitised first). You can undo it from the log.</p>', 'Apply JSON', () => { AD.applyJSON(val('ad-json')); MD.ui.toast('State replaced.'); }); return;
@@ -330,6 +448,13 @@
         case 'itSet': AD.setItem(d.id, v); break;
         case 'grLevel': AD.setGear(d.id, 'level', v); break;
         case 'grQuality': AD.setGear(d.id, 'quality', v); break;
+        case 'path': AD.setPath(d.id, v); break;
+        case 'raidFilter': F.raid = v; F.rdPage = 0; break;
+        case 'zKills': AD.setZone(F.realm, d.id, 'kills', v); break;
+        case 'foeHp': AD.setEnemyHpPct(v); break;
+        case 'dBest': AD.setDungeonBest(d.id, v); break;
+        case 'tree': AD.setTreeNode(d.k, d.id, v); break;
+        case 'bLevel': AD.setBuilding(d.id, v); break;
       }
     });
     MD.ui.markDirty('admin');

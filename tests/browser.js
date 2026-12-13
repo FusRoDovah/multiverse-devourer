@@ -490,6 +490,11 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.fill('.adm-search', 'ifrit'); await page.press('.adm-search', 'Enter'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => /Ifrit/.test(document.querySelector('.panel.active .adm-main').textContent)), 'admin: search finds things by name');
   await page.click('[data-action="adm"][data-op="god"]'); ok(await page.evaluate(() => MD.admin.god()), 'admin: god mode back on via UI');
+  // v1.109.0: every system has a section
+  for (const sec of ['realms', 'endgame', 'evolution', 'codes', 'town', 'games']) { await page.click('[data-action="adm"][data-op="sec"][data-v="' + sec + '"]'); await page.waitForTimeout(150); }
+  ok(await page.evaluate(() => document.querySelectorAll('.panel.active .adm-nav-btn').length >= 12 && !!document.querySelector('.panel.active [data-f="path"][data-id="den.patience"]')), 'admin: a section for every system (Minigames shown)');
+  await page.fill('[data-f="path"][data-id="den.patience"]', '7'); await page.press('[data-f="path"][data-id="den.patience"]', 'Enter'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.state.den.patience === 7), 'admin: edit a value by its state path via UI');
   await page.screenshot({ path: path.join(out, '22-admin.png'), fullPage: true });
   await clickTab('settings'); await page.waitForTimeout(300);
   await page.click('[data-action="adminRevoke"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);

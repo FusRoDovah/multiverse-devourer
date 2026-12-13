@@ -101,6 +101,118 @@
     },
     deleteSnapshot(i) { AD.guard(); const a = AD.snaps(); if (!a[i]) return false; a.splice(i, 1); AD.writeSnaps(a); MD.bus.emit('admin:changed'); return true; },
 
+
+    /* ---- every system (v1.109.0) ---- */
+    /** Read a value at a dotted state path ('beingX.faith'), or undefined. */
+    getPath(path) { let o = MD.state; for (const k of String(path).split('.')) { if (o == null || typeof o !== 'object') return undefined; o = o[k]; } return o; },
+    /** Set a number, boolean or text that already exists at a dotted state path; the new value keeps the old one's type. */
+    setPath(path, v) {
+      const keys = String(path).split('.'), last = keys.pop(); let o = MD.state;
+      for (const k of keys) { if (o == null || typeof o !== 'object' || !(k in o)) return false; o = o[k]; }
+      if (o == null || typeof o !== 'object' || !(last in o)) return false;
+      const cur = o[last]; let nv;
+      if (typeof cur === 'number') { nv = +v; if (!isFinite(nv)) return false; }
+      else if (typeof cur === 'boolean') nv = v === true || v === 'true' || v === 'on' || v === 1 || v === '1';
+      else if (typeof cur === 'string' || cur === null) nv = v === '' && cur === null ? null : String(v);
+      else return false;
+      return AD.op('', () => { o[last] = nv; MD.bus.emit('state:edited', { path }); return path + ' set to ' + nv; });
+    },
+    lockRealm(rid) {
+      const r = MD.data.realms[rid]; if (!r || rid === 'jura' || !MD.state.realm.unlocked[rid]) return false;
+      return AD.op('', () => { if (MD.state.realm.current === rid) { MD.state.realm.current = 'jura'; MD.state.realm.zone = MD.realms.ensureProgress('jura').lastZone; MD.combat.reset(true); } delete MD.state.realm.unlocked[rid]; MD.bus.emit('zone:changed'); return r.name + ' locked'; });
+    },
+    resetRealm(rid) {
+      const r = MD.data.realms[rid]; if (!r || !r.implemented) return false;
+      return AD.op('', () => { const z0 = r.zones[0].id; MD.state.realm.progress[rid] = { frontier: z0, zoneKills: {}, bossesDefeated: {}, lastZone: z0 }; if (MD.state.realm.current === rid) { MD.state.realm.zone = z0; MD.combat.reset(true); } MD.bus.emit('zone:changed'); return r.name + ' progress reset'; });
+    },
+    /** Travel anywhere (unlocks the realm), optionally straight to zone index zi (opens every zone up to it). */
+    goTo(rid, zi) {
+      const r = MD.data.realms[rid]; if (!r || !r.implemented) return false;
+      if (MD.raids.active() || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || MD.simrun.active()) throw new Error('Leave the raid, dungeon, Tower, Grail War or Simulated Run first.');
+      return AD.op('', () => {
+        const st = MD.state; st.realm.unlocked[rid] = true; MD.realms.ensureProgress(rid);
+        if (st.realm.current !== rid) MD.realms.travel(rid);
+        zi = zi == null || zi === '' ? null : int(zi, 0, r.zones.length - 1);
+        if (zi != null) {
+          const p = st.realm.progress[rid];
+          for (let i = 0; i < zi; i++) { const z = r.zones[i]; p.zoneKills[z.id] = Math.max(p.zoneKills[z.id] || 0, z.killsToClear || 0); if (z.boss) p.bossesDefeated[z.id] = true; }
+          const main = r.zones.filter(z => !z.secret), zz = r.zones[zi];
+          if (!zz.secret && main.indexOf(zz) > main.findIndex(z => z.id === p.frontier)) p.frontier = zz.id;
+          st.realm.zone = zz.id; MD.combat.reset(true); MD.bus.emit('zone:changed');
+        }
+        return 'moved to ' + r.name + (zi != null ? ' › ' + r.zones[zi].name : '');
+      });
+    },
+    setZone(rid, zid, field, v) { // field: 'kills' | 'boss'
+      const r = MD.data.realms[rid], z = r && r.zones.find(x => x.id === zid); if (!z) return false;
+      return AD.op('', () => {
+        const p = MD.realms.ensureProgress(rid);
+        if (field === 'kills') { const n = int(v, 0); if (n == null) return false; p.zoneKills[zid] = n; }
+        else if (field === 'boss') { if (v) p.bossesDefeated[zid] = true; else delete p.bossesDefeated[zid]; }
+        else return false;
+        MD.bus.emit('zone:changed'); return z.name + ' ' + field + ' set to ' + v;
+      });
+    },
+    spawn(enemyId) {
+      if (!MD.data.enemies[enemyId]) return false;
+      return AD.op('', () => { MD.combat.spawn(enemyId); return 'spawned ' + MD.data.enemies[enemyId].name; });
+    },
+    setEnemyHpPct(pct) {
+      const f = MD.combat.rt.fight; if (!f) return false; pct = Math.max(0.0001, Math.min(100, +pct || 0));
+      return AD.op('', () => { f.enemy.hp = f.enemy.maxHp * pct / 100; return 'enemy HP set to ' + pct + '%'; });
+    },
+    setAnalysis(enemyId, pct) {
+      if (!MD.data.enemies[enemyId]) return false; pct = Math.max(0, Math.min(100, +pct || 0));
+      return AD.op('', () => { if (pct >= 100) MD.sage.analyze(enemyId, 1000); MD.state.sage.analysis[enemyId] = pct; return MD.data.enemies[enemyId].name + ' analysis set to ' + pct + '%'; });
+    },
+    resetRaid(id) {
+      if (!MD.data.raids[id]) return false;
+      return AD.op('', () => { delete MD.state.raids.cleared[id]; delete MD.state.raids.best[id]; MD.bus.emit('raid:changed'); return MD.data.raids[id].name + ' reset'; });
+    },
+    setDungeonBest(id, n) {
+      if (!MD.data.dungeons[id]) return false; n = int(n, 0); if (n == null) return false;
+      return AD.op('', () => { if (n) MD.state.dungeons.best[id] = n; else delete MD.state.dungeons.best[id]; return MD.data.dungeons[id].name + ' best floor set to ' + n; });
+    },
+    /** Claim a dungeon's floor secrets (40/50, 100, 200) as if those floors were cleared; also raises its best floor. */
+    dungeonSecrets(id) {
+      const d = MD.data.dungeons[id]; if (!d) return false;
+      return AD.op('', () => { const B = MD.state.dungeons.best; B[id] = Math.max(B[id] || 0, 200); return MD.dungeons.claimSecret(id, 200) && 'claimed the secrets of ' + d.name; });
+    },
+    setTreeNode(tree, id, lvl) { // tree: 'soul' | 'dragon'
+      const D = tree === 'soul' ? MD.data.soulTree : MD.data.dragonTree, node = D && D[id]; if (!node) return false;
+      const n = int(lvl, 0, node.max); if (n == null) return false;
+      return AD.op('', () => { const t = tree === 'soul' ? MD.state.prestige.tree : MD.state.dragon.tree; if (n) t[id] = n; else delete t[id]; return node.name + ' set to ' + n; });
+    },
+    reincarnateNow() { return AD.op('', () => MD.prestige.reincarnate(true) && 'reincarnated (free)'); },
+    setCode(id, mode) { // mode: 'on' | 'off' | 'remove'
+      const c = MD.data.codes[id]; if (!c) return false;
+      return AD.op('', () => {
+        const se = MD.state.settings; if (!se.codes || typeof se.codes !== 'object') se.codes = {};
+        if (mode === 'remove') { if (!(id in se.codes)) return false; delete se.codes[id]; }
+        else { if (!(id in se.codes)) MD.codes.redeem(c.code); se.codes[id] = mode === 'on'; if (se.codes[id]) MD.codes.soloTheme(id); }
+        MD.bus.emit('codes:changed', { id }); MD.stats.invalidate();
+        return c.name + (mode === 'remove' ? ' removed' : ' switched ' + mode);
+      });
+    },
+    setLore(id, on) {
+      if (!MD.data.loreCodes[id]) return false;
+      return AD.op('', () => { const fl = MD.state.flags; if (!fl.lore || typeof fl.lore !== 'object') fl.lore = {}; if (on) fl.lore[id] = true; else delete fl.lore[id]; return MD.data.loreCodes[id].name + (on ? ' found' : ' forgotten'); });
+    },
+    awakenSystem() { return AD.op('', () => { const se = MD.state.settings; if (!se.codes) se.codes = {}; if (!('player' in se.codes)) MD.codes.redeem('PLAYER'); return MD.system.awaken() && 'the System awakened'; }); },
+    setBuilding(id, lvl) {
+      const b = MD.data.buildings[id]; if (!b) return false; const n = int(lvl, 0, b.max); if (n == null) return false;
+      return AD.op('', () => { const B = MD.state.tempest.buildings; if (n) B[id] = n; else delete B[id]; MD.bus.emit('tempest:changed'); return b.name + ' set to level ' + n; });
+    },
+    setAlly(id, on) {
+      const a = MD.data.allies[id]; if (!a) return false;
+      return AD.op('', () => {
+        const T = MD.state.tempest;
+        if (on) { if (T.allies[id]) return false; T.allies[id] = { kills: 0, evo: 0, sleepUntil: 0 }; }
+        else { if (!T.allies[id]) return false; delete T.allies[id]; T.party = T.party.filter(x => x !== id); for (const b in T.posts) if (T.posts[b] === id) delete T.posts[b]; }
+        MD.bus.emit('tempest:changed'); return a.name + (on ? ' joined' : ' left');
+      });
+    },
+
     /* ---- setters that can also take things away (v1.108.0) ---- */
     RESOURCES: ['essence', 'research', 'evoPoints', 'fragments', 'prestige'],
     setResource(k, v) {
