@@ -1665,7 +1665,7 @@
       if (look === 'blood') {
         const r = S.last; if (!r) return card('results', '🩸 RESULTS', '<p class="dim" style="margin:0">Win a zone fight to be ranked.</p>');
         const key = MD.state.realm.current + ':' + MD.state.realm.zone, best = S.ranks[key], R = MD.data.realms[MD.state.realm.current], main = R.zones.filter(z => !z.secret), ps = main.filter(z => S.ranks[R.id + ':' + z.id] === 5).length;
-        return card('results', '🩸 RESULTS', '<div class="uk-res"><div class="uk-rank r-' + r.rank + '">' + r.rank + '</div><dl class="kv"><dt>Enemy</dt><dd>' + esc(r.enemy) + '</dd><dt>Time</dt><dd>' + r.secs + ' s</dd><dt>Damage taken</dt><dd>' + pct(r.hurt) + ' of max HP</dd><dt>Skills used</dt><dd>' + r.skills + '</dd><dt>Best here</dt><dd>' + (best != null ? ['D', 'C', 'B', 'A', 'S', 'P'][best] : '—') + '</dd></dl></div>' +
+        return card('results', '🩸 RESULTS', '<div class="uk-res"><div class="uk-res-rank r-' + r.rank + '">' + r.rank + '</div><dl class="kv"><dt>Enemy</dt><dd>' + esc(r.enemy) + '</dd><dt>Time</dt><dd>' + r.secs + ' s</dd><dt>Damage taken</dt><dd>' + pct(r.hurt) + ' of max HP</dd><dt>Skills used</dt><dd>' + r.skills + '</dd><dt>Best here</dt><dd>' + (best != null ? ['D', 'C', 'B', 'A', 'S', 'P'][best] : '—') + '</dd></dl></div>' +
           '<p class="dim" style="margin:6px 0 0;font-size:12px">P-ranks in ' + esc(R.name) + ': ' + ps + ' / ' + main.length + (S.badges[R.id] ? ' · 🩸 badge earned' : ' · all of them earn a badge') + '. Badges: ' + Object.keys(S.badges).length + '.</p>');
       }
       return '';
