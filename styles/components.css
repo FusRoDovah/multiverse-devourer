@@ -852,3 +852,36 @@ details.lore > p { margin: 4px 0 0; color: var(--muted); font-style: italic; }
 .card.ability.relic { box-shadow: inset 0 0 0 1px rgba(245, 197, 66, .55), 0 0 14px rgba(245, 197, 66, .12); }
 .relic-note { color: #f5c542; }
 .ability ul.fx .sig { color: #f5c542; font-weight: 600; } /* signature effects (v1.100.0) */
+
+/* Great Sage's Card Table (v1.103.0): skill cards, hands, the Realm Conquest board */
+.hand { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; align-items: stretch; }
+.pcard { position: relative; display: flex; flex-direction: column; justify-content: space-between; width: 92px; min-height: 124px; padding: 6px 7px; border-radius: 9px;
+  background: linear-gradient(160deg, var(--panel-3), var(--panel-2)); border: 2px solid var(--pc, var(--line-2)); color: var(--text); font: inherit; text-align: left; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+button.pcard { cursor: pointer; transition: transform .12s, box-shadow .12s; }
+button.pcard:hover:not(:disabled) { transform: translateY(-4px); box-shadow: 0 6px 14px rgba(0, 0, 0, .45); }
+button.pcard:disabled { cursor: default; opacity: .45; }
+.pcard.on { outline: 2px solid var(--accent); outline-offset: 2px; transform: translateY(-4px); }
+.pcard.sm { width: 74px; min-height: 96px; padding: 4px 5px; font-size: 11.5px; }
+.pcard .pc-p { font-family: Cinzel, serif; font-size: 22px; font-weight: 700; line-height: 1; color: var(--pc, var(--text)); }
+.pcard.sm .pc-p { font-size: 17px; }
+.pcard .pc-nm { font-size: 12px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; margin: 4px 0; }
+.pcard.sm .pc-nm { font-size: 10.5px; }
+.pcard .pc-ft { font-size: 13px; opacity: .9; }
+.pcard.back { align-items: center; justify-content: center; border-color: rgba(255, 255, 255, .25); }
+.pcard.back img { width: 46px; height: 46px; image-rendering: pixelated; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
+.pcard.back.sm img { width: 36px; height: 36px; }
+.pcard.back.locked img { filter: grayscale(1) brightness(.5); }
+.pcard.gc .pc-p { font-size: 30px; }
+.pcard.r-common { --pc: var(--r-common); } .pcard.r-intrinsic { --pc: var(--r-intrinsic); } .pcard.r-extra { --pc: var(--r-extra); } .pcard.r-magic { --pc: var(--r-magic); }
+.pcard.r-resistance { --pc: var(--r-resistance); } .pcard.r-stand { --pc: var(--r-stand); } .pcard.r-servant, .pcard.r-hero { --pc: var(--r-servant); } .pcard.r-unique { --pc: var(--r-unique); }
+.pcard.r-protection { --pc: var(--r-protection); } .pcard.r-ultimate { --pc: var(--r-ultimate); } .pcard.r-manas { --pc: var(--r-manas); } .pcard.r-boss { --pc: var(--danger); }
+.pcard.own-you { box-shadow: 0 0 0 3px rgba(79, 214, 232, .55); } .pcard.own-foe { box-shadow: 0 0 0 3px rgba(255, 82, 102, .55); }
+.cq-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 420px; margin: 10px 0; }
+.cq-cell { min-height: 132px; padding: 6px; border-radius: 10px; border: 1px dashed var(--line-2); background: rgba(255, 255, 255, .02); display: flex; flex-direction: column; align-items: center; }
+.cq-cell.open { cursor: pointer; border-color: var(--accent); background: rgba(79, 214, 232, .06); }
+.cq-cell.own-you { border-style: solid; border-color: rgba(79, 214, 232, .6); background: rgba(79, 214, 232, .08); }
+.cq-cell.own-foe { border-style: solid; border-color: rgba(255, 82, 102, .6); background: rgba(255, 82, 102, .08); }
+.cq-cell.last { box-shadow: 0 0 0 2px var(--warn); }
+.cq-head { display: flex; justify-content: space-between; width: 100%; font-size: 11px; color: var(--muted); margin-bottom: 4px; gap: 4px; }
+.cq-head span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cards-coll { max-height: 420px; overflow-y: auto; }

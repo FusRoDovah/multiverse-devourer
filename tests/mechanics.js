@@ -2691,4 +2691,61 @@ fresh();A.acquire('clapAlchemy');A.acquire('blackFlash');en=fight('armorsaurus')
 fresh();A.acquire('shieldOfWrath');en=fight('armorsaurus');const w0=S.deal({});C.enemyAttack(3,'Tail Slam');ok(S.deal({})>w0,'Shield of Wrath: rage grows with damage taken');
 }
 
+console.log('Great Sage\'s Card Table (v1.103.0)');
+{const CT=MD.cards,CC=MD.data.cardConfig;
+const seq=a=>{let i=0;return()=>a[i++%a.length];};
+fresh();ok(!CT.unlocked(),'card table: closed with the two starting skills');
+['waterBlade','blackFlame','poisonBreath','stickyThread','shadowMotion','coercion','degenerate','thoughtAcceleration'].forEach(a=>MD.abilities.acquire(a));
+ok(CT.unlocked(),'card table: opens at '+CC.unlockAbilities+' skills');
+ok(CT.power('degenerate',false)===CC.classPower.unique&&CT.power('waterBlade',false)<CT.power('degenerate',false),'card power follows the skill class (Unique above Extra)');
+const ult=Object.keys(MD.data.abilities).find(id=>MD.data.abilities[id].rarity==='ultimate'&&!MD.abilities.isRelic(id));ok(CT.power(ult,false)>CT.power('degenerate',false),'an Ultimate card beats a Unique card');
+MD.state.abilities.waterBlade.mastery=1150;ok(CT.power('waterBlade',true)===CT.power('waterBlade',false)+CC.masteryMax,'mastery 10 adds +'+CC.masteryMax+' to an owned card');
+ok(CT.beats('water','fire')&&!CT.beats('fire','water')&&CT.beats('arcane','water'),'Great Sage\'s Wheel: each element overpowers the next, in a ring');
+ok(CT.deckCards().length===CC.deckSize&&CT.deckCards().some(c=>c.id==='_filler'),'a short collection is padded with filler cards to 20');
+CT.setAuto(false);ok(CT.deckIds().length>0&&!CT.addToDeck('waterBlade')===(CT.copiesIn('waterBlade')>=CC.copies||CT.deckIds().length>=CC.deckSize),'custom deck starts from the automatic one');
+while(CT.copiesIn('waterBlade')<CC.copies)CT.addToDeck('waterBlade');ok(!CT.addToDeck('waterBlade'),'at most '+CC.copies+' copies of a skill');CT.setAuto(true);
+// clash maths
+const card=(p,el,k)=>({id:'_filler',p,el:el||'physical',k:k||'attack'});
+let m=CT.newMatch([card(1)],[card(1)],{hp:20,hand:1,turns:20},seq([0]));m.you.hand=[card(7)];m.foe.hand=[card(3)];let c=CT.clash(m,0,seq([0.9]));
+ok(c.toFoe===5&&m.foe.hp===15,'clash: the higher card deals the difference + 1');
+m=CT.newMatch([],[],{hp:20,hand:0,turns:20});m.you.hand=[card(3,'water'),card(1)];m.foe.hand=[card(4,'fire'),card(1)];c=CT.clash(m,0,seq([0,0]));ok(c.yp===5&&c.toFoe===2,'clash: element advantage +'+CC.duel.advantage);
+m=CT.newMatch([],[],{hp:20,hand:0,turns:20});m.you.hand=[card(2,'physical','guard'),card(1)];m.foe.hand=[card(8),card(1)];c=CT.clash(m,0,seq([0,0]));ok(c.toYou===4,'clash: a losing Guard halves the damage');
+m=CT.newMatch([],[],{hp:20,hand:0,turns:20});m.you.hand=[card(5,'physical','hex'),card(1)];m.foe.hand=[card(2),card(1)];CT.clash(m,0,seq([0,0]));ok(m.foe.mod===-CC.duel.hexPower,'clash: a Hex weakens the enemy\'s next card');
+// duel: rewards, back, daily limit
+fresh();['waterBlade','blackFlame','poisonBreath','stickyThread','shadowMotion','coercion','degenerate','thoughtAcceleration'].forEach(a=>MD.abilities.acquire(a));
+ok(CT.bossRealms().join()==='jura'&&!CT.canDuel('konosuba'),'only bosses of realms you have reached sit at the table');
+const winDuel=realm=>{CT.duelStart(realm);const g=CT.game();g.m.foe.hp=1;g.m.you.hand[0]=card(99);g.m.foe.hand.forEach(x=>x.k='attack');CT.play(0);return g;};
+let fr0=MD.state.resources.fragments,g=winDuel('jura');ok(g.result&&g.result.outcome==='win'&&MD.state.resources.fragments>fr0&&CT.st().backs.jura&&CT.st().duel.beat.jura===1,'Duel: the first win gives fragments, materials and the realm\'s card back');
+ok(CT.dailyLeft()===CC.dailyRewards,'… without using a daily rewarded win');ok(!CT.duelStart('jura'),'one game at a time (close the result first)');CT.close();
+for(let i=0;i<CC.dailyRewards;i++){winDuel('jura');CT.close();}ok(CT.dailyLeft()===0,'repeat wins use the daily rewarded wins');
+fr0=MD.state.resources.fragments;g=winDuel('jura');ok(g.result.rewards.length===0&&MD.state.resources.fragments===fr0,'… and give nothing once they are used up');CT.close();
+CT.st().daily.day='2000-1-1';ok(CT.dailyLeft()===CC.dailyRewards,'the daily limit resets on a new day');
+// draft flow
+CT.draftStart(seq([0.3,0.6,0.1,0.8]));g=CT.game();ok(g.mode==='draft'&&g.deck.length===CC.draft.start&&g.offer.length===CC.draft.offer,'Draft: starts with '+CC.draft.start+' cards and an offer of '+CC.draft.offer);
+const n0=g.deck.length;CT.draftPick(0);ok(g.phase==='fight'&&g.deck.length===n0+1&&g.m,'Draft: picking a card starts the floor\'s fight');
+g.m.foe.hp=1;g.m.you.hand[0]=card(99);CT.play(0);ok(g.phase==='devour'&&g.devour.length>0,'Draft: a won floor lets Predator devour an enemy card');
+CT.draftDevour(0);ok(g.floor===2&&g.deck.length===n0+2&&g.phase==='pick','… which joins your deck, and you climb a floor');
+CT.forfeit();ok(g.result&&g.result.floors===1&&CT.st().draft.best===1,'giving up ends the run with the floors cleared');CT.close();
+ok(CT.draftPool().every(id=>{const h=MD.statistics.homeOf('ability',id);return h?MD.realms.reached(h):MD.abilities.owned(id);}),'Draft only offers skills from realms you have reached (no spoilers)');
+// conquest
+CT.conquestStart('jura',seq([0.5]));g=CT.game();g.board.forEach(x=>{x.o=null;x.c=null;x.el='sonic';});g.board[1]={r:'jura',el:'sonic',o:'foe',c:card(3)};g.you[0]=card(5);g.foe=[card(1),card(1),card(1),card(1),card(1)];
+CT.conquestPlace(0,0);ok(g.board[1].o==='you','Conquest: a stronger card flips a weaker neighbour');
+g.board.forEach(x=>{if(!x.o){x.o='you';x.c=card(1);}});CT.conquestEnd();ok(g.result.outcome==='win'&&CT.st().conquest.wins===1,'Conquest: more realms held wins');CT.close();
+// gamble: fair-minus-edge, never above even
+MD.state.resources.essence=1e9;CT.hlStart(0,seq([0.5]));g=CT.game();const v=g.cur.v;ok(Math.abs(CT.hlMult(v,'hi')*CT.hlOdds(v,'hi')-(1-g.edge))<1e-9,'Higher or Lower: each guess pays the fair odds minus the house edge');CT.hlCash();CT.close();
+{const s0=MD.stats.get();s0.luck=1e6;ok(Math.abs(CT.edge()-CC.gamble.edge.min)<1e-12&&CT.bjSave()===CC.gamble.bj.saveMax,'luck shrinks the edge to a floor, never past it');MD.stats.invalidate();}
+// Twenty-One expected return with perfect play (infinite deck), at the luck cap: must stay below 1
+{const B=CC.gamble.bj,V=B.values,P=1/V,s=B.saveMax;let tot=0;const memo={};const dealer=t=>{if(t>21)return{bust:1};if(t>=B.dealerStands)return{[t]:1};if(memo[t])return memo[t];const o={};for(let c=1;c<=V;c++){const d=dealer(t+c);for(const k in d)o[k]=(o[k]||0)+d[k]*P;}return memo[t]=o;};
+for(let up=1;up<=V;up++){const D=dealer(up),sev=t=>{let e=0;for(const k in D){if(k==='bust')e+=D[k];else e+=t>+k?D[k]:t<+k?-D[k]:0;}return e;},mm={};
+const best=(t,n)=>{if(t>21)return -1;if(n>=B.trick)return 1;const key=t+','+n;if(mm[key]!=null)return mm[key];let h=0;for(let c=1;c<=V;c++){if(t+c>21){let r=0;for(let c2=1;c2<=V;c2++)r+=(t+c2>21?-1:best(t+c2,n+1))*P;h+=P*(s*r-(1-s));}else h+=P*best(t+c,n+1);}return mm[key]=Math.max(sev(t),h);};
+let ev=0;for(let a=1;a<=V;a++)for(let b=1;b<=V;b++){const t=a+b;ev+=P*P*(t===21?B.natural:best(t,2));}tot+=P*ev;}
+ok(1+tot<1&&1+tot>0.97,'Twenty-One returns '+((1+tot)*100).toFixed(2)+'% with perfect play at the luck cap (below 100%)');}
+CT.bjStart(0,seq([0.05,0.05,0.5,0.5]));g=CT.game();ok(g&&!g.result&&CT.total(g.you)<21,'Twenty-One: a hand is dealt');
+// save: a broken game is dropped (a gamble returns its stake); reincarnation folds a gamble
+{const o=JSON.parse(JSON.stringify(MD.state));const e0=o.resources.essence;o.cards.game.you='x';const s2=MD.stateSchema.sanitize(o);ok(s2.cards.game===null&&s2.resources.essence===e0+g.stake,'save: a broken gamble is dropped and its stake returned');}
+{const o=JSON.parse(JSON.stringify(MD.state));const s2=MD.stateSchema.sanitize(o);ok(s2.cards.game&&s2.cards.game.mode==='bj','save: a game in progress survives save/load');}
+{const o=JSON.parse(JSON.stringify(MD.state));o.cards.backs={jura:true,bogus:true};o.cards.back='bogus';o.cards.duel.beat={jura:2,nowhere:1};const s2=MD.stateSchema.sanitize(o);ok(!s2.cards.backs.bogus&&s2.cards.back==='slime'&&!('nowhere' in s2.cards.duel.beat),'save: unknown backs and realms are cleaned');}
+MD.evolution.ev().species=3;MD.prestige.reincarnate(true);ok(MD.state.cards.game===null&&MD.state.cards.backs.jura,'reincarnation folds an unfinished gamble; card backs stay');
+}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

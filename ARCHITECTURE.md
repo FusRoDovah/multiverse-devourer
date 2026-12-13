@@ -67,6 +67,7 @@ data/pups.js               Ranga's Pups: config, traits, founder
 data/loops.js              Return by Death Loops: scenarios, Witch's Scent
 data/tech.js               Technology tree: projects, new materials/recipes/gear/skills
 data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard shop
+data/cards.js              Great Sage's Card Table: card config, Great Sage's Wheel, card kinds, card backs, card achievements
 data/fate.js               Servant classes (class skills, affinity, Avenger), Fate, tournament and Grail Draft configuration
 data/melt.js               Meltlilith (Alter Ego), the Sakura Labyrinth raid and its enemies, Two Kinds of Hunger, meltConfig
 data/draft.js              draft-exclusive Servants (Grail Draft), draft rewards (Space Ishtar, the Prisma☆Illya trio), Kaleido Liner, dragon marks for Balmung, the Rewritten Story status
@@ -125,6 +126,7 @@ scripts/loops.js           Return by Death Loops: runs, deaths, stars, rewards
 scripts/tech.js            Technology tree: workshops, real-time projects, outputs, permanent mods
 scripts/supply.js          Just-in-Time Synthesis: plan/run crafting of missing materials (recursive) before a Technology project, craft or raid
 scripts/minigames.js       Kaijin's Forge (timing strikes for crafting), Shion's Kitchen (meals), Grail Shard shop
+scripts/cards.js           Great Sage's Card Table (MD.cards): skill cards, decks, Skill Deck Duel, Predator Draft, Great Sage's Gamble, Realm Conquest
 scripts/ciel.js            Raphael's guidance (auto room/boon/event choices) and Ciel's operations (dungeon delves, raid farming)
 scripts/fate.js            Servant slot: Noble Phantasm gauge, Command Seals, class affinity (Fate)
 scripts/tempest.js         Tempest: buildings, named allies (party auras + assist skills, posts), Harvest Festival evolutions, greenhouse potions
@@ -197,6 +199,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   dungeons:{ best:{ [id]: floor }, milestones:{ [id:floor]: true }, runs, run: null|{ id, floor, boons, satchel, choices, room, boonChoice, event } }  // v10
   grailWar:{ run: null|{ period, opponents:[3 master ids], round, wave }, titles, matches, best }   // tournament                   // v17
   grailWar.blessing, grailWar.reroll:{ period, n } · kitchen:{ meal: null|{ name, tastes, mult, disaster, devoured, until }, cooked, disasters, book } · settings.handForge · flags.flawlessForge   // v18
+  cards:{ auto, deck, back, backs, daily:{ day, n }, duel:{ wins, losses, beat }, draft:{ runs, best, clears }, conquest:{ wins, losses, draws, sweeps }, gamble:{ hlBest, hlWins, bjHands, tricks, staked, paid }, game }   // v1.103.0 (default-filled)
   arrow:{ attempts, awakened, rejections, streak, rejectedUntil } · tarot:{ readings, progress:{ cardId: n }, fated:{ enemyId: 'pending'|'met' }, last }   // v19
   den:{ patience, patienceAt, hands, won, lost, streak, best, caught, hand: null|{ stake, mine, his, cheated, tell, suspicious, raised }, dolls:{ id: true }, matches, match: null|{ doll, me, him, rounds, planned, hint, log }, games:{ cat, coin, rps, fmega, baseball }, week:{ id, points, rps, claimed, best, history }, bought:{ flag: true } }   // v20 (games v1.70.0, week/bought v1.71.0; default-filled)
   trust:{ value, best, gained } · hero: abilityId|null (an ability with `hero: true`)   // v21
