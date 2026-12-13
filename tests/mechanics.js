@@ -295,7 +295,17 @@ MD.admin.setGod(true);en=fight('direWolfLeader');MD.state.player.hp=1;C.enemyAtt
 MD.admin.setSpeed(5);ok(MD.admin.speed()===5,'admin: game speed');
 MD.admin.clearRealm('jura');ok(C.zoneClearedIn('jura',C.zoneIndexOf('jura','falmuthBorder')),'admin: clear a realm');
 const js=MD.admin.stateJSON();const o=JSON.parse(js);o.resources.essence=12345;MD.admin.applyJSON(JSON.stringify(o));ok(MD.state.resources.essence===12345&&MD.admin.on(),'admin: raw state edit applies');
-MD.admin.revoke();ok(!MD.admin.on()&&!MD.admin.god()&&MD.admin.speed()===1,'admin: access removed');
+// v1.108.0 admin console: setters that take things away, undo, protected Uniques, pause
+MD.admin.setResource('essence',42);ok(MD.state.resources.essence===42,'admin: set a resource');
+MD.admin.setAbility('waterBlade','mastery',10);ok(MD.abilities.owned('waterBlade')&&MD.abilities.masteryLevel('waterBlade')===10,'admin: setting mastery grants and sets it');
+MD.admin.removeAbility('waterBlade');ok(!MD.abilities.owned('waterBlade')&&MD.state.loadout.indexOf('waterBlade')<0,'admin: remove an ability (and from the loadout)');
+MD.admin.undo();ok(MD.abilities.owned('waterBlade'),'admin: undo brings it back');
+ok(MD.admin.removeAbility('predator')===false&&MD.abilities.owned('predator'),'admin: Predator cannot be removed');
+MD.admin.setItem('magicOre',5);ok(MD.resources.itemCount('magicOre')===5,'admin: set an item count');MD.admin.setItem('magicOre',0);ok(!('magicOre' in MD.state.items),'admin: item count 0 removes it');
+MD.admin.setLevelOf('predator',1);ok(MD.state.predator.level===1,'admin: levels can go down');
+MD.admin.setPaused(true);ok(MD.admin.rate()===0,'admin: pause stops the clock');MD.admin.setPaused(false);ok(MD.admin.rate()===MD.admin.speed(),'admin: resume');
+ok(MD.admin.history.length>0&&MD.admin.history.length<=20,'admin: changes are logged (at most 20)');
+MD.admin.revoke();ok(!MD.admin.on()&&!MD.admin.god()&&MD.admin.speed()===1&&MD.admin.history.length===0,'admin: access removed');
 }
 // ---- crafting result, Steal class ----
 {

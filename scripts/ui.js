@@ -1322,39 +1322,7 @@
     },
     adminRevoke: () => U.modal({ title: 'Remove admin access?', html: '<p>The Admin tab disappears and god mode and game speed are switched off. You can enter the code again later.</p>',
       buttons: [{ label: 'Keep it' }, { label: 'Remove access', cls: 'danger', onClick: () => { MD.admin.revoke(); U.toast('Admin access removed.'); } }] }),
-    admin: d => {
-      if (!MD.admin.on()) return;
-      const AD = MD.admin, val = id => { const n = document.getElementById(id); return n ? n.value : ''; };
-      try {
-        switch (d.op) {
-          case 'res': AD.addResource(val('ad-res'), val('ad-res-n')); break;
-          case 'item': AD.giveItem(val('ad-item'), val('ad-item-n')); break;
-          case 'allItems': AD.giveAllItems(val('ad-item-n')); break;
-          case 'ability': AD.giveAbility(val('ad-ab')); break;
-          case 'allAbilities': AD.giveAllAbilities(); break;
-          case 'maxMastery': AD.maxMastery(); break;
-          case 'maxLevels': AD.maxLevels(); break;
-          case 'evolveAll': AD.evolveAllSkills(); break;
-          case 'gear': AD.giveGear(val('ad-gear')); break;
-          case 'allGear': AD.giveAllGear(); break;
-          case 'analyse': AD.analyseAll(); break;
-          case 'research': AD.finishResearch(); break;
-          case 'realms': AD.unlockRealms(); break;
-          case 'clearRealm': AD.clearRealm(val('ad-realm')); break;
-          case 'clearRaid': AD.clearRaid(val('ad-raid')); break;
-          case 'key': AD.giveItem(MD.data.raids[val('ad-raid')].key, 1); break;
-          case 'species': AD.setSpecies(val('ad-species')); break;
-          case 'unique': AD.setUnique(val('ad-uq').split(':')[0], val('ad-uq').split(':')[1]); break;
-          case 'heal': AD.heal(); break;
-          case 'kill': AD.killEnemy(); break;
-          case 'god': AD.setGod(!MD.state.settings.adminGod); break;
-          case 'skip': AD.timeSkip(val('ad-skip')); break;
-          case 'loadJSON': { const t = document.getElementById('ad-json'); if (t) t.value = AD.stateJSON(); return; }
-          case 'applyJSON': AD.applyJSON(val('ad-json')); U.toast('State replaced.'); break;
-        }
-        U.markDirty('*');
-      } catch (e) { U.toast(esc(e.message || String(e)), 'warn'); }
-    },
+    adm: d => { if (MD.adminUI) MD.adminUI.act(d); }, // the Admin console (scripts/adminui.js)
     codeSwitch: d => { const c = MD.data.codes[d.id];
       if (c.permadeath && !MD.codes.on(d.id)) return U.modal({ title: '☠ Ironman: permadeath', html: '<p class="c-bad"><b>Read this carefully.</b></p><p>With Ironman on, <b>one defeat deletes the game in this save slot (slot ' + MD.saveManager.active() + ') for good</b> — level, abilities, gear, research, achievements, reincarnations, the Dragon Tree, everything. There is no undo and no backup. It does not matter where you fall: a zone, a raid, a dungeon, the Tower or the Rift.</p>' +
         '<p>Other save slots are not affected. To try it without risking this game, use <b>Settings → Save slots → Copy here</b> first and play Ironman on the copy.</p><p>Type <b>PERMADEATH</b> to switch it on.</p><input class="btn" style="text-align:left;width:100%" id="iron-word" autocomplete="off"><p class="c-bad" id="iron-err" style="min-height:1.2em"></p>',
@@ -1514,7 +1482,7 @@
     setTitle: v => { MD.achievements.setTitle(v || null); U.markDirty('achievements'); },
     tpPost: (v, el) => MD.tempest.post(el.dataset.b, v || null),
     cielSet: (v, el) => MD.ciel.set(el.dataset.path, v),
-    adminSpeed: v => { MD.admin.setSpeed(v); U.markDirty('admin'); },
+    adm: (v, t) => { if (MD.adminUI) MD.adminUI.change(v, t); },
     playerName: v => { MD.state.player.name = String(v).trim().slice(0, 24) || 'Nameless Slime'; }
   };
 
@@ -4430,42 +4398,10 @@
     }
   };
 
+  /* The Admin console lives in scripts/adminui.js (v1.108.0). */
   PANELS.admin = {
-    build() {
-      if (!MD.admin.on()) return '<div class="card"><p class="muted">Admin access required.</p></div>';
-      const st = MD.state, D = MD.data;
-      const opt = (pairs, cur) => pairs.map(p => '<option value="' + esc(p[0]) + '"' + (String(cur) === String(p[0]) ? ' selected' : '') + '>' + esc(p[1]) + '</option>').join('');
-      const sel = (id, pairs, cur) => '<select class="btn" id="' + id + '">' + opt(pairs, cur) + '</select>';
-      const num = (id, v) => '<input class="btn" type="number" id="' + id + '" value="' + v + '" style="width:120px;text-align:left">';
-      const btn = (op, label, cls) => '<button class="btn sm' + (cls ? ' ' + cls : '') + '" data-action="admin" data-op="' + op + '">' + label + '</button>';
-      const card = (title, body) => '<div class="card"><div class="card-head"><h2>' + title + '</h2></div><div class="stack">' + body + '</div></div>';
-      const res = [['essence', 'Essence (add)'], ['research', 'Research Data (add)'], ['evoPoints', 'Evolution Points (add)'], ['fragments', 'Realm Fragments (add)'], ['level', 'Player level (set)'], ['predatorLevel', 'Predator level (set)'], ['sageLevel', 'Great Sage level (set)']];
-      const items = Object.keys(D.items).map(k => [k, D.items[k].name]);
-      const abs = Object.keys(D.abilities).filter(k => D.abilities[k].source.type !== 'fusion' && !MD.abilities.owned(k)).map(k => [k, D.abilities[k].name + ' (' + D.skillClasses[D.abilities[k].rarity].name + ')']);
-      const gear = Object.keys(D.equipment).map(k => [k, D.equipment[k].name + (MD.equipment.owned(k) ? ' ✓' : '')]);
-      const realms = Object.keys(D.realms).filter(k => D.realms[k].implemented).map(k => [k, D.realms[k].name]);
-      const raids = Object.keys(D.raids).map(k => [k, D.raids[k].name + (st.raids.cleared[k] ? ' ✓' : '')]);
-      const species = D.species.map((x, i) => [i, x.name]);
-      const uq = [];
-      for (const sk in D.uniques) D.uniques[sk].forEach((t, i) => uq.push([sk + ':' + i, t.name]));
-      return '<div class="card telegraph" style="animation:none;margin-bottom:12px">🛠 Admin mode. Changes apply immediately and are saved. This save is marked as admin-touched.</div>' +
-        '<div class="card" id="admin-lab" style="margin-bottom:12px"><div class="card-head"><h2>⚗️ Balance lab</h2></div><p class="muted" style="margin-top:0">A bot plays a fresh save (or one you paste) with every mechanic and reports where progress stalls: realm timeline, what it waited on each hour, and hourly save codes. It runs in its own tab on its own copy of the game, so this save is not touched.</p><div class="row"><a class="btn primary" href="lab.html" target="_blank" rel="noopener">Open the Balance lab</a></div></div>' +
-        '<div class="grid grid-2">' +
-        card('Resources & levels', '<div class="row">' + sel('ad-res', res) + num('ad-res-n', 1000000) + btn('res', 'Apply', 'primary') + '</div>') +
-        card('Items', '<div class="row">' + sel('ad-item', items) + num('ad-item-n', 10) + btn('item', 'Give', 'primary') + btn('allItems', 'Give every item') + '</div>') +
-        card('Abilities', '<div class="row">' + (abs.length ? sel('ad-ab', abs) + btn('ability', 'Grant', 'primary') : '<span class="dim">Every ability owned.</span>') + btn('allAbilities', 'Grant all') + '</div><div class="row">' + btn('maxMastery', 'Mastery 10 for all') + btn('maxLevels', 'Max level for all') + btn('evolveAll', 'Evolve all passives') + '</div>') +
-        card('Gear', '<div class="row">' + sel('ad-gear', gear) + btn('gear', 'Give', 'primary') + btn('allGear', 'Give all gear') + '</div>') +
-        card('Great Sage', '<div class="row">' + btn('analyse', 'Analyse every enemy') + btn('research', 'Complete all research') + '</div>') +
-        card('Realms & raids', '<div class="row">' + btn('realms', 'Unlock every realm') + '</div><div class="row">' + sel('ad-realm', realms, st.realm.current) + btn('clearRealm', 'Clear all zones & bosses') + '</div><div class="row">' + sel('ad-raid', raids) + btn('key', 'Give key') + btn('clearRaid', 'Mark cleared (+ rewards)') + '</div>') +
-        card('Evolution', '<div class="row">' + sel('ad-species', species, st.evolution.species) + btn('species', 'Set species', 'primary') + '</div><div class="row">' + sel('ad-uq', uq, 'greatSage:' + st.evolution.uniques.greatSage) + btn('unique', 'Set unique tier', 'primary') + '</div><p class="dim" style="font-size:12px;margin:0">Bypasses every requirement and EP cost.</p>') +
-        card('Combat & time', '<div class="row">' + btn('heal', 'Full heal') + btn('kill', 'Kill current enemy') + btn('god', MD.admin.god() ? 'God mode: ON' : 'God mode: off', MD.admin.god() ? 'on' : '') + '</div>' +
-          '<label class="row between"><span>Game speed</span><select class="btn" data-change="adminSpeed">' + opt([[1, '×1'], [2, '×2'], [5, '×5'], [10, '×10']], MD.admin.speed()) + '</select></label>' +
-          '<div class="row">' + num('ad-skip', 60) + '<span class="dim">minutes</span>' + btn('skip', 'Skip time (offline model)', 'primary') + '</div>') +
-        '</div>' +
-        '<div class="card" style="margin-top:12px"><div class="card-head"><h2>Raw state</h2><span class="dim">full control: edit any value, then apply (validated and sanitised first)</span></div>' +
-        '<textarea id="ad-json" class="mono" spellcheck="false" style="width:100%;min-height:260px;font-size:12px" placeholder="Load the current state, edit, apply."></textarea>' +
-        '<div class="row" style="margin-top:8px">' + btn('loadJSON', 'Load current state') + btn('applyJSON', 'Apply JSON', 'danger') + '</div></div>';
-    }
+    build() { return MD.adminUI ? MD.adminUI.build() : ''; },
+    live(k, el) { if (MD.adminUI && MD.admin.on()) MD.adminUI.live(el); }
   };
 
   PANELS.settings = {

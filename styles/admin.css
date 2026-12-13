@@ -1,0 +1,63 @@
+/* admin.css — the Admin console (v1.108.0). Its own plain dark "console" look with monospace numbers: it ignores the UI
+   theme on purpose, so admin tools always read the same. Everything is scoped under .adm. */
+.adm { --a-bg: #0b0d10; --a-panel: #12161b; --a-panel-2: #181d24; --a-line: #263039; --a-text: #dfe6ee; --a-dim: #8b98a6; --a-acc: #5ee0a0; --a-warn: #ffb547; --a-bad: #ff6070;
+  background: var(--a-bg); color: var(--a-text); border: 1px solid var(--a-line); border-radius: 8px; font-family: 'Inter', system-ui, sans-serif; font-size: 13px; overflow: hidden; }
+.adm .dim { color: var(--a-dim); }
+.adm .mono, .adm .adm-num, .adm-strip b { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.adm .btn { background: var(--a-panel-2); border: 1px solid var(--a-line); color: var(--a-text); border-radius: 4px; box-shadow: none; text-shadow: none; font-family: inherit; }
+.adm .btn:hover:not(:disabled) { border-color: var(--a-acc); }
+.adm .btn.primary { background: var(--a-acc); color: #04140c; border-color: var(--a-acc); }
+.adm .btn.danger { background: transparent; color: var(--a-bad); border-color: rgba(255, 96, 112, .5); }
+.adm .btn.on { color: var(--a-acc); border-color: var(--a-acc); }
+.adm .btn.ghost { background: transparent; }
+.adm input.btn, .adm select.btn, .adm textarea { text-align: left; cursor: text; }
+.adm select.btn { cursor: pointer; }
+.adm-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; background: var(--a-panel); border-bottom: 1px solid var(--a-line); position: sticky; top: 0; z-index: 2; }
+.adm-tag { font-weight: 700; letter-spacing: .12em; font-size: 11px; color: #04140c; background: var(--a-warn); padding: 2px 7px; border-radius: 3px; }
+.adm-stat { color: var(--a-dim); white-space: nowrap; } .adm-stat b { color: var(--a-text); font-weight: 500; }
+.adm-sp { flex: 1; }
+.adm-search { width: 220px; }
+.adm-body { display: grid; grid-template-columns: 190px 1fr; min-height: 60vh; }
+.adm-nav { display: flex; flex-direction: column; padding: 8px; gap: 2px; border-right: 1px solid var(--a-line); background: var(--a-panel); }
+.adm-nav-btn { display: flex; align-items: center; gap: 8px; text-align: left; background: none; border: 0; color: var(--a-dim); padding: 7px 9px; border-radius: 4px; cursor: pointer; font: inherit; }
+.adm-nav-btn .ic { width: 18px; text-align: center; font-family: 'JetBrains Mono', monospace; }
+.adm-nav-btn:hover { color: var(--a-text); background: var(--a-panel-2); }
+.adm-nav-btn.on { color: var(--a-text); background: var(--a-panel-2); box-shadow: inset 2px 0 0 var(--a-acc); }
+.adm-badge { margin-left: auto; font-size: 11px; background: var(--a-line); border-radius: 8px; padding: 0 6px; font-family: 'JetBrains Mono', monospace; }
+.adm-main { padding: 12px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.adm-card { background: var(--a-panel); border: 1px solid var(--a-line); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+.adm-card-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; margin-bottom: 8px; }
+.adm-card-h h3 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--a-dim); font-family: inherit; }
+.adm-card p { margin: 6px 0; font-size: 12px; }
+.adm-note { padding: 8px 12px; border: 1px solid rgba(255, 181, 71, .35); background: rgba(255, 181, 71, .07); border-radius: 6px; color: var(--a-warn); font-size: 12.5px; }
+.adm-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; flex-wrap: wrap; }
+.adm-lab { color: var(--a-dim); } .adm-ctl { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.adm-btns { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.adm-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 10px; }
+.adm-facts div { display: flex; flex-direction: column; } .adm-facts b { font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+.adm-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.adm-pager { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; }
+.adm-table-wrap { overflow-x: auto; }
+.adm-table { width: 100%; border-collapse: collapse; }
+.adm-table th { text-align: left; font-weight: 500; color: var(--a-dim); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; padding: 4px 6px; border-bottom: 1px solid var(--a-line); }
+.adm-table td { padding: 4px 6px; border-bottom: 1px solid rgba(38, 48, 57, .6); vertical-align: middle; }
+.adm-table td .dim { font-size: 11px; }
+.adm-table tr:not(.own) td:first-child { opacity: .7; }
+.adm-act { text-align: right; white-space: nowrap; } .adm-act .btn { margin-left: 3px; }
+.adm-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border: 1px solid var(--a-line); border-radius: 10px; font-size: 11.5px; color: var(--a-dim); }
+.adm-list { display: flex; flex-direction: column; gap: 2px; max-height: 340px; overflow: auto; }
+.adm-hit { text-align: left; background: none; border: 0; color: var(--a-text); padding: 5px 6px; border-radius: 4px; cursor: pointer; font: inherit; }
+.adm-hit:hover { background: var(--a-panel-2); }
+.adm-kind { display: inline-block; width: 56px; color: var(--a-dim); font-size: 11px; text-transform: uppercase; }
+.adm-log { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.adm-json { width: 100%; min-height: 300px; font-size: 12px; background: var(--a-bg); color: var(--a-text); border: 1px solid var(--a-line); border-radius: 4px; padding: 8px; }
+.adm .r-common { color: var(--r-common); } .adm .r-intrinsic { color: var(--r-intrinsic); } .adm .r-extra { color: var(--r-extra); } .adm .r-magic { color: var(--r-magic); }
+.adm .r-resistance { color: var(--r-resistance); } .adm .r-stand { color: var(--r-stand); } .adm .r-servant { color: var(--r-servant); } .adm .r-unique { color: var(--r-unique); }
+.adm .r-protection { color: var(--r-protection); } .adm .r-ultimate { color: var(--r-ultimate); } .adm .r-manas { color: var(--r-manas); }
+@media (max-width: 760px) {
+  .adm-body { grid-template-columns: 1fr; }
+  .adm-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--a-line); }
+  .adm-nav-btn { white-space: nowrap; }
+  .adm-search { width: 100%; }
+}
