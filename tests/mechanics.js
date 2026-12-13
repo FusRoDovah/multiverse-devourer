@@ -620,7 +620,7 @@ ok(newItems.every(i=>MD.data.items[i]&&srcs.has(i)),'every new material and key 
 // Second raids unlock after the first one in their realm, and their key recipe after it too
 fresh();MD.state.realm.unlocked.konosuba=true;ok(!MD.raids.unlocked('hansRaid')&&!EQ.recipeKnown('hotSpringNotice'),'Hans raid locked before the Destroyer');
 MD.state.raids.cleared.destroyer=1;EQ.discoverRecipes();ok(MD.raids.unlocked('hansRaid')&&EQ.recipeKnown('hotSpringNotice'),'…unlocked (with its key recipe) after it');
-ok(['hansRaid','jaldabaoth','greatRabbit','pillarMen'].every(id=>{const r=MD.data.raids[id];return r.exclusive.abilities.length===1&&r.exclusive.equipment.length===1&&MD.data.abilities[r.exclusive.abilities[0]].raidOnly===id&&MD.data.equipment[r.exclusive.equipment[0]].raidOnly===id;}),'each new raid has its own exclusive skill and gear');
+ok(['hansRaid','jaldabaoth','greatRabbit','pillarMen'].every(id=>{const r=MD.data.raids[id];return r.exclusive.abilities.length>=1&&r.exclusive.abilities.every(a=>MD.data.abilities[a].raidOnly===id)&&r.exclusive.equipment.length===1&&MD.data.equipment[r.exclusive.equipment[0]].raidOnly===id;}),'each new raid has its own exclusive skill and gear');
 // Tempest: new buildings and their specialists
 fresh();const TP=MD.tempest;E.ev().species=1;MD.state.resources.essence=1e9;for(const k of ['spiderSilk','hipokute','wolfFang','magicOre','orcTusk','salamanderScale'])MD.resources.addItem(k,500);
 MD.stats.invalidate();const m0=MD.stats.get().materialPct,l0=MD.stats.get().luck;ok(TP.build('market')&&MD.stats.get().materialPct>m0&&MD.stats.get().luck>l0,'Market District: more materials and luck');
@@ -3063,4 +3063,81 @@ const s2=MD.stateSchema.sanitize(o);ok(s2.utility.bank===0&&s2.utility.vault===n
 MD.newGame();ok(MD.state.utility&&MD.state.utility.bank===0,'new games start with an empty bank');
 }
 
+console.log('Minigame skills (v1.112.0)');
+{const G=MD.mgs,A=MD.abilities,D=MD.data,AB=D.abilities,MC=D.minigameConfig,S=MD.sig;const seq=a=>{const q=a.slice();return()=>q.length?q.shift():0.5;};
+const ids=['researcher','tempter','telepathy','chosenOne','justAsPlanned'];
+ok(ids.every(id=>AB[id]&&AB[id].rarity==='unique'&&AB[id].minigame&&S.text(id)),'five minigame Uniques, each with its own rule text');
+const texts=Object.keys(S.SIG).filter(id=>AB[id]&&['unique','ultimate'].indexOf(AB[id].rarity)>=0).map(id=>S.text(id));ok(new Set(texts).size===texts.length,'no two Unique/Ultimate rules alike');
+ok(Object.keys(D.minigameRiders).every(id=>AB[id]||id==='thought')&&Object.keys(D.minigameRiders).length===9,'riders sit on nine existing skills');
+ok(D.foodChain.kurobe==='researcher'&&D.foodChain.diablo==='tempter'&&D.raids.jaldabaoth.exclusive.abilities.includes('justAsPlanned'),'sources: Food Chain (Kurobe, Diablo) and Jaldabaoth\'s raid');
+// Food Chain teaches Researcher
+fresh();MD.evolution.ev().uniques.predator=1;MD.tempest.st().allies.kurobe={kills:0,evo:1,sleepUntil:0};MD.utility.tick(1.1);ok(A.owned('researcher'),'Food Chain: evolved Kurobe teaches Researcher');
+// Researcher
+ok(G.forgeSpeedMult(0)===1&&G.forgeSpeedMult(1)===MC.researcherSlow&&G.forgeSpeedMult(2)===MC.researcherSlow,'Researcher: the forge slows from the 2nd strike');
+const eq=Object.keys(D.equipment).find(id=>!D.equipment[id].raidOnly);ok(!G.hasRecord(eq),'… no record before a flawless forge');
+G.onForge(eq,MD.forge.result(['perfect','perfect','perfect']));ok(G.hasRecord(eq)&&G.recordResult().marks.join()==='good,good,good'&&!G.recordResult().cap,'… a flawless forge records the item; Kurobe then forges it at good ×3');
+// Telepathy
+fresh();{const DN=MD.den,cfg=D.denConfig;MD.state.realm.unlocked.jojo=true;const z=D.realms.jojo.zones.find(z=>z.boss==='darby');MD.state.realm.progress.jojo={frontier:z.id,zoneKills:{},bossesDefeated:{[z.id]:true},lastZone:z.id};MD.state.resources.essence=1e12;
+ A.acquire('telepathy');ok(DN.tellChance()===1&&DN.catchChance()===1,'Telepathy: every tell true, every cheat called');
+ const p0=DN.patience();let h=DN.deal(0,seq([0.5,0.5,0.9,0.99,0.0]));ok(h&&!h.suspicious&&DN.st().patience===p0-MC.telepathyPatience,'… no false alarms, but a hand costs D\'Arby 2 patience');
+ G.toggleTelepathy();ok(!G.telepathy()&&G.patienceCost()===1&&DN.tellChance()<1,'… and it can be switched off');}
+// Telepathy source
+fresh();MD.state.saiki.attention=0;G.onSaikiWin({def:{boss:false}});ok(!A.owned('telepathy'),'Telepathy source: not from a normal enemy');
+MD.state.saiki.attention=30;G.onSaikiWin({def:{boss:true}});ok(!A.owned('telepathy'),'… not while people are watching');
+MD.state.saiki.attention=0;G.onSaikiWin({def:{boss:true}});ok(A.owned('telepathy'),'… a boss beaten at Attention 0');
+// Tempter
+fresh();ok(G.banquetSummons()===0,'Tempter: no extra Summons without it');A.acquire('tempter');
+{const cur={},eff={milim:5,dagruel:-12,guy:-4};ok(G.tempt(cur,eff)==='dagruel'&&eff.dagruel===12&&eff.guy===-4,'… the Lord most against you is talked round');
+ const eff2={guy:-4};ok(G.tempt(cur,eff2)===null&&eff2.guy===-4,'… once per banquet');ok(G.banquetSummons()===1,'… and every banquet leaves one more Walpurgis Summons');}
+// Chosen One
+fresh();{const TO=MD.tourism,TC=D.tourismConfig,st=MD.state;st.evolution.species=1;st.tempest.buildings.hotSpring=2;MD.stats.invalidate();st.tempest.allies.benimaru={kills:8*24*24};const on=TO.start(TO.index(Date.now())+1)+1000;
+ const r0=TO.hold('benimaru',()=>0.999,on);ok(r0&&r0.won===0,'tournament: a first-round loss without Chosen One');
+ A.acquire('chosenOne');const on2=on+TC.festival.periodH*3600000,r1=TO.hold('benimaru',()=>0.999,on2);ok(r1&&r1.won===1&&r1.chosen,'Chosen One: the first lost round counts as a win');
+ ok(r1.medals===Math.round(TC.tournament.medals[0]*(1+MC.chosenMedals)),'… and medals +25%');
+ st.mgs.masayuki=0;st.abilities.owned&&0;const foes=[{id:'masayuki'},{id:'jinrai'}];A.forget&&0;
+ G.st().masayuki=2;G.onTournament(foes,0);ok(G.st().masayuki===2,'beating Masayuki counts only rounds won');}
+fresh();G.st().masayuki=2;G.onTournament([{id:'masayuki'}],1);ok(A.owned('chosenOne')&&G.st().masayuki===3,'… 3 wins over Masayuki teach Chosen One');
+// Just as Planned
+fresh();['waterBlade','blackFlame','poisonBreath','stickyThread','shadowMotion','coercion','degenerate','thoughtAcceleration'].forEach(a=>A.acquire(a));A.acquire('justAsPlanned');
+{const CT=MD.cards,card=(p,el,k)=>({id:'_filler',p,el:el||'physical',k:k||'attack'});CT.conquestStart('jura',seq([0.5]));const g=CT.game();g.board.forEach(x=>{x.o=null;x.c=null;x.el='sonic';});
+ g.board[1]={r:'jura',el:'sonic',o:'foe',c:card(9)};g.board[3]={r:'jura',el:'sonic',o:'foe',c:card(8)};g.you[0]=card(2);g.you[1]=card(2);g.foe=[card(1),card(1),card(1),card(1),card(1)];
+ CT.place(g,0,0,'you');ok(g.board[3].o==='you'&&g.board[1].o==='foe'&&g.planned,'Just as Planned: a card that flips nothing flips its weakest enemy neighbour');
+ g.board[5]={r:'jura',el:'sonic',o:'foe',c:card(9)};CT.place(g,0,8,'you');ok(g.board[5].o==='foe','… once per game');CT.st().game=null;
+ // Fool's World
+ A.acquire('foolsWorld');let m=CT.newMatch([],[],{hp:20,hand:0,turns:20});m.you.hand=[card(5),card(1)];m.foe.hand=[card(5),card(1)];m.foe.mod=4;
+ ok(G.fool(m)&&!G.canFool(m),'Fool\'s World: once per duel');let c=CT.clash(m,0,seq([0,0]));ok(c.fp===5&&c.fool,'… the waiting aura bonus fails that turn');
+ m=CT.newMatch([],[],{hp:20,hand:0,turns:20});m.you.hand=[card(5,'physical','hex'),card(1)];m.foe.hand=[card(2),card(1)];m.fool=true;CT.clash(m,0,seq([0,0]));ok(m.foe.mod===0,'… and a hex played that turn does nothing');
+ // Predator Draft
+ MD.evolution.ev().uniques.predator=2;CT.draftStart(seq([0.3,0.6,0.1,0.8]));const d=CT.game(),n0=d.deck.length;CT.draftPick(0);d.m.foe.hp=1;d.m.you.hand[0]=card(99);CT.play(0);
+ ok(d.phase==='devour'&&d.eats===2,'Beelzebuth: eats two cards from a beaten enemy');CT.draftDevour(0);ok(d.phase==='devour'&&d.deck.length===n0+2,'… the first bite keeps the offer open');CT.draftDevour(0);ok(d.phase==='pick'&&d.deck.length===n0+3&&d.floor===2,'… the second climbs a floor');CT.forfeit();CT.close();
+ MD.evolution.ev().uniques.predator=3;const fc=[card(3),card(12),card(4),card(5)];ok(G.draftOffer({},fc,[fc[0],fc[2]]).indexOf(fc[1])>=0,'Azathoth: the offer always holds the strongest card');
+ // Gamble
+ ok(Math.abs(G.bustChance({you:[{v:10},{v:9}]})-(D.cardConfig.gamble.bj.values-2)/D.cardConfig.gamble.bj.values)<1e-9,'Great Sage: the bust chance of the next card');
+ MD.evolution.ev().uniques.greatSage=2;MD.state.resources.essence=1e15;CT.hlStart(0,seq([0.5]));const h=CT.game();h.cur.v=2;CT.hlGuess('lo',seq([0.99]));ok(!h.result&&h.ciel&&h.last.ciel,'Ciel: one wrong Higher or Lower guess becomes a push');
+ h.cur.v=2;CT.hlGuess('lo',seq([0.99]));ok(h.result&&h.result.outcome==='loss','… once a game');CT.close();}
+// Demon Purge
+fresh();{const F=MD.fps,W=D.fpsWeapons;MD.evolution.ev().uniques.predator=1;ok(G.bossShare(W.predator)===W.predator.bossShare,'Predator devours a quarter of a boss');MD.evolution.ev().uniques.predator=2;ok(G.bossShare(W.predator)===1,'… Beelzebuth devours it whole');
+ ok(!G.weaponOk('lightning'),'Black Lightning: weapon 4 needs the skill');A.acquire('blackLightning');ok(G.weaponOk('lightning'),'… then it is yours');
+ const r=F.start(0);r.enemies=[];const d0=Math.min(2.5,F.cast(r,r.x,r.y,r.a)-0.6),ex=r.x+Math.cos(r.a)*d0,ey=r.y+Math.sin(r.a)*d0,mk=(x,y)=>({id:r.nextId++,type:Object.keys(D.fpsEnemies)[0],x,y,hp:500,max:500,cd:9,alive:true,seen:false,hit:0});
+ r.enemies.push(mk(ex,ey),mk(ex+Math.sin(r.a)*1.5,ey-Math.cos(r.a)*1.5),mk(ex-Math.sin(r.a)*1.5,ey+Math.cos(r.a)*1.5),mk(ex+30,ey+30));r.acid=10;r.weapon='lightning';F.fire(r);
+ ok(r.enemies.filter(e=>e.hp<500).length===3&&r.enemies[3].hp===500&&r.acid===10-W.lightning.ammo,'… it chains from the first demon to two more ('+r.enemies.filter(e=>e.hp<500).length+' hit)');
+ F.step(0.01,{slow:true});ok(!r.slowT,'Thought Acceleration needs the research');MD.state.sage.research.done.thought=true;F.step(0.01,{slow:true});ok(r.slowT>0&&r.slowCd>MC.thought.cd,'… Shift starts bullet time');
+ const e=r.enemies[0];e.cd=5;F.step(0.1,{});ok(Math.abs(e.cd-(5-0.1*MC.thought.slow))<1e-9,'… demons run at a quarter speed');F.quit();}
+// Simulated Run
+MD.newGame();{const SR=MD.simrun;MD.codes.redeem('PATHSTRIDER');if(!MD.codes.on('paths'))MD.codes.toggle('paths');MD.state.settings.pathTheme='preservation';A.acquire('hertaMagic');
+ SR.start(1);const r=SR.run();ok(r&&r.picks.length===1&&D.simrunBlessings[r.picks[0]].star===1,'Herta\'s magic: every run starts with a free 1★ blessing');
+ const o1=r.offer.ids.join();ok(SR.reroll()&&r.offer&&!SR.reroll(),'… one free reroll per fight ('+o1+' → '+r.offer.ids.join()+')');}
+// Cabbage Season
+fresh();{const CB=MD.cabbage;MD.state.realm.unlocked.konosuba=true;A.acquire('explosion');const t=CB.start(CB.index(Date.now()));const real=Date.now;Date.now=()=>t+60000;
+ const h0=MD.resources.itemCount('cabbageHeart'),c0=MD.state.cabbage.caught;ok(G.canExplode()&&G.explode()&&MD.state.cabbage.caught===c0+MC.explosion.catches&&MD.resources.itemCount('cabbageHeart')===h0+MC.explosion.hearts,'EXPLOSION! catches the whole flock');
+ ok(!G.canExplode(),'… once per season');Date.now=real;}
+// Exploit and System
+fresh();ok(G.exploitRuns()===1&&G.exploitSecs()===0,'Exploit: once per boss');A.acquire('silverWolf999');ok(G.exploitRuns()===2&&G.exploitSecs()===5,'… Silver Wolf: twice, with 5 more seconds');
+ok(G.questMult('kills')===1,'Daily quests: normal without Daily Training');A.acquire('dailyTraining');ok(G.questMult('kills')===2&&G.questMult('casts')===1&&G.penaltySpeed()===1.25,'… Daily Training: the kill quest counts double, the Penalty clock runs faster');
+{const st=MD.state;st.stats.kills=100;const q={id:'kills',n:1500,base:40};ok(MD.system.progress(q)===120,'… and the quest really counts double');}
+// save
+fresh();const o=JSON.parse(JSON.stringify(MD.state));o.mgs={records:{nope:true},telepathy:0,masayuki:-3,explosion:'x'};delete o.mgs.records.nope;o.mgs.records.nope=1;
+const s2=MD.stateSchema.sanitize(o);ok(s2.mgs.masayuki===0&&s2.mgs.explosion===-1&&!s2.mgs.records.nope&&s2.mgs.telepathy===true,'save cleaning');
+MD.newGame();ok(MD.state.mgs&&MD.state.mgs.masayuki===0,'new games start clean');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

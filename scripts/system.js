@@ -85,7 +85,7 @@
       const D = SY.st().daily, Q = MD.data.systemQuests;
       D.day = day; D.done = false; D.quests = SY.pick(day).map(id => ({ id, n: Q[id].n, base: SY.counter(Q[id]) }));
     },
-    progress(q) { const d = MD.data.systemQuests[q.id]; return d ? Math.max(0, SY.counter(d) - q.base) : 0; },
+    progress(q) { const d = MD.data.systemQuests[q.id]; return d ? Math.max(0, SY.counter(d) - q.base) * MD.mgs.questMult(q.id) : 0; },
     allDone() { const D = SY.st().daily; return D.quests.length > 0 && D.quests.every(q => SY.progress(q) >= q.n); },
     /** The day turned: yesterday's quests decide whether the Penalty Zone opens. */
     rollDay(day) {
@@ -203,7 +203,7 @@
       if (S.daily.day !== day) SY.rollDay(day);
       if (!S.daily.done && SY.allDone()) SY.complete();
       if (S.jobQuest && !SY.inHall() && S.jobQuest.kills) { S.jobQuest.kills = 0; MD.log('⬛ [SYSTEM] You left the Hall of Knights. The trial starts over.', 'warn'); }
-      if (SY.penaltyOn()) { S.penalty.left -= dt; if (S.penalty.left <= 0) SY.penaltyEnd(true); }
+      if (SY.penaltyOn()) { S.penalty.left -= dt * MD.mgs.penaltySpeed(); if (S.penalty.left <= 0) SY.penaltyEnd(true); }
       acc += dt; if (acc >= 2) { acc = 0; const hr = new Date().getHours(); if (hr >= 2 && hr < 4) S.counters.nightOwl = 1; SY.checkHidden(); MD.bus.emit('system:tick', {}); }
     },
 

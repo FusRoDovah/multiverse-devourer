@@ -75,6 +75,7 @@ data/styles.js             style features: Exploit, Aha's masks, Results Screen 
 data/fps.js                Demon Purge: config, weapons, monsters (pixel art), three level maps (pure data)
 data/simrun.js             Simulated Run: config, 45 blessings, 9 Path Resonances (pure data)
 data/utility.js            utility skills, Food Chain (ally → skill), utilityConfig (pure data; loaded after overhaul.js)
+data/minigameskills.js     minigame skills, minigameConfig, minigameRiders (pure data; loaded after utility.js)
 data/cards.js              Great Sage's Card Table: card config, Great Sage's Wheel, card kinds, card backs, card achievements
 data/fate.js               Servant classes (class skills, affinity, Avenger), Fate, tournament and Grail Draft configuration
 data/melt.js               Meltlilith (Alter Ego), the Sakura Labyrinth raid and its enemies, Two Kinds of Hunger, meltConfig
@@ -140,6 +141,7 @@ scripts/fps.js             Demon Purge logic (MD.fps): runs, DDA raycast, moveme
 scripts/fpsview.js         Demon Purge screen (MD.fpsView): full-screen canvas raycaster, HUD, keyboard/mouse/touch input
 scripts/simrun.js          Simulated Run (MD.simrun): 12-fight runs, blessings, Resonances, difficulty levels, rewards, combat hooks
 scripts/utility.js         utility skills (MD.utility): Food Chain, Material Trail, research/caravan autopilots, time bank, Treasury vault, pups, polish
+scripts/minigameskills.js  minigame skills and riders (MD.mgs): hooks called by the forge, Den, Walpurgis, tournament, cards, Demon Purge, Simulated Run, Exploit, System
 scripts/cards.js           Great Sage's Card Table (MD.cards): skill cards, decks, Skill Deck Duel, Predator Draft, Great Sage's Gamble, Realm Conquest
 scripts/ciel.js            Raphael's guidance (auto room/boon/event choices) and Ciel's operations (dungeon delves, raid farming)
 scripts/fate.js            Servant slot: Noble Phantasm gauge, Command Seals, class affinity (Fate)

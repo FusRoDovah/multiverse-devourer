@@ -39,11 +39,11 @@
     choose(i) {
       const st = WP.st(), cur = st.current; if (!cur) return null;
       const topic = cur.topics[cur.idx], def = T()[topic]; if (!def || !def.stances[i]) return null;
-      const eff = WP.effect(topic, i), before = WP.mods();
+      const eff = WP.effect(topic, i), before = WP.mods(), tempted = MD.mgs.tempt(cur, eff);
       for (const id in eff) WP.setFavour(id, WP.favour(id) + eff[id]);
       cur.picks.push(i); cur.idx++;
       const changed = JSON.stringify(before) !== JSON.stringify(WP.mods()); if (changed) MD.stats.invalidate();
-      let res = { topic, eff };
+      let res = { topic, eff, tempted };
       if (cur.idx >= cur.topics.length) res = Object.assign(res, WP.finish());
       MD.bus.emit('walpurgis:changed');
       return res;
@@ -51,7 +51,7 @@
     finish() {
       const st = WP.st(), cur = st.current, s = MD.stats.get();
       const essence = Math.max(1e6, s.essenceRate * 60 * C().essenceMinutes);
-      MD.resources.add('essence', essence); MD.resources.addItem('walpurgisInvitation', 1);
+      MD.resources.add('essence', essence); MD.resources.addItem('walpurgisInvitation', 1 + MD.mgs.banquetSummons());
       st.sessions++; st.period = cur.period; st.current = null;
       st.log.unshift({ t: Date.now(), topics: cur.topics, picks: cur.picks }); if (st.log.length > 5) st.log.length = 5;
       MD.log('🌙 The banquet ends. +◆ ' + MD.fmt(essence) + ' and a Walpurgis Summons' + (st.sessions === 1 ? ' — Clayman\'s trial awaits (Raids).' : '.'), 'level');

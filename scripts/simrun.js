@@ -77,10 +77,19 @@
       const s = MD.stats.get(); MD.state.player.hp = s.maxHp; MD.state.player.mana = s.maxMana;
       MD.combat.reset(true); MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.5;
       SR.offer(false); // one free pick before fight 1
+      if (MD.mgs.has('hertaMagic')) SR.hertaGift();
       MD.log('✦ Simulated Run, difficulty ' + level + ': the Path of ' + PATHS()[path].name + '. ' + C().fights + ' fights. Herta is watching.', 'boss');
       MD.bus.emit('simrun:changed');
       return true;
     },
+    /** Herta's magic (rider): a free 1★ blessing of your Path at the start of a run. */
+    hertaGift() {
+      const r = SR.run(), ones = Object.keys(BL()).filter(b => BL()[b].star === 1 && BL()[b].path === r.path && r.picks.indexOf(b) < 0 && !(r.offer && r.offer.ids.indexOf(b) >= 0));
+      if (!ones.length) return null; const b = ones[Math.floor(Math.random() * ones.length)]; r.picks.push(b);
+      MD.log('✦ It\'s Magic, I Added Some Magic: Herta hands you ' + BL()[b].name + ' before the first fight.', 'info'); MD.stats.invalidate(); return b;
+    },
+    /** Herta's magic (rider): reroll the blessings on offer, once per fight. */
+    reroll() { const r = SR.run(); if (!MD.mgs.canReroll(r)) return false; r.rerolled = r.fight; SR.offer(r.offer.elite); MD.bus.emit('simrun:changed'); return true; },
     /** Roll the blessings to choose from. */
     offer(elite) {
       const r = SR.run(), c = C(), n = c.choices + (SR.fx('keepsake') ? 1 : 0), all = BL(), ids = [];

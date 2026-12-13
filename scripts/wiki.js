@@ -179,6 +179,8 @@
         case 'tournament': return 'The tournament.';
         case 'tech': return 'The tech tree.';
         case 'den': return 'Won in the Gamblers\' Den.';
+        case 'saiki': return 'Win a boss fight in Saiki\'s realm at Attention 0.';
+        case 'festival': return 'Beat Masayuki ' + D.minigameConfig.chosenWins + ' times in the Founder\'s Festival tournament.';
         case 'foodChain': return 'Food Chain: an evolved Tempest ally (' + E((D.allies[s.ally] || {}).name || '?') + ') teaches it once Predator is Gluttony.';
         case 'drop': case 'realm': return 'Found in ' + WK.realmLink(s.realm) + '.';
         case 'draft': case 'draftReward': return 'The Draft.';

@@ -852,6 +852,7 @@ details.lore > p { margin: 4px 0 0; color: var(--muted); font-style: italic; }
 .card.ability.relic { box-shadow: inset 0 0 0 1px rgba(245, 197, 66, .55), 0 0 14px rgba(245, 197, 66, .12); }
 .relic-note { color: #f5c542; }
 .ability ul.fx .sig { color: #f5c542; font-weight: 600; } /* signature effects (v1.100.0) */
+.ability ul.fx .sig.rider { color: #9ad0ff; } /* minigame riders (v1.112.0) */
 
 /* Great Sage's Card Table (v1.103.0): skill cards, hands, the Realm Conquest board */
 .hand { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; align-items: stretch; }

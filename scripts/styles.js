@@ -79,11 +79,11 @@
     },
 
     /* ---------- Exploit ---------- */
-    exploitReady() { const f = MD.combat.rt.fight; return ST.on('silverWolf') && !!(f && f.enemy && f.enemy.boss && !f.enemy.exploited && MD.combat.rt.phase === 'fighting'); },
+    exploitReady() { const f = MD.combat.rt.fight; return ST.on('silverWolf') && !!(f && f.enemy && f.enemy.boss && (f.enemy.exploited || 0) < MD.mgs.exploitRuns() && !f.exploit && MD.combat.rt.phase === 'fighting'); },
     exploitStart(r) {
       if (!ST.exploitReady()) return null; r = r || Math.random; const E = K().exploit, f = MD.combat.rt.fight;
       const pool = E.glyphs.slice().sort(() => r() - 0.5).slice(0, E.choices), seq = Array.from({ length: E.len }, () => pool[Math.floor(r() * pool.length)]);
-      f.enemy.exploited = true; f.exploit = { seq, pool, i: 0, until: Date.now() + E.secs * 1000 };
+      f.enemy.exploited = (f.enemy.exploited || 0) + 1; f.exploit = { seq, pool, i: 0, until: Date.now() + (E.secs + MD.mgs.exploitSecs()) * 1000 };
       return f.exploit;
     },
     exploitPress(g) {

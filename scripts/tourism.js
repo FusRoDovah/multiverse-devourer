@@ -76,9 +76,11 @@
     hold(ally, rng, now) {
       if (!TO.canHold(ally, now)) return null;
       const c = C().tournament, r = rng || Math.random, st = TO.st(), foes = TO.foes(ally, now);
-      let won = 0; while (won < c.rounds && r() < TO.chance(ally, won)) won++;
+      let won = 0, chosen = false; while (won < c.rounds) { if (r() < TO.chance(ally, won)) won++; else if (MD.mgs.has('chosenOne') && !chosen) { chosen = true; won++; } else break; }
       let medals = 0; for (let i = 0; i < won; i++) medals += c.medals[i];
       const champion = won === c.rounds; if (champion) medals += c.champion;
+      medals = Math.round(medals * MD.mgs.medalMult()); MD.mgs.onTournament(foes, won);
+      if (chosen) MD.log('🏆 Chosen One: the crowd decides your champion won a round they clearly lost.', 'good');
       const essence = won * c.spendPerWin * TO.spend();
       if (medals) MD.resources.addItem('founderMedal', medals);
       if (essence > 0) MD.resources.add('essence', essence);
@@ -87,7 +89,7 @@
       const nm = MD.data.allies[ally].name;
       MD.log('🏆 Martial Arts Tournament: ' + nm + (champion ? ' wins the whole tournament!' : won ? ' wins ' + won + ' round' + (won > 1 ? 's' : '') + ', then loses to ' + foes[won].name + '.' : ' loses to ' + foes[0].name + ' in the first round.') + (medals ? ' +' + medals + ' Founder\'s Medal' + (medals > 1 ? 's' : '') + '.' : ''), champion ? 'level' : won ? 'good' : 'warn');
       MD.bus.emit('tempest:changed');
-      return { won, foes, medals, essence, champion };
+      return { won, foes, medals, essence, champion, chosen };
     }
   };
 })(window.MD);
