@@ -89,6 +89,7 @@
       if (st.ciel.dungeon.on || st.ciel.raid.on) { st.ciel.dungeon.on = false; st.ciel.raid.on = false; MD.log('◈ Ciel paused her operations: this life has to clear its dungeons and raids again.', 'sage'); }
       st.walpurgis.current = null; // a banquet in progress is abandoned (favour stays)
       st.trust.value = 0; st.zenkai.stacks = 0; st.heroAssoc.points = 0; // Zenkai lives in the body: a new body starts over (best is remembered) // a reborn slime has no reputation (best Trust is remembered; hero powers stay)
+      MD.system.onReincarnate(); // the System stays; an unfinished Job Change trial is cancelled
       st.den.hand = null; st.den.match = null; // an unfinished hand is folded, an unfinished match forfeited
       if (st.cards.game && (st.cards.game.mode === 'hl' || st.cards.game.mode === 'bj')) st.cards.game = null; // an unfinished gamble is lost like a Den hand (card games keep going)
       st.den.games.cat.bet = null; st.den.games.coin.game = null; st.den.games.baseball.game = null; // …and every other unfinished Den game

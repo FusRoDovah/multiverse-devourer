@@ -28,7 +28,7 @@
   const RO = { low: 0, normal: 1, special: 2, rare: 3, unique: 4, legend: 5, god: 6 };
 
   function create(opts) {
-    opts = Object.assign({ prestige: true, reserve: true, start: null, startHour: 0, snapshotEvery: 1, onEvent: null, onSnapshot: null }, opts || {});
+    opts = Object.assign({ prestige: true, reserve: true, system: true, start: null, startHour: 0, snapshotEvery: 1, onEvent: null, onSnapshot: null }, opts || {});
     const A = MD.abilities, C = MD.combat, EQ = MD.equipment;
     const clock = G.MD_LAB_CLOCK || (G.MD_LAB_CLOCK = { t: 0 });
     const b = {
@@ -44,6 +44,7 @@
     if (opts.start) MD.saveManager.importString(String(opts.start).trim());
     MD.combat.reset();
     MD.state.combat.autoAdvance = true;
+    if (opts.system && MD.system && !MD.system.awakened()) { MD.codes.redeem('PLAYER'); MD.codes.toggle('player'); MD.system.awaken(); } // the System (v1.104.0): a player who redeems PLAYER at once
     b.lastRealmAt = b.t;
     for (const id of MD.data.realmOrder) if (MD.realms.unlocked(id) && id !== 'jura') b.realms.push({ id, name: MD.data.realms[id].name, secret: !!MD.data.realms[id].secret, h: +(b.t / 3600).toFixed(3), life: MD.state.prestige.count, first: true, before: true });
     current = b;
@@ -184,8 +185,20 @@
     }
     const lastBossDone = id => { const r = MD.data.realms[id], z = r.zones.filter(z => !z.secret && z.boss).pop(); const p = MD.state.realm.progress[id]; return !!(z && p && p.bossesDefeated[z.id]); };
     const keyRecipe = key => Object.keys(MD.data.recipes).find(k => MD.data.recipes[k].out.item === key);
+    // The System: points 3 STR : 3 VIT : 2 INT : 1 AGI : 1 SENSE; the Job Change trial counts as done once it could start (like riddles);
+    // Necromancer (then the Monarch) with a Shadow Army, else Assassin; the Penalty Zone is entered at once
+    const SYS_ORDER = ['str', 'vit', 'int', 'str', 'vit', 'agi', 'int', 'str', 'vit', 'sense'];
+    function systemBot() {
+      const SY = MD.system; if (!opts.system || !SY || !SY.awakened()) return; const Y = SY.st();
+      while (Y.points > 0) SY.assign(SYS_ORDER[SY.spent() % SYS_ORDER.length], 1);
+      if (!Y.job && !Y.jobReady && !Y.jobQuest && !SY.jobLack().length) { Y.jobReady = true; b.mark('sys:job', 'system', 'Job Change trial (Player Level ' + Y.level + ')'); }
+      if (Y.jobReady) SY.chooseJob(SY.jobOpen('necromancer') ? 'necromancer' : 'assassin');
+      if (Y.job === 'necromancer' && SY.jobOpen('monarch')) { SY.chooseJob('monarch'); b.mark('sys:monarch', 'system', 'Shadow Monarch'); }
+      if (Y.penalty && !Y.penalty.active && C.rt.phase !== 'fighting') SY.penaltyStart();
+    }
     function bot() {
       const S = MD.state, Ev = MD.evolution;
+      systemBot();
       if (!C.automation() && C.zi() < C.maxZone() && C.zoneCleared(C.zi())) C.selectZone(C.maxZone());
       if (C.bossAvailable() && !C.bossDone(C.zi()) && C.rt.phase === 'resting' && C.rt.bossRetry <= 0) {
         const keep = S.loadout.slice(), ks = [S.stand, S.hero, S.servant];

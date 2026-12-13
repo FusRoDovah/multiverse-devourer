@@ -30,6 +30,7 @@
       between: { copies: {}, devouredBack: 0, bestDevour: 0, allBack: false, raceWon: 0, raceLost: 0, echoesSeen: {}, epilogue: false }, // v1.83.0 The Space Between (default-filled, kept)  // v1.81.0 Honkai: Star Rail: walked Path, Weakness Breaks (default-filled, kept)  // v1.80.0 Meltlilith's heart (default-filled, kept on reincarnation)
       grailWar: { run: null, titles: 0, matches: 0, best: 0, blessing: 0, reroll: null, auto: { enter: false, seals: false, ledger: false, reserve: 20, period: -1, warned: -1 }, draft: { titles: 0, matches: 0, best: 0, flawless: 0, allAvenger: 0 }, draftReroll: null },  // v17: Holy Grail War Tournament (v18: shop)
       kitchen: { meal: null, cooked: 0, disasters: 0, book: {} },  // v18: Shion's Kitchen
+      system: { awakened: false, xp: 0, level: 1, points: 0, alloc: {}, respecDay: '', seen: { kills: 0, boss: 0, absorbs: 0 }, daily: { day: '', quests: [], done: false, streak: 0, best: 0, total: 0 }, penalty: null, job: null, jobReady: false, jobQuest: null, hidden: {}, title: null, counters: {} }, // v1.104.0 the System (code PLAYER; default-filled, kept)
       cards: { auto: true, deck: [], back: 'slime', backs: {}, daily: { day: '', n: 0 }, duel: { wins: 0, losses: 0, beat: {} }, draft: { runs: 0, best: 0, clears: 0 }, conquest: { wins: 0, losses: 0, draws: 0, sweeps: 0 }, gamble: { hlBest: 0, hlWins: 0, bjHands: 0, tricks: 0, staked: 0, paid: 0 }, game: null },  // v1.103.0 Great Sage's Card Table (default-filled, kept)
       arrow: { attempts: 0, awakened: 0, rejections: 0, streak: 0, rejectedUntil: 0 },  // v19: Stand Arrow
       tarot: { readings: 0, progress: {}, fated: {}, last: [] },  // v19: Avdol's tarot readings
@@ -276,6 +277,7 @@
       const a = st.arrow; for (const k of ['attempts', 'awakened', 'rejections', 'streak']) a[k] = Math.max(0, Math.floor(+a[k] || 0));
       a.rejectedUntil = Math.max(0, +a.rejectedUntil || 0); }
     if (MD.cards) MD.cards.sanitize(st); // v1.103.0 Card Table
+    if (MD.system) MD.system.sanitize(st); // v1.104.0 the System
     { const k = st.kitchen, m = k.meal; if (m && !(m.tastes && typeof m.tastes === 'object' && isFinite(m.mult) && isFinite(m.until))) k.meal = null;
       if (!k.book || typeof k.book !== 'object') k.book = {};
       const g = st.grailWar; g.blessing = MD.num.clamp(Math.floor(+g.blessing || 0), 0, MD.data.grailShop.blessing.max);

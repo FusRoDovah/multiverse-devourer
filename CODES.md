@@ -30,7 +30,7 @@ Once redeemed, a fun code appears in **Settings → Code → Your codes** with a
 | `BLOOD-IS-FUEL` | 🩸 Blood Is Fuel | An ULTRAKILL interface: black panels, blood red and warning yellow, white mono numbers. The animated background is Hell's red sky with blood rain, rising embers and style ranks ("SSSHITSTORM", "+ PARRY") slashing across. Switching it on types out "MANKIND IS DEAD. BLOOD IS FUEL. HELL IS FULL." once; a defeat flashes the screen red. |
 | `PATHSTRIDER` | ✦ Pathstrider | The interface takes the colours of one of Honkai: Star Rail's nine Paths, with turning Aeon circles in the background. Pick a Path next to the code's switch, or let it follow the Path you walk (Destruction when you walk none). Elation becomes Silver Wolf × Aha — her side left, his right — once you own Silver Wolf LV.999: God Mode. |
 
-Themes (`RETRO`, `SILVER-WOLF`, `AHA`, `BLOOD-IS-FUEL`, `PATHSTRIDER`) are one at a time: switching one on switches the others off. The animated
+Themes (`RETRO`, `SILVER-WOLF`, `AHA`, `BLOOD-IS-FUEL`, `PATHSTRIDER`, and `PLAYER`'s look) are one at a time: switching one on switches the others off. The animated
 backgrounds follow Settings → Animated background and Reduce motion (a still frame).
 
 ## Challenge modes
@@ -61,6 +61,15 @@ The codes are not listed here — finding them is the point. They hide in texts 
 Re:Zero, JoJo, Fate, Dragon Ball (two), Mashle (two), Frieren, Mushoku Tensei, Jujutsu Kaisen, The Eminence in Shadow,
 Youjo Senki, Saiki K., My Deer Friend Nokotan, Chainsaw Man and Delicious in Dungeon.
 
+## Awakening codes
+
+These unlock a **real feature** that you then earn in play. The code's switch only turns the feature's look (a theme) on or off;
+the feature keeps working with the switch off.
+
+| Code | Name | Effect |
+|---|---|---|
+| `PLAYER` | ⬛ The System | The System chooses you: accept (right away, or later from Settings → Code) and you become a **Player**. The new **⬛ System** tab holds: **Player Level** (1 XP per enemy, 50 per boss; 3 stat points per level), five stats you place yourself — STR (ATK ×), VIT (max HP ×), AGI (speed, evasion), INT (mana, ability damage), SENSE (crit, longer wind-ups) — with a soft cap and a free daily reset; **Daily Quests** (four tasks a day; all done: +3 points, a full heal and a System box; skip a day and the **Penalty Zone** opens: survive 4 minutes against +50% enemies to keep your streak); the **Job Change** (Player Level 40 and the Hall of Knights in Solo Leveling cleared: survive 30 foes there, then beat the knight) with three jobs — Necromancer (then Shadow Monarch), Devourer, Assassin; and **20 hidden quests** that grant System titles with small effects. The switch is the System's blue look (a theme like the ones above). Kept through reincarnation. |
+
 ## Special codes
 
 | Code | Effect |
@@ -79,5 +88,6 @@ Youjo Senki, Saiki K., My Deer Friend Nokotan, Chainsaw Man and Delicious in Dun
   hash. `MD.codes.redeemLore`, `loreFound`, `loreCount`; state `flags.lore = { id: true }` (kept through reincarnation);
   achievements in `data/achievements.js` with `lore: id`. To add one: write the phrase in CAPITALS in a text, store
   `MD.codes.hash('THE-CODE')` (normalised: upper case, dashes) with its host. The plain list is kept outside the repo.
+- Awakening codes: `kind: 'awakening'` with `theme: true` in `MD.data.codes`; the feature itself checks its own state (`MD.system.awakened()`), never `MD.codes.on()`. The System: `data/system.js` + `scripts/system.js`.
 - Special codes: `scripts/admin.js` (`MD.admin.unlock`, `MD.admin.unlockLab`).
 - When you add a code, add it here as well.

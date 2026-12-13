@@ -2748,4 +2748,61 @@ CT.bjStart(0,seq([0.05,0.05,0.5,0.5]));g=CT.game();ok(g&&!g.result&&CT.total(g.y
 MD.evolution.ev().species=3;MD.prestige.reincarnate(true);ok(MD.state.cards.game===null&&MD.state.cards.backs.jura,'reincarnation folds an unfinished gamble; card backs stay');
 }
 
+console.log('The System (v1.104.0)');
+{fresh();const SY=MD.system,st=MD.state,S=st.system,K=MD.data.systemConfig,NC=MD.codes,B=MD.bus;
+ok(!SY.awakened()&&!SY.awaken(),'the System cannot awaken before PLAYER is redeemed');
+NC.redeem('PLAYER');ok(NC.redeemed('player')&&NC.uiTheme()==='system'&&MD.data.uiThemes.system.bg==='system','PLAYER: redeemed, the System look is a theme');
+MD.stats.invalidate();const atk0=MD.stats.get().atk;ok(JSON.stringify(SY.mods())==='{}','before accepting, the System changes nothing');
+st.stats.kills=500;ok(SY.awaken()&&SY.awakened()&&S.seen.kills===500&&S.level===1,'accepting awakens you; kills before awakening give no Player XP');
+NC.toggle('player');ok(!NC.on('player')&&SY.awakened()&&NC.uiTheme()===null,'the switch is only the look: Player progress stays with it off');
+st.stats.kills+=K.need(1)+K.need(2);SY.tick(0.1);ok(S.level===3&&S.points===2*K.pointsPerLevel,'kills give Player XP: two levels, '+K.pointsPerLevel+' points each');
+st.stats.bossKills+=1;const x0=S.xp;SY.sync();ok(S.xp===x0+K.xp.boss,'a boss gives '+K.xp.boss+' Player XP');
+st.stats.absorbs+=100;const x1=S.xp;SY.sync();ok(S.xp===x1,'absorptions give no Player XP unless you are a Devourer');
+SY.assign('str',S.points);MD.stats.invalidate();const e=SY.eff('str');ok(S.points===0&&Math.abs(MD.stats.get().atk/atk0-(1+0.003*e))<1e-9,'STR multiplies ATK by 1 + 0.3% per effective point');
+S.alloc.str=150;ok(Math.abs(SY.eff('str')-75)<1e-9,'the soft cap: 150 points count as 75');S.alloc.str=6;
+ok(SY.respec()&&S.points===6&&SY.spent()===0&&!SY.canRespec(),'a free respec once per day');
+SY.assign('vit',2);SY.assign('int',2);SY.assign('sense',1);SY.assign('agi',1);MD.stats.invalidate();{const m=SY.mods();ok(m.hpPct>0&&m.manaPct>0&&m.abilityDmgPct>0&&m.crit>0&&m.windupPct>0&&m.speedPct>0&&m.playerEvasion>0,'every stat feeds its bonuses');}
+// daily quests
+ok(S.daily.quests.length===K.daily.count&&new Set(S.daily.quests.map(q=>q.id)).size===K.daily.count,'four different Daily Quests');
+ok(S.daily.quests.every(q=>!MD.data.systemQuests[q.id].needs||MD.data.systemQuests[q.id].needs(st)),'only quests you can do (no raid or dungeon quest before you have one)');
+ok(JSON.stringify(SY.pick('2026-12-13'))===JSON.stringify(SY.pick('2026-12-13')),'the quests are fixed for the day');
+const pts0=S.points;for(const q of S.daily.quests){const d=MD.data.systemQuests[q.id];if(d.counter)S.counters[d.counter]=(S.counters[d.counter]||0)+q.n;else st.stats[d.stat]+=q.n;}
+SY.tick(0.1);ok(S.daily.done&&S.daily.streak===1&&S.points>=pts0+K.daily.points,'all four done: the reward (+'+K.daily.points+' points), streak 1');
+SY.tick(0.1);ok(S.daily.streak===1,'… only once a day');
+// penalty
+S.daily.done=false;SY.rollDay(SY.dayKey());ok(S.penalty&&!S.penalty.active&&S.daily.day===SY.dayKey()&&!S.daily.done,'a missed day opens the Penalty Zone and new quests');
+ok(SY.penaltyStart()&&S.penalty.active,'entering the Penalty Zone');
+C.spawn('direWolf');const pen=C.rt.fight.enemy;C.rt.penaltyCheck=0;ok(pen.penalty&&Math.abs(pen.maxHp/(MD.data.enemies.direWolf.hp*C.zone().mult*C.threatHp(C.zone().mult,MD.data.enemies.direWolf)*MD.codes.enemyMult()*MD.ultrakill.enemyMult())-K.daily.penaltyMult)<1e-6,'penalty enemies: +50% HP');
+S.penalty.left=0.05;SY.tick(0.1);ok(!S.penalty&&S.daily.streak===1&&S.counters.penalties===1,'surviving keeps the streak');
+S.daily.streak=4;S.penalty={day:'2099-1-2',left:100,active:true};B.emit('combat:defeat',{id:'direWolf'});ok(!S.penalty&&S.daily.streak===0,'a defeat in the Penalty Zone loses the streak');
+S.daily.streak=4;S.daily.done=true;S.penalty={day:'2099-1-2',left:100,active:false};SY.rollDay('2099-1-3');ok(S.daily.streak===0&&!S.penalty,'a penalty ignored for a whole day loses the streak');
+// job change
+ok(SY.jobLack().length===2&&!SY.jobStart(),'the Job Change needs Player Level 40 and the Hall of Knights');
+S.level=K.job.level;st.realm.unlocked.sololeveling=true;st.realm.progress.sololeveling={frontier:'redGate',zoneKills:{jobChange:9999},bossesDefeated:{jobChange:true},lastZone:'jobChange'};st.realm.current='sololeveling';st.realm.zone='jobChange';
+ok(SY.jobLack().length===0&&SY.jobStart()&&S.jobQuest,'… then the quest can be accepted');
+B.emit('combat:victory',{id:'x',boss:true});ok(S.jobQuest&&!S.jobReady,'the knight does not count before the hall is survived');
+for(let i=0;i<K.job.kills;i++)B.emit('combat:victory',{id:'x'});B.emit('combat:victory',{id:'x',boss:true});ok(!S.jobQuest&&S.jobReady,'survive '+K.job.kills+' foes, then the knight: choose a job');
+ok(!SY.jobOpen('necromancer')&&!SY.chooseJob('necromancer'),'Necromancer needs a Shadow Army');
+ok(SY.chooseJob('assassin')&&S.job==='assassin'&&!S.jobReady&&S.hidden.changed===undefined,'choosing Assassin (free)');
+C.spawn('direWolf');ok(SY.firstStrike({})>1&&SY.firstStrike({})===0,'Assassin: the first hit on an enemy crits, only the first');
+st.resources.essence=0;ok(!SY.chooseJob('devourer'),'a later job change costs Essence');st.resources.essence=1e30;
+const cap0=MD.equipment.imprintCap();ok(SY.chooseJob('devourer')&&MD.equipment.imprintCap()===cap0+5,'Devourer: +5 imprints');
+st.stats.absorbs+=10;const x2=S.xp;SY.sync();ok(S.xp===x2+10||S.level>K.job.level,'Devourer: absorptions give Player XP');
+st.shadows.soldiers=5;S.level=K.job.monarchLevel;ok(SY.chooseJob('necromancer')&&!SY.jobOpen('monarch'),'Necromancer; the Monarch needs the Jeju Island Raid');
+st.achievements.raidsEver.jejuIsland=true;MD.stats.invalidate();const sp0=MD.stats.get().shadowCap;ok(SY.chooseJob('monarch')&&(MD.stats.invalidate(),MD.stats.get().shadowCap>sp0),'the second Job Change: Shadow Monarch');
+// job quest resets
+S.job=null;S.jobQuest={kills:5};st.realm.zone='redGate';SY.tick(0.1);ok(S.jobQuest.kills===0,'leaving the hall restarts the trial');S.jobQuest=null;S.job='monarch';
+// hidden quests and titles
+st.stats.deaths=100;SY.checkHidden();ok(S.hidden.weakest&&S.hidden.changed,'hidden quests clear on their own (The Weakest Hunter, One Who Changed)');
+MD.stats.invalidate();const hp1=MD.stats.get().maxHp;ok(SY.setTitle('weakest')&&(MD.stats.invalidate(),MD.stats.get().maxHp>hp1*1.029),'an equipped System title applies its effect');
+ok(!SY.setTitle('wolfSlayer'),'a title must be earned first');
+ok(Object.keys(MD.data.systemHidden).length>=20&&Object.values(MD.data.systemHidden).every(h=>h.title&&h.text&&h.eff&&typeof h.check==='function'&&Object.keys(h.mods).every(k=>k in MD.stats.get()||['atkPct','hpPct','defPct','manaPct'].indexOf(k)>=0)),'20 hidden quests; every title\'s effect is a real stat');
+// save and reincarnation
+{const o=JSON.parse(JSON.stringify(st));o.system.alloc={str:'x',bogus:3};o.system.job='nope';o.system.title='nope';o.system.daily.quests=[{id:'bad'},{id:'kills',n:5,base:-3}];o.system.level=1e9;const s2=MD.stateSchema.sanitize(o);
+ok(s2.system.alloc.str===0&&!('bogus' in s2.system.alloc)&&s2.system.job===null&&s2.system.title===null&&s2.system.daily.quests.length===1&&s2.system.daily.quests[0].base===0&&s2.system.level===K.maxLevel,'save: junk is cleaned');}
+{const o=JSON.parse(JSON.stringify(st));delete o.system;const s2=MD.stateSchema.sanitize(o);ok(s2.system&&!s2.system.awakened&&s2.system.level===1,'an old save gets an empty System');}
+S.jobQuest={kills:3};S.penalty={day:'x',left:50,active:true};const lv=S.level;MD.evolution.ev().species=3;MD.prestige.reincarnate(true);
+ok(MD.state.system.awakened&&MD.state.system.level===lv&&MD.state.system.job==='monarch'&&MD.state.system.jobQuest===null&&!MD.state.system.penalty.active,'reincarnation keeps the System; an unfinished trial is cancelled, the penalty paused');
+}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

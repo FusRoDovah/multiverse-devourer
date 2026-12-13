@@ -28,6 +28,9 @@
     aha: { code: 'AHA', icon: '🎭', name: 'Aha\'s Stage', desc: 'Crimson, gold and a laugh you can hear. The background is Aha\'s stage: a giant grinning mask tilts in the dark, confetti falls and "HA" floats up from everywhere.', theme: true },
     bloodIsFuel: { code: 'BLOOD-IS-FUEL', icon: '🩸', name: 'Blood Is Fuel', desc: 'An ULTRAKILL interface: black panels, blood red and warning yellow, white mono numbers. The background is Hell\'s red sky with blood rain, embers and style ranks slashing across. Switching it on types out a familiar line; a defeat flashes red.', theme: true },
     paths: { code: 'PATHSTRIDER', icon: '✦', name: 'Pathstrider', desc: 'The interface takes the colours of a Path — the one you walk, or one you pick here — with a background of turning Aeon circles in them. Elation changes once you own a certain Divine Protection.', theme: true },
+    // Awakening codes (v1.104.0): they unlock a real feature that you then earn in play. The switch is the feature's look (a theme);
+    // the feature itself keeps working with the switch off.
+    player: { code: 'PLAYER', kind: 'awakening', icon: '⬛', name: 'The System', desc: 'The System chooses you: accept and you become a Player. A second level track with five stats you place yourself, Daily Quests (skip a day and the Penalty Zone opens), the Job Change trial and hidden quests that grant titles, all in the new ⬛ System tab. The switch turns the System\'s blue look on or off; your Player progress stays either way.', theme: true },
     // Challenge modes: they DO change the rules. Redeemed switched off; switching on asks first. Boss wins while on are counted.
     hardcore: { code: 'HARDCORE-SLIME', kind: 'challenge', icon: '🔥', name: 'Hardcore Slime', desc: 'Every enemy has +50% HP and +50% attack — zones, raids, dungeons, the Tower. In return: +25% Essence and +25% XP.' },
     noPredator: { code: 'NO-PREDATOR', kind: 'challenge', icon: '🚫', name: 'No Predator', desc: 'Predator sleeps: no absorbing — no skills from absorption, no Predator XP, no absorb counts (species that need absorptions wait). Great Sage gathers half the materials instead and analyses 50% faster.' },
@@ -83,6 +86,7 @@
     remembrance: T('circles', '169, 216, 255', '214, 196, 255', '245, 250, 255', V('#070b12', '#0b111b', '#101826', '#151f30', '#1b273c', '#283a57', '#354d72', '#f1f6fd', '#b5c4d8', '#a1b2c9', '#a9d8ff', '#4f86b8', '#c9b8ff')),
     elation: T('circles', '255, 92, 138', '255, 196, 110', '255, 235, 242', V('#12060a', '#1a0a10', '#231018', '#2b1520', '#361a28', '#4e2538', '#67304a', '#fff1f5', '#ddb3c1', '#ca9fb0', '#ff5c8a', '#b0263b', '#ffc46e')),
     bloodIsFuel: T('hell', '214, 28, 44', '255, 214, 0', '255, 255, 255', V('#070505', '#0c0808', '#120c0c', '#181010', '#201414', '#3a1416', '#5a1a1e', '#f4f1f1', '#c9b6b6', '#a89494', '#e8202e', '#8e0d16', '#ffd600')),
+    system: T('system', '64, 156, 255', '120, 200, 255', '200, 230, 255', V('#040814', '#060c1c', '#0a1428', '#0d1a33', '#11213f', '#1b3566', '#24468a', '#e8f2ff', '#a9c3e6', '#8ea9cf', '#3d9bff', '#1f5fb8', '#6fc3ff')),
     // Elation once Silver Wolf LV.999 is yours: her cyan and violet meet Aha's crimson
     elation999: T('split', '79, 230, 255', '255, 79, 123', '242, 201, 76', V('#0d0712', '#140b1c', '#1c1128', '#231532', '#2c1a3e', '#43285c', '#58357a', '#f5f0fb', '#c4b6d6', '#b0a2c6', '#4fe6ff', '#b0263b', '#ff4f7b'))
   };
@@ -148,7 +152,7 @@
       return p === 'elation' && MD.starrail.godMode() ? 'elation999' : p;
     },
     /** The UI theme in use (a key of MD.data.uiThemes), or null. */
-    uiTheme() { if (!MD.state) return null; return NC.on('silverWolf') ? 'silverWolf' : NC.on('aha') ? 'aha' : NC.on('bloodIsFuel') ? 'bloodIsFuel' : NC.on('paths') ? NC.pathTheme() : null; },
+    uiTheme() { if (!MD.state) return null; return NC.on('silverWolf') ? 'silverWolf' : NC.on('aha') ? 'aha' : NC.on('bloodIsFuel') ? 'bloodIsFuel' : NC.on('player') ? 'system' : NC.on('paths') ? NC.pathTheme() : null; },
     isChallenge(id) { return MD.data.codes[id] && MD.data.codes[id].kind === 'challenge'; },
     challenges() { return Object.keys(MD.data.codes).filter(id => NC.isChallenge(id) && NC.on(id)); },
     /** Challenge stat changes (stats.js). */
