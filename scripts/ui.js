@@ -227,6 +227,7 @@
       B.on('save:error', p => { U.saveIndicator('error'); U.toast('Save failed: ' + esc(p.error), 'warn'); });
       B.on('offline:summary', s => U.showOfflineSummary(s));
       B.on('utility:changed', () => U.markDirty('inventory', 'tempest'));
+      B.on('mgs:changed', () => U.markDirty('den', 'combat'));
       B.on('utility:room', s => { U.markDirty('inventory'); if (s) U.modal({ title: '⏳ Room of Spirit and Time', html: () => '<p>A day outside, a year inside: <b>' + MD.fmtTime(s.applied) + '</b> passed in the Room while no time passed outside.</p>' + U.awayHTML(s) }); });
       U.markDirty('*');
       U.applySettings();
@@ -554,15 +555,18 @@
     /** Kaijin's Forge: three timed strikes, then done({ bonus, cap, marks }). Closing the dialog cancels (nothing is spent). */
     forge(equipId, title, done) {
       const FG = MD.forge, z = FG.zone(), speed = FG.speed(equipId), centers = FG.centers(), marks = [];
-      const g = MD.data.equipment[equipId], t0 = performance.now();
+      const g = MD.data.equipment[equipId];
+      // the marker runs on an accumulated phase, so Researcher can slow it from the 2nd strike on without a jump
+      let ph = 0, last = performance.now(); const phase = () => { const n = performance.now(); ph += (n - last) / 1000 * MD.mgs.forgeSpeedMult(marks.length); last = n; return ph; };
       const zones = c => '<i class="fz good" style="left:' + ((c - z.good) * 100).toFixed(2) + '%;width:' + (z.good * 200).toFixed(2) + '%"></i><i class="fz perfect" style="left:' + ((c - z.perfect) * 100).toFixed(2) + '%;width:' + (z.perfect * 200).toFixed(2) + '%"></i>';
       U.modal({ title: '🔨 ' + title,
         html: '<p class="muted" style="margin-top:0">Strike when the marker crosses the glowing spot — three strikes. <b class="c-good">Perfect</b> +' + MD.data.forgeConfig.perfect.toFixed(2) + ' quality, <b>good</b> +' + MD.data.forgeConfig.good.toFixed(2) + ', a miss ' + MD.data.forgeConfig.miss.toFixed(2) + '. Three perfect strikes raise the quality cap to 1.30.</p>' +
           '<div class="forge-bar" data-f="bar">' + zones(centers[0]) + '<b class="fmark" data-f="mark"></b></div>' +
           '<div class="row" style="gap:6px;margin-top:10px" data-f="marks"><span class="dim">Strike 1 of ' + centers.length + '</span></div>' +
+          (MD.mgs.has('researcher') ? '<p class="dim" style="font-size:12px">🗡 Researcher: the marker slows to 70% after the first strike' + (MD.mgs.hasRecord(equipId) ? '. Kurobe has studied this item — he can forge it at good ×3 for you.' : '. Three perfect strikes and Kurobe learns this item.') + '</p>' : '') +
           '<p class="dim" style="font-size:12px;margin-bottom:0">' + esc(MD.data.gearGrades[g.rarity].name) + ': higher grades sweep faster. Wider spot: Kaijin\'s Forge level, Kaijin named, Kaijin posted at the Forge. Close this dialog to cancel — nothing is spent until the last strike.</p>',
         buttons: [{ label: 'Strike! (Space)', cls: 'primary', onClick: m => {
-          const pos = FG.pos((performance.now() - t0) / 1000, speed), res = FG.judge(pos, centers[marks.length]);
+          const pos = FG.pos(phase(), speed), res = FG.judge(pos, centers[marks.length]);
           marks.push(res);
           const ml = m.querySelector('[data-f="marks"]');
           ml.innerHTML = marks.map(x => '<span class="chip ' + (x === 'perfect' ? 'weak' : x === 'miss' ? 'bad' : '') + '">' + (x === 'perfect' ? '✦ Perfect' : x === 'good' ? '◆ Good' : '✗ Miss') + '</span>').join('') + (marks.length < centers.length ? '<span class="dim">Strike ' + (marks.length + 1) + ' of ' + centers.length + '</span>' : '');
@@ -570,10 +574,10 @@
           if (marks.length >= centers.length) { const out = FG.result(marks); setTimeout(() => { U.closeModal(); done(out); }, 380); return false; }
           [...bar.querySelectorAll('.fz')].forEach(n => n.remove()); bar.insertAdjacentHTML('afterbegin', zones(centers[marks.length]));
           return false;
-        } }, { label: 'Quick craft (no strikes)', onClick: () => { setTimeout(() => done(null), 0); } }],
+        } }].concat(MD.mgs.hasRecord(equipId) ? [{ label: '🗡 Kurobe forges it (good ×3)', onClick: () => { setTimeout(() => done(Object.assign(MD.mgs.recordResult(), { record: true })), 0); } }] : [], [{ label: 'Quick craft (no strikes)', onClick: () => { setTimeout(() => done(null), 0); } }]),
         onOpen: m => {
           const mk = m.querySelector('[data-f="mark"]');
-          const step = () => { if (!mk.isConnected) return; mk.style.left = (FG.pos((performance.now() - t0) / 1000, speed) * 100).toFixed(2) + '%'; requestAnimationFrame(step); };
+          const step = () => { if (!mk.isConnected) return; mk.style.left = (FG.pos(phase(), speed) * 100).toFixed(2) + '%'; requestAnimationFrame(step); };
           requestAnimationFrame(step);
         } });
     },
@@ -821,11 +825,11 @@
       if (id === 'blessing' && GS.blessing() >= it.max) out.push('maxed'); return out; },
     pierce: i => MD.arrow.rejected() ? ['the Arrow rejected you — wait ' + MD.fmtTime((MD.arrow.st().rejectedUntil - Date.now()) / 1000)] : lackCost(MD.arrow.cost(+i)),
     tarot: () => lackCost(MD.data.tarotConfig.cost),
-    deal: i => MD.den.st().hand ? ['finish the current hand'] : MD.den.patience() < 1 ? ['D\'Arby\'s patience (one returns every few minutes)'] : lackCost({ essence: MD.data.denConfig.stakes[+i] * 2 }),
+    deal: i => MD.den.st().hand ? ['finish the current hand'] : MD.den.patience() < MD.mgs.patienceCost() ? ['D\'Arby\'s patience (one returns every few minutes)'] : lackCost({ essence: MD.data.denConfig.stakes[+i] * 2 }),
     dollGo: id => { const D = MD.data.soulDolls, i = MD.den.dollIndex(id), prev = D.slice(0, i).filter(d => !MD.den.freed(d.id)); return (MD.den.st().match ? ['finish the current match'] : []).concat(prev.length ? ['free ' + prev[0].name + ' first'] : [], lackCost({ essence: MD.data.denConfig.entry })); },
     cardGamble: i => MD.cards.busy() ? ['finish the game on the table first'] : lackCost({ essence: MD.cards.stake(+i) }),
-    catDeal: i => MD.den.st().hand || MD.denGames.st().cat.bet ? ['finish the current bet'] : MD.den.patience() < 1 ? ['D\'Arby\'s patience (one returns every few minutes)'] : lackCost({ essence: MD.data.denGames.cat.stakes[+i] }),
-    coinStart: i => MD.denGames.st().coin.game ? ['finish the current glass'] : MD.den.patience() < 1 ? ['D\'Arby\'s patience (one returns every few minutes)'] : lackCost({ essence: MD.data.denGames.coin.stakes[+i] }),
+    catDeal: i => MD.den.st().hand || MD.denGames.st().cat.bet ? ['finish the current bet'] : MD.den.patience() < MD.mgs.patienceCost() ? ['D\'Arby\'s patience (one returns every few minutes)'] : lackCost({ essence: MD.data.denGames.cat.stakes[+i] }),
+    coinStart: i => MD.denGames.st().coin.game ? ['finish the current glass'] : MD.den.patience() < MD.mgs.patienceCost() ? ['D\'Arby\'s patience (one returns every few minutes)'] : lackCost({ essence: MD.data.denGames.coin.stakes[+i] }),
     rpsThrow: () => MD.denGames.purse() < 1 ? ['Aqua is out of money (her purse refills over time)'] : lackCost({ essence: MD.data.denGames.rps.stakes[U.den.rpsStake || 0] }),
     floor2: () => MD.denGames.st().baseball.game ? ['finish the current game'] : MD.den.st().match ? ['finish the match downstairs'] : lackCost({ essence: MD.data.denGames.floor2.entry }),
     denBuy: id => { const it = MD.data.denShop[id], g = it.give; if ((g.equip && MD.equipment.owned(g.equip)) || (g.flag && MD.den.st().bought[g.flag])) return ['already owned'];
@@ -1313,6 +1317,10 @@
       buttons: [{ label: 'Keep fighting' }, { label: 'Give up', cls: 'danger', onClick: () => { MD.dungeons.giveUp(); } }] }),
     abandonRaid: () => U.modal({ title: 'Abandon the raid?', html: '<p>This counts as a failure. The key is not refunded.</p>', buttons: [{ label: 'Keep fighting' }, { label: 'Abandon', cls: 'danger', onClick: () => { MD.raids.abandon(); } }] }),
     toggleAutoSynth: () => MD.automation.toggleSynth(),
+    mgsTelepathy: () => { MD.mgs.toggleTelepathy(); U.markDirty('den'); },
+    mgsExplode: () => { if (MD.mgs.explode()) U.markDirty('inventory', 'combat'); },
+    mgsFool: () => { if (MD.mgs.fool(MD.cards.game() && MD.cards.game().m)) { U.toast('⏸ The Fool\'s World: hexes and auras fail this turn.'); MD.bus.emit('cards:changed'); } },
+    simReroll: () => { if (MD.simrun.reroll()) U.toast('✦ Herta rerolls the blessings.'); },
     utilToggle: d => { MD.utility.toggle(d.v); U.markDirty('inventory'); },
     utilFollow: () => { const it = U.utilTrail || (MD.utility.st().trail || {}).item; if (!it) return; if (MD.utility.follow(it)) U.toast('🧵 Following the trail of ' + esc(MD.data.items[it].name) + '.', 'good'); else U.toast('No reachable zone yields that material right now.', 'warn'); U.markDirty('inventory', 'combat'); },
     utilRoom: d => { const sec = d.v === 'all' ? MD.utility.bank() : Number(d.v) || 0; if (!MD.utility.spend(sec)) U.toast('The Room cannot be used right now (finish your raid, dungeon, climb or run first).', 'warn'); },
@@ -1587,6 +1595,7 @@
     if (eff.branch && id === 'shadowMotion' && eff.branch.id === 'step') out.push('After a dodge: next basic attack deals 2.5×');
     for (const n of d.notes || []) out.push(n);
     { const sg = MD.sig.text(id); if (sg) out.push('<span class="sig">✦ ' + esc(sg) + '</span>'); } // signature effect (scripts/signatures.js)
+    { const rd = MD.mgs.rider(id); if (rd) out.push('<span class="sig rider">🎲 ' + esc(rd.game) + ': ' + esc(rd.text) + '</span>'); } // minigame rider (scripts/minigameskills.js)
     if (owned && pw > 1) out.push('<span class="dim">Power ×' + pw.toFixed(2) + ' from level and mastery</span>');
     return out;
   }
@@ -1606,7 +1615,7 @@
       const chip = id => { const b = BL[id]; return '<span class="chip sr-chip sr-' + b.path + '" data-tip="' + esc(P[b.path].name + ' ' + stars(b.star) + ': ' + b.text) + '">' + P[b.path].icon + ' ' + esc(b.name) + '</span>'; };
       if (r.offer) return '<div class="card style-card sr-pick"><div class="card-head"><h2>✦ Choose a blessing</h2><span class="dim">' + (r.fight === 1 && !r.wins ? 'before the first fight' : 'fight ' + r.fight + ' next') + '</span></div><div class="sr-offer">' +
         r.offer.ids.map(id => { const b = BL[id], cnt = SR.count(b.path); return '<button class="sr-card sr-' + b.path + (b.path !== r.path ? ' other' : '') + '" data-action="srPick" data-id="' + id + '"><span class="sr-stars">' + stars(b.star) + '</span><b>' + esc(b.name) + '</b><span class="dim">' + P[b.path].icon + ' ' + esc(P[b.path].name) + (cnt ? ' · you hold ' + cnt : '') + '</span><span>' + esc(b.text) + '</span></button>'; }).join('') +
-        '</div><p class="dim" style="margin:6px 0 0;font-size:12px">' + (r.res ? '' : 'Hold ' + MD.data.simrunConfig.resonanceAt + ' blessings of one Path to wake its Resonance. ') + 'Herta picks the first one for you after a minute.</p></div>';
+        '</div><p class="dim" style="margin:6px 0 0;font-size:12px">' + (r.res ? '' : 'Hold ' + MD.data.simrunConfig.resonanceAt + ' blessings of one Path to wake its Resonance. ') + 'Herta picks the first one for you after a minute.' + (MD.mgs.has('hertaMagic') ? ' <button class="btn sm" data-action="simReroll"' + (MD.mgs.canReroll(r) ? '' : ' disabled') + ' data-tip="It\'s Magic, I Added Some Magic: one free reroll of the offer per fight.">✦ Reroll (' + (MD.mgs.canReroll(r) ? 'free this fight' : 'used') + ')</button>' : '') + '</p></div>';
       return '<div class="card style-card sr-held"><div class="card-head"><h2>✦ Blessings</h2>' + (r.res ? '<span class="chip good" data-tip="' + esc(MD.data.simrunResonance[r.res].text) + '">' + esc(MD.data.simrunResonance[r.res].name) + '</span>' : '') + '</div>' +
         (r.picks.length ? '<div class="row" style="gap:4px;flex-wrap:wrap">' + r.picks.map(chip).join('') + '</div>' : '<p class="dim" style="margin:0">None yet.</p>') + '</div>';
     },
@@ -1705,7 +1714,7 @@
         '<div data-k="raidbar"></div>' +
         (MD.codes.on('ironman') ? '<div class="event-strip iron-strip" role="note">⛓ <b>Ironman</b> — one defeat deletes the game in save slot ' + MD.saveManager.active() + '.</div>' : '') +
         (MD.beingX.trial() ? '<div class="event-strip" role="note">' + esc(MD.beingX.trialText()) + (MD.beingX.here() ? ' <b>Active here.</b>' : '') + '</div>' : '') +
-        (MD.cabbage.unlocked() && MD.cabbage.active() && !MD.combat.rt.raid ? '<div class="event-strip">🥬 <b>Cabbage Season</b> in KonoSuba — <span data-k="cabbageLeft"></span> left · ' + MD.state.cabbage.caught + ' caught' + (MD.state.realm.current !== 'konosuba' ? ' <button class="btn sm" data-action="goCabbage">Go to KonoSuba</button>' : '') + '</div>' : '') +
+        (MD.cabbage.unlocked() && MD.cabbage.active() && !MD.combat.rt.raid ? '<div class="event-strip">🥬 <b>Cabbage Season</b> in KonoSuba — <span data-k="cabbageLeft"></span> left · ' + MD.state.cabbage.caught + ' caught' + (MD.state.realm.current !== 'konosuba' ? ' <button class="btn sm" data-action="goCabbage">Go to KonoSuba</button>' : '') + (MD.mgs.canExplode() ? ' <button class="btn sm primary" data-action="mgsExplode" data-tip="Once per season: Explosion catches the whole flock (' + MD.data.minigameConfig.explosion.catches + ' cabbages).">💥 EXPLOSION!</button>' : '') + '</div>' : '') +
         (MD.alchemy.active() ? (() => { const k = MD.alchemy.stone() ? null : MD.alchemy.material(), pick = MD.state.alchemy.pick;
           return '<div class="event-strip" role="note">⚗ <b>Equivalent Exchange</b> — ' + (MD.alchemy.stone() ? 'the Philosopher\'s Stone pays for every cast' : k ? 'casts are paid with ' + MD.data.items[k].icon + ' ' + esc(MD.data.items[k].name) + ' (' + fmt(MD.resources.itemCount(k)) + ')' + (pick && k === pick ? ', your choice' : ', the most plentiful') : 'nothing to pay with: double mana') +
             ' <button class="btn sm ghost" data-action="alchemyPick" style="margin-left:6px">Choose…</button></div>'; })() : '') +
@@ -2270,6 +2279,8 @@
     whereFrom(id) {
       const d = MD.data.abilities[id], src = (d && d.source) || {}, st = MD.state;
       if (src.via === 'tarot') { const met = (st.stats.killsBy[src.enemy] || 0) > 0; return met ? 'Fully analyse ' + MD.data.enemies[src.enemy].name + ' (a fated encounter in the JoJo realm).' : 'Draw its tarot card in Avdol\'s readings (Abilities › Stands) until its user comes for you.'; }
+      if (src.type === 'saiki') return 'Win a boss fight in Saiki\'s realm while nobody is paying attention to you (Attention 0).';
+      if (src.type === 'festival') return 'Beat ' + MD.data.tournamentFoes.find(f => f.id === src.foe).name + ' ' + MD.data.minigameConfig.chosenWins + ' times in the Founder\'s Festival tournament (Tempest): ' + Math.min(MD.data.minigameConfig.chosenWins, st.mgs.masayuki) + ' so far.';
       if (src.type === 'foodChain') { const al = MD.data.allies[src.ally]; return 'Food Chain: with Gluttony, ' + (al ? al.name : 'an ally') + ' teaches it once evolved at the Harvest Festival (Tempest).'; }
       if (src.type === 'den' && src.game === 'rps') return 'Win ' + MD.data.utilityConfig.rpsWins + ' games of rock-paper-scissors against Aqua (Gamblers\' Den): ' + Math.min(MD.data.utilityConfig.rpsWins, st.den.games.rps.won) + ' so far.';
       if (src.type === 'den') { const dl = MD.data.soulDolls.find(x => x.id === src.doll); return 'Win ' + (dl && dl.final ? 'against Terence himself' : 'the soul doll of ' + (dl ? dl.name : '???')) + ' in Terence\'s game room (Gamblers\' Den).'; }
@@ -3447,7 +3458,7 @@
         '<div class="row between" style="margin-top:8px"><b>You</b><span class="mono">' + Math.max(0, m.you.hp) + ' / ' + m.you.max + ' HP' + mod(m.you.mod) + '</span></div>' + P.hp(m.you, 'xp') +
         (g.result ? '' : '<div class="kicker" style="margin-top:6px">Your hand — click a card to play it</div>') +
         '<div class="hand">' + m.you.hand.map((c, i) => P.card(c, g.result ? {} : { act: 'cardPlay', i })).join('') + '<span class="dim" style="font-size:12px;align-self:center">deck ' + m.you.deck.length + (m.reshuffle ? ' (reshuffles)' : '') + '</span></div>' +
-        (g.result ? P.result(g) : '<div class="row" style="gap:8px;margin-top:10px"><button class="btn sm danger" data-action="cardForfeit">Forfeit</button></div>') +
+        (g.result ? P.result(g) : '<div class="row" style="gap:8px;margin-top:10px">' + (MD.mgs.has('foolsWorld') ? '<button class="btn sm' + (m.fool ? ' primary' : '') + '" data-action="mgsFool"' + (MD.mgs.canFool(m) ? '' : ' disabled') + ' data-tip="The Fool\'s World: once per duel, every hex and aura fails for one turn, on both sides (bonuses waiting from last turn too).">⏸ ' + (m.fool ? 'Time is stopped' : m.foolUsed ? 'Fool\'s World used' : 'The Fool\'s World') + '</button>' : '') + '<button class="btn sm danger" data-action="cardForfeit">Forfeit</button></div>') +
         '<details style="margin-top:8px"><summary class="dim">How a clash works</summary>' + P.rules() + P.wheel() + '</details></div>';
     },
     duel(g) { return PANELS.cards.match(g, '🃏 Skill Deck Duel · ' + esc(MD.data.realms[g.realm].name)); },
@@ -3458,7 +3469,7 @@
       if (g.phase === 'done') return '<div class="card"><div class="card-head"><h2>' + head + '</h2></div>' + P.result(g) + deck + '</div>';
       const pickPhase = g.phase === 'pick', list = pickPhase ? g.offer : g.devour;
       return '<div class="card"><div class="card-head"><h2>' + head + '</h2><span class="kicker">' + (pickPhase ? 'pick 1 of ' + list.length : 'Predator feeds') + '</span></div>' +
-        '<p class="muted" style="font-size:13px">' + (pickPhase ? 'Great Sage lays out ' + list.length + ' borrowed cards. Take one into your deck before the floor\'s fight' + (g.floor >= N.floors ? ' — a realm boss waits on the last floor' : '') + '.' : 'You won. Predator can devour one card from the beaten enemy\'s deck and keep it.') + '</p>' +
+        '<p class="muted" style="font-size:13px">' + (pickPhase ? 'Great Sage lays out ' + list.length + ' borrowed cards. Take one into your deck before the floor\'s fight' + (g.floor >= N.floors ? ' — a realm boss waits on the last floor' : '') + '.' : (g.eats > 1 ? 'You won. Beelzebuth can devour ' + g.eats + ' more cards from the beaten enemy\'s deck and keep them.' : 'You won. Predator can devour one card from the beaten enemy\'s deck and keep it.') + (MD.mgs.predTier() >= 3 ? ' Azathoth makes sure its strongest card is on the table.' : '')) + '</p>' +
         '<div class="hand">' + list.map((c, i) => P.card(c, { act: pickPhase ? 'draftPick' : 'draftDevour', i })).join('') + '</div>' +
         '<div class="row" style="gap:8px;margin-top:10px"><button class="btn sm ghost" data-action="' + (pickPhase ? 'draftPick' : 'draftDevour') + '" data-i="-1">Skip</button><button class="btn sm danger" data-action="cardForfeit">Give up the run</button></div>' + deck + '</div>';
     },
@@ -3468,6 +3479,7 @@
       const cells = g.board.map((c, i) => '<div class="cq-cell' + (c.o ? ' own-' + c.o : '') + (g.last.indexOf(i) >= 0 ? ' last' : '') + (!c.o && !g.result && sel != null ? ' open" data-action="cqPlace" data-i="' + i + '"' : '"') + '>' +
         '<div class="cq-head"><span>' + esc(MD.data.realms[c.r].name) + '</span><span data-tip="Home element: a ' + E[c.el].name + ' card placed here gets +' + MD.data.cardConfig.conquest.cellBonus + '">' + E[c.el].icon + '</span></div>' + (c.c ? P.card(c.c, { sm: true, owner: c.o }) : '<div class="dim" style="font-size:12px;margin-top:14px">' + (sel != null && !g.result ? 'place here' : 'empty') + '</div>') + '</div>').join('');
       return '<div class="card"><div class="card-head"><h2>🗺 Realm Conquest · ' + esc(MD.data.enemies[g.boss].name) + '</h2><span class="kicker">you ' + you + ' · ' + foe + ' them</span></div>' +
+        (MD.mgs.has('justAsPlanned') ? '<p class="dim" style="font-size:12.5px;margin:0 0 4px">🎭 Just as Planned: ' + (g.planned ? 'used — Demiurge flipped a card that should have held.' : 'once this game, a card that flips nothing flips its weakest enemy neighbour anyway.') + '</p>' : '') +
         '<p class="muted" style="font-size:13px">Place a card on a realm. It flips every enemy card next to it (up, down, left, right) with lower power. Element advantage adds +' + MD.data.cardConfig.duel.advantage + ', a realm\'s home element +' + MD.data.cardConfig.conquest.cellBonus + '. Cells you hold plus cards left in hand count at the end.</p>' +
         '<div class="hand">' + g.foe.map(c => sees ? P.card(c, { sm: true }) : P.back(true)).join('') + '</div>' +
         '<div class="cq-board">' + cells + '</div>' +
@@ -3478,7 +3490,7 @@
     hl(g) {
       const P = PANELS.cards, CT = MD.cards, H = MD.data.cardConfig.gamble.hl, v = g.cur.v;
       const opt = (dir, label) => { const p = CT.hlOdds(v, dir); return '<button class="btn' + (p >= 0.5 ? ' primary' : '') + '" data-action="hlGuess" data-v="' + dir + '"' + (p <= 0 ? ' disabled' : '') + '>' + label + (p > 0 ? ' · ' + Math.round(p * 100) + '% · pot ×' + CT.hlMult(v, dir).toFixed(2) : '') + '</button>'; };
-      const last = g.last ? '<div class="dim" style="font-size:12.5px;margin-top:6px">' + g.last.from + ' → ' + g.last.to + ': ' + (g.last.push ? 'the same — a push, guess again.' : g.last.right ? 'right!' : 'wrong.') + '</div>' : '';
+      const last = g.last ? '<div class="dim" style="font-size:12.5px;margin-top:6px">' + g.last.from + ' → ' + g.last.to + ': ' + (g.last.ciel ? 'wrong — but Ciel rewrote it into a push. Guess again (once per game).' : g.last.push ? 'the same — a push, guess again.' : g.last.right ? 'right!' : 'wrong.') + '</div>' : '';
       return '<div class="card"><div class="card-head"><h2>🔮 Higher or Lower</h2><span class="kicker">step ' + g.step + ' / ' + H.maxSteps + ' · house edge ' + (g.edge * 100).toFixed(1) + '%</span></div>' +
         '<div class="row" style="gap:14px;align-items:center">' + P.gcard(g.cur) + '<div><div>Pot: <b class="c-essence">◆ ' + fmt(g.pot) + '</b> <span class="dim">(stake ◆ ' + fmt(g.stake) + ')</span></div>' + last + '</div></div>' +
         (g.result ? P.result(g) : '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">' + opt('hi', '▲ Higher') + opt('lo', '▼ Lower') + '<button class="btn" data-action="hlCash">Cash out ◆ ' + fmt(g.pot) + '</button></div>') +
@@ -3487,8 +3499,9 @@
     bj(g) {
       const P = PANELS.cards, CT = MD.cards, open = !!g.result;
       return '<div class="card"><div class="card-head"><h2>🔮 Twenty-One with Great Sage</h2><span class="kicker">stake ◆ ' + fmt(g.stake) + '</span></div>' +
-        '<div class="kicker">Great Sage' + (open ? ' · ' + CT.total(g.dealer) : '') + '</div><div class="hand">' + g.dealer.map((c, i) => P.gcard(c, !open && i === 1)).join('') + '</div>' +
+        '<div class="kicker">Great Sage' + (open ? ' · ' + CT.total(g.dealer) : '') + '</div><div class="hand">' + g.dealer.map((c, i) => P.gcard(c, !open && i === 1 && MD.mgs.sageTier() < 2)).join('') + (!open && MD.mgs.sageTier() >= 2 ? '<span class="dim" style="font-size:12px;align-self:center">Raphael reads the hidden card</span>' : '') + '</div>' +
         '<div class="kicker">You · ' + CT.total(g.you) + (g.saved ? ' · <span class="c-good">Great Sage re-read ' + g.saved + ' card' + (g.saved > 1 ? 's' : '') + ' for you</span>' : '') + '</div><div class="hand">' + g.you.map(c => P.gcard(c)).join('') + '</div>' +
+        (!g.result && MD.mgs.sageTier() >= 1 ? '<div class="dim" style="font-size:12.5px;margin-top:6px">🧠 Great Sage: ' + Math.round(MD.mgs.bustChance(g) * 100) + '% chance your next card busts you (before luck).</div>' : '') +
         (g.result ? P.result(g) : '<div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" data-action="bjHit">Hit</button><button class="btn" data-action="bjStand">Stand</button></div>') +
         '<p class="dim" style="font-size:12px;margin:8px 0 0">Cards run 1–' + MD.data.cardConfig.gamble.bj.values + '. Great Sage draws to ' + MD.data.cardConfig.gamble.bj.dealerStands + '. Twenty-One in two cards pays 3:2; five cards without going over win outright. Luck: ' + (CT.bjSave() * 100).toFixed(1) + '% chance Great Sage re-reads a card that would bust you.</p></div>';
     },
@@ -3939,6 +3952,7 @@
       }
       return '<div class="card den-card"><div class="card-head"><h3>🃏 Poker with Daniel J. D\'Arby</h3><span class="kicker">patience <span data-k="pat">' + pat + '</span>/' + cfg.handsPerHour + '</span></div>' +
         '<p class="muted" style="font-size:13px;margin-top:0">One card each, A low to K high. D\'Arby cheats now and then (Osiris swaps his card for a better one). Every ' + cfg.streakChip + ' hands won in a row earns a 🪙 Soul Chip; catching him cheating earns one too. He plays ' + cfg.handsPerHour + ' hands an hour.</p>' +
+        (MD.mgs.has('telepathy') ? '<div style="margin:6px 0">' + toggle(MD.mgs.telepathy(), 'mgsTelepathy', '🧠 Telepathy: every tell true and every cheat called (each game costs ' + MD.data.minigameConfig.telepathyPatience + ' patience)') + '</div>' : '') +
         body + '<div style="margin-top:8px">' + odds + stats + '</div></div>';
     },
     terence() {

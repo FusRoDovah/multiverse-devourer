@@ -66,9 +66,10 @@
       if (w.devour) {
         let n = 0;
         for (const e of live) { const d = F.dist(r, e), off = Math.abs(norm(Math.atan2(e.y - r.y, e.x - r.x) - r.a)); if (d > w.range || off > w.cone || !F.sees(r, e)) continue;
-          if (EN()[e.type].boss) { F.damage(r, e, e.max * w.bossShare); } else { e.hp = 0; F.kill(r, e, true); r.hp = Math.min(K().player.hp, r.hp + 10); } n++; }
+          if (EN()[e.type].boss) { F.damage(r, e, e.max * MD.mgs.bossShare(w)); } else { e.hp = 0; F.kill(r, e, true); r.hp = Math.min(K().player.hp, r.hp + 10); } n++; }
         F.say(r, n ? 'Predator devours ' + n + '!' : 'Predator finds nothing to eat.', 1.5); return true;
       }
+      if (w.chain) return F.lightning(r, w, live);
       for (let i = 0; i < w.rays; i++) {
         const a = r.a + (w.rays > 1 ? (i / (w.rays - 1) - 0.5) * 2 * w.spread : 0), wd = Math.min(w.range, F.cast(r, r.x, r.y, a));
         let hit = null, hd = 1e9;
@@ -79,13 +80,29 @@
       }
       return true;
     },
+    /** Black Lightning: the first demon in the line of fire, then chains to the nearest ones it can see. */
+    lightning(r, w, live) {
+      const wd = Math.min(w.range, F.cast(r, r.x, r.y, r.a)); let hit = null, hd = 1e9;
+      for (const e of live) { const d = F.dist(r, e); if (d > wd + 0.3 || d >= hd) continue; const off = Math.abs(norm(Math.atan2(e.y - r.y, e.x - r.x) - r.a)); if (off < Math.atan2(0.32 * EN()[e.type].scale + 0.15, Math.max(0.2, d))) { hit = e; hd = d; } }
+      if (!hit) return true;
+      const MC = MD.data.minigameConfig.lightning, done = [hit]; F.damage(r, hit, w.dmg);
+      for (let k = 0; k < MC.chain; k++) { const from = done[done.length - 1];
+        const nx = live.filter(e => e.alive && done.indexOf(e) < 0 && Math.hypot(e.x - from.x, e.y - from.y) <= MC.chainRange).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
+        if (!nx) break; done.push(nx); F.damage(r, nx, w.dmg * 0.7); }
+      r.chain = { pts: done.map(e => ({ x: e.x, y: e.y })), until: r.t + 0.2 };
+      return true;
+    },
     damage(r, e, n) { e.hp -= n; e.hit = 0.15; e.seen = true; if (e.hp <= 0) F.kill(r, e, false); },
     kill(r, e, devoured) { if (!e.alive) return; e.alive = false; e.devoured = devoured; r.kills++; F.st().kills++; if (EN()[e.type].boss) F.say(r, 'The Gatekeeper falls. The gate is open.', 3); },
 
     step(dt, inp) {
       const r = F.run; if (!r || r.over) return r; inp = inp || {}; const P = K().player;
       r.t += dt; for (const k in r.cds) r.cds[k] = Math.max(0, r.cds[k] - dt); r.flash = Math.max(0, r.flash - dt); r.hurt = Math.max(0, r.hurt - dt);
-      if (inp.weapon && W()[inp.weapon]) r.weapon = inp.weapon;
+      if (inp.weapon && W()[inp.weapon] && MD.mgs.weaponOk(inp.weapon)) r.weapon = inp.weapon;
+      // Thought Acceleration: Shift for bullet time
+      r.slowCd = Math.max(0, (r.slowCd || 0) - dt); r.slowT = Math.max(0, (r.slowT || 0) - dt);
+      if (inp.slow && !r.slowT && !r.slowCd && MD.mgs.canSlow()) { const T = MD.data.minigameConfig.thought; r.slowT = T.secs; r.slowCd = T.cd + T.secs; F.say(r, 'Thought Acceleration: the world slows down.', 1.5); }
+      const edt = r.slowT > 0 ? dt * MD.data.minigameConfig.thought.slow : dt;
       r.a = norm(r.a + (inp.turn || 0) + ((inp.right ? 1 : 0) - (inp.left ? 1 : 0)) * P.turn * dt);
       const f = ((inp.fwd ? 1 : 0) - (inp.back ? 1 : 0)) * P.speed * dt, s = ((inp.strafeR ? 1 : 0) - (inp.strafeL ? 1 : 0)) * P.speed * 0.8 * dt;
       if (f || s) { const dx = Math.cos(r.a) * f - Math.sin(r.a) * s, dy = Math.sin(r.a) * f + Math.cos(r.a) * s;
@@ -100,10 +117,10 @@
         r.pickups.splice(i, 1); }
       // monsters
       for (const e of r.enemies) {
-        if (!e.alive) continue; const d = EN()[e.type], dist = F.dist(r, e); e.hit = Math.max(0, e.hit - dt); e.cd -= dt;
+        if (!e.alive) continue; const d = EN()[e.type], dist = F.dist(r, e); e.hit = Math.max(0, e.hit - dt); e.cd -= edt;
         const sees = dist < d.sight && F.sees(r, e); if (sees) e.seen = true; if (!e.seen) continue;
         const want = d.ranged ? 3.5 : d.range * 0.8;
-        if (dist > want) { const a = Math.atan2(r.y - e.y, r.x - e.x); F.move(r, e, Math.cos(a) * d.speed * dt, Math.sin(a) * d.speed * dt, 0.25); }
+        if (dist > want) { const a = Math.atan2(r.y - e.y, r.x - e.x); F.move(r, e, Math.cos(a) * d.speed * edt, Math.sin(a) * d.speed * edt, 0.25); }
         if (e.cd <= 0 && sees && dist <= d.range) {
           e.cd = d.cd * (0.8 + Math.random() * 0.4);
           const chance = d.ranged ? Math.max(0.2, Math.min(0.85, 1 - dist / (d.range * 1.4))) : 1;

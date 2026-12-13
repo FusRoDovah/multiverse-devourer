@@ -23,7 +23,7 @@
         el.innerHTML = '<div class="fps-frame"><canvas id="fps-canvas" width="' + RW + '" height="' + RH + '" tabindex="0" aria-label="Demon Purge: WASD or arrows to move, mouse or Q/E to turn, click or Space to fire, 1-3 weapons, Esc to leave"></canvas>' +
           '<div class="fps-end" id="fps-end" hidden></div>' +
           '<div class="fps-touch"><div class="fps-pad"><button data-t="fwd">▲</button><button data-t="left">◀</button><button data-t="back">▼</button><button data-t="right">▶</button></div>' +
-          '<div class="fps-acts"><button data-w="blade">1</button><button data-w="acid">2</button><button data-w="predator">3</button><button data-t="fire" class="fire">FIRE</button></div></div>' +
+          '<div class="fps-acts"><button data-w="blade">1</button><button data-w="acid">2</button><button data-w="predator">3</button><button data-w="lightning" data-fw4>4</button><button data-t="slow" data-fslow>⏱</button><button data-t="fire" class="fire">FIRE</button></div></div>' +
           '<button class="btn sm fps-quit" data-fps="quit">Leave (Esc)</button></div>';
         document.body.appendChild(el);
         cv = el.querySelector('canvas'); ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
@@ -31,6 +31,7 @@
         el.querySelectorAll('[data-t]').forEach(b => { const t = b.dataset.t, on = e => { e.preventDefault(); touch[t] = true; }, off = e => { e.preventDefault(); touch[t] = false; };
           b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
       }
+      { const b4 = el.querySelector('[data-fw4]'), bs = el.querySelector('[data-fslow]'); if (b4) b4.hidden = !MD.mgs.weaponOk('lightning'); if (bs) bs.hidden = !MD.mgs.canSlow(); }
       el.hidden = false; el.querySelector('#fps-end').hidden = true; keys = {}; touch = {}; turn = 0;
       document.addEventListener('keydown', V.onKey, true); document.addEventListener('keyup', V.onKeyUp, true); document.addEventListener('mousemove', V.onMouse);
       cv.focus(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(V.loop);
@@ -52,7 +53,7 @@
     onKey(e) {
       if (!V.isOpen()) return; const k = e.key.toLowerCase();
       if (k === 'escape') { V.close(); e.preventDefault(); e.stopPropagation(); return; }
-      if (k === '1') wsel = 'blade'; else if (k === '2') wsel = 'acid'; else if (k === '3') wsel = 'predator';
+      if (k === '1') wsel = 'blade'; else if (k === '2') wsel = 'acid'; else if (k === '3') wsel = 'predator'; else if (k === '4') wsel = 'lightning';
       if (k === ' ' || k === 'control') fire = true;
       keys[k] = true; e.preventDefault(); e.stopPropagation();
     },
@@ -60,7 +61,7 @@
     onMouse(e) { if (document.pointerLockElement === cv) turn += e.movementX * 0.0035; },
     input() {
       const k = keys, t = touch, inp = { fwd: k.w || k.arrowup || t.fwd, back: k.s || k.arrowdown || t.back, left: k.arrowleft || k.q || t.left, right: k.arrowright || k.e || t.right,
-        strafeL: k.a, strafeR: k.d, turn, fire: fire || t.fire || k[' '], weapon: wsel };
+        strafeL: k.a, strafeR: k.d, turn, fire: fire || t.fire || k[' '], weapon: wsel, slow: k.shift || t.slow };
       turn = 0; fire = false; wsel = null; return inp;
     },
     loop(now) {
@@ -115,11 +116,17 @@
       }
       // weapon and crosshair
       const w = MD.data.fpsWeapons[r.weapon], bob = Math.sin(r.t * 8) * 2;
-      g.fillStyle = r.weapon === 'acid' ? '#7ee34a' : r.weapon === 'predator' ? '#6f8bff' : '#4fc3ff';
+      g.fillStyle = r.weapon === 'acid' ? '#7ee34a' : r.weapon === 'predator' ? '#6f8bff' : r.weapon === 'lightning' ? '#2a1640' : '#4fc3ff';
       g.globalAlpha = 0.9; g.beginPath(); g.ellipse(RW / 2 + 40, RH - 18 + bob, 26, 20, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
       g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(RW / 2 + 32, RH - 26 + bob, 6, 4, 0, 0, Math.PI * 2); g.fill();
       if (r.flash > 0) { g.fillStyle = r.weapon === 'acid' ? 'rgba(126,227,74,.45)' : r.weapon === 'predator' ? 'rgba(111,139,255,.4)' : 'rgba(79,195,255,.35)'; g.beginPath(); g.arc(RW / 2, RH / 2, 18, 0, Math.PI * 2); g.fill(); }
       g.fillStyle = '#fff'; g.fillRect(RW / 2 - 1, RH / 2 - 4, 2, 8); g.fillRect(RW / 2 - 4, RH / 2 - 1, 8, 2);
+      if (r.chain && r.t < r.chain.until) { // Black Lightning: a jagged bolt to each demon it hit
+        g.strokeStyle = 'rgba(190,120,255,.9)'; g.lineWidth = 2; let px = RW / 2, py = RH / 2;
+        for (const p of r.chain.pts) { let a = Math.atan2(p.y - r.y, p.x - r.x) - r.a; while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; if (Math.abs(a) > FOV) continue;
+          const qx = (0.5 + a / FOV) * RW, qy = RH / 2; g.beginPath(); g.moveTo(px, py); g.lineTo((px + qx) / 2 + (Math.random() - 0.5) * 10, (py + qy) / 2 + (Math.random() - 0.5) * 10); g.lineTo(qx, qy); g.stroke(); px = qx; py = qy; }
+        g.lineWidth = 1; }
+      if (r.slowT > 0) { g.fillStyle = 'rgba(80,140,255,.16)'; g.fillRect(0, 0, RW, RH); }
       if (r.hurt > 0) { g.fillStyle = 'rgba(200,0,0,' + (r.hurt * 1.4) + ')'; g.fillRect(0, 0, RW, RH); }
       // HUD
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, RH - 14, RW, 14);
@@ -127,6 +134,7 @@
       g.fillStyle = '#7ee34a'; g.fillText('ACID ' + r.acid, 50, RH - 7);
       const cd = r.cds[r.weapon] || 0; g.fillStyle = '#cfe8ff'; g.fillText(w.key + ' ' + w.name + (cd > 0.05 && w.cd > 2 ? ' ' + cd.toFixed(0) + 's' : ''), 104, RH - 7);
       g.fillStyle = r.key ? '#ffd23f' : '#555'; g.fillText(r.key ? 'KEY' : 'no key', 214, RH - 7);
+      if (MD.mgs.canSlow()) { g.fillStyle = r.slowT > 0 ? '#8fb8ff' : r.slowCd > 0 ? '#555' : '#cfe8ff'; g.fillText(r.slowT > 0 ? 'SLOW' : r.slowCd > 0 ? 'T ' + Math.ceil(r.slowCd) : 'SHIFT', 244, RH - 7); }
       g.fillStyle = '#ddd'; g.fillText(r.t.toFixed(1) + 's', 280, RH - 7);
       const live = r.enemies.filter(e => e.alive).length; g.fillText('Foes ' + live, 4, 8);
       const b = MD.fps.boss(r); if (b) { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(80, 4, 160, 8); g.fillStyle = '#b8262e'; g.fillRect(81, 5, 158 * b.hp / b.max, 6); }

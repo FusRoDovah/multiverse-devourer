@@ -33,6 +33,7 @@
       system: { awakened: false, xp: 0, level: 1, points: 0, alloc: {}, respecDay: '', seen: { kills: 0, boss: 0, absorbs: 0 }, daily: { day: '', quests: [], done: false, streak: 0, best: 0, total: 0 }, penalty: null, job: null, jobReady: false, jobQuest: null, hidden: {}, title: null, counters: {} }, // v1.104.0 the System (code PLAYER; default-filled, kept)
       styles: { report: null, forecast: null, ranks: {}, badges: {}, last: null, mask: { next: 0, offer: null, until: 0, active: null, activeUntil: 0 }, exploits: 0 }, // v1.105.0 style features (default-filled, kept)
       fps: { cleared: {}, best: {}, runs: 0, kills: 0, all: false }, // v1.106.0 Demon Purge (default-filled, kept)
+      mgs: { records: {}, telepathy: true, masayuki: 0, explosion: -1 }, // v1.112.0 minigame skills
       utility: { bank: 0, gospel: true, mitsugoshi: true, keep: 0.5, autoBreed: false, eggDay: '', polishDay: '', vault: null, trail: null }, // v1.111.0 utility skills (default-filled, kept)
       simrun: { run: null, records: {}, week: 0, weekly: false, runs: 0, all: false, last: null, unlocked: 1, day: '' }, // v1.107.0 Simulated Run (default-filled, kept)
       cards: { auto: true, deck: [], back: 'slime', backs: {}, daily: { day: '', n: 0 }, duel: { wins: 0, losses: 0, beat: {} }, draft: { runs: 0, best: 0, clears: 0 }, conquest: { wins: 0, losses: 0, draws: 0, sweeps: 0 }, gamble: { hlBest: 0, hlWins: 0, bjHands: 0, tricks: 0, staked: 0, paid: 0 }, game: null },  // v1.103.0 Great Sage's Card Table (default-filled, kept)
@@ -285,6 +286,7 @@
     if (MD.fps) MD.fps.sanitize(st); // v1.106.0 Demon Purge
     if (MD.simrun) MD.simrun.sanitize(st); // v1.107.0 Simulated Run
     if (MD.utility) MD.utility.sanitize(st); // v1.111.0 utility skills
+    if (MD.mgs) MD.mgs.sanitize(st); // v1.112.0 minigame skills
     if (MD.styles) MD.styles.sanitize(st); // v1.105.0 style features // v1.104.0 the System
     { const k = st.kitchen, m = k.meal; if (m && !(m.tastes && typeof m.tastes === 'object' && isFinite(m.mult) && isFinite(m.until))) k.meal = null;
       if (!k.book || typeof k.book !== 'object') k.book = {};

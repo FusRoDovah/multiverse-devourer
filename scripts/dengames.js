@@ -15,18 +15,18 @@
     chip(n) { if (n > 0) MD.resources.addItem('soulChip', n); },
 
     /* ================= The cat bet ================= */
-    canCat(i) { const s = G().cat.stakes[i]; return s != null && DN().unlocked() && !DN().st().hand && !DG.st().cat.bet && DN().patience() >= 1 && MD.resources.canAfford('essence', s); },
+    canCat(i) { const s = G().cat.stakes[i]; return s != null && DN().unlocked() && !DN().st().hand && !DG.st().cat.bet && DN().patience() >= MD.mgs.patienceCost() && MD.resources.canAfford('essence', s); },
     /** Deal the plates: D'Arby takes one; Great Sage watches the cat. Returns the bet (kept until resolved). */
     catDeal(i, rng) {
       if (!DG.canCat(i)) return null;
       const r = rng || Math.random, c = G().cat, stake = c.stakes[i];
-      DG.pay(stake); DN().st().patience--;
+      DG.pay(stake); DN().st().patience -= MD.mgs.patienceCost();
       const his = Math.floor(r() * 3), rigged = r() < c.rigChance;
       // where the cat will go: his plate if rigged; otherwise a plate, or nowhere (it wanders off)
       const target = rigged ? his : r() < c.nobodyChance ? -1 : Math.floor(r() * 3);
       const tellRight = r() < DN().tellChance();
       const tell = tellRight ? target : pick([-1, 0, 1, 2].filter(x => x !== target), r);
-      const suspicious = rigged ? r() < DN().catchChance() : (!DN().sp() && r() < 0.05);
+      const suspicious = rigged ? r() < DN().catchChance() : (!DN().sp() && !MD.mgs.telepathy() && r() < 0.05);
       DG.st().cat.bet = { stake, his, rigged, target, tell, suspicious };
       MD.bus.emit('den:changed');
       return DG.st().cat.bet;
@@ -54,10 +54,10 @@
 
     /* ================= The coin glass ================= */
     spill(n) { const c = G().coin; return Math.min(0.95, c.spillBase + c.spillPer * n); },
-    canCoin(i) { const s = G().coin.stakes[i]; return s != null && DN().unlocked() && !DG.st().coin.game && DN().patience() >= 1 && MD.resources.canAfford('essence', s); },
+    canCoin(i) { const s = G().coin.stakes[i]; return s != null && DN().unlocked() && !DG.st().coin.game && DN().patience() >= MD.mgs.patienceCost() && MD.resources.canAfford('essence', s); },
     coinStart(i) {
       if (!DG.canCoin(i)) return null;
-      const stake = G().coin.stakes[i]; DG.pay(stake); DN().st().patience--;
+      const stake = G().coin.stakes[i]; DG.pay(stake); DN().st().patience -= MD.mgs.patienceCost();
       DG.st().coin.game = { stake, coins: 0, log: [] };
       MD.bus.emit('den:changed'); return DG.st().coin.game;
     },

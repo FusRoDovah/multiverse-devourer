@@ -24,22 +24,22 @@
       return st.patience;
     },
     nextPatience() { const per = 3600000 / C().handsPerHour; return DN.st().patienceAt + per; },
-    tellChance() { return Math.min(0.95, C().tellBase + C().tellPerAnalysis * DN.analysis()); },
-    catchChance() { return DN.sp() ? C().catchStarPlatinum : Math.min(0.9, C().catchBase + C().catchPerAnalysis * DN.analysis()); },
+    tellChance() { if (MD.mgs.telepathy()) return 1; return Math.min(0.95, C().tellBase + C().tellPerAnalysis * DN.analysis()); },
+    catchChance() { if (MD.mgs.telepathy()) return 1; return DN.sp() ? C().catchStarPlatinum : Math.min(0.9, C().catchBase + C().catchPerAnalysis * DN.analysis()); },
     canDeal(i) {
-      const s = C().stakes[i]; if (s == null || !DN.unlocked() || DN.st().hand || DN.patience() < 1) return false;
+      const s = C().stakes[i]; if (s == null || !DN.unlocked() || DN.st().hand || DN.patience() < MD.mgs.patienceCost()) return false;
       return MD.resources.canAfford('essence', s * 2); // the ante, and enough to raise or be accused
     },
     deal(i, rng) {
       if (!DN.canDeal(i)) return null;
       const r = rng || Math.random, st = DN.st(), cfg = C(), stake = cfg.stakes[i];
       MD.resources.spend('essence', stake);
-      st.patience--; st.hands++;
+      st.patience -= MD.mgs.patienceCost(); st.hands++;
       const mine = 1 + Math.floor(r() * 13); let his = 1 + Math.floor(r() * 13);
       const cheated = r() < cfg.cheatChance; if (cheated) his = Math.min(13, his + cfg.cheatBoost);
       const truth = band(his);
       const tell = r() < DN.tellChance() ? truth : BANDS.filter(b => b !== truth)[Math.floor(r() * 2)];
-      const suspicious = cheated ? r() < DN.catchChance() : (!DN.sp() && r() < 0.05);
+      const suspicious = cheated ? r() < DN.catchChance() : (!DN.sp() && !MD.mgs.telepathy() && r() < 0.05);
       st.hand = { stake, mine, his, cheated, tell, suspicious, raised: false };
       MD.bus.emit('den:changed');
       return st.hand;

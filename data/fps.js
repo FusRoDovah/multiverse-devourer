@@ -16,7 +16,8 @@
   MD.data.fpsWeapons = {
     blade: { key: '1', name: 'Water Blade', icon: '💧', dmg: 34, range: 1.6, cd: 0.45, rays: 1, spread: 0, melee: true },
     acid: { key: '2', name: 'Acid Spit', icon: '🧪', dmg: 14, range: 9, cd: 0.8, rays: 5, spread: 0.22, ammo: 1 },
-    predator: { key: '3', name: 'Predator', icon: '🫧', dmg: 0, range: 3.2, cd: 8, cone: 0.6, devour: true, bossShare: 0.25 }
+    predator: { key: '3', name: 'Predator', icon: '🫧', dmg: 0, range: 3.2, cd: 8, cone: 0.6, devour: true, bossShare: 0.25 },
+    lightning: { key: '4', name: 'Black Lightning', icon: '⚡', dmg: 30, range: 12, cd: 0.9, rays: 1, spread: 0, ammo: 2, chain: true, needs: 'blackLightning' } // rider (v1.112.0)
   };
 
   /* Monsters: hp, speed (tiles/s), attack (melee range or ranged hitscan with a hit chance falling with distance), pixel map + palette. */

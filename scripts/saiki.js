@@ -28,6 +28,7 @@
       if (!SK.active()) return;
       const c = C(), g = elapsed < c.fast ? c.gainFast : elapsed < c.medium ? c.gainMedium : c.gainSlow;
       if (SK.attention() < c.quiet) SK.st().quietWins++;
+      MD.mgs.onSaikiWin(en);
       SK.add(g * (en.def.boss ? 2 : 1));
     },
     onCast(id) { const info = MD.abilities.activeInfo(id); if (info && info.active && (info.active.tags || []).includes('burst')) SK.add(C().gainFlashy); },

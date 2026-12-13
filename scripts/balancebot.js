@@ -201,6 +201,7 @@
     /** Utility skills (v1.111.0): autopilots on, the egg every day, the time bank spent when full, and its most
         plentiful trade good in the vault. */
     function utilityBot() {
+      if (MD.mgs && MD.mgs.canExplode()) MD.mgs.explode(); // Explosion rider: a button press during Cabbage Season
       const UT = MD.utility, u = UT.st();
       u.gospel = true; u.mitsugoshi = true; u.autoBreed = true;
       if (UT.eggReady()) UT.egg();

@@ -22,6 +22,7 @@
     gain(id, source, forge) {
       const d = EQ.def(id); if (!d) return false;
       const own = EQ.eq().owned[id], q = EQ.rollQuality(source, forge);
+      if (forge && !forge.record) MD.mgs.onForge(id, forge); // Researcher: a flawless forge is studied
       EQ.lastResult = { id, quality: q, isNew: !own, old: own ? own.quality : null, kept: own ? Math.max(own.quality, q) : q, improved: !own || q > own.quality };
       if (own) {
         // Crafting, raids and steals re-roll quality and keep the better roll; random drops become fragments

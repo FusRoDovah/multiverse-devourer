@@ -128,10 +128,11 @@
       r = rnd(r); const D = C().duel;
       if (!m || m.over || !(i >= 0 && i < m.you.hand.length)) return null;
       const fi = CT.foePick(m, r), y = m.you.hand.splice(i, 1)[0], f = fi >= 0 ? m.foe.hand.splice(fi, 1)[0] : { id: '_filler', p: 0, el: 'physical', k: 'attack' };
-      const yp = Math.max(0, y.p + m.you.mod + (CT.beats(y.el, f.el) ? D.advantage : 0)), fp = Math.max(0, f.p + m.foe.mod + (CT.beats(f.el, y.el) ? D.advantage : 0));
+      const fm = m.fool ? 0 : 1, yp = Math.max(0, y.p + m.you.mod * fm + (CT.beats(y.el, f.el) ? D.advantage : 0)), fp = Math.max(0, f.p + m.foe.mod * fm + (CT.beats(f.el, y.el) ? D.advantage : 0));
       m.you.mod = 0; m.foe.mod = 0;
-      if (y.k === 'hex') m.foe.mod -= D.hexPower; if (f.k === 'hex') m.you.mod -= D.hexPower;
-      if (y.k === 'aura') m.you.mod += D.auraPower; if (f.k === 'aura') m.foe.mod += D.auraPower;
+      const fool = !!m.fool; m.fool = false; // Fool's World: hexes and auras fail this turn
+      if (!fool) { if (y.k === 'hex') m.foe.mod -= D.hexPower; if (f.k === 'hex') m.you.mod -= D.hexPower;
+      if (y.k === 'aura') m.you.mod += D.auraPower; if (f.k === 'aura') m.foe.mod += D.auraPower; }
       let toYou = 0, toFoe = 0, heal = 0, foeHeal = 0;
       const hit = (win, lose) => { let d = Math.min(D.maxDmg, Math.abs(yp - fp) + 1); if (win.k === 'guard') d = 1; if (lose.k === 'guard') d = Math.ceil(d / 2); return d; };
       if (yp > fp) { toFoe = hit(y, f); if (y.k === 'guard') heal = D.guardHeal; }
@@ -141,7 +142,7 @@
       m.you.disc.push(y); if (fi >= 0) m.foe.disc.push(f);
       m.turn++;
       CT.draw(m, 'you', r); CT.draw(m, 'foe', r);
-      const c = { y, f, yp, fp, toYou, toFoe, heal, foeHeal };
+      const c = { y, f, yp, fp, toYou, toFoe, heal, foeHeal, fool };
       m.log.unshift(c); if (m.log.length > 6) m.log.length = 6;
       if (m.you.hp <= 0 || m.foe.hp <= 0) m.over = m.you.hp <= 0 && m.foe.hp <= 0 ? 'draw' : m.you.hp <= 0 ? 'loss' : 'win';
       else if (m.turn >= m.limit || !m.you.hand.length || !m.foe.hand.length) m.over = m.you.hp > m.foe.hp ? 'win' : m.you.hp < m.foe.hp ? 'loss' : 'draw';
@@ -278,15 +279,15 @@
       if (g.m.over !== 'win') return CT.draftEnd(false);
       if (g.floor >= C().draft.floors) return CT.draftEnd(true);
       const foeCards = g.m.foe.deck.concat(g.m.foe.hand, g.m.foe.disc).filter(c => c.id[0] !== '!');
-      g.devour = sample(foeCards, C().draft.devour, rnd(r));
+      g.devour = MD.mgs.draftOffer(g, foeCards, sample(foeCards, C().draft.devour, rnd(r))); g.eats = MD.mgs.draftEats();
       g.phase = 'devour';
       return null;
     },
     /** Predator eats card i of the beaten enemy (or -1: nothing) and you climb a floor. */
     draftDevour(i, r) {
       const g = CT.game(); if (!g || g.mode !== 'draft' || g.phase !== 'devour' || g.result) return false;
-      if (i >= 0 && g.devour[i]) g.deck.push(g.devour[i]);
-      g.devour = null; g.m = null; g.floor++; g.phase = 'pick'; g.offer = CT.draftOffer(g.floor, r);
+      if (i >= 0 && g.devour[i]) { g.deck.push(g.devour[i]); g.eats = (g.eats || 1) - 1; if (g.eats > 0) { g.devour.splice(i, 1); if (g.devour.length) { MD.bus.emit('cards:changed'); return true; } } }
+      g.devour = null; g.eats = 0; g.m = null; g.floor++; g.phase = 'pick'; g.offer = CT.draftOffer(g.floor, r);
       MD.bus.emit('cards:changed');
       return true;
     },
@@ -318,6 +319,7 @@
     },
     place(g, hi, i, who) {
       const hand = g[who], card = hand.splice(hi, 1)[0], f = CT.flips(g.board, i, card, who);
+      const pj = who === 'you' ? MD.mgs.planned(g, i, card, f) : null; if (pj != null) { f.push(pj); g.plannedAt = pj; }
       g.board[i].o = who; g.board[i].c = card; for (const j of f) g.board[j].o = who;
       g.last = [i].concat(f);
       return f;
@@ -379,6 +381,7 @@
       if (nx.v === g.cur.v) { g.last.push = true; g.cur = nx; MD.bus.emit('cards:changed'); return g.last; }
       const right = dir === 'hi' ? nx.v > g.cur.v : nx.v < g.cur.v;
       g.cur = nx;
+      if (!right && MD.mgs.sageTier() >= 3 && !g.ciel) { g.ciel = true; g.last.push = true; g.last.ciel = true; MD.bus.emit('cards:changed'); return g.last; } // Ciel rewrites one miss a game
       if (!right) { g.pot = 0; g.last.right = false; CT.end({ outcome: 'loss', rewards: [], paid: 0 }); return g.last; }
       g.last.right = true; g.pot = Math.floor(g.pot * mult); g.step++;
       const s = CT.st().gamble; s.hlBest = Math.max(s.hlBest, g.step);
