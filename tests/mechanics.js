@@ -2758,7 +2758,7 @@ NC.toggle('player');ok(!NC.on('player')&&SY.awakened()&&NC.uiTheme()===null,'the
 st.stats.kills+=K.need(1)+K.need(2);SY.tick(0.1);ok(S.level===3&&S.points===2*K.pointsPerLevel,'kills give Player XP: two levels, '+K.pointsPerLevel+' points each');
 st.stats.bossKills+=1;const x0=S.xp;SY.sync();ok(S.xp===x0+K.xp.boss,'a boss gives '+K.xp.boss+' Player XP');
 st.stats.absorbs+=100;const x1=S.xp;SY.sync();ok(S.xp===x1,'absorptions give no Player XP unless you are a Devourer');
-SY.assign('str',S.points);MD.stats.invalidate();const e=SY.eff('str');ok(S.points===0&&Math.abs(MD.stats.get().atk/atk0-(1+0.003*e))<1e-9,'STR multiplies ATK by 1 + 0.3% per effective point');
+SY.assign('str',S.points);MD.stats.invalidate();const e=SY.eff('str');ok(S.points===0&&Math.abs(MD.stats.get().atk/atk0-(1+0.002*e))<1e-9,'STR multiplies ATK by 1 + 0.2% per effective point');
 S.alloc.str=150;ok(Math.abs(SY.eff('str')-75)<1e-9,'the soft cap: 150 points count as 75');S.alloc.str=6;
 ok(SY.respec()&&S.points===6&&SY.spent()===0&&!SY.canRespec(),'a free respec once per day');
 SY.assign('vit',2);SY.assign('int',2);SY.assign('sense',1);SY.assign('agi',1);MD.stats.invalidate();{const m=SY.mods();ok(m.hpPct>0&&m.manaPct>0&&m.abilityDmgPct>0&&m.crit>0&&m.windupPct>0&&m.speedPct>0&&m.playerEvasion>0,'every stat feeds its bonuses');}
