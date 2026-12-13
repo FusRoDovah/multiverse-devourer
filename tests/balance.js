@@ -1,6 +1,6 @@
 /* tests/balance.js — run the balance-pass bot (scripts/balancebot.js) from the command line; the Balance lab page
    (lab.html) runs the same bot in a browser.
-   Usage: node tests/balance.js [gameHours=1] [--no-prestige] [--save=<file with an export code>] [--start-hour=N] [--out=<dir>]
+   Usage: node tests/balance.js [gameHours=1] [--no-prestige] [--save=<file with an export code>] [--start-hour=N] [--no-system] [--out=<dir>]
    Writes report.json and saves/<hour>h.txt to --out when given. With the default 1 hour it doubles as a smoke test. */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -20,7 +20,7 @@ const out = flag('out');
 if (out) fs.mkdirSync(path.join(out, 'saves'), { recursive: true });
 const t0 = Date.now();
 const bot = MD.balanceBot.create({
-  prestige: !flag('no-prestige'), start: flag('save') ? fs.readFileSync(flag('save'), 'utf8') : null, startHour: +(flag('start-hour') || 0),
+  prestige: !flag('no-prestige'), system: !flag('no-system'), start: flag('save') ? fs.readFileSync(flag('save'), 'utf8') : null, startHour: +(flag('start-hour') || 0),
   onEvent: e => { if (/realm|prestige|death|error|stuck|goal/.test(e.kind)) console.log(String(e.h.toFixed(2)).padStart(7) + ' h  ' + e.text); },
   onSnapshot: s => { console.log(String(s.h).padStart(4) + ' h  · ' + MD.data.realms[s.realm].name + ', level ' + s.level + ', life ' + s.lives + ' — ' + s.waiting); if (out) fs.writeFileSync(path.join(out, 'saves', String(s.h).padStart(3, '0') + 'h.txt'), s.code); }
 });

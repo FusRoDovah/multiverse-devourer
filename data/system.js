@@ -17,10 +17,10 @@
 
   /* The five stats: `per` is the bonus per effective point. STR and VIT multiply everything else (like meals), the rest add. */
   MD.data.systemStats = {
-    str: { short: 'STR', name: 'Strength', icon: '💪', per: { atkPct: 0.003 }, text: '+0.3% ATK per point (multiplies all other ATK bonuses)' },
-    vit: { short: 'VIT', name: 'Vitality', icon: '❤', per: { hpPct: 0.004 }, text: '+0.4% max HP per point (multiplies all other HP bonuses)' },
+    str: { short: 'STR', name: 'Strength', icon: '💪', per: { atkPct: 0.002 }, text: '+0.2% ATK per point (multiplies all other ATK bonuses)' },
+    vit: { short: 'VIT', name: 'Vitality', icon: '❤', per: { hpPct: 0.0025 }, text: '+0.25% max HP per point (multiplies all other HP bonuses)' },
     agi: { short: 'AGI', name: 'Agility', icon: '💨', per: { speedPct: 0.002, playerEvasion: 0.0005 }, text: '+0.2% attack speed and +0.05% evasion per point' },
-    int: { short: 'INT', name: 'Intelligence', icon: '🔷', per: { manaPct: 0.004, abilityDmgPct: 0.004 }, text: '+0.4% max mana and ability damage per point' },
+    int: { short: 'INT', name: 'Intelligence', icon: '🔷', per: { manaPct: 0.003, abilityDmgPct: 0.003 }, text: '+0.3% max mana and ability damage per point' },
     sense: { short: 'SENSE', name: 'Sense', icon: '👁', per: { crit: 0.001, windupPct: 0.002 }, text: '+0.1% crit chance and +0.2% longer enemy wind-ups per point' }
   };
 

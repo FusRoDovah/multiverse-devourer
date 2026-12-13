@@ -195,6 +195,8 @@
       if (Y.jobReady) SY.chooseJob(SY.jobOpen('necromancer') ? 'necromancer' : 'assassin');
       if (Y.job === 'necromancer' && SY.jobOpen('monarch')) { SY.chooseJob('monarch'); b.mark('sys:monarch', 'system', 'Shadow Monarch'); }
       if (Y.penalty && !Y.penalty.active && C.rt.phase !== 'fighting') SY.penaltyStart();
+      { const H = MD.data.systemHidden, val = id => { const m = H[id].mods; return (m.dmgPct || 0) * 2 + (m.atkPct || 0) * 2 + (m.hpPct || 0) + (m.bossDmgPct || 0) + (m.xpPct || 0) * 0.5 + (m.essencePct || 0) * 0.5; }; // wear the strongest title
+        const best = Object.keys(Y.hidden).sort((a, b) => val(b) - val(a))[0]; if (best && Y.title !== best && val(best) > (Y.title ? val(Y.title) : 0)) SY.setTitle(best); }
     }
     function bot() {
       const S = MD.state, Ev = MD.evolution;
