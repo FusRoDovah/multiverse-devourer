@@ -10,6 +10,15 @@
   const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '-');
   const UNDO_MAX = 20, SNAP_MAX = 5, SNAP_KEY = n => 'md_admin_snaps_' + n;
   const clone = o => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
+  /* Admin clock (v1.110.0): every Date in the game page runs `offset` ms ahead, so dailies, weeklies, seasons and timers can be
+     rolled on purpose. 0 = the real time. Not installed where the host already fakes the clock (lab.html, tests). */
+  const clock = { offset: 0 };
+  if (typeof window !== 'undefined' && !window.MD_LAB_CLOCK && !window.MD_ADMIN_CLOCK) {
+    const RealDate = window.Date;
+    const ADate = function (...a) { if (!new.target) return RealDate(); return a.length ? new RealDate(...a) : new RealDate(RealDate.now() + clock.offset); };
+    ADate.prototype = RealDate.prototype; ADate.now = () => RealDate.now() + clock.offset; ADate.UTC = RealDate.UTC; ADate.parse = RealDate.parse;
+    window.Date = ADate; window.MD_ADMIN_CLOCK = clock; window.MD_REAL_DATE = window.MD_REAL_DATE || RealDate;
+  }
   const KEEP = { predator: 1, greatSage: 1 }; // the two starting Uniques can never be removed
   const int = (v, lo, hi) => { v = Math.floor(+v); if (!isFinite(v)) return null; return Math.max(lo, hi == null ? v : Math.min(hi, v)); };
 
@@ -41,7 +50,7 @@
     },
     revoke() {
       const se = MD.state.settings;
-      se.admin = false; se.adminGod = false; se.adminSpeed = 1; se.adminPause = false; AD.history = [];
+      se.admin = false; se.adminGod = false; se.adminSpeed = 1; se.adminPause = false; se.adminClock = 0; AD.history = []; if (typeof window !== 'undefined' && window.MD_ADMIN_CLOCK) window.MD_ADMIN_CLOCK.offset = 0;
       MD.log('Admin access removed.', 'info');
       MD.bus.emit('admin:changed');
       return true;
@@ -213,6 +222,135 @@
       });
     },
 
+
+    /* ---- time, testing tools, inspector (v1.110.0) ---- */
+    clockOffset() { return (typeof window !== 'undefined' && window.MD_ADMIN_CLOCK) ? window.MD_ADMIN_CLOCK.offset : 0; },
+    /** Move the game's clock by ms (or back to the real time with null). Saved as settings.adminClock so a reload keeps it. */
+    shiftClock(ms) {
+      AD.guard(); const c = typeof window !== 'undefined' && window.MD_ADMIN_CLOCK; if (!c) return false;
+      c.offset = ms == null ? 0 : Math.max(0, c.offset + (+ms || 0)); MD.state.settings.adminClock = c.offset;
+      MD.log('Admin: the clock now runs ' + (c.offset ? MD.fmtTime(c.offset / 1000) + ' ahead' : 'on real time') + '.', 'warn'); MD.bus.emit('admin:changed');
+      return true;
+    },
+    /** Long skip with the offline model (up to 7 days). */
+    skipLong(minutes) {
+      const sec = Math.max(1, Math.min(7 * 24 * 60, +minutes || 0)) * 60;
+      return AD.op('', () => { const sum = MD.offline.apply(sec, { efficiency: 1, ignoreCap: true }); if (sum) MD.bus.emit('offline:summary', sum); return 'skipped ' + MD.fmtTime(sec) + ' (offline model)'; });
+    },
+    /** Real ticks: the live game runs `minutes` of game time as fast as it can, in chunks (onProgress(frac), onDone()). */
+    realTicks(minutes, onProgress, onDone) {
+      AD.guard(); if (AD.ticking) return false;
+      const steps = Math.round(Math.max(1, Math.min(60, +minutes || 0)) * 600); let n = 0;
+      const before = clone(MD.state), wasPaused = !!MD.state.settings.adminPause; MD.state.settings.adminPause = true; AD.ticking = { frac: 0 };
+      const chunk = () => {
+        try {
+          const end = Math.min(steps, n + 400);
+          for (; n < end; n++) MD.loop.simulate(0.1);
+          AD.ticking.frac = n / steps; if (onProgress) onProgress(n / steps);
+          if (n < steps) return setTimeout(chunk, 0);
+        } catch (e) { console.error('[admin] real ticks', e); }
+        AD.ticking = null; if (MD.state) MD.state.settings.adminPause = wasPaused;
+        AD.history.push({ t: Date.now(), what: 'ran ' + Math.round(steps / 600) + ' min of real ticks', before }); while (AD.history.length > UNDO_MAX) AD.history.shift();
+        AD.done('ran ' + Math.round(steps / 600) + ' min of real ticks'); if (onDone) onDone();
+      };
+      setTimeout(chunk, 0);
+      return true;
+    },
+    giveRareFind(id) { if (!MD.data.rareFinds[id]) return false; return AD.op('', () => MD.rareFinds.gain(id, 1) !== false && 'found ' + MD.data.rareFinds[id].name); },
+    offerMasks() { return AD.op('', () => { const m = MD.state.styles.mask; m.offer = MD.styles.offerMasks(); return 'Aha offers masks'; }); },
+
+    /** Stat sources: every module with a mods() function, and the stat keys it adds to (non-zero only). */
+    statSources() {
+      const out = [];
+      for (const k in MD) { const m = MD[k]; if (!m || typeof m !== 'object' || typeof m.mods !== 'function' || k === 'admin') continue;
+        let r; try { r = m.mods(); } catch (e) { continue; }
+        if (!r || typeof r !== 'object') continue;
+        const vals = {}; for (const s in r) if (typeof r[s] === 'number' && r[s] !== 0 && isFinite(r[s])) vals[s] = r[s];
+        if (Object.keys(vals).length) out.push({ src: k, vals });
+      }
+      return out;
+    },
+
+    /* ---- scenario presets ---- */
+    /** Load a preset: 'fresh', 'max', or a balance-bot save code (base64 export). The current game is replaced (undoable);
+        your settings except codes stay. */
+    loadPreset(kind, code, label) {
+      return AD.op('', () => {
+        const keep = clone(MD.state.settings);
+        if (kind === 'fresh') { MD.newGame(); }
+        else if (kind === 'code') {
+          const bin = atob(String(code).trim()), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const obj = JSON.parse(new TextDecoder().decode(bytes)); MD.state = MD.stateSchema.sanitize(obj.data || obj);
+        } else if (kind !== 'max') return false;
+        const codes = MD.state.settings.codes; MD.state.settings = Object.assign(keep, { codes: kind === 'fresh' ? {} : codes });
+        MD.state.settings.admin = true; MD.state.flags.adminUsed = true; MD.state.meta.lastSave = MD.state.meta.lastTick = Date.now();
+        if (kind === 'max') {
+          const was = AD._inOp; AD._inOp = true;
+          try { AD.unlockRealms(); for (const id in MD.data.realms) if (MD.data.realms[id].implemented) AD.clearRealm(id); AD.giveAllAbilities(); AD.maxLevels(); AD.maxMastery(); AD.evolveAllSkills(); AD.giveAllGear(); AD.finishResearch(); AD.analyseAll(); AD.setSpecies(MD.data.species.length - 1); }
+          finally { AD._inOp = was; }
+          for (const k of AD.RESOURCES) MD.state.resources[k] = 1e15;
+        }
+        MD.combat.reset(); MD.bus.emit('state:loaded', { source: 'admin' }); MD.saveManager.save();
+        return 'loaded preset: ' + (label || kind);
+      });
+    },
+
+    /* ---- save doctor: a read-only report, then one-click fixes ---- */
+    doctor() {
+      AD.guard(); const st = MD.state, D = MD.data, out = [];
+      const add = (path, what, fix) => out.push({ path, what, fix: !!fix });
+      for (const id in st.abilities) if (!D.abilities[id]) add('abilities.' + id, 'unknown ability', 1);
+      for (const id in st.items) if (!D.items[id]) add('items.' + id, 'unknown item', 1);
+      for (const id in st.equipment.owned) if (!D.equipment[id]) add('equipment.owned.' + id, 'unknown gear', 1);
+      for (const s in st.equipment.equipped) { const id = st.equipment.equipped[s], d = D.equipment[id];
+        if (!d || !st.equipment.owned[id]) add('equipment.equipped.' + s, 'equipped gear not owned (' + id + ')', 1);
+        else if (MD.equipment.slotsFor(d).indexOf(s) < 0) add('equipment.equipped.' + s, d.name + ' is in the wrong slot', 1); }
+      for (const id in st.sage.analysis) if (!D.enemies[id]) add('sage.analysis.' + id, 'analysis of an unknown enemy', 1);
+      st.loadout.forEach((id, i) => { if (id && !st.abilities[id]) add('loadout.' + i, 'loadout holds an ability you do not own (' + id + ')', 1); });
+      if (st.loadout.length !== MD.evolution.slotCount()) add('loadout', 'loadout has ' + st.loadout.length + ' slots, the species allows ' + MD.evolution.slotCount(), 1);
+      for (const k of ['stand', 'hero', 'servant']) if (st[k] && !st.abilities[st[k]]) add(k, k + ' slot holds an ability you do not own', 1);
+      for (const r in st.realm.unlocked) if (!D.realms[r]) add('realm.unlocked.' + r, 'unknown realm', 1);
+      if (!D.realms[st.realm.current]) add('realm.current', 'current realm does not exist', 1);
+      (function walk(o, path, depth) {
+        if (depth > 6 || o == null) return;
+        for (const k in o) { const v = o[k], p = path ? path + '.' + k : k;
+          if (typeof v === 'number' && !isFinite(v) && v !== Infinity) add(p, 'not a number (' + v + ')', 1);
+          else if (v && typeof v === 'object') walk(v, p, depth + 1); }
+      })(st, '', 0);
+      for (const k of AD.RESOURCES) if (st.resources[k] < 0) add('resources.' + k, 'negative', 1);
+      // what the loader's own cleaning would change
+      try { const a = JSON.stringify(st), b = JSON.stringify(MD.stateSchema.sanitize(clone(st))); if (a !== b) add('(whole save)', 'the loader would clean something on the next load', 1); } catch (e) { add('(whole save)', 'the loader fails on this save: ' + e.message, 0); }
+      return out;
+    },
+    doctorFix() {
+      return AD.op('', () => {
+        const n = AD.doctor().filter(x => x.fix).length; if (!n) return false;
+        const st = MD.state, D = MD.data;
+        for (const id of Object.keys(st.abilities)) if (!D.abilities[id]) AD._drop(id);
+        for (const id of Object.keys(st.items)) if (!D.items[id]) delete st.items[id];
+        for (const id of Object.keys(st.equipment.owned)) if (!D.equipment[id]) delete st.equipment.owned[id];
+        for (const s of Object.keys(st.equipment.equipped)) { const id = st.equipment.equipped[s], d = D.equipment[id]; if (!d || !st.equipment.owned[id] || MD.equipment.slotsFor(d).indexOf(s) < 0) delete st.equipment.equipped[s]; }
+        for (const id of Object.keys(st.sage.analysis)) if (!D.enemies[id]) delete st.sage.analysis[id];
+        st.loadout = st.loadout.map(id => id && st.abilities[id] ? id : null); const sc = MD.evolution.slotCount(); while (st.loadout.length < sc) st.loadout.push(null); st.loadout.length = sc;
+        for (const k of ['stand', 'hero', 'servant']) if (st[k] && !st.abilities[st[k]]) st[k] = null;
+        for (const r of Object.keys(st.realm.unlocked)) if (!D.realms[r]) delete st.realm.unlocked[r];
+        if (!D.realms[st.realm.current]) { st.realm.current = 'jura'; st.realm.zone = MD.realms.ensureProgress('jura').lastZone; }
+        for (const k of AD.RESOURCES) if (!(st.resources[k] >= 0)) st.resources[k] = 0;
+        MD.state = MD.stateSchema.sanitize(st); MD.state.settings.admin = true; MD.combat.reset(); MD.bus.emit('state:loaded', { source: 'admin' }); MD.saveManager.save();
+        return 'save doctor fixed ' + n + ' problem' + (n === 1 ? '' : 's');
+      });
+    },
+    /** Changed leaf paths between the current state and another state object (for the raw editor's diff). */
+    diff(other, limit) {
+      const out = [], L = limit || 200;
+      (function walk(a, b, p) {
+        if (out.length >= L) return;
+        if (a && b && typeof a === 'object' && typeof b === 'object') { const ks = new Set(Object.keys(a).concat(Object.keys(b))); for (const k of ks) walk(a[k], b[k], p ? p + '.' + k : k); return; }
+        if (a !== b && !(typeof a === 'number' && typeof b === 'number' && isNaN(a) && isNaN(b))) out.push({ path: p, from: a, to: b });
+      })(MD.state, other, '');
+      return out;
+    },
+
     /* ---- setters that can also take things away (v1.108.0) ---- */
     RESOURCES: ['essence', 'research', 'evoPoints', 'fragments', 'prestige'],
     setResource(k, v) {
@@ -380,7 +518,10 @@
   };
 
   /* Undo never crosses a load: a slot switch, import or reset starts a fresh history. */
-  if (MD.bus) MD.bus.on('state:loaded', p => { if (!p || p.source !== 'admin') AD.history = []; });
+  if (MD.bus) MD.bus.on('state:loaded', p => {
+    if (!p || p.source !== 'admin') AD.history = [];
+    const c = typeof window !== 'undefined' && window.MD_ADMIN_CLOCK; if (c && MD.state) c.offset = MD.state.settings.admin ? Math.max(0, +MD.state.settings.adminClock || 0) : 0;
+  });
 
   /* The older one-click helpers become logged, undoable changes too. */
   for (const k of ['addResource', 'giveItem', 'giveAllItems', 'giveAbility', 'giveAllAbilities', 'maxMastery', 'maxLevels', 'giveGear', 'giveAllGear',

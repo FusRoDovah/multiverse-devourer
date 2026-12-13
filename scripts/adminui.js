@@ -6,6 +6,8 @@
   'use strict';
   const esc = MD.esc, fmt = MD.fmt;
   const PAGE = 40;
+  const PRESETS = [['bot001', '1 h · Jura Forest'], ['bot002', '2 h · Overlord'], ['bot003', '3 h · Fate'], ['bot007', '7 h · One Punch Man'], ['bot009', '9 h · Dan Da Dan'],
+    ['bot012', '12 h · Eminence in Shadow'], ['bot016', '16 h · Frieren'], ['bot019', '19 h · Shield Hero']];
 
   const SECTIONS = [
     ['dash', '◈', 'Dashboard'],
@@ -19,6 +21,8 @@
     ['town', '⌂', 'Town & allies'],
     ['games', '♠', 'Minigames'],
     ['time', '⧗', 'Time & saves'],
+    ['tools', '⚗', 'Testing tools'],
+    ['inspect', '⌕', 'Inspector'],
     ['raw', '{}', 'Raw state'],
     ['log', '↶', 'Log']
   ];
@@ -314,20 +318,73 @@
 
   /* ---------- Time & saves ---------- */
   S.time = () => {
-    const snaps = MD.admin.snaps();
+    const AD = MD.admin, snaps = AD.snaps(), off = AD.clockOffset(), T = AD.ticking;
     return '<div class="adm-grid">' +
-      AU.card('Time skip', AU.row('Minutes', AU.num('ad-skip', 60, 100) + AU.btn('skipN', 'Skip (offline model)', 'primary')) + '<p class="dim">Uses the offline-progress model at full efficiency, up to 24 hours.</p>') +
+      AU.card('Time skip', AU.row('Offline model', AU.num('ad-skip', 60, 90) + '<span class="dim">min</span>' + AU.btn('skipN', 'Skip', 'primary')) +
+        '<div class="adm-btns">' + [[60, '1 h'], [480, '8 h'], [1440, '1 day'], [10080, '7 days']].map(x => AU.btn('skip', x[1], '', ' data-v="' + x[0] + '"')).join('') + '</div>' +
+        '<p class="dim">The offline-progress model at full efficiency, no cap, up to 7 days.</p>' +
+        AU.row('Real ticks', AU.num('ad-ticks', 5, 90) + '<span class="dim">min</span>' + AU.btn('ticks', T ? 'Running… ' + Math.round(T.frac * 100) + '%' : 'Run', 'primary', T ? ' disabled' : '')) +
+        '<p class="dim">Runs the live game itself, every system, as fast as it can (up to 60 min of game time; about 10 s per 10 min).</p>') +
+      AU.card('Clock', AU.row('Game clock', '<b class="mono">' + (off ? MD.fmtTime(off / 1000) + ' ahead' : 'real time') + '</b>') +
+        '<div class="adm-btns">' + AU.btn('clock', '+1 h', '', ' data-v="3600000"') + AU.btn('clock', '+1 day', '', ' data-v="86400000"') + AU.btn('clock', '+1 week', '', ' data-v="604800000"') + AU.btn('clockReset', 'Back to real time', off ? 'danger' : '', off ? '' : ' disabled') + '</div>' +
+        '<p class="dim">Moves the date the game sees, so Daily Quests, Being X\'s Daily Trial, the Rift week, Cabbage Season, Slime Diaries seasons and every other timer roll over. It cannot go back past real time.</p>') +
       AU.card('Snapshots', '<p class="dim">Whole copies of this save, kept in this browser for slot ' + MD.saveManager.active() + ' (up to 5; the oldest goes first).</p>' +
-        '<div class="adm-row">' + '<input class="btn sm" id="ad-snap-label" placeholder="Label (optional)" style="width:180px">' + AU.btn('snapL', '📷 Take snapshot', 'primary') + '</div>' +
+        '<div class="adm-row"><input class="btn sm" id="ad-snap-label" placeholder="Label (optional)" style="width:180px">' + AU.btn('snapL', '📷 Take snapshot', 'primary') + '</div>' +
         (snaps.length ? '<ol class="adm-log">' + snaps.map((x, i) => '<li><b>' + esc(x.label) + '</b> <span class="dim mono">' + new Date(x.t).toLocaleString() + ' · ' + Math.round(x.data.length / 1024) + ' KB</span> ' + AU.btn('snapLoad', 'Load', '', ' data-v="' + i + '"') + AU.btn('snapDel', 'Delete', 'danger', ' data-v="' + i + '"') + '</li>').reverse().join('') + '</ol>' : '<p class="dim">No snapshots yet.</p>')) +
-      '<div class="adm-card" id="admin-lab-2"><div class="adm-card-h"><h3>⚗️ Balance lab</h3></div><a class="btn sm" href="lab.html" target="_blank" rel="noopener">Open the Balance lab</a></div>' +
+      AU.card('Save slots & export', '<div class="adm-btns">' + AU.btn('export', 'Export this save') + AU.btn('import', 'Import a save') + '</div>' +
+        '<ol class="adm-log">' + MD.saveManager.slots().map(x => '<li>Slot ' + x.n + (x.n === MD.saveManager.active() ? ' <span class="adm-chip">this one</span>' : '') + ' <span class="dim">' + (x.empty || !x.info ? 'empty' : esc(x.info.name) + ' · Lv ' + x.info.level + ' · ' + esc(x.info.realm)) + '</span>' +
+          (x.n !== MD.saveManager.active() ? ' ' + AU.btn('slotCopy', 'Copy this save here', '', ' data-v="' + x.n + '"') : '') + '</li>').join('') + '</ol><p class="dim">Switching, deleting and renaming slots stay in Settings › Save.</p>') +
       '</div>';
   };
 
+  /* ---------- Testing tools ---------- */
+  S.tools = () => {
+    const D = MD.data, rep = AU.doctorReport;
+    const rf = Object.keys(D.rareFinds || {}).map(k => [k, D.rareFinds[k].name]);
+    const enemies = Object.keys(D.enemies).sort((a, b) => D.enemies[a].name.localeCompare(D.enemies[b].name)).map(k => [k, D.enemies[k].name + (D.enemies[k].boss ? ' ★' : '')]);
+    return '<div class="adm-grid">' +
+      AU.card('Scenario presets', '<p class="dim">Replace this save with a ready-made one (undoable; take a snapshot first if you want to come back later). The bot saves come from the balance pass of 2026-12-13 and are brought up to date when they load.</p>' +
+        '<div class="adm-btns">' + AU.btn('preset', 'Fresh start', '', ' data-v="fresh"') + AU.btn('preset', 'Max everything', '', ' data-v="max"') + '</div>' +
+        '<div class="adm-btns" style="margin-top:6px">' + PRESETS.map(p => AU.btn('preset', esc(p[1]), '', ' data-v="' + p[0] + '"')).join('') + '</div>') +
+      AU.card('Fight sandbox', '<p class="dim">Fight any enemy with this save, any number of times, in the Balance lab\'s own copy of the game. Reports wins, time to kill and damage per skill. This save is not touched.</p>' +
+        AU.row('Enemy', AU.sel('ad-sb-enemy', enemies)) + AU.row('Fights', AU.num('ad-sb-n', 20, 80)) +
+        '<div class="adm-btns">' + AU.btn('sandbox', '⚔ Open the sandbox', 'primary') + '</div>') +
+      AU.card('Event triggers', '<div class="adm-btns">' + AU.btn('clock', 'Next day (dailies, Trial)', '', ' data-v="86400000"') + AU.btn('clock', 'Next week (Rift, weekly box)', '', ' data-v="604800000"') +
+        AU.btn('cabbage', 'Start Cabbage Season') + AU.btn('season', 'Next Diaries season') + AU.btn('masks', 'Aha offers masks') + AU.btn('miracle', 'Being X: Miracle ready') + '</div>' +
+        (rf.length ? AU.row('Rare find', AU.sel('ad-rf', rf) + AU.btn('rareFind', 'Find it', 'primary')) : '') +
+        '<p class="dim">Day and week jumps move the game clock (Time & saves).</p>') +
+      AU.card('Save doctor', '<div class="adm-btns">' + AU.btn('doctor', 'Check this save', 'primary') + (rep && rep.some(x => x.fix) ? AU.btn('doctorFix', 'Fix ' + rep.filter(x => x.fix).length, 'danger') : '') + '</div>' +
+        (rep ? (rep.length ? '<ol class="adm-log">' + rep.slice(0, 40).map(x => '<li><span class="mono dim">' + esc(x.path) + '</span> ' + esc(x.what) + '</li>').join('') + '</ol>' + (rep.length > 40 ? '<p class="dim">… ' + (rep.length - 40) + ' more.</p>' : '') : '<p class="c-good">No problems found.</p>') : '<p class="dim">Looks for unknown abilities, items, gear and enemies, gear in the wrong slot, a loadout that does not fit the species, values that are not numbers, and anything the loader would clean.</p>')) +
+      '</div>';
+  };
+
+  /* ---------- Inspector ---------- */
+  S.inspect = () => {
+    const s = MD.stats.get(), src = MD.admin.statSources(), f = MD.combat.rt.fight;
+    const keys = Object.keys(s).filter(k => typeof s[k] === 'number' && isFinite(s[k]) && s[k] !== 0).sort();
+    const by = {}; for (const x of src) for (const k in x.vals) (by[k] = by[k] || []).push(x.src + ' ' + (Math.abs(x.vals[k]) < 10 ? +x.vals[k].toFixed(3) : fmt(x.vals[k])));
+    const casts = MD.state.loadout.filter(Boolean).map(id => { let dmg = null; try { const v = MD.abilities.view(id); dmg = v.mult != null ? v.mult : null; } catch (e) {} return '<tr><td>' + esc(MD.abilities.view(id).name) + '</td><td class="mono">' + (MD.combat.canCast(id) ? 'ready' : 'waiting') + '</td><td class="mono">' + (dmg != null ? '×' + dmg : '—') + '</td></tr>'; }).join('');
+    return '<div class="adm-grid">' +
+      AU.card('Current fight', f ? '<div class="adm-facts">' + [['Enemy', esc(f.enemy.def.name) + ' <span class="dim mono">' + f.enemy.id + '</span>'], ['HP', fmt(f.enemy.hp) + ' / ' + fmt(f.enemy.maxHp)], ['ATK', fmt(f.enemy.atk)], ['Armor', fmt(f.enemy.armor)], ['Elapsed', f.elapsed.toFixed(1) + ' s'], ['Damage taken', fmt(f.taken || 0)], ['Statuses', (f.enemy.statuses || []).map(x => x.id).join(', ') || '—'], ['Zone ×', fmt(f.zoneMult)]].map(x => '<div><span class="dim">' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>' : '<p class="dim">No fight right now.</p>') +
+      AU.card('Loadout', casts ? '<table class="adm-table"><thead><tr><th>Skill</th><th>Now</th><th>Power</th></tr></thead><tbody>' + casts + '</tbody></table>' : '<p class="dim">Nothing equipped.</p>') +
+      '</div>' +
+      AU.card('Stats and where they come from', '<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Stat</th><th>Value</th><th>Sources with a mods() hook</th></tr></thead><tbody>' +
+        keys.map(k => '<tr><td class="mono">' + k + '</td><td class="mono">' + (Math.abs(s[k]) < 10 ? +s[k].toFixed(4) : fmt(s[k])) + '</td><td class="dim">' + esc((by[k] || []).join(' · ')) + '</td></tr>').join('') + '</tbody></table></div>' +
+        '<p class="dim">Values are the final computed stats. The sources column lists every system that adds to that stat key right now; skills, species, level and research are folded into the value but not listed. Refreshes when you open the section.</p>');
+  };
+
   /* ---------- Raw state ---------- */
-  S.raw = () => AU.card('Raw state', '<p class="dim">Full control: edit any value, then apply. The JSON is checked and sanitised first, and the change can be undone.</p>' +
-    '<textarea id="ad-json" class="mono adm-json" spellcheck="false" placeholder="Load the current state, edit, apply."></textarea>' +
-    '<div class="adm-btns">' + AU.btn('loadJSON', 'Load current state') + AU.btn('applyJSON', 'Apply JSON', 'danger') + '</div>');
+  S.raw = () => {
+    const st = MD.state, tops = Object.keys(st).sort();
+    const leaves = (o, p, depth, out) => { for (const k in o) { const v = o[k], q = p + '.' + k; if (out.length > 300) break; if (v !== null && typeof v === 'object') { if (depth < 3 && !Array.isArray(v)) leaves(v, q, depth + 1, out); else out.push([q, null]); } else out.push([q, v]); } return out; };
+    return AU.card('State tree', '<p class="dim">Every value, one at a time. Numbers and text apply on Enter, true/false toggles. Lists and deeper objects are edited in the JSON editor below.</p>' +
+      tops.map(k => { const v = st[k]; if (v === null || typeof v !== 'object') return AU.fields([['<span class="mono">' + k + '</span>', k]]);
+        return '<details class="adm-tree" data-dk="adm-raw-' + k + '"><summary class="mono">' + k + ' <span class="dim">' + (Array.isArray(v) ? '[' + v.length + ']' : '{' + Object.keys(v).length + '}') + '</span></summary>' +
+          (Array.isArray(v) ? '<p class="dim mono">' + esc(JSON.stringify(v).slice(0, 300)) + '</p>' : leaves(v, k, 1, []).map(([q, val]) => val === null && typeof MD.admin.getPath(q) === 'object' && MD.admin.getPath(q) !== null ? '<div class="adm-row"><span class="adm-lab mono">' + esc(q.slice(k.length + 1)) + '</span><span class="dim mono">' + esc(JSON.stringify(MD.admin.getPath(q)).slice(0, 80)) + '</span></div>' : AU.fields([[esc(q.slice(k.length + 1)), q]])).join('')) + '</details>'; }).join('')) +
+    AU.card('JSON editor', '<p class="dim">Full control: edit any value, then apply. Before it applies you see every value that will change. The JSON is checked and sanitised first, and the change can be undone.</p>' +
+      '<textarea id="ad-json" class="mono adm-json" spellcheck="false" placeholder="Load the current state, edit, apply."></textarea>' +
+      '<div class="adm-btns">' + AU.btn('loadJSON', 'Load current state') + AU.btn('applyJSON', 'Review and apply', 'danger') + '</div>');
+  };
 
   /* ---------- Log ---------- */
   S.log = () => {
@@ -340,6 +397,22 @@
   const confirm = (title, html, label, fn) => MD.ui.modal({ title, html, buttons: [{ label: 'Cancel' }, { label, cls: 'danger', onClick: () => { run(fn); MD.ui.markDirty('*'); } }] });
   function run(fn) { try { const r = fn(); return r; } catch (e) { MD.ui.toast(esc(e.message || String(e)), 'warn'); return false; } }
   const val = id => { const n = document.getElementById(id); return n ? n.value : ''; };
+
+  /** Presets: bot saves load on demand from data/adminpresets/<id>.js (they are large). */
+  AU.preset = id => {
+    const AD = MD.admin, label = (PRESETS.find(p => p[0] === id) || [id, id === 'max' ? 'Max everything' : 'Fresh start'])[1];
+    const go = () => confirm('Load the preset "' + esc(label) + '"?', '<p>This save is replaced by the preset. Your settings stay. You can undo it from the log.</p>', 'Load preset', () => {
+      if (id === 'fresh' || id === 'max') AD.loadPreset(id, null, label); else AD.loadPreset('code', MD.adminPresets[id], label);
+      MD.ui.toast('Preset loaded: ' + esc(label)); });
+    if (id === 'fresh' || id === 'max' || (MD.adminPresets && MD.adminPresets[id])) return go();
+    const sc = document.createElement('script'); sc.src = 'data/adminpresets/' + id + '.js';
+    sc.onload = go; sc.onerror = () => MD.ui.toast('Could not load the preset file.', 'warn'); document.head.appendChild(sc);
+  };
+  /** Fight sandbox: the Balance lab page runs it on its own copy of the game; the save travels in the URL. */
+  AU.sandbox = () => {
+    const code = MD.saveManager.exportString(), q = 'sandbox=1&enemy=' + encodeURIComponent(val('ad-sb-enemy')) + '&n=' + (Math.max(1, Math.min(500, +val('ad-sb-n') || 20)));
+    window.open('lab.html#' + q + '&save=' + encodeURIComponent(code), '_blank');
+  };
 
   AU.act = (d) => {
     if (!MD.admin.on()) return;
@@ -360,8 +433,23 @@
         case 'undo': { const w = AD.undo(); if (w) MD.ui.toast('Undone: ' + esc(w)); break; }
         case 'heal': AD.heal(); break;
         case 'kill': AD.killEnemy(); break;
-        case 'skip': AD.timeSkip(d.v); break;
-        case 'skipN': AD.timeSkip(val('ad-skip')); break;
+        case 'skip': AD.skipLong(d.v); break;
+        case 'skipN': AD.skipLong(val('ad-skip')); break;
+        case 'ticks': AD.realTicks(val('ad-ticks'), () => MD.ui.markDirty('admin'), () => { MD.ui.toast('Real ticks done.'); MD.ui.markDirty('*'); }); break;
+        case 'clock': AD.shiftClock(+d.v); break;
+        case 'clockReset': AD.shiftClock(null); break;
+        case 'export': MD.ui.act('exportSave'); return;
+        case 'import': MD.ui.act('importSave'); return;
+        case 'slotCopy': confirm('Copy this save into slot ' + d.v + '?', '<p>Whatever is in slot ' + d.v + ' now is replaced. This cannot be undone.</p>', 'Copy', () => { MD.saveManager.copyTo(+d.v); MD.ui.toast('Copied to slot ' + d.v + '.'); }); return;
+        case 'preset': AU.preset(d.v); return;
+        case 'sandbox': AU.sandbox(); return;
+        case 'cabbage': AD.shiftClock(Math.max(0, MD.cabbage.nextStart() - Date.now()) + 1000); break;
+        case 'season': AD.shiftClock(MD.diaries.left() + 1000); break;
+        case 'masks': AD.offerMasks(); break;
+        case 'miracle': AD.setPath('beingX.miracle', true); break;
+        case 'rareFind': AD.giveRareFind(val('ad-rf')); break;
+        case 'doctor': AU.doctorReport = AD.doctor(); break;
+        case 'doctorFix': AD.doctorFix(); AU.doctorReport = AD.doctor(); break;
         case 'snap': AD.snapshot(); MD.ui.toast('Snapshot taken.'); break;
         case 'snapL': AD.snapshot(val('ad-snap-label')); MD.ui.toast('Snapshot taken.'); break;
         case 'snapLoad': confirm('Load this snapshot?', '<p>The current save is replaced by the snapshot. You can undo it from the log.</p>', 'Load snapshot', () => AD.loadSnapshot(+d.v)); return;
@@ -414,7 +502,9 @@
         case 'fpsAll': AD.op('', () => { const f = MD.state.fps; (MD.data.fpsLevels || []).forEach((l, i) => { f.cleared[l.id || i] = true; }); f.all = true; return 'every Demon Purge level cleared'; }); break;
         case 'unique': AD.setUnique(val('ad-uq').split(':')[0], val('ad-uq').split(':')[1]); break;
         case 'loadJSON': { const t = document.getElementById('ad-json'); if (t) t.value = AD.stateJSON(); return; }
-        case 'applyJSON': confirm('Replace the whole state?', '<p>The JSON in the box replaces this save (checked and sanitised first). You can undo it from the log.</p>', 'Apply JSON', () => { AD.applyJSON(val('ad-json')); MD.ui.toast('State replaced.'); }); return;
+        case 'applyJSON': { let o; try { o = JSON.parse(val('ad-json')); } catch (e) { throw new Error('Not valid JSON: ' + e.message); }
+          const ch = AD.diff(o, 60), txt = ch.length ? '<ol class="adm-log mono" style="font-size:12px">' + ch.map(c => '<li>' + esc(c.path) + ': ' + esc(JSON.stringify(c.from) || '—').slice(0, 40) + ' → ' + esc(JSON.stringify(c.to) || '—').slice(0, 40) + '</li>').join('') + '</ol>' + (ch.length >= 60 ? '<p class="dim">… and more.</p>' : '') : '<p>Nothing changes.</p>';
+          confirm('Apply these changes?', '<p>' + (ch.length >= 60 ? '60+' : ch.length) + ' values change (checked and sanitised first; you can undo it from the log):</p>' + txt, 'Apply JSON', () => { AD.applyJSON(val('ad-json')); MD.ui.toast('State replaced.'); }); return; }
       }
     });
     MD.ui.markDirty('admin');

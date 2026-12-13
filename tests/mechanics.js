@@ -321,6 +321,17 @@ AD.setBuilding('residential',3);ok(MD.state.tempest.buildings.residential===3,'a
 AD.setAlly('ranga',true);ok(!!MD.state.tempest.allies.ranga,'admin: recruit an ally');AD.setAlly('ranga',false);ok(!MD.state.tempest.allies.ranga,'admin: dismiss an ally');
 AD.clearRaid('destroyer');AD.resetRaid('destroyer');ok(!MD.state.raids.cleared.destroyer,'admin: reset a raid');
 const pc=MD.prestige.count();AD.reincarnateNow();ok(MD.prestige.count()===pc+1,'admin: reincarnate now at any species');}
+// v1.110.0 admin console: testing tools
+{const AD=MD.admin;
+const e0=MD.state.resources.essence;AD.skipLong(2*1440);ok(MD.state.resources.essence>e0&&/2d|48/.test(AD.history[AD.history.length-1].what),'admin: skip past the 24 h limit (offline model)');
+MD.state.items.bogusItem=3;MD.state.loadout.push('nope');const rep=AD.doctor();ok(rep.some(x=>/unknown item/.test(x.what))&&rep.some(x=>/do not own/.test(x.what)),'save doctor: finds unknown items and a bad loadout');
+AD.doctorFix();ok(!AD.doctor().some(x=>x.fix)&&!('bogusItem' in MD.state.items)&&MD.state.loadout.length===MD.evolution.slotCount(),'save doctor: fixes them');
+const j=JSON.parse(AD.stateJSON());j.resources.essence=77;ok(AD.diff(j).length===1&&AD.diff(j)[0].path==='resources.essence','admin: the raw editor shows exactly what changes');
+ok(Array.isArray(AD.statSources()),'admin: stat sources');
+AD.loadPreset('max',null,'max');ok(Object.keys(MD.state.abilities).length>300&&MD.state.realm.unlocked.between&&MD.admin.on()&&MD.state.flags.adminUsed,'admin: Max everything preset');
+AD.loadPreset('fresh',null,'fresh');ok(MD.state.player.level===1&&Object.keys(MD.state.abilities).length===2&&MD.admin.on(),'admin: Fresh start preset keeps admin');
+const code=require('fs').readFileSync(__dirname+'/../data/adminpresets/bot003.js','utf8').match(/= '([^']+)'/)[1];AD.loadPreset('code',code,'3 h');ok(MD.state.realm.current==='fate'&&MD.admin.on(),'admin: a bot preset loads (and migrates)');
+AD.undo();ok(MD.state.player.level===1,'admin: undo a preset');}
 MD.admin.revoke();ok(!MD.admin.on()&&!MD.admin.god()&&MD.admin.speed()===1&&MD.admin.history.length===0,'admin: access removed');
 }
 // ---- crafting result, Steal class ----
@@ -2496,8 +2507,8 @@ MD.prestige.reincarnate(true);ok(!MD.realms.attuned('spiritCore'),'reincarnation
 
 // Balance lab (v1.96.0): lab.html runs index.html's scripts (no ui.js / main.js), in order, then the bot and the page
 {const lab=fs.readFileSync(root+'/lab.html','utf8'),src=s=>[...s.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
-const want=src(html).filter(f=>!/ui\.js|main\.js/.test(f)).concat(['scripts/balancebot.js','scripts/labpage.js']);
-ok(src(lab).join()===want.join(),'lab.html loads the same scripts as index.html (minus ui.js / main.js), then balancebot.js and labpage.js');
+const want=src(html).filter(f=>!/ui\.js|main\.js|adminui\.js/.test(f)).concat(['scripts/balancebot.js','scripts/labpage.js','scripts/sandbox.js']);
+ok(src(lab).join()===want.join(),'lab.html loads the same scripts as index.html (minus ui.js / adminui.js / main.js), then balancebot.js, labpage.js and the fight sandbox');
 ok(!/<(script|link)[^>]+(src|href)="https?:/.test(lab)&&lab.indexOf('localStorage')>0&&lab.indexOf('MD_LAB_CLOCK')>0,'lab.html loads nothing from other sites, hides storage and fakes the clock before the game');
 ok(!src(html).some(f=>/balancebot|labpage/.test(f)),'the game itself does not load the balance bot');}
 
