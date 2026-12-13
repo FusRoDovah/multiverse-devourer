@@ -11,7 +11,7 @@
   const LT = MD.loot = {
     st() { return MD.state.loot; },
     /** Ordinary fights only: no raids, Tower, Grail War or dungeons. */
-    ordinary() { const rt = MD.combat.rt; return !rt.raid && !MD.tower.active() && !MD.grailWar.active() && !MD.dungeons.active(); },
+    ordinary() { const rt = MD.combat.rt; return !rt.raid && !MD.tower.active() && !MD.grailWar.active() && !MD.simrun.active() && !MD.dungeons.active(); },
     luckMult() { return MD.equipment.luckMult(MD.stats.get().luck || 0); },
 
     /* ---------- Named Monsters ---------- */

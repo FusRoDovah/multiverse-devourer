@@ -955,3 +955,16 @@ body.retro #main { padding-bottom: 190px; }
 .fps-acts .fire { width: 76px; height: 76px; border-radius: 50%; background: rgba(200,40,20,.6); }
 @media (pointer: coarse) { .fps-touch { display: flex; } }
 .fps-card .item-row.locked { opacity: .55; }
+
+/* Simulated Run (v1.107.0, PATHSTRIDER): blessing pick cards and chips, tinted by Path */
+.sr-offer { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.sr-card { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 10px; border-radius: 10px; border: 1px solid var(--line, rgba(255,255,255,.15)); background: var(--panel-2, rgba(255,255,255,.04)); color: inherit; font: inherit; cursor: pointer; border-top: 3px solid var(--sr, #9aa4b2); }
+.sr-card:hover { background: var(--panel-3, rgba(255,255,255,.08)); }
+.sr-card.other { border-style: dashed; border-top-style: solid; }
+.sr-card .sr-stars { color: #f4c542; letter-spacing: 1px; font-size: 12px; }
+.sr-chip { border-left: 3px solid var(--sr, #9aa4b2); }
+.sr-banner { border-left: 4px solid var(--sr, #9aa4b2); }
+.sr-last { margin-top: 8px; padding: 8px; border-radius: 8px; background: var(--panel-2, rgba(255,255,255,.04)); }
+.sr-destruction { --sr: #e0603a; } .sr-erudition { --sr: #c58cff; } .sr-preservation { --sr: #e8b85a; }
+.sr-hunt { --sr: #6fd3a8; } .sr-abundance { --sr: #8fe36a; } .sr-harmony { --sr: #ffd36a; }
+.sr-nihility { --sr: #9a8cc4; } .sr-remembrance { --sr: #7fd0ff; } .sr-elation { --sr: #ff6fa8; }

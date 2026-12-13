@@ -112,7 +112,7 @@
 
     /* ---------- Penalty Zone ---------- */
     /** The penalty runs only in ordinary zone fights (no raid, dungeon, Tower or Grail War). */
-    ordinary() { const Cb = MD.combat; return !(Cb.rt.raid || MD.dungeons.active() || MD.tower.active() || (MD.grailWar && MD.grailWar.active && MD.grailWar.active())); },
+    ordinary() { const Cb = MD.combat; return !(Cb.rt.raid || MD.dungeons.active() || MD.tower.active() || (MD.grailWar && MD.grailWar.active && MD.grailWar.active()) || (MD.simrun && MD.simrun.active())); },
     penaltyOn() { const p = SY.awakened() && SY.st().penalty; return !!(p && p.active && SY.ordinary()); },
     penaltyStart() {
       const p = SY.st().penalty; if (!p || p.active || !SY.ordinary()) return false;
@@ -172,7 +172,7 @@
 
     /* ---------- Combat hooks ---------- */
     onVictory(p) {
-      if (!SY.awakened() || p.raid || p.tower || p.grailWar || p.dungeon) return;
+      if (!SY.awakened() || p.raid || p.tower || p.grailWar || p.dungeon || p.simrun) return;
       const S = SY.st(), st = MD.state;
       if (st.player.hp > 0 && st.player.hp < MD.stats.get().maxHp * 0.01) S.counters.clutch = (S.counters.clutch || 0) + 1;
       if (S.jobQuest) {
@@ -182,7 +182,7 @@
       }
     },
     onDefeat(p) {
-      if (!SY.awakened() || p.raid || p.tower || p.grailWar || p.dungeon) return;
+      if (!SY.awakened() || p.raid || p.tower || p.grailWar || p.dungeon || p.simrun) return;
       const S = SY.st();
       if (S.penalty && S.penalty.active && SY.ordinary()) SY.penaltyEnd(false);
       if (S.jobQuest && S.jobQuest.kills) { S.jobQuest.kills = 0; MD.log('⬛ [SYSTEM] You fell in the Hall of Knights. The trial starts over.', 'danger'); }

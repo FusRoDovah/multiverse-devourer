@@ -37,7 +37,7 @@
       return [
         { ok: AS.livesSince() >= R.REQ_LIVES, text: R.REQ_LIVES + ' reincarnations since ' + (AS.st().count ? 'your last ascension' : 'the beginning') + ' (' + Math.min(AS.livesSince(), R.REQ_LIVES) + '/' + R.REQ_LIVES + ')' },
         { ok: !!(p && p.bossesDefeated && p.bossesDefeated[fb.zone]), text: 'Defeat ' + MD.data.enemies[fb.boss].name + ' (' + MD.data.realms[fb.realm].name + ') in this life' },
-        { ok: !MD.raids.active() && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active(), text: 'Not in a raid, dungeon, Tower climb or Grail War match' }
+        { ok: !MD.raids.active() && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active() && !MD.simrun.active(), text: 'Not in a raid, dungeon, Tower climb or Grail War match' }
       ];
     },
     canAscend() { return AS.reqs().every(r => r.ok); },

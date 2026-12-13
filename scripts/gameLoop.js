@@ -30,7 +30,7 @@
       MD.ciel.tick(dt);
       MD.starrail.tick(dt); // Silver Wolf LV.999: God Mode when everything is done
       MD.grailWar.tick(dt); MD.grailWar.sealTick(); // Grail War automation research (live only)
-      MD.rareFinds.tick(dt); MD.system.tick(dt); MD.styles.tick(); MD.achievements.tick(dt); MD.codes.tickSplits(); MD.codes.tick(); MD.ascension.tick(dt); MD.rift.tick();
+      MD.rareFinds.tick(dt); MD.system.tick(dt); MD.styles.tick(); MD.simrun.tick(); MD.achievements.tick(dt); MD.codes.tickSplits(); MD.codes.tick(); MD.ascension.tick(dt); MD.rift.tick();
       if (MD.admin.god()) { const s = MD.stats.get(); MD.state.player.hp = s.maxHp; MD.state.player.mana = s.maxMana; }
       MD.state.meta.playtime += dt; MD.statistics.tick(dt);
     },

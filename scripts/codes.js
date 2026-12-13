@@ -221,7 +221,7 @@
     /** Every loop tick: IRONMAN's pending end of a life. */
     tick() {
       const st = MD.state; if (!st || !st.flags.ironmanDeath) return;
-      if (MD.raids.active() || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active()) return; // their failure handling finishes first
+      if (MD.raids.active() || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || MD.simrun.active()) return; // their failure handling finishes first
       st.flags.ironmanDeath = false;
       if (!NC.on('ironman')) return;
       NC.permadeath();

@@ -70,7 +70,7 @@
     MD.bus.emit('starrail:cocoon'); MD.bus.emit('player:revived'); return true;
   };
   MD.bus.on('combat:defeat', p => {
-    const st = MD.state, c = C().castorice; if (!st || p.raid || p.tower || p.grailWar || p.dungeon || st.abilities.castorice) return;
+    const st = MD.state, c = C().castorice; if (!st || p.raid || p.tower || p.grailWar || p.dungeon || p.simrun || st.abilities.castorice) return;
     if (st.realm.current !== 'starrail' || !st.raids.cleared[c.raid]) return; const z = MD.combat.zone(); if (!z || c.zones.indexOf(z.id) < 0) return;
     MD.abilities.acquire('castorice', 'Amphoreus');
     MD.log('🦋 Purple butterflies — and a voice from very close, though no one touches you: "Don\'t move. You\'re not dead yet, and I would like it to stay that way." Castorice, the Maiden of Death, wraps you in a Mooncocoon. From now on, once every few minutes, a killing blow will not take you.', 'level');
