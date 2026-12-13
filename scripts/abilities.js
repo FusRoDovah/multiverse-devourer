@@ -25,6 +25,7 @@
 
   const A = MD.abilities = {
     MASTERY_MAX: MASTERY.length,
+    MASTERY_PTS: MASTERY, // cumulative points per mastery level (admin panel sets mastery by level)
     owned(id) { return !!MD.state.abilities[id]; },
     def(id) { return MD.data.abilities[id]; },
     list() { return Object.keys(MD.state.abilities); },

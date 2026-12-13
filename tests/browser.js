@@ -478,12 +478,18 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(!(await page.evaluate(() => MD.admin.on())), 'wrong admin code refused via UI');
   await page.fill('#admin-code', 'RIMURU-TEMPEST'); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.admin.on() && MD.ui.tab === 'admin' && !document.querySelector('.tabs [data-tab="admin"]').hidden), 'admin code opens the Admin tab');
-  await page.selectOption('#ad-item', 'magicOre'); await page.fill('#ad-item-n', '77');
-  const ore0 = await page.evaluate(() => MD.resources.itemCount('magicOre'));
-  await page.click('[data-action="admin"][data-op="item"]'); await page.waitForTimeout(200);
+  // v1.108.0 Admin console: sections, item editor, god mode, undo, search
+  await page.click('[data-action="adm"][data-op="sec"][data-v="items"]'); await page.waitForTimeout(200);
+  await page.fill('[data-f="itFilter"]', 'magic ore'); await page.press('[data-f="itFilter"]', 'Enter'); await page.waitForTimeout(300);
+  await page.fill('[data-f="itSet"][data-id="magicOre"]', '777'); await page.press('[data-f="itSet"][data-id="magicOre"]', 'Enter'); await page.waitForTimeout(200);
   const ore1 = await page.evaluate(() => MD.resources.itemCount('magicOre'));
-  ok(ore1 >= ore0 + 77 && ore1 <= ore0 + 80, 'admin: give items via UI'); // combat may absorb a little ore meanwhile
-  await page.click('[data-action="admin"][data-op="god"]'); ok(await page.evaluate(() => MD.admin.god()), 'admin: god mode via UI');
+  ok(ore1 >= 777 && ore1 <= 780, 'admin: set an item count via UI'); // combat may absorb a little ore meanwhile
+  await page.click('[data-action="adm"][data-op="god"]'); ok(await page.evaluate(() => MD.admin.god()), 'admin: god mode via UI');
+  await page.click('[data-action="adm"][data-op="undo"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.resources.itemCount('magicOre') < 777 && MD.admin.on()), 'admin: undo takes back the last change');
+  await page.fill('.adm-search', 'ifrit'); await page.press('.adm-search', 'Enter'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /Ifrit/.test(document.querySelector('.panel.active .adm-main').textContent)), 'admin: search finds things by name');
+  await page.click('[data-action="adm"][data-op="god"]'); ok(await page.evaluate(() => MD.admin.god()), 'admin: god mode back on via UI');
   await page.screenshot({ path: path.join(out, '22-admin.png'), fullPage: true });
   await clickTab('settings'); await page.waitForTimeout(300);
   await page.click('[data-action="adminRevoke"]'); await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);

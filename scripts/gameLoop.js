@@ -43,7 +43,7 @@
         acc = 0;
         if (sum && sum.seconds >= 60) MD.bus.emit('offline:summary', sum);
       } else {
-        acc += dt * (MD.admin ? MD.admin.speed() : 1) * MD.rareFinds.speed(); // Coffee Jelly: twice as fast
+        acc += dt * (MD.admin ? MD.admin.rate() : 1) * MD.rareFinds.speed(); // Coffee Jelly: twice as fast
         let n = 0;
         while (acc >= STEP && n < MAX_STEPS) { L.simulate(STEP); acc -= STEP; n++; }
         if (n >= MAX_STEPS) acc = 0;
