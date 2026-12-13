@@ -74,6 +74,7 @@
     highRoller: { cat: 'realms', name: 'High Roller', desc: 'Score 50 points in one High-Roller Night week.', pts: 20, title: 'High Roller', check: st => !!(st.den.week && st.den.week.best >= 50), progress: st => n((st.den.week && st.den.week.best) || 0, 50) },
     unreasonablyLucky: { cat: 'secret', secret: true, name: 'Unreasonably Lucky', desc: 'Reach 500 luck. The dice have stopped trying.', pts: 15, title: 'Unreasonably Lucky', check: st => (MD.stats.get().luck || 0) >= 500 },
     jackpot: { cat: 'secret', secret: true, name: 'THAT\'S NOT FAIR', desc: 'Hit a jackpot kill.', pts: 10, check: st => (st.stats.luckJackpots || 0) > 0 },
+    demonPurge: { cat: 'secret', secret: true, name: 'Rip and Tear… Politely', desc: 'Clear all three levels of Demon Purge.', pts: 15, title: 'Purger', check: st => !!(st.fps && st.fps.all) },
     universeGaveUp: { cat: 'secret', secret: true, name: 'The Universe Gave Up', desc: 'Have 100 failed drops drop anyway.', pts: 15, title: 'Probability: Irrelevant', check: st => (st.stats.luckSaves || 0) >= 100, progress: st => n(st.stats.luckSaves || 0, 100) },
     namedFirst: { cat: 'secret', secret: true, name: 'A Name Is Power', desc: 'Catch a Named Monster before it runs.', pts: 10, check: st => (((st.loot || {}).named || {}).caught || 0) > 0 },
     namedStreak: { cat: 'secret', secret: true, name: 'Gotta Name Them All', desc: 'Catch 10 Named Monsters in a row.', pts: 20, title: 'Name Hunter', check: st => (((st.loot || {}).named || {}).best || 0) >= 10, progress: st => n(((st.loot || {}).named || {}).best || 0, 10) },

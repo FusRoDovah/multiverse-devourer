@@ -2847,4 +2847,51 @@ const ab=st.predator.autoAbsorb;ST.command('absorb');ok(st.predator.autoAbsorb!=
 ok(!('jura:x' in s2.styles.ranks)&&!('nowhere:y' in s2.styles.ranks)&&s2.styles.ranks['jura:sealedCave']===2&&s2.styles.mask.offer===null&&s2.styles.mask.active===null&&!s2.styles.badges.nowhere,'save: junk is cleaned');}
 }
 
+console.log('Demon Purge (v1.106.0)');
+{MD.newGame();const F=MD.fps,LV=MD.data.fpsLevels,EN=MD.data.fpsEnemies,S=()=>MD.state.fps;
+ok(MD.data.codes.ripAndTear&&MD.data.codes.ripAndTear.code==='RIP-AND-TEAR'&&!MD.data.codes.ripAndTear.kind,'code RIP-AND-TEAR is a fun code (no rules change)');
+// every map: rectangular, walled in, one start, one exit; key and door come together; start → key → (door opens) → exit is walkable
+const mapOk=lv=>{const m=lv.map,w=m[0].length,cnt=c=>m.join('').split(c).length-1;if(m.some(r=>r.length!==w))return 'not rectangular';
+ if(m[0].replace(/#/g,'')||m[m.length-1].replace(/#/g,'')||m.some(r=>'#%&'.indexOf(r[0])<0||'#%&'.indexOf(r[w-1])<0))return 'open border';
+ if(cnt('P')!==1||cnt('E')!==1)return 'start/exit count';if((cnt('K')>0)!==(cnt('D')>0))return 'key without door';
+ const legal='#%&D.PHAKE'+Object.keys(EN).join('');if(m.join('').split('').some(c=>legal.indexOf(c)<0))return 'unknown cell';
+ const find=c=>{for(let y=0;y<m.length;y++){const x=m[y].indexOf(c);if(x>=0)return [x,y];}},reach=(from,doors)=>{const seen={},q=[from];seen[from]=1;
+  while(q.length){const [x,y]=q.shift();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,c=m[ny][nx],k=[nx,ny]+'';if(seen[k]||'#%&'.indexOf(c)>=0||(c==='D'&&!doors))continue;seen[k]=1;q.push([nx,ny]);}}return seen;};
+ const p=find('P'),e=find('E')+'',k=find('K');if(k&&!reach(p,false)[k+''])return 'key unreachable';if(k&&reach(p,false)[e])return 'exit reachable without the door';if(!reach(p,true)[e])return 'exit unreachable';return '';};
+LV.forEach(lv=>{const why=mapOk(lv);ok(!why,'map '+lv.id+' is sound'+(why?' ('+why+')':''));});
+ok(LV[LV.length-1].boss&&LV[LV.length-1].map.join('').indexOf('B')>=0,'the last level has the boss');
+ok(F.unlocked(0)&&!F.unlocked(1)&&F.start(1)===null,'levels unlock in order');
+let r=F.start(0);ok(r&&F.run===r&&S().runs===1&&r.enemies.length>0&&r.pickups.some(p=>p.kind==='K'),'start: a run with enemies, pickups and the key');
+// melee: put a goblin in front of the slime
+const g=r.enemies.find(e=>e.type==='g');g.x=r.x+Math.cos(r.a)*0.9;g.y=r.y+Math.sin(r.a)*0.9;const hp0=g.hp;F.fire(r);ok(g.hp===hp0-MD.data.fpsWeapons.blade.dmg,'Water Blade hits what is in front');
+ok(!F.fire(r),'… then waits for its cooldown');
+r.acid=0;r.cds={};r.weapon='acid';ok(!F.fire(r)&&r.weapon==='blade','no acid: Acid Spit falls back to the blade');
+r.cds={};r.weapon='predator';g.alive=true;g.hp=g.max;const k0=S().kills;r.hp=50;F.fire(r);ok(!g.alive&&g.devoured&&S().kills===k0+1&&r.hp===60,'Predator devours a monster in front (+10 HP)');
+// pickups
+const h=r.pickups.find(p=>p.kind==='H');r.hp=50;r.x=h.x;r.y=h.y;F.step(0.01,{});ok(r.hp===50+MD.data.fpsConfig.pickups.H&&r.pickups.indexOf(h)<0,'herbs heal');
+const kp=r.pickups.find(p=>p.kind==='K');r.x=kp.x;r.y=kp.y;F.step(0.01,{});ok(r.key,'the key is picked up');
+// door: find D, stand next to it, walk in
+const dy=r.grid.findIndex(row=>row.indexOf('D')>=0),dx=r.grid[dy].indexOf('D');r.key=false;F.tryDoor(r,dx+0.5,dy+0.5);ok(r.grid[dy][dx]==='D','a locked door stays shut without the key');
+r.key=true;F.tryDoor(r,dx+0.5,dy+0.5);ok(r.grid[dy][dx]==='.','… and opens with it');
+// exit → first clear
+const box0=JSON.stringify(MD.state.resources||{}),ex=r.pickups.find(p=>p.kind==='E');r.t=42;r.x=ex.x;r.y=ex.y;F.step(0.01,{});
+ok(r.over&&r.over.won&&r.over.first&&r.over.rewards.length>0&&S().cleared.caves&&S().best.caves===42,'reaching the exit clears the level: reward box, best time');
+ok(F.unlocked(1),'… and opens the next level');
+r=F.start(0);const ex2=r.pickups.find(p=>p.kind==='E');r.t=99;r.x=ex2.x;r.y=ex2.y;F.step(0.01,{});ok(r.over.won&&!r.over.first&&!r.over.rewards.length&&!r.over.record&&S().best.caves===42,'a second clear gives no box and keeps the better time');
+// boss gate
+S().cleared.castle=true;r=F.start(2);ok(r&&F.boss(r),'the Burning Gate has its keeper');
+const ex3=r.pickups.find(p=>p.kind==='E');r.enemies.forEach(e=>{if(!EN[e.type].boss)e.alive=false;});r.x=ex3.x;r.y=ex3.y;F.step(0.01,{});ok(!r.over&&r.pickups.indexOf(ex3)>=0,'the exit stays sealed while the boss lives');
+const b=F.boss(r);r.cds={};r.weapon='predator';b.x=r.x+Math.cos(r.a)*1.5;b.y=r.y+Math.sin(r.a)*1.5;const bh=b.hp;F.fire(r);ok(b.alive&&Math.abs((bh-b.hp)-b.max*MD.data.fpsWeapons.predator.bossShare)<1e-6,'Predator only bites a quarter off the boss');
+F.damage(r,b,1e9);ok(!b.alive&&!F.boss(r),'the boss can fall');
+F.step(0.01,{});ok(r.over&&r.over.won&&r.over.all&&S().all,'clearing all three: the big box');
+MD.achievements.check(false);ok(MD.achievements.has?MD.achievements.has('demonPurge'):!!(MD.state.achievements&&(MD.state.achievements.unlocked||MD.state.achievements)['demonPurge']),'… and the secret achievement');
+// defeat
+r=F.start(0);r.hp=1;r.enemies.forEach(e=>{e.seen=true;e.cd=0;e.x=r.x+0.5;e.y=r.y;});for(let i=0;i<50&&!r.over;i++)F.step(0.05,{});ok(r.over&&!r.over.won,'monsters can purge the slime');
+F.quit();ok(F.run===null,'leaving clears the run');
+// saves
+const o=JSON.parse(JSON.stringify(MD.state));o.fps.cleared.bogus=true;o.fps.best.bogus=3;o.fps.best.castle=-1;o.fps.runs='x';o.fps.all=true;o.fps.cleared.hell=false;MD.state=o;MD.state&&F.sanitize(MD.state);
+ok(!S().cleared.bogus&&!S().best.bogus&&!('castle' in S().best)&&S().runs===0&&!S().all,'save cleaning drops unknown levels and bad numbers');
+MD.newGame();ok(S()&&S().runs===0&&typeof S().cleared==='object','new games start with an empty Demon Purge record');
+}
+
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
