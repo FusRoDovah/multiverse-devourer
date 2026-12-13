@@ -119,7 +119,8 @@
       if (res === 'lose' && r() < DG.luckSave()) { res = 'draw'; saved = true; st.saves++; }
       if (res === 'draw') { st.draws++; MD.bus.emit('den:changed'); return { res, mine, hers: nx.hers, saved }; } // a draw costs nothing; throw again
       st.purse--; DG.pay(stake);
-      if (res === 'win') { DG.win(stake * c.payout); st.won++; DG.score('rps'); st.streak++; st.best = Math.max(st.best, st.streak); if (st.streak % c.streakChip === 0) DG.chip(1); }
+      if (res === 'win') { DG.win(stake * c.payout); st.won++; DG.score('rps'); st.streak++; st.best = Math.max(st.best, st.streak); if (st.streak % c.streakChip === 0) DG.chip(1);
+        if (st.won >= MD.data.utilityConfig.rpsWins && !MD.abilities.owned('partyTricks')) MD.abilities.acquire('partyTricks', 'Aqua pays her debts in party tricks'); }
       else { st.lost++; st.streak = 0; }
       MD.bus.emit('den:changed');
       return { res, mine, hers: nx.hers, saved, stake };

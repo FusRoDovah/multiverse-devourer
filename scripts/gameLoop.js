@@ -25,6 +25,7 @@
       MD.cabbage.tick();
       MD.caravans.tick(); MD.army.tick();
       MD.pups.tick();
+      MD.utility.tick(dt); // utility skills (Food Chain, autopilots, the time bank)
       MD.tech.tick();
       MD.cloud.tick(dt);
       MD.ciel.tick(dt);

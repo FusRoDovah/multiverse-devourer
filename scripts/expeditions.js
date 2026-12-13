@@ -123,7 +123,8 @@
             const a = Math.floor(x.absorbCarry); x.absorbCarry -= a;
             const got = a > 0 ? MD.predator.absorbQuiet(id, z.mult, a) : {};
             const it = x.earned.items || (x.earned.items = {});
-            for (const k in got) { it[k] = (it[k] || 0) + got[k]; out.items[k] = (out.items[k] || 0) + got[k]; }
+            for (const k in got) { const tx = MD.utility.trailExtra(x, k, got[k]); if (tx) { MD.resources.addItem(k, tx); got[k] += tx; } // Analyst: the trailed material ×1.5
+              it[k] = (it[k] || 0) + got[k]; out.items[k] = (out.items[k] || 0) + got[k]; }
           }
         }
         MD.abilities.gainMastery('duplicate', dt / 120);

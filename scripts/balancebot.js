@@ -198,6 +198,15 @@
       { const H = MD.data.systemHidden, val = id => { const m = H[id].mods; return (m.dmgPct || 0) * 2 + (m.atkPct || 0) * 2 + (m.hpPct || 0) + (m.bossDmgPct || 0) + (m.xpPct || 0) * 0.5 + (m.essencePct || 0) * 0.5; }; // wear the strongest title
         const best = Object.keys(Y.hidden).sort((a, b) => val(b) - val(a))[0]; if (best && Y.title !== best && val(best) > (Y.title ? val(Y.title) : 0)) SY.setTitle(best); }
     }
+    /** Utility skills (v1.111.0): autopilots on, the egg every day, the time bank spent when full, and its most
+        plentiful trade good in the vault. */
+    function utilityBot() {
+      const UT = MD.utility, u = UT.st();
+      u.gospel = true; u.mitsugoshi = true; u.autoBreed = true;
+      if (UT.eggReady()) UT.egg();
+      if (UT.has('spiritTimeRoom') && UT.bank() >= MD.data.utilityConfig.bankCap - 60 && UT.canSpend(3600)) UT.spend(3600);
+      if (UT.has('treasuryGuardian') && !u.vault) { const g = Object.keys(MD.state.items).filter(it => MD.data.tradeGoods[it] && UT.vaultable(it)); if (g.length) UT.setVault(g.sort((a, b) => MD.resources.itemCount(b) - MD.resources.itemCount(a))[0]); }
+    }
     function bot() {
       const S = MD.state, Ev = MD.evolution;
       systemBot();
@@ -210,6 +219,7 @@
         else { S.loadout = keep; S.stand = ks[0]; S.hero = ks[1]; S.servant = ks[2]; MD.stats.invalidate(); }
       }
       for (const id of Object.keys(MD.data.research)) if (MD.sage.canStart(id)) MD.sage.start(id);
+      utilityBot();
       smartTick();
       if (Ev.canEvolveSpecies()) { Ev.evolveSpecies(); b.mark('sp:' + Ev.ev().species, 'evolve', 'Evolved: ' + Ev.species().name); }
       for (const sk of ['predator', 'greatSage']) if (Ev.canEvolveUnique(sk)) { Ev.evolveUnique(sk); b.mark('u:' + sk + Ev.tier(sk), 'evolve', 'Unique skill: ' + Ev.uniqueName(sk)); }

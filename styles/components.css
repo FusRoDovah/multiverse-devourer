@@ -968,3 +968,7 @@ body.retro #main { padding-bottom: 190px; }
 .sr-destruction { --sr: #e0603a; } .sr-erudition { --sr: #c58cff; } .sr-preservation { --sr: #e8b85a; }
 .sr-hunt { --sr: #6fd3a8; } .sr-abundance { --sr: #8fe36a; } .sr-harmony { --sr: #ffd36a; }
 .sr-nihility { --sr: #9a8cc4; } .sr-remembrance { --sr: #7fd0ff; } .sr-elation { --sr: #ff6fa8; }
+
+/* Utility skills card (Inventory › Materials, v1.111.0) */
+.util-card h3 { margin: 0; font-size: 14px; }
+.util-card hr.soft { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
