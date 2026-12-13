@@ -1065,6 +1065,19 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => /RESULTS/.test(document.querySelector('.panel.active').textContent) && !!document.querySelector('.uk-rank.r-P')), 'BLOOD-IS-FUEL: the Results Screen shows the last rank');
   await page.screenshot({ path: path.join(out, '64-results.png') });
   await page.evaluate(() => { MD.codes.toggle('bloodIsFuel'); MD.ui.applySettings(); MD.ui.markDirty('*'); });
+  // Demon Purge (v1.106.0): RIP-AND-TEAR shows the card; Play opens the shooter, it draws, moves, and Esc leaves
+  await page.evaluate(() => { MD.codes.redeem('RIP-AND-TEAR'); MD.ui.setTab('raids'); MD.ui.rqView = 'events'; MD.ui.markDirty('*'); }); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !!document.querySelector('.fps-card') && document.querySelectorAll('[data-action="fpsPlay"]').length === 3 && document.querySelectorAll('.fps-card [data-action="fpsPlay"][disabled]').length === 2), 'RIP-AND-TEAR: Demon Purge card in Events & Minigames (later levels locked)');
+  await page.click('.fps-card [data-action="fpsPlay"][data-i="0"]'); await page.waitForTimeout(400);
+  const fp0 = await page.evaluate(() => ({ open: MD.fpsView.isOpen(), x: MD.fps.run && MD.fps.run.x, y: MD.fps.run && MD.fps.run.y }));
+  await page.keyboard.down('w'); await page.waitForTimeout(500); await page.keyboard.up('w');
+  ok(await page.evaluate(p => { const r = MD.fps.run, c = document.getElementById('fps-canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 30) lit++;
+    return p.open && r && Math.hypot(r.x - p.x, r.y - p.y) > 0.3 && lit > c.width * c.height * 0.3; }, fp0), 'Demon Purge: opens full screen, draws the maze and W walks forward');
+  await page.screenshot({ path: path.join(out, '65-demon-purge.png') });
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !MD.fpsView.isOpen() && MD.fps.run === null && MD.state.fps.runs === 1), 'Demon Purge: Esc leaves (run cleared, counted)');
+  await page.evaluate(() => { MD.codes.toggle('ripAndTear'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !document.querySelector('.fps-card')), 'RIP-AND-TEAR off: the card hides');
   // True Dragon Ascension via the UI (the game is restored afterwards: later checks expect this life's progress)
   await page.evaluate(() => { window._preAscend = MD.saveManager.exportString(); });
   await page.evaluate(() => { const st = MD.state, fb = MD.ascension.finalBoss(); st.prestige.count = Math.max(5, st.prestige.count); st.dragon.lives0 = 0; st.evolution.species = Math.max(3, st.evolution.species);

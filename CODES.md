@@ -12,6 +12,7 @@ Once redeemed, a fun code appears in **Settings → Code → Your codes** with a
 |---|---|---|
 | `EXPLOSION` | 💥 Explosion! | Your critical hits shout **"EXPLOSION!"** in the combat log and light up the background (at most once every 4 seconds). |
 | `GOOD-GRIEF` | 😑 Good Grief | A deadpan inner monologue comments on some of your victories (about 1 in 7), Saiki-style. |
+| `RIP-AND-TEAR` | 💥 Demon Purge | Unlocks **Demon Purge**, a chunky retro shooter in Raids & Quests › Events & Minigames. You are the slime: clear a goblin cave, an orc fortress and a hell gate with Water Blade (melee), Acid Spit (a five-pellet spread that uses acid) and Predator (devours what is in front; only a quarter of the boss). Find the key, open the door, reach the exit; the last level's gate stays sealed until its Gatekeeper falls. First clear of each level: a reward box; all three: a bigger one and a secret achievement. Best times are kept. WASD/arrows, mouse or Q/E, click/Space, 1-3, Esc; phones get on-screen buttons. The switch shows or hides the card. |
 | `NOKOTAN` | 🦌 Everything Is a Deer | Every enemy is shown as a deer on the combat card. The Deer Club approves. |
 | `ARISE` | 🌑 Roll Call | Your shadow soldiers call out their numbers in the combat log ("Shadow #17, reporting!"), and your named shadows bow before they strike. Needs the Shadow Army from Solo Leveling to show anything. |
 | `I-AM-ATOMIC` | ☢ I Am Atomic | The **next** boss you defeat gets a dramatic finale. It fires once; switch the code off and on again to arm it once more. |

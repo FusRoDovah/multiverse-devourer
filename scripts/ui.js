@@ -162,6 +162,7 @@
       B.on('den:changed', () => U.markDirty('den'));
       B.on('walpurgis:changed', () => U.markDirty('raids'));
       B.on('cards:changed', () => U.markDirty('raids'));
+      B.on('fps:changed', () => { if (!MD.fps.run) U.markDirty('raids'); });
       B.on('styles:offer', () => { U.markDirty('combat'); U.toast('🎭 Aha offers you three masks. Pick one on the Combat tab within two minutes.', 'level'); });
       B.on('styles:badge', p => U.toast('🩸 P-RANK on every zone of <b>' + esc(MD.data.realms[p.realm].name) + '</b>. Badge earned.', 'level'));
       B.on('codes:changed', () => U.cmdline());
@@ -188,7 +189,7 @@
       B.on('codes:atomic', p => U.modal({ title: '☢ I am… atomic.', html: '<p style="font-size:15px">Violet light swallows the battlefield. When it fades, <b>' + esc(p.name) + '</b> is gone — and so is everything behind it, the clouds, and some of the sky.</p><p class="dim">Shadow Garden will be talking about this for weeks.</p>', buttons: [{ label: 'Adjust the long coat', cls: 'primary' }] }));
       B.on('starrail:path', () => { if (MD.codes.on('paths')) U.applySettings(); });
       B.on('starrail:godMode', () => { if (MD.codes.on('paths')) U.applySettings(); });
-      B.on('codes:changed', p => { U.applySettings(); U.markDirty('settings', 'overview', 'combat', 'sage'); if (p && p.id === 'bloodIsFuel' && MD.codes.on('bloodIsFuel')) U.hellIntro(); });
+      B.on('codes:changed', p => { U.applySettings(); U.markDirty('settings', 'overview', 'combat', 'sage', 'raids'); if (p && p.id === 'bloodIsFuel' && MD.codes.on('bloodIsFuel')) U.hellIntro(); });
       B.on('combat:defeat', () => { if (MD.codes.on('toBeContinued')) U.toBeContinued(); });
       B.on('codes:ironman', f => { U.setTab('combat'); U.markDirty('*'); U.modal({ title: '☠ Ironman: ' + esc(f.name) + ' has fallen',
         html: '<p>One defeat. No second chances. The game in save slot ' + f.slot + ' is gone.</p><dl class="kv"><dt>Level</dt><dd>' + fmt(f.level) + '</dd><dt>Last realm</dt><dd>' + esc(f.realm || '?') + '</dd><dt>Enemies defeated</dt><dd>' + fmt(f.kills) + '</dd><dt>Bosses in this run</dt><dd>' + fmt(f.streak) + '</dd><dt>Reincarnations</dt><dd>' + fmt(f.reincarnations) + '</dd><dt>Playtime</dt><dd>' + MD.fmtTime(f.playtime) + '</dd></dl>' +
@@ -1086,6 +1087,7 @@
     upView: d => { U.upView = d.v; U.markDirty('upgrades'); },
     upRealm: d => { U.upRealm = d.v; U.markDirty('upgrades'); },
     rqView: d => { U.rqView = d.v; U.markDirty('raids'); },
+    fpsPlay: d => { if (MD.fpsView) MD.fpsView.open(+d.i || 0); },
     // Great Sage's Card Table (v1.103.0)
     cardView: d => { U.cardView = d.v; U.markDirty('raids'); },
     cardDuel: d => { if (!MD.cards.duelStart(d.id)) U.toast('Finish the game on the table first.', 'warn'); },
@@ -3315,6 +3317,17 @@
         '<div class="dim" style="font-size:12px;margin-top:4px">Every clear: ' + Object.keys(r.repeat.items).map(i => MD.data.items[i].name).join(', ') + ', ' + r.repeat.fragments + ' Realm Fragments (×3 on first clear), 5 EP once.' + (r.exclusive.equipment.length ? ' Repeat clears: ' + Math.round(MD.raids.REPEAT_GEAR_CHANCE * 100) + '% chance to get its exclusive gear again with a new quality roll (the better one is kept); you can also reforge it in Gear & Crafting.' : '') + '</div></div>' +
         '<div class="row between" style="margin-top:10px"><span class="dim">Key: ' + keyItem.icon + ' ' + esc(keyItem.name) + ' ×' + MD.resources.itemCount(r.key) + (keyRec ? (MD.equipment.recipeKnown(keyRec) ? ' (craft in Gear & Crafting)' : ' (recipe not yet known)') : '') + ' · cleared ' + cleared + '× · best ' + best + '/' + r.phases.length + '</span>' + action + '</div></div>';
     },
+    /** Demon Purge (v1.106.0, code RIP-AND-TEAR): the level list. Shown whenever the code's switch is on, events unlocked or not. */
+    fps() {
+      if (!MD.codes.on('ripAndTear')) return '';
+      const S = MD.state.fps, LV = MD.data.fpsLevels, R = MD.data.fpsConfig.reward, A = MD.data.fpsConfig.allReward;
+      return '<div class="card fps-card"><div class="card-head"><h2>💥 Demon Purge</h2><span class="chip">' + LV.filter(l => S.cleared[l.id]).length + ' / ' + LV.length + ' cleared</span></div>' +
+        '<p class="muted" style="margin-top:0">A retro shooter. WASD or arrows to move, the mouse or Q/E to turn, click or Space to fire, 1-3 for Water Blade, Acid Spit and Predator, Esc to leave. Phones get on-screen buttons. First clear of a level: a reward box (' + R.mins + ' min of income, ' + R.frags + ' Realm Fragments, ' + R.mats + ' materials); all three: a bigger one' + (S.all ? ' (claimed)' : '') + '.</p>' +
+        '<div class="list">' + LV.map((l, i) => { const ok = MD.fps.unlocked(i);
+          return '<div class="item-row' + (ok ? '' : ' locked') + '"><div class="body"><div class="nm">' + l.icon + ' ' + esc(l.name) + (S.cleared[l.id] ? ' <span class="chip good">cleared</span>' : '') + (l.boss ? ' <span class="chip bad">boss</span>' : '') + '</div><div class="ds">' + (ok ? (S.best[l.id] ? 'Best time ' + S.best[l.id] + ' s' : 'Not cleared yet') : 'Clear ' + esc(LV[i - 1].name) + ' first') + '</div></div>' +
+            '<button class="btn sm' + (ok && !S.cleared[l.id] ? ' primary' : '') + '" data-action="fpsPlay" data-i="' + i + '"' + (ok ? '' : ' disabled') + '>▶ Play</button></div>'; }).join('') + '</div>' +
+        '<div class="dim" style="font-size:12px;margin-top:6px">' + S.runs + ' runs · ' + S.kills + ' demons purged</div></div>';
+    },
     build() {
       const st = MD.state, RD = MD.raids, act = RD.active(), V = U.rqView;
       // Subtabs: Raids · Events (Walpurgis, Loops, Holy Grail War) · Quests (Axel Guild)
@@ -3324,7 +3337,7 @@
       const tabs = '<div class="subtabs">' + [['raids', '⚑ Raids', act], ['events', '✦ Events & Minigames', evReady], ['cards', '🃏 Card Table', !!(MD.cards.game() && !MD.cards.game().result)], ['quests', '📜 Quests', qReady]].map(t =>
         '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="rqView" data-v="' + t[0] + '">' + t[1] + (t[2] ? ' <span class="badge-dot"></span>' : '') + '</button>').join('') + '</div>';
       if (V === 'cards') return tabs + PANELS.cards.build();
-      if (V === 'events') return tabs + (evUnlocked ? PANELS.raids.walpurgis() + PANELS.raids.loops() + PANELS.raids.grailWar() + PANELS.raids.grailDraft() : '<div class="card dashed"><p class="dim" style="margin:0">Events open as you go: Return by Death Loops in Re:Zero, the Holy Grail War after Heracles, and the Walpurgis Banquet once you are a True Demon Lord.</p></div>');
+      if (V === 'events') return tabs + (evUnlocked ? PANELS.raids.walpurgis() + PANELS.raids.loops() + PANELS.raids.grailWar() + PANELS.raids.grailDraft() : '<div class="card dashed"><p class="dim" style="margin:0">Events open as you go: Return by Death Loops in Re:Zero, the Holy Grail War after Heracles, and the Walpurgis Banquet once you are a True Demon Lord.</p></div>') + PANELS.raids.fps();
       // Realm filter for raids: this realm (default), all, or one realm
       const realmsWith = MD.data.realmOrder.filter(r => MD.realms.unlocked(r) || !MD.data.realms[r].secret).filter(r => Object.keys(MD.data.raids).some(id => MD.data.raids[id].realm === r));
       let RF = U.raidRealm === 'here' ? st.realm.current : U.raidRealm;
@@ -4299,7 +4312,7 @@
       const seen = r => !r || MD.realms.reached(r), pick = L => L.filter(x => seen(x[1])).map(x => x[0]);
       const hidden = L => L.filter(x => !seen(x[1])).length;
       const keepL = [['All abilities, their levels, mastery and evolutions'], ['Gluttony, Raphael and later unique skills'], ['Your gear (quality and levels) and absorbed traits'], ['Great Sage\'s analysis and Insight'], ['Dungeon and Tower records, guild rank, lifetime statistics'], ['Your named allies and their levels'],
-        ['Stands, the Stand Arrow\'s record and tarot destinies', 'jojo'], ['Servants, Holy Grail War and Grail Draft titles and the Grail Blessing', 'fate'], ['Meltlilith\'s heart', MD.state.melt && MD.state.melt.heart ? null : 'never'], ['The System: Player Level, stats, job, titles and your Daily Quest streak (an unfinished Job Change trial starts over)', MD.system.awakened() ? null : 'never'],
+        ['Stands, the Stand Arrow\'s record and tarot destinies', 'jojo'], ['Servants, Holy Grail War and Grail Draft titles and the Grail Blessing', 'fate'], ['Meltlilith\'s heart', MD.state.melt && MD.state.melt.heart ? null : 'never'], ['The System: Player Level, stats, job, titles and your Daily Quest streak (an unfinished Job Change trial starts over)', MD.system.awakened() ? null : 'never'], ['Demon Purge: cleared levels, best times and its achievement', MD.codes.redeemed('ripAndTear') ? null : 'never'],
         ['Your walked Path in Honkai: Star Rail (each Path re-opens with its arc\'s raid)', 'starrail'], ['Shion\'s cooking experience (and your current meal)'], ['Souls freed from Terence\'s dolls and your poker record', 'jojo'],
         ['Servant ascension (Masterwork)', 'fate'], ['Hero powers and your best Trust', 'herox'], ['Your best Zenkai record', 'dragonball'], ['Your best Hero Association record', 'onepunch'],
         ['Demon Lord favour from the Walpurgis Banquet'], ['Ranga\'s pups (kennel, pack and a litter on the way), caravans on the road'], ['The Tempest Army: corps levels and missions on the march'], ['Harvest Festival evolutions of your allies'], ['Labyrinth guardians and Masters, treaties, tournament records (dormant until the Labyrinth Gate and the Embassy are rebuilt)'],
@@ -4496,7 +4509,7 @@
         (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views, profile pictures)', 'data-key="experimental"') : '') +
         (MD.codes.count() ? '<div class="kicker" style="margin-top:6px">Your codes · ' + MD.codes.count() + ' / ' + Object.keys(MD.data.codes).length + ' found</div><div class="list code-list">' +
           Object.keys(MD.data.codes).filter(MD.codes.redeemed).map(id => { const c = MD.data.codes[id], ch = MD.codes.isChallenge(id), nb = ((MD.state.challenge || {}).bosses || {})[id] || 0;
-            return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">' + (c.permadeath ? '☠ permadeath' : 'challenge') + '</span>' : c.kind === 'awakening' ? ' <span class="chip">awakening</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + (id === 'player' && !MD.system.awakened() ? '<button class="btn sm primary" data-action="sysAwaken" style="margin-right:6px">⬛ Accept</button>' : '') + (id === 'photoMode' && MD.codes.on(id) ? '<button class="btn sm" data-action="photoMode" style="margin-right:6px">📷 Enter (P)</button>' : '') + (id === 'paths' ? (() => { const P = MD.data.starrailConfig.paths, cur = P[se.pathTheme] ? se.pathTheme : 'follow';
+            return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">' + (c.permadeath ? '☠ permadeath' : 'challenge') + '</span>' : c.kind === 'awakening' ? ' <span class="chip">awakening</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + (id === 'player' && !MD.system.awakened() ? '<button class="btn sm primary" data-action="sysAwaken" style="margin-right:6px">⬛ Accept</button>' : '') + (id === 'ripAndTear' && MD.codes.on(id) ? '<button class="btn sm" data-action="fpsPlay" data-i="0" style="margin-right:6px">▶ Play</button>' : '') + (id === 'photoMode' && MD.codes.on(id) ? '<button class="btn sm" data-action="photoMode" style="margin-right:6px">📷 Enter (P)</button>' : '') + (id === 'paths' ? (() => { const P = MD.data.starrailConfig.paths, cur = P[se.pathTheme] ? se.pathTheme : 'follow';
               return '<select class="btn sm" data-change="pathTheme" aria-label="Path colours" style="margin-right:6px"><option value="follow"' + (cur === 'follow' ? ' selected' : '') + '>The Path I walk</option>' + Object.keys(P).map(k => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + P[k].icon + ' ' + esc(P[k].name) + (k === 'elation' && MD.starrail.godMode() ? ' (LV.999)' : '') + '</option>').join('') + '</select>'; })() : '') + toggle(MD.codes.on(id), 'codeSwitch', MD.codes.on(id) ? 'On' : 'Off', 'data-id="' + id + '"') + '</div>'; }).join('') + '</div>' : '') +
         (MD.codes.loreCount() ? '<div class="kicker" style="margin-top:6px">Lore secrets · ' + MD.codes.loreCount() + ' / ' + Object.keys(MD.data.loreCodes).length + ' found</div><p class="muted" style="font-size:12.5px;margin:2px 0 8px">' +
           Object.keys(MD.data.loreCodes).filter(MD.codes.loreFound).map(id => MD.data.loreCodes[id].icon + ' ' + esc(MD.data.loreCodes[id].name)).join(' · ') + '<br><span class="dim">Some texts hide more. Look for words in capitals.</span></p>' : '') +
