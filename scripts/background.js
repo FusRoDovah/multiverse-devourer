@@ -6,6 +6,7 @@
    SILVER-WOLF: a game HUD — flickering pixel blocks, glitch bars, scrolling "LV.999"/"GG" code, a loading bar and HUD frames.
    AHA:         a stage — a giant grinning mask tilting in a spotlight, falling confetti, "HA" floating up.
    BLOOD-IS-FUEL: Hell — a red sky, blood rain, rising embers and style ranks slashing across; a defeat flashes red.
+   PLAYER (the System): a dark blue grid, translucent System windows drifting up ([QUEST ACCEPTED], LEVEL UP…) and rising light.
    PATHSTRIDER: the magic circles in the Path's colours; Elation with God Mode splits the screen: Silver Wolf left, Aha right.
    One canvas behind the app, ~30 fps, paused while the tab is hidden; a still frame with Reduce motion;
    off entirely with settings.animatedBg = false. Pure presentation: never touches game state. */
@@ -25,7 +26,8 @@
   const CONF = ['255, 79, 123', '242, 201, 76', '255, 143, 192', '255, 255, 255', '176, 38, 59'];
   // Notification glow colours by toast kind (anything else uses the current theme's line colour)
   const STYLE_WORDS = ['DESTRUCTIVE', 'CHAOTIC', 'BRUTAL', 'ANARCHIC', 'SUPREME', 'SSADISTIC', 'SSSHITSTORM', 'ULTRAKILL', '+ PARRY', '+ RICOSHOT', '+ DISRESPECT', '+ INTERRUPTION', '+ FRIED', '+ FISTFUL OF DOLLAR'];
-  let rain = [], slashes = [];
+  let rain = [], slashes = [], wins = [];
+  const SYS = ['[ QUEST ACCEPTED ]', '[ LEVEL UP ]', '[ DAILY QUEST ]', 'STR +1', 'AGI +1', 'INT +1', 'VIT +1', 'SENSE +1', '[ NOTICE ]', 'HP ▮▮▮▮▮▮▯', 'MP ▮▮▮▮▯▯▯', '[ JOB CHANGE ]', '[ HIDDEN QUEST ]', 'EXP +50', '[ STATUS ]', '[ WARNING ]', 'You have leveled up!', 'Arise.'];
   const FLASH = { hell: '232, 32, 46', good: '110, 231, 168', warn: '251, 191, 36', level: '255, 214, 120', sage: '79, 214, 232' };
   let glow = null, lastFlash = -1e9, flashes = 0;
 
@@ -95,6 +97,7 @@
       blocks = []; bars = [];
       has = Array.from({ length: Math.round(area / 50000) + 6 }, () => ({ x: rand(0, w), y: rand(0, h), v: rand(14, 34), a: rand(0.08, 0.3), s: rand(12, 26), p: rand(0, 6.28), g: HA[Math.floor(Math.random() * HA.length)] }));
       confetti = Array.from({ length: Math.round(area / 14000) }, () => ({ x: rand(0, w), y: rand(-h, h), v: rand(30, 80), r: rand(0, 6.28), vr: rand(-3, 3), sw: rand(0, 6.28), c: CONF[Math.floor(Math.random() * CONF.length)], s: rand(3, 7) }));
+      wins = Array.from({ length: Math.max(5, Math.round(area / 110000)) }, () => ({ x: rand(0, w), y: rand(0, h), v: rand(6, 16), a: rand(0.08, 0.24), t: SYS[Math.floor(Math.random() * SYS.length)], p: rand(0, 6.28) }));
       rain = Array.from({ length: Math.round(area / 9000) }, () => ({ x: rand(0, w), y: rand(-h, h), v: rand(380, 620), l: rand(8, 22), a: rand(0.08, 0.28) })); slashes = [];
       glyphs.forEach((g, i) => { g.col = i % cols; g.x = (g.col + 0.5) * w / cols + rand(-12, 12); g.code = CODE[Math.floor(Math.random() * CODE.length)]; });
     },
@@ -117,8 +120,29 @@
         for (let y = 0; y < h; y += 6) { const off = Math.sin(y * 0.05 + t * 9) * 3 + (Math.random() < 0.04 ? (Math.random() - 0.5) * 30 : 0); ctx.fillStyle = 'rgba(' + (y % 12 ? '79, 230, 255' : '255, 79, 123') + ', 0.18)'; ctx.fillRect(seam + off - 1, y, 2, 6); }
       }
       else if (kind === 'hell') BG.drawHell(dt, pal);
+      else if (kind === 'system') BG.drawSystem(dt, pal);
       else if (kind === 'circles') BG.drawCircles(dt, pal);
       else if (mode === 'sage') BG.drawSage(dt); else BG.drawCircles(dt, THEMES[mode]);
+    },
+
+    /* ---- PLAYER: the System ---- */
+    drawSystem(dt, th) {
+      const g = 48, off = (t * 6) % g;
+      ctx.strokeStyle = 'rgba(' + th.line + ', 0.05)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let x = 0; x < w + g; x += g) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+      for (let y = -g + off; y < h + g; y += g) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+      ctx.stroke();
+      for (const m of motes) { m.y -= m.v * dt; if (m.y < -4) { m.y = h + 4; m.x = Math.random() * w; } const a = 0.25 + 0.25 * Math.sin(t * 2 + m.p);
+        ctx.fillStyle = 'rgba(' + th.glyph + ', ' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.283); ctx.fill(); }
+      ctx.font = '600 12px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const b of wins) {
+        b.y -= b.v * dt; if (b.y < -40) { b.y = h + 40; b.x = Math.random() * w; b.t = SYS[Math.floor(Math.random() * SYS.length)]; }
+        const tw = Math.max(110, ctx.measureText(b.t).width + 28), a = b.a * (0.75 + 0.25 * Math.sin(t * 1.5 + b.p));
+        ctx.fillStyle = 'rgba(6, 14, 34, ' + (a * 0.9).toFixed(3) + ')'; ctx.fillRect(b.x - tw / 2, b.y - 15, tw, 30);
+        ctx.strokeStyle = 'rgba(' + th.line + ', ' + a.toFixed(3) + ')'; ctx.shadowColor = 'rgba(' + th.line + ', ' + a.toFixed(3) + ')'; ctx.shadowBlur = 10;
+        ctx.strokeRect(b.x - tw / 2, b.y - 15, tw, 30); ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(' + th.node + ', ' + Math.min(1, a * 2).toFixed(3) + ')'; ctx.fillText(b.t, b.x, b.y);
+      }
     },
 
     /* ---- Great Sage: analysis display ---- */

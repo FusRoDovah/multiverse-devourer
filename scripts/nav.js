@@ -10,7 +10,7 @@
   const NV = MD.nav = {
     groups: [
       { id: 'combat', icon: '⚔', name: 'Combat', tabs: ['combat'] },
-      { id: 'character', icon: '◈', name: 'Character', tabs: ['overview', 'abilities', 'inventory'] },
+      { id: 'character', icon: '◈', name: 'Character', tabs: ['overview', 'abilities', 'system', 'inventory'] },
       { id: 'growth', icon: '▲', name: 'Growth', tabs: ['upgrades', 'sage', 'evolution', 'prestige'] },
       { id: 'world', icon: '◎', name: 'World', tabs: ['realms', 'raids', 'dungeons', 'tower'] },
       { id: 'nation', icon: '🏘', name: 'Nation', tabs: ['tempest', 'duplicates', 'den'] },

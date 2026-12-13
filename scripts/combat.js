@@ -86,6 +86,7 @@
       if (MD.fate.kaleido()) rt.fight.kaleido = MD.stats.get().maxHp * MD.data.kaleidoConfig.barrier; // Kaleido Liner: a Kaleidostick's physical protection
       if (!rt.raid && !MD.tower.active()) { MD.realms.onSpawn(en); MD.gintama.onSpawn(en); MD.diaries.onSpawn(en); } // Gintama: the current arc
       MD.codes.onSpawn(en); // BEING-X-TRIAL
+      MD.system.onSpawn(en); // the System: Penalty Zone
       MD.cabbage.onSpawn(en);
       MD.evolution.autoModes(d);
       rt.playerStatuses = [];
@@ -246,7 +247,8 @@
         en.barrierUp = false;
         clog('💥 The barrier SHATTERS!', 'crit');
       }
-      const crit = N.chance(Math.min(0.95, critChance)); if (crit) { dmg *= s.critMult; if (opts.source !== 'ally') { MD.codes.onCrit(); MD.statistics.onCrit(); MD.rareFinds.onCrit(); } }
+      const fs = MD.system.firstStrike(opts); if (fs) { critChance = 1; dmg *= fs; } // the System: Assassin
+      const crit = fs ? true : N.chance(Math.min(0.95, critChance)); if (crit) { dmg *= s.critMult; if (opts.source !== 'ally') { MD.codes.onCrit(); MD.statistics.onCrit(); MD.rareFinds.onCrit(); } }
       if (myDomain) dmg *= 1 + MD.data.jujutsuConfig.domainDmg;                     // inside your own domain
       if (en.def.traits.manaReader && !rt.fight.manaReleased && opts.source && opts.source !== 'ally' && MD.data.abilities[opts.source] && MD.realms.has('manaSuppression') && !MD.tower.active()) { // Frieren: the release
         rt.fight.manaReleased = true; dmg *= MD.data.manaSuppression.release; addStatus(en.statuses, 'stun', MD.data.manaSuppression.shock, 0, 0);

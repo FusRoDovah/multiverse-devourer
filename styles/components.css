@@ -885,3 +885,26 @@ button.pcard:disabled { cursor: default; opacity: .45; }
 .cq-head { display: flex; justify-content: space-between; width: 100%; font-size: 11px; color: var(--muted); margin-bottom: 4px; gap: 4px; }
 .cq-head span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cards-coll { max-height: 420px; overflow-y: auto; }
+
+/* ---------- The System (v1.104.0, code PLAYER) ---------- */
+.toast.system { background: rgba(6, 14, 34, .94); border: 1px solid rgba(80, 170, 255, .7); border-left: 1px solid rgba(80, 170, 255, .7); box-shadow: 0 0 18px rgba(61, 155, 255, .45), inset 0 0 12px rgba(61, 155, 255, .18); color: #e8f2ff; text-align: center; min-width: 220px; }
+.toast.system .sys-head { font-family: var(--mono, monospace); font-weight: 700; letter-spacing: .12em; color: #8fd0ff; font-size: 12px; margin-bottom: 3px; text-shadow: 0 0 8px rgba(61, 155, 255, .8); }
+.toast.system .sys-body { font-size: 13px; }
+body:not(.reduce-motion) .toast.system { animation: sys-in .35s ease-out; }
+@keyframes sys-in { from { opacity: 0; transform: scaleY(.2); filter: brightness(2); } to { opacity: 1; transform: none; filter: none; } }
+.sys-panel .sys-card { border-color: rgba(80, 170, 255, .35); box-shadow: 0 0 14px rgba(61, 155, 255, .12), inset 0 0 24px rgba(61, 155, 255, .05); }
+.sys-panel .sys-card h2 { font-family: var(--mono, monospace); letter-spacing: .08em; color: #8fd0ff; }
+.sys-stats { display: grid; gap: 6px; }
+.sys-stat { display: grid; grid-template-columns: 86px 48px 1fr auto; align-items: center; gap: 8px; padding: 4px 6px; border: 1px solid rgba(80, 170, 255, .18); border-radius: var(--radius-sm); }
+.sys-stat .sys-k { font-weight: 700; }
+.sys-stat .sys-eff { font-size: 12px; }
+.sys-bar > i { background: linear-gradient(90deg, #1f5fb8, #6fc3ff) !important; box-shadow: 0 0 8px rgba(61, 155, 255, .6); }
+.sys-quest { margin: 6px 0; }
+.sys-penalty { border: 1px solid rgba(255, 82, 102, .6); background: rgba(255, 82, 102, .08); border-radius: var(--radius-sm); padding: 8px 10px; margin-bottom: 8px; }
+.sys-penalty b:first-child { color: #ff6b7d; letter-spacing: .08em; }
+.sys-offer { text-align: center; font-size: 15px; }
+@media (max-width: 760px) { .sys-stat { grid-template-columns: 70px 36px 1fr; } .sys-stat > .row { grid-column: 1 / -1; } }
+/* The System's look (theme): glowing window frames */
+body[data-theme="system"] .card { border-color: rgba(80, 170, 255, .3); box-shadow: 0 0 12px rgba(61, 155, 255, .08), inset 0 0 20px rgba(61, 155, 255, .04); }
+body[data-theme="system"] .card-head h2 { letter-spacing: .04em; }
+body[data-theme="system"] .toast { border-color: rgba(80, 170, 255, .5); box-shadow: 0 0 12px rgba(61, 155, 255, .3); }

@@ -1039,6 +1039,17 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.click('.modal footer .btn.danger'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => MD.codes.on('hardcore')), 'Challenge: switching it on asks first, then applies');
   await page.evaluate(() => { MD.codes.toggle('hardcore'); MD.stats.invalidate(); });
+  // The System (v1.104.0): PLAYER offers the System; accepting shows the System tab
+  await page.fill('#admin-code', 'player'); await page.click('[data-action="adminUnlock"]'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => MD.codes.redeemed('player') && document.body.dataset.theme === 'system' && /qualifications to be a/.test(document.querySelector('#modal-root').textContent)), 'System: PLAYER switches on the System look and offers to make you a Player');
+  await page.click('.modal footer .btn.primary'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.system.awakened() && !document.querySelector('.tabs [data-tab="system"]').hidden), 'System: accepting awakens you and shows the ⬛ System tab');
+  await page.evaluate(() => { MD.state.system.points = 6; MD.ui.setTab('system'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
+  await page.click('[data-action="sysAssign"][data-id="str"][data-v="5"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.state.system.alloc.str === 5 && MD.state.system.points === 1 && /DAILY QUEST/.test(document.querySelector('.panel.active').textContent) && /JOB CHANGE/.test(document.querySelector('.panel.active').textContent)), 'System: the Status window places stat points; Daily Quests and the Job Change show');
+  await page.screenshot({ path: path.join(out, '61-system.png'), fullPage: true });
+  await page.evaluate(() => { MD.codes.toggle('player'); MD.ui.applySettings(); MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !document.body.dataset.theme && MD.system.awakened() && !document.querySelector('.tabs [data-tab="system"]').hidden), 'System: switching the look off keeps the System');
   // True Dragon Ascension via the UI (the game is restored afterwards: later checks expect this life's progress)
   await page.evaluate(() => { window._preAscend = MD.saveManager.exportString(); });
   await page.evaluate(() => { const st = MD.state, fb = MD.ascension.finalBoss(); st.prestige.count = Math.max(5, st.prestige.count); st.dragon.lives0 = 0; st.evolution.species = Math.max(3, st.evolution.species);
