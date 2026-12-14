@@ -1094,6 +1094,34 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => !MD.fpsView.isOpen() && MD.fps.run === null && MD.state.fps.runs === 1), 'Demon Purge: Esc leaves (run cleared, counted)');
   await page.evaluate(() => { MD.codes.toggle('ripAndTear'); MD.ui.markDirty('*'); }); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !document.querySelector('.fps-card')), 'RIP-AND-TEAR off: the card hides');
+  // Slime Dash (v1.114.0): BOUNCE shows the card; Play opens the runner, Space starts, the slime jumps, Esc leaves
+  await page.evaluate(() => { MD.codes.redeem('BOUNCE'); MD.ui.setTab('raids'); MD.ui.rqView = 'events'; MD.ui.markDirty('*'); }); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !!document.querySelector('.dash-card [data-action="dashPlay"]')), 'BOUNCE: Slime Dash card in Events & Minigames');
+  await page.click('.dash-card [data-action="dashPlay"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => MD.dashView.isOpen() && !MD.dash.run && /Slime Dash/.test(document.getElementById('dash-title').textContent)), 'Slime Dash: opens on its start screen');
+  await page.keyboard.press('Space'); await page.waitForTimeout(250);
+  const dj = await page.evaluate(() => { const r = MD.dash.run; r.obs = []; r.next = 1e9; return { x: r.x }; });
+  await page.keyboard.down('Space'); await page.waitForTimeout(120); const air = await page.evaluate(() => MD.dash.run.air && MD.dash.run.y > 0); await page.keyboard.up('Space');
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(p => { const r = MD.dash.run, c = document.getElementById('dash-canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let blue = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 2] > 200 && d[i] < 170 && d[i + 1] > 150) blue++; return r && !r.over && r.x > p.x + 100 && blue > 50; }, dj) && air, 'Slime Dash: Space starts the run, the slime runs, jumps and is drawn');
+  await page.evaluate(() => { const r = MD.dash.run; r.obs = [{ kind: 'small', x: r.x + 400, w: 24, h: 18, y: 0, alive: true, eat: true, name: 'Goblin' }, { kind: 'high', x: r.x + 250, w: 34, h: 16, y: 22, alive: true, name: 'Giant Bat' }, { kind: 'low', x: r.x + 520, w: 30, h: 36, y: 0, alive: true, name: 'Mossy Rock' }]; });
+  await page.waitForTimeout(60); await page.screenshot({ path: path.join(out, '66-slime-dash.png') });
+  await page.evaluate(() => { const r = MD.dash.run; r.obs = [{ kind: 'low', x: r.x + MD.data.dashConfig.slime.x + 2, w: 30, h: 36, y: 0, alive: true, name: 'Mossy Rock' }]; r.y = 0; r.air = false; }); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => MD.dash.run.over && !document.getElementById('dash-end').hidden && /SPLAT/.test(document.getElementById('dash-end').textContent) && MD.state.dash.runs === 1), 'Slime Dash: a crash ends the run with a result');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => !MD.dashView.isOpen() && MD.dash.run === null), 'Slime Dash: Esc leaves');
+  // the real 'offline' event opens "No connection to the Multiverse"; going back online closes the idle screen
+  await page.evaluate(() => { MD.ui.setTab('overview'); }); await page.context().setOffline(true); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => MD.dashView.isOpen() && /No connection to the Multiverse/.test(document.getElementById('dash-title').textContent)), 'going offline opens "No connection to the Multiverse"');
+  await page.screenshot({ path: path.join(out, '67-offline.png') });
+  await page.context().setOffline(false); await page.waitForTimeout(3200);
+  ok(await page.evaluate(() => !MD.dashView.isOpen()), '… and coming back online closes it');
+  await page.evaluate(() => { MD.dashView.open('fake'); }); await page.keyboard.press('Space'); await page.waitForTimeout(150);
+  await page.evaluate(() => { const r = MD.dash.run; r.obs = [{ kind: 'low', x: r.x + MD.data.dashConfig.slime.x + 2, w: 30, h: 36, y: 0, alive: true, name: 'Rock' }]; r.y = 0; r.air = false; }); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => /never lost/.test(document.getElementById('dash-end').textContent)), 'the fake disconnection is revealed after the run');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  await page.evaluate(() => { MD.codes.toggle('bounce'); MD.ui.markDirty('*'); });
   // Simulated Run (v1.107.0): PATHSTRIDER shows the card; Start opens Combat with a blessing pick; picking it starts fight 1 under the banner
   await page.evaluate(() => { MD.codes.redeem('PATHSTRIDER'); MD.ui.applySettings(); MD.ui.setTab('raids'); MD.ui.rqView = 'events'; MD.ui.markDirty('*'); }); await page.waitForTimeout(500);
   ok(await page.evaluate(() => !!document.querySelector('.sr-card-main') && !!document.querySelector('.sr-card-main [data-action="srStart"]:not([disabled])')), 'PATHSTRIDER: Simulated Run card in Events & Minigames');

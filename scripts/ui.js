@@ -163,6 +163,7 @@
       B.on('walpurgis:changed', () => U.markDirty('raids'));
       B.on('cards:changed', () => U.markDirty('raids'));
       B.on('fps:changed', () => { if (!MD.fps.run) U.markDirty('raids'); });
+      B.on('dash:changed', () => { if (!MD.dash.run || MD.dash.run.over) U.markDirty('raids'); });
       B.on('simrun:changed', () => U.markDirty('raids', 'combat'));
       B.on('simrun:offer', () => { if (U.tab !== 'combat' && U.tab !== 'raids') U.toast('✦ Simulated Run: choose a blessing (Combat tab).', 'level'); });
       B.on('simrun:resonance', p => U.toast('✦ <b>' + esc(MD.data.simrunResonance[p.path].name) + '</b> awakens.', 'level'));
@@ -1100,6 +1101,7 @@
     upRealm: d => { U.upRealm = d.v; U.markDirty('upgrades'); },
     rqView: d => { U.rqView = d.v; U.markDirty('raids'); },
     fpsPlay: d => { if (MD.fpsView) MD.fpsView.open(+d.i || 0); },
+    dashPlay: () => { if (MD.dashView) MD.dashView.open('code'); },
     srStart: () => { if (MD.simrun.start(U.srLevel || MD.simrun.maxLevel())) U.setTab('combat'); },
     srPick: d => { MD.simrun.choose(d.id); },
     srLeave: () => { MD.simrun.leave(); },
@@ -3390,6 +3392,16 @@
             '<button class="btn sm' + (ok && !S.cleared[l.id] ? ' primary' : '') + '" data-action="fpsPlay" data-i="' + i + '"' + (ok ? '' : ' disabled') + '>▶ Play</button></div>'; }).join('') + '</div>' +
         '<div class="dim" style="font-size:12px;margin-top:6px">' + S.runs + ' runs · ' + S.kills + ' demons purged</div></div>';
     },
+    /** Slime Dash (v1.114.0, code BOUNCE): best score, today's materials, Play. Shown whenever the code's switch is on. */
+    dash() {
+      if (!MD.dash.visible()) return '';
+      const S = MD.state.dash, C = MD.data.dashConfig, left = MD.dash.dailyLeft(), realm = MD.dash.realm();
+      return '<div class="card dash-card"><div class="card-head"><h2>💧 Slime Dash</h2><span class="chip">Best ' + fmt(S.best) + '</span></div>' +
+        '<p class="muted" style="margin-top:0">An endless runner through ' + esc(MD.data.realms[realm].name) + '. Space or ↑ to jump (hold for higher), ↓ to duck, E for Predator to eat small enemies for a burst of speed. It speeds up as you go; night falls every ' + C.dayNight + ' m. Phones get on-screen buttons. It also opens by itself if your connection to the Multiverse drops.</p>' +
+        '<div class="item-row"><div class="body"><div class="nm">Realm materials</div><div class="ds">One every ' + C.reward.perUnit + ' m · ' + left + ' of ' + C.reward.dailyUnits + ' left today</div></div><button class="btn sm primary" data-action="dashPlay">▶ Play</button></div>' +
+        (S.last ? '<div class="dim" style="font-size:12px;margin-top:6px">Last run: ' + fmt(S.last.score) + ' (' + fmt(S.last.metres) + ' m, ' + S.last.eaten + ' eaten' + (S.last.by ? ', stopped by ' + esc(S.last.by) : '') + ')</div>' : '') +
+        '<div class="dim" style="font-size:12px;margin-top:6px">' + S.runs + ' runs · ' + fmt(S.total) + ' m run · ' + S.eaten + ' eaten</div></div>';
+    },
     build() {
       const st = MD.state, RD = MD.raids, act = RD.active(), V = U.rqView;
       // Subtabs: Raids · Events (Walpurgis, Loops, Holy Grail War) · Quests (Axel Guild)
@@ -3399,7 +3411,7 @@
       const tabs = '<div class="subtabs">' + [['raids', '⚑ Raids', act], ['events', '✦ Events & Minigames', evReady], ['cards', '🃏 Card Table', !!(MD.cards.game() && !MD.cards.game().result)], ['quests', '📜 Quests', qReady]].map(t =>
         '<button class="subtab' + (V === t[0] ? ' on' : '') + '" data-action="rqView" data-v="' + t[0] + '">' + t[1] + (t[2] ? ' <span class="badge-dot"></span>' : '') + '</button>').join('') + '</div>';
       if (V === 'cards') return tabs + PANELS.cards.build();
-      if (V === 'events') return tabs + (evUnlocked ? PANELS.raids.walpurgis() + PANELS.raids.loops() + PANELS.raids.grailWar() + PANELS.raids.grailDraft() : '<div class="card dashed"><p class="dim" style="margin:0">Events open as you go: Return by Death Loops in Re:Zero, the Holy Grail War after Heracles, and the Walpurgis Banquet once you are a True Demon Lord.</p></div>') + PANELS.raids.simrun() + PANELS.raids.fps();
+      if (V === 'events') return tabs + (evUnlocked ? PANELS.raids.walpurgis() + PANELS.raids.loops() + PANELS.raids.grailWar() + PANELS.raids.grailDraft() : '<div class="card dashed"><p class="dim" style="margin:0">Events open as you go: Return by Death Loops in Re:Zero, the Holy Grail War after Heracles, and the Walpurgis Banquet once you are a True Demon Lord.</p></div>') + PANELS.raids.simrun() + PANELS.raids.fps() + PANELS.raids.dash();
       // Realm filter for raids: this realm (default), all, or one realm
       const realmsWith = MD.data.realmOrder.filter(r => MD.realms.unlocked(r) || !MD.data.realms[r].secret).filter(r => Object.keys(MD.data.raids).some(id => MD.data.raids[id].realm === r));
       let RF = U.raidRealm === 'here' ? st.realm.current : U.raidRealm;
@@ -4542,7 +4554,7 @@
         (se.labUnlocked ? toggle(!!se.experimental, 'toggleSetting', 'Experimental features (research Constellation and Network views, profile pictures)', 'data-key="experimental"') : '') +
         (MD.codes.count() ? '<div class="kicker" style="margin-top:6px">Your codes · ' + MD.codes.count() + ' / ' + Object.keys(MD.data.codes).length + ' found</div><div class="list code-list">' +
           Object.keys(MD.data.codes).filter(MD.codes.redeemed).map(id => { const c = MD.data.codes[id], ch = MD.codes.isChallenge(id), nb = ((MD.state.challenge || {}).bosses || {})[id] || 0;
-            return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">' + (c.permadeath ? '☠ permadeath' : 'challenge') + '</span>' : c.kind === 'awakening' ? ' <span class="chip">awakening</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + (id === 'player' && !MD.system.awakened() ? '<button class="btn sm primary" data-action="sysAwaken" style="margin-right:6px">⬛ Accept</button>' : '') + (id === 'ripAndTear' && MD.codes.on(id) ? '<button class="btn sm" data-action="fpsPlay" data-i="0" style="margin-right:6px">▶ Play</button>' : '') + (id === 'photoMode' && MD.codes.on(id) ? '<button class="btn sm" data-action="photoMode" style="margin-right:6px">📷 Enter (P)</button>' : '') + (id === 'paths' ? (() => { const P = MD.data.starrailConfig.paths, cur = P[se.pathTheme] ? se.pathTheme : 'follow';
+            return '<div class="item-row' + (ch && MD.codes.on(id) ? ' active' : '') + '"><div class="body"><div class="nm">' + c.icon + ' ' + esc(c.name) + ' <span class="dim mono">' + c.code + '</span>' + (ch ? ' <span class="chip bad">' + (c.permadeath ? '☠ permadeath' : 'challenge') + '</span>' : c.kind === 'awakening' ? ' <span class="chip">awakening</span>' : '') + '</div><div class="ds">' + esc(c.desc) + (ch ? ' <span class="dim">· ' + nb + ' bosses defeated with it on</span>' : '') + '</div></div>' + (id === 'player' && !MD.system.awakened() ? '<button class="btn sm primary" data-action="sysAwaken" style="margin-right:6px">⬛ Accept</button>' : '') + (id === 'ripAndTear' && MD.codes.on(id) ? '<button class="btn sm" data-action="fpsPlay" data-i="0" style="margin-right:6px">▶ Play</button>' : '') + (id === 'bounce' && MD.codes.on(id) ? '<button class="btn sm" data-action="dashPlay" style="margin-right:6px">▶ Play</button>' : '') + (id === 'photoMode' && MD.codes.on(id) ? '<button class="btn sm" data-action="photoMode" style="margin-right:6px">📷 Enter (P)</button>' : '') + (id === 'paths' ? (() => { const P = MD.data.starrailConfig.paths, cur = P[se.pathTheme] ? se.pathTheme : 'follow';
               return '<select class="btn sm" data-change="pathTheme" aria-label="Path colours" style="margin-right:6px"><option value="follow"' + (cur === 'follow' ? ' selected' : '') + '>The Path I walk</option>' + Object.keys(P).map(k => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + P[k].icon + ' ' + esc(P[k].name) + (k === 'elation' && MD.starrail.godMode() ? ' (LV.999)' : '') + '</option>').join('') + '</select>'; })() : '') + toggle(MD.codes.on(id), 'codeSwitch', MD.codes.on(id) ? 'On' : 'Off', 'data-id="' + id + '"') + '</div>'; }).join('') + '</div>' : '') +
         (MD.codes.loreCount() ? '<div class="kicker" style="margin-top:6px">Lore secrets · ' + MD.codes.loreCount() + ' / ' + Object.keys(MD.data.loreCodes).length + ' found</div><p class="muted" style="font-size:12.5px;margin:2px 0 8px">' +
           Object.keys(MD.data.loreCodes).filter(MD.codes.loreFound).map(id => MD.data.loreCodes[id].icon + ' ' + esc(MD.data.loreCodes[id].name)).join(' · ') + '<br><span class="dim">Some texts hide more. Look for words in capitals.</span></p>' : '') +

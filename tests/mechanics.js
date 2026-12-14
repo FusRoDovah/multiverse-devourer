@@ -3157,4 +3157,42 @@ fresh();const o=JSON.parse(JSON.stringify(MD.state));o.mgs={records:{nope:true},
 const s2=MD.stateSchema.sanitize(o);ok(s2.mgs.masayuki===0&&s2.mgs.explosion===-1&&!s2.mgs.records.nope&&s2.mgs.telepathy===true,'save cleaning');
 MD.newGame();ok(MD.state.mgs&&MD.state.mgs.masayuki===0,'new games start clean');
 }
+// Slime Dash (v1.114.0): code BOUNCE, physics, Predator, rewards with a daily cap, fake disconnection, save cleaning
+console.log('— Slime Dash');
+{MD.newGame();const D=MD.dash,C=MD.data.dashConfig,S=()=>MD.state.dash;let seed=7;const rng=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+ok(MD.data.codes.bounce&&MD.data.codes.bounce.code==='BOUNCE'&&!MD.data.codes.bounce.kind,'code BOUNCE is a minigame code (no rules change)');
+ok(!D.visible()&&MD.codes.redeem('BOUNCE')==='bounce'&&D.visible(),'BOUNCE shows the card');
+ok(MD.data.realmOrder.every(r=>MD.data.dashThemes[r]),'every realm has a Slime Dash look');
+ok(MD.data.realmOrder.every(r=>D.critters(r).length>0&&D.critters(r).every(n=>!Object.values(MD.data.enemies).some(e=>e.boss&&e.name===n))),'every realm has small enemies to eat (no bosses)');
+let r=D.start('code',rng);ok(D.run===r&&S().runs===1&&r.realm===D.realm(),'a run starts in the current realm');
+D.step(0.5,{});ok(r.x>C.speed.start*0.49&&!r.air&&!r.over,'the slime runs on its own');
+r.obs=[];r.next=1e9;D.step(0.02,{jump:true});ok(r.air&&r.vy>0,'Space jumps');let top=0;for(let i=0;i<120&&r.air;i++){D.step(1/60,{});top=Math.max(top,r.y);}
+ok(!r.air&&r.y===0&&top>80&&top<110,'a tap jumps ~'+Math.round(top)+' px and lands');
+D.step(0.02,{jump:true});let top2=0;for(let i=0;i<120&&r.air;i++){D.step(1/60,{jump:true});top2=Math.max(top2,r.y);}ok(top2>top+15,'holding Space jumps higher ('+Math.round(top2)+' px)');
+for(let i=0;i<60&&r.air;i++)D.step(1/60,{});
+const sx=()=>r.x+C.slime.x;r.obs=[{kind:'high',x:sx()+2,w:34,h:16,y:21,alive:true,name:'Bat'}];ok(D.hits(r,r.obs[0]),'a flyer hits a standing slime');
+r.duck=true;ok(!D.hits(r,r.obs[0]),'… and passes over a ducking one');r.duck=false;
+r.obs=[{kind:'low',x:sx()+2,w:40,h:44,y:0,alive:true,name:'Rock'}];r.y=50;r.air=true;ok(!D.hits(r,r.obs[0]),'a jump clears the tallest rock');r.y=0;r.air=false;
+r.obs=[{kind:'small',x:sx()+C.slime.w+20,w:24,h:18,y:0,alive:true,eat:true,name:'Goblin'}];r.cd=0;const b0=r.bonus;ok(D.eat(r)&&!r.obs[0].alive&&r.eaten===1&&r.boost>0&&r.bonus===b0+C.predator.bonus&&S().eaten===1,'E: Predator eats a small enemy ahead (+'+C.predator.bonus+' score, speed boost)');
+const v0=D.baseSpeed(r);r.obs=[];D.step(0.01,{});ok(Math.abs(r.speed-v0*C.predator.boost)<1,'… the boost speeds the slime up');
+ok(!D.eat(r),'… and Predator has a cooldown');
+r.obs=[{kind:'low',x:r.x+C.w,w:30,h:30,y:0,alive:true,name:'Rock'}];r.cd=0;ok(!D.eat(r)&&r.obs[0].alive,'Predator cannot eat rocks');
+const far=JSON.parse(JSON.stringify(r));r.x=1000*C.pxPerM;ok(D.baseSpeed(r)>C.speed.start&&D.baseSpeed(r)<=C.speed.max,'it speeds up with distance');ok(D.night(r)===(Math.floor(1000/C.dayNight)%2===1),'day and night swap every '+C.dayNight+' m');
+// rewards: materials of the current realm, capped per day
+const items0=JSON.stringify(MD.state.items);r.x=(C.reward.perUnit*5+10)*C.pxPerM;r.obs=[{kind:'low',x:sx()+2,w:30,h:30,y:0,alive:true,name:'Mossy Rock'}];D.step(0.001,{});
+ok(r.over&&r.over.units===5&&r.over.rewards.length>0&&S().units===5&&JSON.stringify(MD.state.items)!==items0,'a crash ends the run; every '+C.reward.perUnit+' m gives a realm material');
+ok(r.over.rewards.every(t=>MD.cards.materials('jura').some(it=>t.indexOf(MD.data.items[it].name)>=0)),'… from the realm you are in');
+ok(S().best===D.score(r)&&S().last&&S().last.by==='Mossy Rock','best score and last run kept');
+r=D.start('code',rng);r.x=C.reward.perUnit*100*C.pxPerM;r.obs=[{kind:'low',x:r.x+C.slime.x+2,w:30,h:30,y:0,alive:true,name:'Rock'}];D.step(0.001,{});
+ok(r.over.units===C.reward.dailyUnits-5&&r.over.capped&&D.dailyLeft()===0,'materials stop at '+C.reward.dailyUnits+' a day');
+D.quit();MD.state.dash.day='2000-1-1';ok(D.dailyLeft()===C.reward.dailyUnits,'… and come back the next day');
+ok(MD.data.achievements.slimeDash&&MD.data.achievements.slimeDash.check(MD.state),'secret achievement for a 1,000 score');
+// offline routes: playing from the offline screen redeems the code
+MD.newGame();ok(!MD.codes.redeemed('bounce'),'new game: no BOUNCE');D.start('offline',rng);ok(MD.codes.redeemed('bounce')&&MD.codes.on('bounce')&&S().found,'playing from the offline screen unlocks Slime Dash');D.quit();
+MD.state.settings.codes.bounce=false;D.start('fake',rng);ok(!MD.codes.on('bounce'),'… without switching a hidden card back on');D.quit();
+ok(!D.fakeRoll(5,0)&&!D.fakeRoll(60,0.5)&&D.fakeRoll(60,0)&&!D.fakeRoll(60,0),'fake disconnection: only after 30 min, rare, once a day');
+const o=JSON.parse(JSON.stringify(MD.state));o.dash={best:-3,runs:'x',eaten:2.7,total:null,day:5,units:999,fakeDay:{},found:1,last:{realm:'nowhere'}};const s2=MD.stateSchema.sanitize(o);
+ok(s2.dash.best===0&&s2.dash.runs===0&&s2.dash.eaten===2&&s2.dash.units===C.reward.dailyUnits&&s2.dash.day===''&&s2.dash.fakeDay===''&&s2.dash.found===true&&s2.dash.last===null,'save cleaning');
+MD.state.dash.best=1234;MD.prestige.reincarnate(true);ok(MD.state.dash.best===1234,'kept through reincarnation (a record)');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
