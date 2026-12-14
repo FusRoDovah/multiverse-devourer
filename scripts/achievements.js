@@ -4,7 +4,7 @@
    permanently. Titles are cosmetic and shown next to your name. Earned achievements survive reincarnation. */
 (function (MD) {
   'use strict';
-  let acc = 0;
+  let acc = 0, modIds = null; // modIds: achievements that carry their own mods (found once)
 
   const AC = MD.achievements = {
     st() { return MD.state.achievements; },
@@ -14,7 +14,8 @@
     /** Permanent bonus from points (read by stats.js), plus the few achievements that carry `mods` of their own ("Captain" Jack Sparrow). */
     mods() {
       const k = Math.floor(AC.points() / 10) * 0.01, out = k ? { essencePct: k, dmgPct: k } : {};
-      for (const id in AC.st().done) { const m = MD.data.achievements[id] && MD.data.achievements[id].mods; if (m) for (const key in m) out[key] = (out[key] || 0) + m[key]; }
+      if (!modIds) modIds = Object.keys(MD.data.achievements).filter(id => MD.data.achievements[id].mods);
+      for (const id of modIds) if (AC.has(id)) { const m = MD.data.achievements[id].mods; for (const key in m) out[key] = (out[key] || 0) + m[key]; }
       return out;
     },
     check(quiet) {
