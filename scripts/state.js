@@ -97,7 +97,7 @@
       insight: {},
       dungeons: { best: {}, milestones: {}, runs: 0, runsBy: {}, run: null },  // v10; runsBy (v1.98.0): runs per dungeon, counted from then on
       tower: { best: 0, climbs: 0, climb: null, autoRetry: true },  // v11
-      achievements: { done: {}, title: null, raidsEver: {} },  // v14
+      achievements: { done: {}, title: null, raidsEver: {}, captain: { corrected: false, savvy: 0, rum: 0, compass: false, wanted: {} } },  // v14; captain: v1.113.0 (filled by default)
       tempest: { buildings: {}, allies: {}, party: [], posts: {}, potionT: 0, festivals: 0 },  // v13: the town of Tempest and named allies
       prestige: { count: 0, totalSouls: 0, tree: {}, lifeEssence0: 0, best: {} },  // v12: reincarnation (souls live in resources.prestige)
       log: []
@@ -191,7 +191,8 @@
       if (!Array.isArray(tp.party)) tp.party = [];
       tp.party = tp.party.filter((id, i, a) => tp.allies[id] && a.indexOf(id) === i);
       for (const b in tp.posts) if (!MD.data.buildings[b] || !tp.allies[tp.posts[b]] || tp.party.indexOf(tp.posts[b]) >= 0) delete tp.posts[b]; }
-    { const ac = st.achievements; for (const k in ac.done) if (!MD.data.achievements[k]) delete ac.done[k]; if (ac.title && !(ac.done[ac.title] && MD.data.achievements[ac.title].title)) ac.title = null; for (const k in ac.raidsEver) if (!MD.data.raids[k]) delete ac.raidsEver[k]; }
+    { const ac = st.achievements; { const c = ac.captain; c.corrected = c.corrected === true; c.compass = c.compass === true; c.savvy = Math.max(0, Math.floor(Number(c.savvy) || 0)); c.rum = Math.max(0, Math.floor(Number(c.rum) || 0)); if (!c.wanted || typeof c.wanted !== 'object' || Array.isArray(c.wanted)) c.wanted = {}; for (const k in c.wanted) if (!MD.data.abilities[k] || !isFinite(c.wanted[k])) delete c.wanted[k]; }
+      for (const k in ac.done) if (!MD.data.achievements[k]) delete ac.done[k]; if (ac.title && !(ac.done[ac.title] && MD.data.achievements[ac.title].title)) ac.title = null; for (const k in ac.raidsEver) if (!MD.data.raids[k]) delete ac.raidsEver[k]; }
     for (const k in st.prestige.tree) if (!MD.data.soulTree[k]) delete st.prestige.tree[k]; else st.prestige.tree[k] = MD.num.clamp(Math.floor(st.prestige.tree[k]), 0, MD.data.soulTree[k].max);
     { const tw = st.tower; tw.best = Math.max(0, Math.floor(tw.best)); if (tw.climb && !(tw.climb.floor >= 1)) tw.climb = null; else if (tw.climb) { tw.climb.floor = Math.floor(tw.climb.floor); if (tw.climb.rift && !(tw.climb.week >= 0)) tw.climb = null;
       if (tw.climb) { const c = tw.climb; if (c.event && !(MD.data.towerEvents[c.event.id] && isFinite(c.event.at))) c.event = null; if (!Array.isArray(c.buffs)) c.buffs = []; c.buffs = c.buffs.filter(b => b && b.dmgPct > 0).map(b => ({ dmgPct: b.dmgPct, until: b.until == null ? Infinity : +b.until })); if (c.curse && !(c.curse.atk > 0 && c.curse.until >= 1)) c.curse = null; } }

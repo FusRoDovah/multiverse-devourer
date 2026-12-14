@@ -78,7 +78,7 @@
         timer: d.traits.firstStrike ? d.interval : 0, attacks: 0, statuses: [], charging: null,
         enraged: false, reforms: 0, killingElement: null, barrierUp: !!d.traits.barrier, stolen: 0, stealDone: false, atkStacks: 0, rewardMult: 1
       };
-      rt.fight = { enemy: en, zoneMult: mult, elapsed: 0, taken: 0 };
+      rt.fight = { enemy: en, zoneMult: mult, elapsed: 0, taken: 0, rumFull: MD.resources.itemCount('fullPotion') >= MD.resources.POTION_MAX }; // rumFull: Why Is the Rum Gone?
       MD.between.onSpawn(en); // The Space Between: Echo rules, mirrors, the Devourer
       MD.fate.spent = false; // Arash's Stella: a new fight, a new arrow
       if (MD.fate.quirk('ballet')) rt.fight.ballet = MD.data.meltConfig.ballet; // Crime Ballet: two evades a fight
@@ -588,7 +588,7 @@
         clog('✨ STEAL!!! You are holding… ' + nm + '. ' + en.name + ' turns bright red and runs.', 'crit');
         if (sr.ability) { if (!MD.abilities.owned(sr.ability)) { MD.abilities.acquire(sr.ability, 'steal'); MD.log('Legendary steal — Divine Protection: ' + nm + '!', 'level'); } else MD.abilities.gainMastery(sr.ability, 100); }
         else { const had = MD.equipment.owned(sr.equip); MD.equipment.gain(sr.equip, 'steal'); if (!had) MD.log('Legendary steal: ' + nm + '!', 'level'); }
-        if (srRoll.saved) MD.equipment.luckySaved(nm);
+        if (srRoll.saved) MD.equipment.luckySaved(nm, MD.equipment.luckChance(sr.chance, s.luck));
       }
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You steal back ' + MD.fmt(en.stolen) + ' Essence.', 'good'); en.stolen = 0; }
       const amount = d.essence * rt.fight.zoneMult * 0.5 * (b && b.id === 'pilfer' ? 2 : 1) * (MD.sage.has('stealTheory') ? 1.5 : 1);
@@ -800,7 +800,7 @@
       // Potion
       if (p.hp < s.maxHp * 0.3 && rt.potionCd <= 0 && MD.sage.has('potion') && MD.resources.spendItem('fullPotion', 1)) {
         C.healPlayer(s.maxHp * 0.6 * (MD.fate.quirk('numb') ? MD.data.meltConfig.potionMult : 1)); rt.potionCd = POTION_CD; // Meltlilith: you barely feel it
-        clog('You drink a Full Potion.', 'good');
+        clog('You drink a Full Potion.', 'good'); MD.achievements.captain.onPotion(f);
       }
 
       // Raphael: automatic Focus Analysis
@@ -906,6 +906,7 @@
     victory() {
       const st = MD.state, en = rt.fight.enemy, d = en.def, mult = rt.fight.zoneMult, s = MD.stats.get();
       const zi = C.zi(), z = C.zone(), prog = C.progress();
+      MD.achievements.captain.onVictory(st.player.hp, s.maxHp); // Savvy? (before any on-kill heal)
       if (rt.cal && !en.boss) rt.cal.k++;
       MD.sig.kill();
       if (MD.realms.has('blood') && !MD.tower.active()) C.healPlayer(s.maxHp * 0.1); // Chainsaw Man: Blood

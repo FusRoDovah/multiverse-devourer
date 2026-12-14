@@ -155,10 +155,10 @@
       const luck = MD.stats.get().luck, out = [];
       for (const id of D().rareFindOrder) {
         if (!RF.eligible(id, realm)) continue;
-        const r = MD.equipment.luckRoll(RF.def(id).chance * (mult || 1) * (1 + (MD.stats.get().rareFindPct || 0)), luck, rnd); // Dragon Radar
+        const base = RF.def(id).chance * (mult || 1) * (1 + (MD.stats.get().rareFindPct || 0)), r = MD.equipment.luckRoll(base, luck, rnd); // Dragon Radar
         if (!r.n) continue;
         RF.gain(id, RF.def(id).kind === 'eat' || RF.def(id).kind === 'page' ? r.n : 1); out.push(id);
-        if (r.saved) MD.equipment.luckySaved(RF.def(id).name);
+        if (r.saved) MD.equipment.luckySaved(RF.def(id).name, MD.equipment.luckChance(base, luck));
       }
       return out;
     },
