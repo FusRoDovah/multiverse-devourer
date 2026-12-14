@@ -73,6 +73,7 @@ data/minigames.js          forge config, kitchen tastes/ingredients, Grail Shard
 data/system.js             the System (code PLAYER): config, the five stats, Daily Quests, jobs, hidden quests/titles
 data/styles.js             style features: Exploit, Aha's masks, Results Screen ranks (pure data)
 data/fps.js                Demon Purge: config, weapons, monsters (pixel art), three level maps (pure data)
+data/slimedash.js          Slime Dash: config, a look for every realm, Great Sage's offline lines (pure data)
 data/simrun.js             Simulated Run: config, 45 blessings, 9 Path Resonances (pure data)
 data/utility.js            utility skills, Food Chain (ally → skill), utilityConfig (pure data; loaded after overhaul.js)
 data/minigameskills.js     minigame skills, minigameConfig, minigameRiders (pure data; loaded after utility.js)
@@ -139,6 +140,8 @@ scripts/system.js          the System (MD.system): Player Level from lifetime co
 scripts/styles.js          one feature per interface style (MD.styles): Analysis Report, Command Line, Exploit, Aha's Masquerade, Results Screen
 scripts/fps.js             Demon Purge logic (MD.fps): runs, DDA raycast, movement, weapons, monsters, rewards (no DOM)
 scripts/fpsview.js         Demon Purge screen (MD.fpsView): full-screen canvas raycaster, HUD, keyboard/mouse/touch input
+scripts/slimedash.js       Slime Dash logic (MD.dash): runs, jump/duck physics, Predator, obstacles, daily-capped rewards (no DOM)
+scripts/slimedashview.js   Slime Dash screen (MD.dashView): canvas, the slime drawn in code, input, offline + fake-offline screens
 scripts/simrun.js          Simulated Run (MD.simrun): 12-fight runs, blessings, Resonances, difficulty levels, rewards, combat hooks
 scripts/utility.js         utility skills (MD.utility): Food Chain, Material Trail, research/caravan autopilots, time bank, Treasury vault, pups, polish
 scripts/minigameskills.js  minigame skills and riders (MD.mgs): hooks called by the forge, Den, Walpurgis, tournament, cards, Demon Purge, Simulated Run, Exploit, System
@@ -219,6 +222,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   system:{ awakened, xp, level, points, alloc, respecDay, seen, daily:{ day, quests, done, streak, best, total }, penalty, job, jobReady, jobQuest, hidden, title, counters }   // v1.104.0 the System (default-filled, kept)
   styles:{ report, forecast, ranks:{ 'realm:zone': 0..5 }, badges, last, mask:{ next, offer, until, active, activeUntil }, exploits }   // v1.105.0 style features (default-filled, kept)
   fps:{ cleared:{ levelId:true }, best:{ levelId:secs }, runs, kills, all }   // v1.106.0 Demon Purge (kept on reincarnation)
+  dash:{ best, runs, eaten, total, day, units, fakeDay, found, last }   // v1.114.0 Slime Dash (kept on reincarnation)
   simrun:{ run, records:{ path:{clears,best,furthest,level} }, week, weekly, runs, all, last, unlocked, day }   // v1.107.0 Simulated Run (kept on reincarnation; an open run ends)
   cards:{ auto, deck, back, backs, daily:{ day, n }, duel:{ wins, losses, beat }, draft:{ runs, best, clears }, conquest:{ wins, losses, draws, sweeps }, gamble:{ hlBest, hlWins, bjHands, tricks, staked, paid }, game }   // v1.103.0 (default-filled)
   arrow:{ attempts, awakened, rejections, streak, rejectedUntil } · tarot:{ readings, progress:{ cardId: n }, fated:{ enemyId: 'pending'|'met' }, last }   // v19

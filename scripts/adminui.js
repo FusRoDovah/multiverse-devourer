@@ -310,6 +310,7 @@
     AU.card('Card Table', AU.fields([['Duel wins', 'cards.duel.wins'], ['Duel losses', 'cards.duel.losses'], ['Draft runs', 'cards.draft.runs'], ['Draft best', 'cards.draft.best'], ['Conquest wins', 'cards.conquest.wins'], ['Gamble: higher-lower best', 'cards.gamble.hlBest'], ['Daily hands', 'cards.daily.n'], ['Auto-play', 'cards.auto']])) +
     AU.card('Gamblers\' Den', AU.fields([['Patience', 'den.patience'], ['Hands', 'den.hands'], ['Won', 'den.won'], ['Lost', 'den.lost'], ['Streak', 'den.streak'], ['RPS purse', 'den.games.rps.purse'], ['High-Roller points', 'den.week.points']])) +
     AU.card('Demon Purge', AU.fields([['Runs', 'fps.runs'], ['Kills', 'fps.kills'], ['Every level cleared', 'fps.all']]) + '<div class="adm-btns">' + AU.btn('fpsAll', 'Clear every level') + '</div>') +
+    AU.card('Slime Dash', AU.fields([['Best score', 'dash.best'], ['Runs', 'dash.runs'], ['Eaten', 'dash.eaten'], ['Materials today', 'dash.units'], ['Day of the last fake disconnection', 'dash.fakeDay', '(empty = can happen today)']])) +
     AU.card('Simulated Run', AU.fields([['Difficulty unlocked', 'simrun.unlocked'], ['Runs', 'simrun.runs'], ['Weekly bonus taken', 'simrun.weekly'], ['Daily box day', 'simrun.day', '(empty = box ready)'], ['Every Path walked', 'simrun.all']])) +
     AU.card('Kitchens', AU.fields([['Shion: cooked', 'kitchen.cooked'], ['Shion: disasters', 'kitchen.disasters'], ['Senshi: meals', 'senshi.meals'], ['Senshi: wins', 'senshi.wins']])) +
     AU.card('ULTRAKILL', AU.fields([['Style', 'ultrakill.style'], ['Raw fish', 'ultrakill.raw'], ['Cooked fish', 'ultrakill.cooked'], ['Auto-fish', 'ultrakill.autoFish'], ['Difficulty', 'ultrakill.difficulty']])) +
@@ -350,7 +351,7 @@
         AU.row('Enemy', AU.sel('ad-sb-enemy', enemies)) + AU.row('Fights', AU.num('ad-sb-n', 20, 80)) +
         '<div class="adm-btns">' + AU.btn('sandbox', '⚔ Open the sandbox', 'primary') + '</div>') +
       AU.card('Event triggers', '<div class="adm-btns">' + AU.btn('clock', 'Next day (dailies, Trial)', '', ' data-v="86400000"') + AU.btn('clock', 'Next week (Rift, weekly box)', '', ' data-v="604800000"') +
-        AU.btn('cabbage', 'Start Cabbage Season') + AU.btn('season', 'Next Diaries season') + AU.btn('masks', 'Aha offers masks') + AU.btn('miracle', 'Being X: Miracle ready') + '</div>' +
+        AU.btn('cabbage', 'Start Cabbage Season') + AU.btn('season', 'Next Diaries season') + AU.btn('masks', 'Aha offers masks') + AU.btn('miracle', 'Being X: Miracle ready') + AU.btn('dashFake', 'Slime Dash: fake disconnection') + '</div>' +
         (rf.length ? AU.row('Rare find', AU.sel('ad-rf', rf) + AU.btn('rareFind', 'Find it', 'primary')) : '') +
         '<p class="dim">Day and week jumps move the game clock (Time & saves).</p>') +
       AU.card('Save doctor', '<div class="adm-btns">' + AU.btn('doctor', 'Check this save', 'primary') + (rep && rep.some(x => x.fix) ? AU.btn('doctorFix', 'Fix ' + rep.filter(x => x.fix).length, 'danger') : '') + '</div>' +
@@ -446,6 +447,7 @@
         case 'cabbage': AD.shiftClock(Math.max(0, MD.cabbage.nextStart() - Date.now()) + 1000); break;
         case 'season': AD.shiftClock(MD.diaries.left() + 1000); break;
         case 'masks': AD.offerMasks(); break;
+        case 'dashFake': if (MD.dashView) MD.dashView.open('fake'); break;
         case 'miracle': AD.setPath('beingX.miracle', true); break;
         case 'rareFind': AD.giveRareFind(val('ad-rf')); break;
         case 'doctor': AU.doctorReport = AD.doctor(); break;
