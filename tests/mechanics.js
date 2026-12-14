@@ -596,6 +596,23 @@ MD.state.achievements.raidsEver={};for(const id in MD.data.raids)MD.state.achiev
 const old=JSON.parse(JSON.stringify(MD.state));old.version=13;delete old.achievements;old.raids.cleared={orcDisaster:2};const mg=MD.stateSchema.sanitize(old);ok(mg.achievements.raidsEver.orcDisaster===true,'v14 migration seeds raids already cleared');
 const bad=JSON.parse(JSON.stringify(MD.state));bad.achievements.title='lv10';bad.achievements.done.nope=1;const fx=MD.stateSchema.sanitize(bad);ok(fx.achievements.title===null&&!fx.achievements.done.nope,'invalid titles and unknown achievements are cleaned on load');
 ok(Object.values(MD.data.achievements).every(a=>{try{a.check(MD.state);return true;}catch(e){return false;}}),'every achievement check runs without errors');
+// ---- The Captain's achievements (v1.113.0) ----
+{fresh();const CP=MD.achievements.captain,D=MD.data.achievements;let st=MD.state;MD.achievements.check(true);
+ok(CP.name('Captain Jack Sparrow')==='captain'&&!st.achievements.captain.corrected,'"Captain" Jack Sparrow: saying the rank gets a Confirmed, no unlock');
+const l0=MD.stats.get().luck;ok(CP.name('  jack sparrow ')==='corrected'&&AC.has('captainJack')&&AC.setTitle('captainJack')&&AC.titleText()==='Captain','… without it, Great Sage corrects you: unlocked, title Captain');
+MD.stats.invalidate();ok(MD.stats.get().luck===l0+1,'… and +1 luck (achievement mods)');ok(CP.name('JACK-SPARROW!')==='corrected'&&CP.name('Sparrow')===null&&CP.name('EXPLOSION')===null,'… punctuation is ignored; other words are not him');
+fresh();st=MD.state;C.spawn('direWolf',1);rt.phase='fighting';const s=MD.stats.get();st.player.hp=s.maxHp*0.04;rt.fight.enemy.hp=0;C.victory();ok(st.achievements.captain.savvy===1&&D.savvy.check(st),'Savvy?: a win under 5% HP');
+fresh();st=MD.state;C.spawn('direWolf',1);st.player.hp=s.maxHp*0.5;rt.fight.enemy.hp=0;C.victory();ok(st.achievements.captain.savvy===0,'… not at 50% HP');
+MD.equipment.luckySaved('x',0.5);ok(st.achievements.captain.savvy===0,'… a luck save at 50% chance does not count');MD.equipment.luckySaved('x',0.004);ok(st.achievements.captain.savvy===1,'… one under 1% does');
+fresh();st=MD.state;MD.state.sage.research.done.potion=true;MD.resources.addItem('fullPotion',MD.resources.POTION_MAX);C.spawn('direWolf',1);rt.phase='fighting';ok(rt.fight.rumFull,'Rum: a full stack at the start of the fight is noted');
+for(let i=0;i<MD.resources.POTION_MAX;i++){MD.resources.spendItem('fullPotion',1);CP.onPotion(rt.fight);}ok(st.achievements.captain.rum===1&&D.rumGone.check(st),'… drinking the last one: Why Is the Rum Gone?');
+fresh();st=MD.state;C.spawn('direWolf',1);ok(!rt.fight.rumFull,'… no full stack, no rum');
+fresh();st=MD.state;const eid=Object.keys(MD.data.enemies).find(k=>{const e=MD.data.enemies[k];return e.absorb&&e.absorb.grants&&e.absorb.grants.length===1&&e.absorb.grants[0].req>=3&&!(e.absorb.conditions||[]).length;});const ab=MD.data.enemies[eid].absorb.grants[0].ability;
+st.meta.playtime=100;MD.predator.absorb(eid,1);ok(st.achievements.captain.wanted[ab]===100&&CP.target()===ab,'The Compass: Predator notes when it starts on an ability ('+ab+')');
+st.meta.playtime=100+3700;st.predator.absorbed[eid]=999;MD.predator.absorb(eid,1);ok(MD.abilities.owned(ab)&&st.achievements.captain.compass&&D.compass.check(st)&&!(ab in st.achievements.captain.wanted),'… decoding it an hour later: The Compass');
+fresh();st=MD.state;st.meta.playtime=100;MD.predator.absorb(eid,1);st.meta.playtime=200;st.predator.absorbed[eid]=999;MD.predator.absorb(eid,1);ok(!st.achievements.captain.compass,'… not when it was wanted for less than an hour');
+const bad=JSON.parse(JSON.stringify(st));bad.achievements.captain={savvy:'x',wanted:{nope:1}};delete bad.achievements.captain.rum;const fx=MD.stateSchema.sanitize(bad);ok(fx.achievements.captain.savvy===0&&fx.achievements.captain.rum===0&&!fx.achievements.captain.wanted.nope&&fx.achievements.captain.corrected===false,'… the captain state is cleaned and default-filled on load');
+const old=JSON.parse(JSON.stringify(st));delete old.achievements.captain;ok(MD.stateSchema.sanitize(old).achievements.captain.wanted,'… and added to older saves');}
 }
 // ---- Content batch: secret zones, second raids, new skills & gear, buildings, 5 duplicates ----
 {

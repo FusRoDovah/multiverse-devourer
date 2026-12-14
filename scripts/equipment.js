@@ -272,8 +272,10 @@
         'A failed drop rolls again ' + (EQ.luckReroll(luck) * 100).toFixed(1) + '% of the time. Jackpot kills: 1 in ' + MD.fmt(1 / EQ.jackpotChance(luck)) + '. Luck also raises crit and Steal.';
     },
     _lastPile: 0,
-    luckySaved(what) {
+    /** A drop the first roll refused and luck's second roll gave. chance (optional): its chance after luck (Savvy? under 1%). */
+    luckySaved(what, chance) {
       const st = MD.state; st.stats.luckSaves = (st.stats.luckSaves || 0) + 1;
+      if (chance) MD.achievements.captain.onLuckSave(chance);
       const quips = ['…and yet it dropped anyway.', 'The roll failed. The universe did not care.', 'It should not have dropped. It dropped.', 'Aqua: "HOW?!"'];
       let msg = '🍀 ' + quips[Math.floor(Math.random() * quips.length)] + ' (' + what + ')';
       if (MD.stats.get().luck >= 100 && Math.random() < 0.34) msg += ' ' + MD.evolution.uniqueName('greatSage') + ': «Probability: irrelevant.»';
@@ -312,7 +314,7 @@
           MD.resources.addItem(d.item, (d.n || 1) * n);
           if (n > 1 && !jackpot && Date.now() - EQ._lastPile > 10000) { EQ._lastPile = Date.now(); MD.log('🍀 Luck: ' + MD.data.items[d.item].name + ' ×' + MD.fmt(n) + ' from one ' + enemyDef.name + '.', 'loot'); }
         }
-        if (r.saved) EQ.luckySaved(d.ability ? MD.data.abilities[d.ability].name : d.equip ? EQ.def(d.equip).name : MD.data.items[d.item].name);
+        if (r.saved) EQ.luckySaved(d.ability ? MD.data.abilities[d.ability].name : d.equip ? EQ.def(d.equip).name : MD.data.items[d.item].name, EQ.luckChance(base, luck));
       }
     },
     tick(dt) { acc += dt; if (acc < 1) return; acc = 0; EQ.discoverRecipes(); }

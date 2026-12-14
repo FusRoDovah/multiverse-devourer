@@ -147,7 +147,7 @@ scripts/ciel.js            Raphael's guidance (auto room/boon/event choices) and
 scripts/fate.js            Servant slot: Noble Phantasm gauge, Command Seals, class affinity (Fate)
 scripts/tempest.js         Tempest: buildings, named allies (party auras + assist skills, posts), Harvest Festival evolutions, greenhouse potions
 scripts/background.js      animated backdrop (Great Sage / Raphael / Ciel), presentation only
-scripts/achievements.js    achievements, points bonus, titles
+scripts/achievements.js    achievements, points bonus (+ optional per-achievement `mods`), titles, the Captain's achievement hooks (MD.achievements.captain)
 scripts/guild.js           Axel Adventurers' Guild: rotating KonoSuba bounties and guild rank bonuses
 scripts/admin.js           admin mode (code in Settings): every admin change (logged through MD.admin.op for undo), snapshots, god mode, pause, game speed, raw state editor; no DOM (lab.html loads it too)
 scripts/adminui.js         the Admin console (v1.108.0): section list, live status strip, search, an editor per system (v1.109.0; most values through MD.admin.setPath), change log; PANELS.admin and the `adm` action/change in ui.js hand off to it
@@ -207,7 +207,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   guild:{ quests:[…], rank, completed, rerollAt } · flags:{ veldoraFreed, … }                                                                      // v5
   abilities[id].stage (0|1: evolved passive) · abilities[id].mergedInto (fusion result or 'predator'/'greatSage') ·
   settings.admin / adminGod / adminSpeed / adminPause (v1.108.0) · flags.adminUsed · expeditions.slots[].earned.items                                                     // v8
-  achievements:{ done:{ [id]: timestamp }, title, raidsEver:{ [raidId]: true } }                                                       // v14
+  achievements:{ done:{ [id]: timestamp }, title, raidsEver:{ [raidId]: true }, captain:{ corrected, savvy, rum, compass, wanted:{ [abilityId]: playtime } } }                                                       // v14
   tempest:{ buildings:{ [id]: lvl }, allies:{ [id]: { kills, evo, sleepUntil } }, party:[allyId], posts:{ [buildingId]: allyId }, potionT, festivals }        // v13
   settings.animatedBg
   prestige:{ count, totalSouls, tree:{ [node]: lvl }, lifeEssence0, best }  // Souls = resources.prestige                                      // v12

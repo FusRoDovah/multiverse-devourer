@@ -1329,6 +1329,8 @@
     travel: d => { MD.combat.selectZone(+d.zone); U.setTab('combat'); },
     adminUnlock: () => {
       const inp = document.getElementById('admin-code');
+      const cap = MD.achievements.captain.name(inp ? inp.value : ''); // a certain pirate's name (secret achievement)
+      if (cap) { U.toast(cap === 'corrected' ? '🏴 ' + esc(MD.achievements.captain.sage()) + ': «…<em>Captain</em> Jack Sparrow, Master.»' : '🏴 ' + esc(MD.achievements.captain.sage()) + ': «Confirmed. Most people forget the title.»', cap === 'corrected' ? 'level' : 'info'); U.markDirty('settings', 'achievements'); if (inp) inp.value = ''; return; }
       const cid = MD.codes.redeem(inp ? inp.value : '');
       if (cid && /^lore/.test(cid)) { const L = MD.data.loreCodes[cid.split(':')[1]]; U.toast(cid.startsWith('lore-again') ? L.icon + ' You already found this secret: ' + L.name + '.' : L.icon + ' Lore secret found: ' + L.name + '! (' + MD.codes.loreCount() + ' / ' + Object.keys(MD.data.loreCodes).length + ')', cid.startsWith('lore-again') ? 'info' : 'level'); U.markDirty('settings', 'achievements'); if (inp) inp.value = ''; }
       else if (cid) { const c = MD.data.codes[cid]; U.toast(c.icon + ' ' + c.name + (c.permadeath ? ' — a permadeath challenge. Read the warning before you switch it on.' : MD.codes.isChallenge(cid) ? ' — challenge unlocked. Switch it on below when you are ready.' : ' — ' + c.desc), 'level'); U.markDirty('settings'); if (inp) inp.value = ''; }
@@ -1502,7 +1504,8 @@
     tpPost: (v, el) => MD.tempest.post(el.dataset.b, v || null),
     cielSet: (v, el) => MD.ciel.set(el.dataset.path, v),
     adm: (v, t) => { if (MD.adminUI) MD.adminUI.change(v, t); },
-    playerName: v => { MD.state.player.name = String(v).trim().slice(0, 24) || 'Nameless Slime'; }
+    playerName: v => { MD.state.player.name = String(v).trim().slice(0, 24) || 'Nameless Slime';
+      if (MD.achievements.captain.name(v) === 'corrected') { MD.state.player.name = 'Captain Jack Sparrow'; U.toast('🏴 ' + esc(MD.achievements.captain.sage()) + ': «…<em>Captain</em> Jack Sparrow, Master.» (name corrected)', 'level'); U.markDirty('settings', 'achievements', 'overview', 'combat'); } }
   };
 
   /* ======================================================================

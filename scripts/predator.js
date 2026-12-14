@@ -51,6 +51,7 @@
       if (MD.evolution.synergy('analyticalDevourer') && MD.sage.analysis(enemyId) >= 100) count++;
       if (s.devourChance && Math.random() < Math.min(0.75, s.devourChance)) count++;
       if (MD.evolution.beelzebuth()) count *= 2; // Beelzebuth: every absorption counts double
+      MD.achievements.captain.note(enemyId); // The Compass: what Predator has started decoding, and since when
       st.predator.absorbed[enemyId] = (st.predator.absorbed[enemyId] || 0) + count;
       st.stats.absorbs++;
       MD.abilities.gainMastery('predator', 1);
@@ -77,12 +78,13 @@
       if (s.feast) MD.combat.addFeast();
 
       // Ability decoding
-      const total = st.predator.absorbed[enemyId], acquired = [];
+      const total = st.predator.absorbed[enemyId], acquired = [], compass = MD.achievements.captain.target();
       for (const g of e.absorb.grants) {
         if (!MD.abilities.owned(g.ability) && total >= P.required(g)) {
           if (MD.abilities.acquire(g.ability, 'absorbed ' + e.name)) acquired.push(g.ability);
         }
       }
+      MD.achievements.captain.decoded(compass, acquired);
       MD.bus.emit('predator:absorbed', { enemyId, acquired });
       return { done: true, acquired };
     },
@@ -93,6 +95,7 @@
       const out = {};
       if (!e || !e.absorb || n <= 0) return out;
       if (MD.codes.gatherInstead(enemyId, n)) return out; // NO-PREDATOR challenge
+      MD.achievements.captain.note(enemyId); // The Compass
       st.predator.absorbed[enemyId] = (st.predator.absorbed[enemyId] || 0) + n;
       st.stats.absorbs += n;
       for (const id in e.absorb.items) {
@@ -102,7 +105,9 @@
         if (got > 0) { MD.resources.addItem(id, got); out[id] = got; }
       }
       P.addXp((4 + e.xp) * (zoneMult || 1) * n * 0.5);
-      for (const g of e.absorb.grants) if (!MD.abilities.owned(g.ability) && st.predator.absorbed[enemyId] >= P.required(g)) MD.abilities.acquire(g.ability, 'a duplicate absorbed ' + e.name);
+      const compass = MD.achievements.captain.target(), got = [];
+      for (const g of e.absorb.grants) if (!MD.abilities.owned(g.ability) && st.predator.absorbed[enemyId] >= P.required(g) && MD.abilities.acquire(g.ability, 'a duplicate absorbed ' + e.name)) got.push(g.ability);
+      MD.achievements.captain.decoded(compass, got);
       return out;
     },
     addXp(amount) {
