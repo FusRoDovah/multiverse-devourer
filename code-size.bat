@@ -59,8 +59,9 @@ $files = foreach ($p in $paths) {
   $full = Join-Path $root $p
   if (-not (Test-Path -LiteralPath $full)) { continue }
   $lines = [IO.File]::ReadAllLines($full)
-  $blank = 0; $comment = 0; $inBlock = $false
+  $blank = 0; $comment = 0; $inBlock = $false; $chars = 0
   foreach ($l in $lines) {
+    $chars += $l.Length
     $t = $l.Trim()
     if ($t -eq '') { $blank++; continue }
     if ($inBlock) { $comment++; if ($t.Contains('*/')) { $inBlock = $false }; continue }
@@ -73,6 +74,7 @@ $files = foreach ($p in $paths) {
     Area    = Get-Area $p
     Lines   = $lines.Count
     Code    = $lines.Count - $blank - $comment
+    Chars   = $chars
     Bytes   = (Get-Item -LiteralPath $full).Length
     Text    = $lines
   }
@@ -84,30 +86,32 @@ function Fmt([long]$n) { return $n.ToString('N0', [Globalization.CultureInfo]::I
 function KB([long]$b)  { return ((Fmt ([Math]::Round($b / 1KB))) + ' KB') }
 function Pct([double]$a, [double]$b) { if ($b -eq 0) { return '' }; return ('{0,5:N1}%' -f (100 * $a / $b)) }
 function Bar([double]$a, [double]$max, [int]$w) { if ($max -le 0) { return '' }; return ('#' * [Math]::Max(0, [Math]::Round($w * $a / $max))) }
-function Line { Write-Host ('-' * 92) }
+function Line { Write-Host ('-' * 104) }
 
 # Headline numbers are for code only; the docs (*.md) are listed but not counted.
 $codeFiles = @($files | Where-Object { $_.Path -notlike '*.md' })
 $totLines = ($codeFiles | Measure-Object Lines -Sum).Sum
 $totCode  = ($codeFiles | Measure-Object Code  -Sum).Sum
+$totChars = ($codeFiles | Measure-Object Chars -Sum).Sum
 $totBytes = ($codeFiles | Measure-Object Bytes -Sum).Sum
 
 Write-Host ''
 Write-Host '  MULTIVERSE DEVOURER - CODE SIZE'
-Write-Host ("  {0} code files, {1} lines ({2} of them code, not blank or comment), {3}" -f `
-  (Fmt $codeFiles.Count), (Fmt $totLines), (Fmt $totCode), (KB $totBytes))
+Write-Host ("  {0} code files, {1} lines ({2} of them code, not blank or comment), {3} characters, {4}" -f `
+  (Fmt $codeFiles.Count), (Fmt $totLines), (Fmt $totCode), (Fmt $totChars), (KB $totBytes))
 Write-Host ''
 
 # ---------- 1. by area ----------
 Write-Host '  1. BY AREA'
 Line
-Write-Host ('  {0,-26}{1,7}{2,10}{3,10}{4,10}{5,8}  {6}' -f 'Area', 'Files', 'Lines', 'Code', 'Size', 'Code%', '')
+Write-Host ('  {0,-26}{1,7}{2,10}{3,10}{4,13}{5,10}{6,8}  {7}' -f 'Area', 'Files', 'Lines', 'Code', 'Characters', 'Size', 'Code%', '')
 Line
 $areas = $files | Group-Object Area | ForEach-Object {
   [pscustomobject]@{
     Name  = $_.Name; Files = $_.Count
     Lines = ($_.Group | Measure-Object Lines -Sum).Sum
     Code  = ($_.Group | Measure-Object Code  -Sum).Sum
+    Chars = ($_.Group | Measure-Object Chars -Sum).Sum
     Bytes = ($_.Group | Measure-Object Bytes -Sum).Sum
   }
 } | Sort-Object Code -Descending
@@ -117,10 +121,10 @@ foreach ($a in $areas) {
   $isDoc = $a.Name -like 'Docs*'
   $pc = if ($isDoc) { '     -' } else { Pct $a.Code $totCode }
   $bar = if ($isDoc) { '(not code, not in totals)' } else { Bar $a.Code $maxA 20 }
-  Write-Host ('  {0,-26}{1,7}{2,10}{3,10}{4,10}{5,8}  {6}' -f $a.Name, $a.Files, (Fmt $a.Lines), (Fmt $a.Code), (KB $a.Bytes), $pc, $bar)
+  Write-Host ('  {0,-26}{1,7}{2,10}{3,10}{4,13}{5,10}{6,8}  {7}' -f $a.Name, $a.Files, (Fmt $a.Lines), (Fmt $a.Code), (Fmt $a.Chars), (KB $a.Bytes), $pc, $bar)
 }
 Line
-Write-Host ('  {0,-26}{1,7}{2,10}{3,10}{4,10}' -f 'Total (code)', $codeFiles.Count, (Fmt $totLines), (Fmt $totCode), (KB $totBytes))
+Write-Host ('  {0,-26}{1,7}{2,10}{3,10}{4,13}{5,10}' -f 'Total (code)', $codeFiles.Count, (Fmt $totLines), (Fmt $totCode), (Fmt $totChars), (KB $totBytes))
 Write-Host ''
 
 # ---------- 2. by game system (scripts/X.js + data/X.js) ----------
@@ -131,34 +135,35 @@ foreach ($f in $files | Where-Object { $_.Path -like 'scripts/*' -or $_.Path -li
   $parts = $f.Path.Split('/')
   $name = if ($parts.Count -gt 2) { $parts[1] } else { [IO.Path]::GetFileNameWithoutExtension($f.Path) }
   if ($alias.ContainsKey($name)) { $name = $alias[$name] }
-  if (-not $sys.ContainsKey($name)) { $sys[$name] = [pscustomobject]@{ Name = $name; Logic = 0; Data = 0; Code = 0 } }
+  if (-not $sys.ContainsKey($name)) { $sys[$name] = [pscustomobject]@{ Name = $name; Logic = 0; Data = 0; Code = 0; Chars = 0 } }
   $e = $sys[$name]
   if ($f.Path -like 'scripts/*') { $e.Logic += $f.Code } else { $e.Data += $f.Code }
   $e.Code += $f.Code
+  $e.Chars += $f.Chars
 }
 $sysTotal = ($sys.Values | Measure-Object Code -Sum).Sum
-Write-Host '  2. BY GAME SYSTEM   (code lines in scripts/<name>.js + data/<name>.js)'
+Write-Host '  2. BY GAME SYSTEM   (scripts/<name>.js + data/<name>.js; Logic/Data/Total are code lines)'
 Line
-Write-Host ('  {0,-20}{1,10}{2,10}{3,10}{4,8}  {5}' -f 'System', 'Logic', 'Data', 'Total', 'Share', '')
+Write-Host ('  {0,-20}{1,10}{2,10}{3,10}{4,13}{5,8}  {6}' -f 'System', 'Logic', 'Data', 'Total', 'Characters', 'Share', '')
 Line
 $sorted = $sys.Values | Sort-Object Code -Descending
 $maxS = ($sorted | Select-Object -First 1).Code
 foreach ($e in $sorted) {
   $lg = if ($e.Logic) { Fmt $e.Logic } else { '-' }
   $dt = if ($e.Data)  { Fmt $e.Data }  else { '-' }
-  Write-Host ('  {0,-20}{1,10}{2,10}{3,10}{4,8}  {5}' -f $e.Name, $lg, $dt, (Fmt $e.Code), (Pct $e.Code $sysTotal), (Bar $e.Code $maxS 30))
+  Write-Host ('  {0,-20}{1,10}{2,10}{3,10}{4,13}{5,8}  {6}' -f $e.Name, $lg, $dt, (Fmt $e.Code), (Fmt $e.Chars), (Pct $e.Code $sysTotal), (Bar $e.Code $maxS 30))
 }
 Line
-Write-Host ('  {0,-20}{1,10}{2,10}{3,10}' -f "$($sys.Count) systems", (Fmt (($sys.Values | Measure-Object Logic -Sum).Sum)), (Fmt (($sys.Values | Measure-Object Data -Sum).Sum)), (Fmt $sysTotal))
+Write-Host ('  {0,-20}{1,10}{2,10}{3,10}{4,13}' -f "$($sys.Count) systems", (Fmt (($sys.Values | Measure-Object Logic -Sum).Sum)), (Fmt (($sys.Values | Measure-Object Data -Sum).Sum)), (Fmt $sysTotal), (Fmt (($sys.Values | Measure-Object Chars -Sum).Sum)))
 Write-Host ''
 
 # ---------- 3. other files ----------
 Write-Host '  3. OTHER FILES      (styles, pages, tests, docs)'
 Line
-Write-Host ('  {0,-40}{1,10}{2,10}{3,10}' -f 'File', 'Lines', 'Code', 'Size')
+Write-Host ('  {0,-40}{1,10}{2,10}{3,13}{4,10}' -f 'File', 'Lines', 'Code', 'Characters', 'Size')
 Line
 foreach ($f in $files | Where-Object { $_.Path -notlike 'scripts/*' -and $_.Path -notlike 'data/*' } | Sort-Object Lines -Descending) {
-  Write-Host ('  {0,-40}{1,10}{2,10}{3,10}' -f $f.Path, (Fmt $f.Lines), (Fmt $f.Code), (KB $f.Bytes))
+  Write-Host ('  {0,-40}{1,10}{2,10}{3,13}{4,10}' -f $f.Path, (Fmt $f.Lines), (Fmt $f.Code), (Fmt $f.Chars), (KB $f.Bytes))
 }
 Line
 Write-Host ''
@@ -199,12 +204,17 @@ foreach ($f in $big) {
   }
   if ($marks.Count -lt 2) { continue }
   $shown++
+  # charsBefore[i] = characters in lines 0..i-1, so a section's characters are a difference.
+  $charsBefore = New-Object 'long[]' ($text.Count + 1)
+  for ($i = 0; $i -lt $text.Count; $i++) { $charsBefore[$i + 1] = $charsBefore[$i] + $text[$i].Length }
   Write-Host ''
-  Write-Host ("  {0}   ({1} lines, {2} sections)" -f $f.Path, (Fmt $f.Lines), $marks.Count)
+  Write-Host ("  {0}   ({1} lines, {2} characters, {3} sections)" -f $f.Path, (Fmt $f.Lines), (Fmt $f.Chars), $marks.Count)
+  Line
+  Write-Host ('  {0,-62}{1,8}{2,8}{3,12}' -f 'Section', 'Lines', 'Share', 'Characters')
   Line
   $first = $marks[0].Line
   if ($first -gt 0) {
-    Write-Host ('  {0,-62}{1,8}{2,8}  {3}' -f '(top of file)', (Fmt $first), (Pct $first $f.Lines), (Bar $first $f.Lines 12))
+    Write-Host ('  {0,-62}{1,8}{2,8}{3,12}  {4}' -f '(top of file)', (Fmt $first), (Pct $first $f.Lines), (Fmt $charsBefore[$first]), (Bar $first $f.Lines 12))
   }
   $open = New-Object System.Collections.ArrayList   # weights of the sections this one sits inside
   for ($k = 0; $k -lt $marks.Count; $k++) {
@@ -218,12 +228,14 @@ foreach ($f in $big) {
     [void]$open.Add($marks[$k].Weight)
     $label = ('  ' * $depth) + $marks[$k].Name
     if ($label.Length -gt 60) { $label = $label.Substring(0, 57) + '...' }
-    Write-Host ('  {0,-62}{1,8}{2,8}  {3}' -f $label, (Fmt $len), (Pct $len $f.Lines), (Bar $len $f.Lines 12))
+    $ch = $charsBefore[$end] - $charsBefore[$marks[$k].Line]
+    Write-Host ('  {0,-62}{1,8}{2,8}{3,12}  {4}' -f $label, (Fmt $len), (Pct $len $f.Lines), (Fmt $ch), (Bar $len $f.Lines 12))
   }
   Line
 }
 if ($shown -eq 0) { Write-Host '  (no big file has section comments)' }
 Write-Host ''
 Write-Host '  Lines = every line. Code = lines that are not blank and not only a comment.'
+Write-Host '  Characters = every character on every line (spaces and comments too, line breaks not).'
 Write-Host '  In section 4 a subsection is indented, and its lines also count in its parent.'
 Write-Host ''
