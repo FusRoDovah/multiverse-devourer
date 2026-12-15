@@ -169,6 +169,7 @@ tests/mechanics.js         Node: data integrity, system rules, realm checklist, 
 tests/browser.js           Playwright: every main control, realm travel checks, phone layout
 tests/sim.js               headless bot: pacing simulation, offline, save round-trip
 tests/cloud.js             Google Drive cloud save against mocks
+code-size.bat              Windows: prints how much code is in each area, game system and big-file section
 ```
 
 **Deviation from the suggested structure:** scripts are classic `<script>` files sharing one namespace

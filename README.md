@@ -63,6 +63,9 @@ Then:
 - `npm run test:mechanics` — direct checks of every evolution/synergy/capstone effect
 - `npm run test:browser` — real-browser test; screenshots land in `tests/shots/`
 
+## Code size
+On Windows, double-click `code-size.bat` (or run it in a terminal) to see how much code is in each part of the game: per area, per game system and per section of the biggest files. `code-size.bat 400` also splits files with 400+ lines. It needs nothing but Windows.
+
 ## Credits
 Every realm is a tribute to a series. All of them belong to their creators and rights holders:
 
