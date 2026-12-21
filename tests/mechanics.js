@@ -393,6 +393,9 @@ ok(rr&&rr.improved&&MD.resources.itemCount('orcTusk')===6&&MD.state.resources.fr
 fresh();MD.state.raids.cleared.orcDisaster=1;MD.equipment.gain('orcCleaver','raid');MD.state.equipment.owned.orcCleaver.quality=1.0;MD.state.realm.progress.jura.bossesDefeated.burningRuins=true;MD.resources.addItem('warBanner',1);
 MD.raids.enter('orcDisaster');rt.raid.phase=2;C.startRaidPhase();Math.random=()=>0.3;rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);Math.random=origRandom;
 ok(MD.state.raids.cleared.orcDisaster===2&&MD.state.equipment.owned.orcCleaver.quality>1.0,'repeat raid clears can drop the exclusive gear again with a new roll');
+MD.equipment.absorb('orcCleaver');ok(!MD.equipment.owned('orcCleaver')&&MD.equipment.imprint('orcCleaver').n===1,'absorbed raid gear leaves an imprint');
+MD.resources.addItem('warBanner',1);MD.raids.enter('orcDisaster');rt.raid.phase=2;C.startRaidPhase();Math.random=()=>0.3;rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);Math.random=origRandom;
+ok(MD.state.raids.cleared.orcDisaster===3&&MD.equipment.owned('orcCleaver'),'raid gear drops again after Predator absorbed it');
 }
 // ---- Phase 3e: dungeons + duplicate material estimate ----
 {
@@ -429,6 +432,7 @@ ok(!MD.dungeons.active()&&Math.round(MD.state.resources.essence-ess1)>=500&&MD.r
 // milestones + relic
 MD.dungeons.enter('labyrinth');run=MD.dungeons.run();run.floor=10;MD.dungeons.advance(true);ok(MD.equipment.owned('ramirisCharm')&&MD.data.equipment.ramirisCharm.dungeonOnly==='labyrinth','floor 10 grants the dungeon relic');
 ok(!Object.values(MD.data.recipes).some(r=>r.out.equip==='ramirisCharm')&&!Object.values(MD.data.enemies).some(e=>(e.drops||[]).some(d=>d.equip==='ramirisCharm')),'dungeon relics have no other source');
+MD.equipment.absorb('ramirisCharm');run.floor=15;{const rnd=Math.random;let n=0;Math.random=()=>(n++===0?0:rnd());MD.dungeons.advance(true);Math.random=rnd;}ok(MD.equipment.owned('ramirisCharm'),'the relic drops again on a guardian floor after Predator absorbed it');
 // save/load mid-fight: the room restarts
 const fi3=run.choices.findIndex(c=>c.type==='fight'||c.type==='elite'||c.type==='boss');MD.dungeons.choose(fi3);C.step(0.5);
 const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(sv.dungeons.run&&sv.dungeons.run.room&&sv.dungeons.run.room.enemy===run.room.enemy,'a run (and its current room) survives save/load');
