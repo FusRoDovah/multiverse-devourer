@@ -59,8 +59,9 @@
       } else {
         // A raid ability that went missing (it was not granted on the first clear) comes with the next clear
         for (const ab of r.exclusive.abilities) if (!MD.abilities.owned(ab)) MD.abilities.acquire(ab, 'raid-exclusive: ' + r.name);
-        // Repeat clears: a 50% chance per exclusive item to get it again — a fresh quality roll, the better one is kept
-        for (const eq of r.exclusive.equipment) if (MD.equipment.owned(eq) && Math.random() < RD.repeatGearChance()) MD.equipment.gain(eq, 'raid');
+        // Repeat clears: a 50% chance per exclusive item to get it again — a fresh quality roll, the better one is kept.
+        // Not only while it is owned: an item Predator absorbed drops again too, so it can be absorbed again (v1.114.1).
+        for (const eq of r.exclusive.equipment) if (Math.random() < RD.repeatGearChance()) MD.equipment.gain(eq, 'raid');
       }
       const spoils = MD.sage.has('spoilsOfWar') ? 1.5 : 1;
       for (const it in r.repeat.items) { const [lo, hi] = r.repeat.items[it]; MD.resources.addItem(it, Math.round((lo + Math.floor(Math.random() * (hi - lo + 1))) * spoils)); }

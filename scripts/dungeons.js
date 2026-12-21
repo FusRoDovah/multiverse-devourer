@@ -162,7 +162,8 @@
       DG.milestone(run.id, f);
       MD.bus.emit('dungeon:floor', { id: run.id, floor: f });
       DG.claimSecret(run.id, f);
-      if (bossFloor && f >= RULES().RELIC_FLOOR && MD.equipment.owned(DG.def(run.id).relic) && Math.random() < RULES().RELIC_REPEAT_CHANCE) MD.equipment.gain(DG.def(run.id).relic, 'raid');
+      // The floor-10 relic drops again on later guardian floors, also after Predator absorbed it (v1.114.1)
+      if (bossFloor && f >= RULES().RELIC_FLOOR && Math.random() < RULES().RELIC_REPEAT_CHANCE) MD.equipment.gain(DG.def(run.id).relic, 'raid');
       run.floor++;
       DG.rollChoices();
       MD.combat.rt.fight = null; MD.combat.rt.phase = 'dungeon';
