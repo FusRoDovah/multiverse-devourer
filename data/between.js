@@ -4,7 +4,7 @@
    boss of each realm defeated, secret realms included; requirement type `allRealms`; once found it stays found, `flags.betweenFound`).
    Realm rule Echoes: every Echo carries the rule of the world it came from into the fight (MD.realms.has sees it while the Echo
    lives). The Devourer (zone boss and raids) is an exact copy of you that has nobody — no party, no pups, no shadows, no Command Seals.
-   Interrupt one of its copied skills and Predator devours it back. Owner's design, Dec 7 2026 (CHECKPOINT.md ideas list). */
+   Interrupt one of its copied skills and Predator devours it back. Owner's design, Dec 7 2026 (the original plan is in CHANGELOG.md). */
 (function (MD) {
   'use strict';
   const NEVER = t => ({ mana: 0, conditions: [{ type: 'never', text: t }], grants: [], items: {} });
