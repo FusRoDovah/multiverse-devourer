@@ -43,7 +43,7 @@
     return a + b;
   }
   /** Game version shown in the header and Settings. Bump it with every merged change (minor: content, patch: fixes),
-      and add a matching line to CHECKPOINT.md's version history (a test checks that). */
+      and add a matching line to CHANGELOG.md's version history (a test checks that). */
   MD.VERSION = '1.114.2';
   MD.REPO_URL = 'https://github.com/FusRoDovah/multiverse-devourer'; // Settings → About
   MD.CONTACT = ['dividebyzeromd', 'gmail.com'].join('@'); // contact email (Settings → About, privacy page); built from parts so address scrapers don't pick it up from the source

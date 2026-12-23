@@ -476,4 +476,4 @@ migrates, sanitises, then replaces the state. Reset requires typing a confirmati
 Phases 0–5 are done (architecture → playable core → progression → realms → Tower/prestige/Tempest → polish). Since then,
 content arrives in batches: one branch per batch, each realm one data file plus engine hooks only for genuinely new rules
 (`MD.realms.has(ruleId)` in stats.js / combat.js, new traits in `hitEnemy` / `fightStep` / `estimate`). CHECKPOINT.md holds the
-status, the realm queue, the new-realm checklist and the version history.
+status and the open ideas, CLAUDE.md the standing rules and the new-realm checklist, CHANGELOG.md the version history and feature log.
