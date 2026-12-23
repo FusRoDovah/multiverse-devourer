@@ -77,6 +77,22 @@ and the feature log: **CHANGELOG.md**. Sections: status → tests and tools.
 - ✅ **Cloud save published (owner, Dec 6):** the Google app is in production (home page = the game, privacy policy = privacy.html); cloud save is a normal feature since v1.54.5.
 - **No third-party requests:** fonts are local (`fonts/*.woff`, subset with pyftsubset to Latin + symbols, from google/fonts on
   GitHub; brotli was unavailable, so WOFF not WOFF2). Tested: index.html and privacy.html load nothing from other sites.
+- **Code health backlog (project review, Dec 23; owner: "put it on a list for now").** Done from the same review: seeded tests + CI
+  (v1.114.2), CLAUDE.md + CHANGELOG.md, the ui.js split (v1.114.3). Still open, most useful first:
+  - **Realm rules out of combat.js.** `hitEnemy`, `enemyAttack`, `fightStep` and `spawn` call ~47 modules by name (Mashle's wand
+    snap, Gachiakuta's Trash Beasts, ULTRAKILL's `preHit`, the ONE-PUNCH code…), so every realm edits the engine, against §7 of
+    ARCHITECTURE.md ("new realms add data, not code"). Plan: realm scripts register hooks (like `MD.sig`) that combat runs at fixed
+    points. **Risk: order.** Many rules multiply damage in sequence and some end a hit early (parry, evasion), so hooks must run in
+    today's exact order; move one rule group per PR and check that fight results stay identical (fixed seed, same numbers).
+  - **Game loop registry:** `MD.loop.simulate` calls ~45 tick functions by name; a registered list would stop a new system from
+    being forgotten or ticked out of order.
+  - **tests/mechanics.js** (470 KB, one shared state, long lines): split by system like the UI, each part starting from a fresh game.
+  - **A rotating daily backup** of each save slot: today the backup is the save from one autosave ago (30 s), so a logic bug that
+    writes bad but readable data reaches the backup too.
+  - **Admin clock only when admin is on:** admin.js replaces `window.Date` for every player on every boot.
+  - **Watch localStorage size:** a 19-hour save is ~130 KB; 3 slots with backups plus up to 15 admin snapshots share ~5 MB.
+  - **Design:** play a fresh save for two hours as a new player before more systems, and get a few hours of real play from
+    2–3 people (balance so far comes from the bots and the odds model).
 - **Open loose ends:** the
   research Constellation/Network views are hidden pending a rework · balance past Re:Zero is odds-model tuned and **needs
   real-play feedback** (curve smoothed in v1.39.0); the Rift curve and Dragon Factor amounts are odds-model estimates too.
