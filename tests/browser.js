@@ -499,14 +499,18 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => /Ifrit/.test(document.querySelector('.panel.active .adm-main').textContent)), 'admin: search finds things by name');
   await page.click('[data-action="adm"][data-op="god"]'); ok(await page.evaluate(() => MD.admin.god()), 'admin: god mode back on via UI');
   // v1.109.0: every system has a section
-  for (const sec of ['realms', 'endgame', 'evolution', 'codes', 'town', 'games']) { await page.click('[data-action="adm"][data-op="sec"][data-v="' + sec + '"]'); await page.waitForTimeout(150); }
+  // Wait for each section to be the one shown: the UI redraws every 200 ms, so a fixed short wait raced it on slower machines
+  const admSec = async sec => { await page.click('[data-action="adm"][data-op="sec"][data-v="' + sec + '"]'); await page.waitForSelector('.panel.active .adm-nav-btn.on[data-v="' + sec + '"]', { timeout: 5000 }).catch(() => {}); };
+  for (const sec of ['realms', 'endgame', 'evolution', 'codes', 'town', 'games']) await admSec(sec);
   ok(await page.evaluate(() => document.querySelectorAll('.panel.active .adm-nav-btn').length >= 12 && !!document.querySelector('.panel.active [data-f="path"][data-id="den.patience"]')), 'admin: a section for every system (Minigames shown)');
   await page.fill('[data-f="path"][data-id="den.patience"]', '7'); await page.press('[data-f="path"][data-id="den.patience"]', 'Enter'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.state.den.patience === 7), 'admin: edit a value by its state path via UI');
   // v1.110.0: time, testing tools, inspector, raw tree
-  for (const sec of ['time', 'tools', 'inspect', 'raw']) { await page.click('[data-action="adm"][data-op="sec"][data-v="' + sec + '"]'); await page.waitForTimeout(150); }
+  for (const sec of ['time', 'tools', 'inspect', 'raw']) await admSec(sec);
+  await page.waitForFunction(() => document.querySelectorAll('.panel.active details.adm-tree').length > 20, null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => document.querySelectorAll('.panel.active details.adm-tree').length > 20), 'admin: the raw state tree lists every part of the save');
-  await page.click('[data-action="adm"][data-op="sec"][data-v="tools"]'); await page.click('[data-action="adm"][data-op="doctor"]'); await page.waitForTimeout(200);
+  await admSec('tools'); await page.click('[data-action="adm"][data-op="doctor"]');
+  await page.waitForFunction(() => /No problems found|Fix/.test(document.querySelector('.panel.active .adm-main').textContent), null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => /No problems found|Fix/.test(document.querySelector('.panel.active .adm-main').textContent)), 'admin: the save doctor reports');
   await page.screenshot({ path: path.join(out, '22-admin.png'), fullPage: true });
   await clickTab('settings'); await page.waitForTimeout(300);
@@ -1342,7 +1346,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => /unofficial, non-commercial fan game/.test(document.querySelector('.panel.active').textContent)), 'Settings: the fan-game disclaimer is shown');
   ok(await page.evaluate(() => /made with the help of Claude/i.test(document.querySelector('.panel.active').textContent) && !!document.querySelector('.panel.active a[href$="#about-ai-use"]')), 'Settings: the AI note is shown with a link to the README section');
-  await page.evaluate(() => { window._sk2 = MD.state.realm.unlocked.saiki; if (MD.state.realm.current === 'saiki') MD.realms.travel('jura'); delete MD.state.realm.unlocked.saiki; for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
+  await page.evaluate(() => { window._sk2 = MD.state.realm.unlocked.saiki; if (MD.state.realm.current === 'saiki') MD.realms.travel('jura'); delete MD.state.realm.unlocked.saiki; MD.ui.modalQueue.length = 0; for (let i = 0; i < 50 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
   await page.click('[data-action="showCredits"]');
   await page.waitForFunction(() => { const m = [...document.querySelectorAll('#modal-root .modal')].find(x => (x.querySelector('h2') || {}).textContent === 'Credits'), t = m ? m.textContent : ''; return /secret realm/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t); }, null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => { const m = [...document.querySelectorAll('#modal-root .modal')].find(x => (x.querySelector('h2') || {}).textContent === 'Credits'), t = m ? m.textContent : ''; return /That Time I Got Reincarnated as a Slime/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t) && /secret realm/.test(t); }), 'Credits: lists the series and creators; an undiscovered secret realm stays unnamed');
