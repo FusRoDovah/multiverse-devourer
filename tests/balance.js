@@ -3,6 +3,7 @@
    Usage: node tests/balance.js [gameHours=1] [--no-prestige] [--save=<file with an export code>] [--start-hour=N] [--no-system] [--out=<dir>]
    Writes report.json and saves/<hour>h.txt to --out when given. With the default 1 hour it doubles as a smoke test. */
 'use strict';
+require('./seed').install(); // seeded Math.random: replay a run with --seed=N
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const args = process.argv.slice(2), flag = n => { const a = args.find(x => x.startsWith('--' + n)); return a ? (a.split('=')[1] || true) : null; };

@@ -1,6 +1,7 @@
 /* tests/sim.js — headless checks + pacing simulation. Run: node tests/sim.js [minutes]
    Loads the real game scripts (no DOM), plays with a simple bot, and asserts invariants. */
 'use strict';
+const seed = require('./seed'); seed.install(); // seeded Math.random: replay a failure with --seed=N
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -91,7 +92,7 @@ ok(!MD.predator.eligibility('flameSpirit', { killingElement: 'physical' }).ok, '
 ok(MD.predator.eligibility('flameSpirit', { killingElement: 'water' }).ok, 'flame spirit absorbable with water finish');
 
 // ---------- Pacing simulation ----------
-const minutes = +(process.argv[2] || 120);
+const minutes = +(seed.args()[0] || 120);
 console.log('\nPacing simulation: ' + minutes + ' min of game time with a simple bot');
 MD.newGame(); MD.combat.reset();
 const st = () => MD.state;

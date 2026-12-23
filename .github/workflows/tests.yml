@@ -1,0 +1,49 @@
+# Runs the test suites on every pull request and on every push to main.
+# Each run uses a fresh random seed (tests/seed.js) and prints it; a failure ends with the exact command to replay it locally.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  headless:
+    name: Simulation, mechanics, balance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # These three need no npm packages: they load the game scripts straight into Node.
+      - run: npm run test:mechanics
+      - run: npm run test:sim
+      - run: npm run test:balance
+
+  browser:
+    name: Browser (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - run: npm run test:cloud
+      - name: Keep the screenshots of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-shots
+          path: tests/shots/
+          retention-days: 7

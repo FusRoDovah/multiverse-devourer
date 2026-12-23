@@ -1,10 +1,13 @@
 /* tests/mechanics.js — direct checks of every Phase 2 special mechanic. Run: node tests/mechanics.js */
 'use strict';
+require('./seed').install(); // seeded Math.random: replay a failure with --seed=N
 const fs=require('fs'),path=require('path'),vm=require('vm');const root=path.join(__dirname,'..');
 const html=fs.readFileSync(root+'/index.html','utf8');const files=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(f=>!/ui\.js|main\.js/.test(f));
 const ctx={console,Date,Math,JSON,TextEncoder,TextDecoder,btoa:s=>Buffer.from(s,'binary').toString('base64'),atob:s=>Buffer.from(s,'base64').toString('binary')};ctx.window=ctx;vm.createContext(ctx);
 for(const f of files)vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const MD=ctx.MD;let fails=0;const origRandom=Math.random;const ok=(c,m)=>{console.log((c?'  ok   ':'  FAIL ')+m);if(!c)fails++;};
+// still(f[, v]): run f with the dice fixed (default 0.999: no Named Monster, rare find, ambush or other chance event), for checks that compare numbers
+const still=(f,v)=>{const r=Math.random;Math.random=()=>(v==null?0.999:v);try{return f();}finally{Math.random=r;}};
 function fresh(){MD.newGame();MD.combat.reset();MD.state.player.level=30;MD.stats.invalidate();MD.state.player.hp=MD.stats.get().maxHp;MD.state.player.mana=1e4;MD.state.upgrades.manaVessel=200;MD.stats.invalidate();MD.state.player.mana=MD.stats.get().maxMana;}
 function paths(){for(const id in MD.data.research)if(MD.data.research[id].kind==='minor')MD.state.sage.research.done[id]=true;MD.stats.invalidate();}
 function fight(id){MD.combat.spawn(id);return MD.combat.rt.fight.enemy;}
@@ -280,8 +283,8 @@ MD.stats.invalidate();ok(MD.stats.get().spiritSight>=1&&MD.stats.get().playerEva
 const fz=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(MD.state)));ok(fz.abilities.feralInstinct.mergedInto==='universalDetection','fusion survives save/load');
 // Insatiable doubles materials
 fresh();E.ev().nodes.devourer=5;E.paths().primary="devourer";MD.stats.invalidate();MD.stats.get().devourChance=1;MD.state.predator.level=1;const h0=MD.resources.itemCount('salamanderScale');let tot=0;
-for(let k=0;k<200;k++){const b=MD.resources.itemCount('salamanderScale');MD.predator.absorb('salamander',1);tot+=MD.resources.itemCount('salamanderScale')-b;}
-ok(tot>=160,'Insatiable: double absorptions also double materials ('+tot+' scales from 200, avg 1 each when doubled)');
+still(()=>{for(let k=0;k<200;k++){const b=MD.resources.itemCount('salamanderScale');MD.predator.absorb('salamander',1);tot+=MD.resources.itemCount('salamanderScale')-b;}},0.5); // dice at 0.5: every absorption doubles (devour chance 75%), one scale each
+ok(tot>=350,'Insatiable: double absorptions also double materials ('+tot+' scales from 200; about 200 without doubling)');
 // Falmuth raid
 fresh();ok(MD.data.raids.falmuth.exclusive.abilities[0]==='megiddo'&&MD.data.abilities.megiddo.raidOnly==='falmuth','Battle of Falmuth: Megiddo is raid-exclusive');
 MD.state.realm.progress.jura.bossesDefeated.falmuthBorder=true;MD.resources.addItem('warDeclaration',1);ok(MD.raids.enter('falmuth')&&rt.fight.enemy.id==='kyoya','Battle of Falmuth raid enters');
@@ -1586,7 +1589,7 @@ MD.state.realm.unlocked.starrail=true;ok(MD.starrail.pathOpen('elation')&&MD.sta
 RF.setPath('abundance');ok(Math.abs(MD.stats.get().regenPct-0.012)<1e-9,'… Abundance: 1.2% regeneration');
 RF.setPath('hunt');let en=fight('direWolf');en.named=true;ok(RF.dmgMult()===1.25,'… The Hunt: +25% against Named Monsters and bosses');
 RF.setPath('preservation');en=fight('direWolf');const h0=en.hp;RF.onHitTaken(en,100);ok(en.hp===h0-10,'… Preservation reflects 10%');
-st().hunterNext=1;en=fight('direWolf');ok(en.hunter&&/Kafka/.test(en.name)&&en.rewardMult===5&&MD.loot.dropMult(en)===5,'… Seed of Disaster: Kafka ambushes, loot ×5');
+st().hunterNext=1;en=still(()=>fight('direWolf'));ok(en.hunter&&/Kafka/.test(en.name)&&en.rewardMult===5&&MD.loot.dropMult(en)===5,'… Seed of Disaster: Kafka ambushes, loot ×5');
 MD.loot.onVictory(en);ok(st().hunters===1,'… and is seen off');}
 // ---------- Chainsaw Man ----------
 {fresh();const st=MD.state,C=MD.combat;st.raids.cleared.cosmicGarou=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('chainsaw')&&MD.realms.travel('chainsaw'),'Chainsaw Man opens after Garou');
@@ -1718,8 +1721,8 @@ const ally=C.hitEnemy(1,'physical',{source:'ally',name:'x'});ok(Math.abs(ally/ou
 const e0=en.hp;st.player.hp=1e12;const h0=st.player.hp;C.enemyAttack(1);const taken=h0-st.player.hp;ok(en.hp<e0&&st.shield.counters===1,'every hit you take is countered');
 const cnt=e0-en.hp;ok(Math.abs(cnt/outside-cf.counter*cf.counterMult)<0.02,'… with a blow of ×'+(cf.counter*cf.counterMult).toFixed(1)+' your ATK ('+(cnt/outside).toFixed(2)+')');
 MD.realms.travel('fma');st.player.hp=1e12;C.reset(true);C.spawn('chimera',1);C.rt.phase='fighting';const en2=C.rt.fight.enemy;en2.hp=en2.maxHp=1e15;const h1=st.player.hp;C.enemyAttack(1);ok(st.shield.counters===1,'outside Melromarc: no counters without shield forms');
-MD.realms.travel('shield');C.reset(true);C.spawn('usapil',1);C.rt.phase='fighting';const en3=C.rt.fight.enemy;en3.hp=en3.maxHp=1e15;st.player.hp=1e12;const h2=st.player.hp;C.enemyAttack(1);const t2=h2-st.player.hp;
-MD.realms.travel('fma');C.reset(true);C.spawn('usapil',1);C.rt.phase='fighting';const en4=C.rt.fight.enemy;en4.hp=en4.maxHp=1e15;st.player.hp=1e12;const h3=st.player.hp;C.enemyAttack(1);const t3=h3-st.player.hp;ok(Math.abs(t2/t3-cf.taken)<0.02,'the shield protects: −30% damage taken here ('+(t2/t3).toFixed(2)+')');
+MD.realms.travel('shield');C.reset(true);still(()=>C.spawn('usapil',1));C.rt.phase='fighting';const en3=C.rt.fight.enemy;en3.hp=en3.maxHp=1e15;st.player.hp=1e12;const h2=st.player.hp;still(()=>C.enemyAttack(1));const t2=h2-st.player.hp;
+MD.realms.travel('fma');C.reset(true);still(()=>C.spawn('usapil',1));C.rt.phase='fighting';const en4=C.rt.fight.enemy;en4.hp=en4.maxHp=1e15;st.player.hp=1e12;const h3=st.player.hp;still(()=>C.enemyAttack(1));const t3=h3-st.player.hp;ok(Math.abs(t2/t3-cf.taken)<0.02,'the shield protects: −30% damage taken here ('+(t2/t3).toFixed(2)+')');
 MD.abilities.acquire('orangeShield');MD.stats.invalidate();ok(SH.forms().includes('orangeShield')&&SH.counterMult()>0,'a shield form counters everywhere (×'+SH.counterMult().toFixed(2)+' ATK)');
 MD.realms.travel('shield');C.reset(true);C.spawn('usapil',1);C.rt.phase='fighting';const en5=C.rt.fight.enemy;en5.hp=en5.maxHp=1e15;const e5=en5.hp;for(let i=0;i<60;i++)SH.combatTick(0.1,en5);ok(en5.hp<e5,'Raphtalia and Filo strike on their own');
 N.rand=rd;N.chance=ch;}
@@ -1742,7 +1745,7 @@ const H=cf.seasonMs;ok(DI.season(0).id==='spring'&&DI.season(H).id==='summer'&&D
 const now=Date.now,set=i=>{Date.now=()=>i*H+1;MD.stats.invalidate();};MD.realms.travel('diaries');
 set(0);const x0=MD.stats.get().xpPct;set(2);const m2=MD.stats.get().materialPct;set(1);const e1=MD.stats.get().essencePct,c1=MD.stats.get().crit;set(0);ok(Math.abs(x0-MD.stats.get().xpPct)<1e-9&&Math.abs(MD.stats.get().xpPct-0.3-(set(2),MD.stats.get().xpPct))<1e-9,'spring: +30% XP');
 set(2);const mA=MD.stats.get().materialPct;set(0);ok(Math.abs(mA-MD.stats.get().materialPct-0.5)<1e-9,'autumn: +50% materials');
-set(3);C.reset(true);C.spawn('gobtaQ',1);const aW=C.rt.fight.enemy.atk;set(0);C.spawn('gobtaQ',1);ok(Math.abs(aW/C.rt.fight.enemy.atk-0.8)<1e-9,'winter: enemies deal −20%');
+set(3);C.reset(true);still(()=>C.spawn('gobtaQ',1));const aW=C.rt.fight.enemy.atk;set(0);still(()=>C.spawn('gobtaQ',1));ok(Math.abs(aW/C.rt.fight.enemy.atk-0.8)<1e-9,'winter: enemies deal −20%');
 set(3);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.diaries.wins.winter===1,'wins are counted per season');
 Date.now=now;MD.stats.invalidate();}
 {fresh();const st=MD.state,E=MD.evolution;const a0=MD.stats.get().atk;st.evolution.synergies.napSwordsmen=true;MD.abilities.acquire('shiroyashaSoul');MD.abilities.acquire('swordSaint');MD.stats.invalidate();const a1=MD.stats.get().atk;delete st.evolution.synergies.napSwordsmen;MD.stats.invalidate();const a2=MD.stats.get().atk;
@@ -1750,10 +1753,10 @@ ok(E.synergy('napSwordsmen')===false||a1>a2*1.08,'synergies with ATK/HP percenta
 // ---------- Gintama: Genre Shift (secret realm) ----------
 {fresh();const st=MD.state,C=MD.combat,GT=MD.gintama,cf=MD.data.gintamaConfig;st.realm.progress.fma={frontier:'centralCity',zoneKills:{},bossesDefeated:{centralCity:true},lastZone:'centralCity'};st.stats.killsBy.lust=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('gintama'),'Gintama stays hidden without Strawberry Milk');
 st.items.strawberryMilk=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('gintama')&&MD.data.realms.gintama.secret,'… and opens (secret) after Lust with Strawberry Milk');
-MD.realms.travel('gintama');st.gintama.arc='comedy';MD.stats.invalidate();const base=C.zone().mult;C.reset(true);C.spawn('amantoThug',1);let en=C.rt.fight.enemy;const atkC=en.atk,hpC=en.maxHp;
-st.gintama.arc='serious';C.spawn('amantoThug',1);en=C.rt.fight.enemy;ok(Math.abs(en.atk/atkC-1.5/0.65)<0.01&&Math.abs(en.maxHp/hpC-1.5)<0.01&&en.rewardMult===2,'arcs change zone enemies: Serious +50% HP/ATK and double rewards, Comedy −35% ATK');
+MD.realms.travel('gintama');st.gintama.arc='comedy';MD.stats.invalidate();const base=C.zone().mult;C.reset(true);still(()=>C.spawn('amantoThug',1));let en=C.rt.fight.enemy;const atkC=en.atk,hpC=en.maxHp;
+st.gintama.arc='serious';still(()=>C.spawn('amantoThug',1));en=C.rt.fight.enemy;ok(Math.abs(en.atk/atkC-1.5/0.65)<0.01&&Math.abs(en.maxHp/hpC-1.5)<0.01&&en.rewardMult===2,'arcs change zone enemies: Serious +50% HP/ATK and double rewards, Comedy −35% ATK');
 MD.stats.invalidate();ok(Math.abs(GT.mods().dmgPct-0.3)<1e-9&&GT.mods().materialPct===1,'… and you: Serious +30% damage, double materials');
-st.gintama.arc='parody';MD.stats.invalidate();C.spawn('hijikataQ',1);en=C.rt.fight.enemy;en.charging=true;ok(/█/.test(en.name)&&!C.chargeVisible(en),'Parody: names get a bleep, telegraphs are censored ('+en.name+')');
+st.gintama.arc='parody';MD.stats.invalidate();still(()=>C.spawn('hijikataQ',1));en=C.rt.fight.enemy;en.charging=true;ok(/█/.test(en.name)&&!C.chargeVisible(en),'Parody: names get a bleep, telegraphs are censored ('+en.name+')');
 MD.abilities.acquire('waterBlade');ok(Math.abs(GT.abilityMult('waterBlade')-1.4)<1e-9,'… skills from other worlds +40%');
 st.gintama.arc='comedy';st.gintama.left=1;const ep=st.gintama.episodes;C.spawn('madao',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.gintama.arc!=='comedy'&&st.gintama.left===cf.episode&&st.gintama.episodes===ep+1,'every 12 wins: the next episode, a different arc ('+st.gintama.arc+')');
 st.gintama.arc='nonsense';ok(GT.arcDef()===cf.arcs.comedy,'an unknown arc reads as Comedy');st.gintama.arc='serious';
@@ -2069,8 +2072,8 @@ const far=MD.data.realmOrder[MD.data.realmOrder.length-1];ok(AR.risk('goblinRide
 const t0=Date.now(),m=AR.send('goblinRiders','konosuba',4,t0);ok(m&&m.end-m.start===4*3600000&&AR.busy('goblinRiders')&&!AR.canSend('goblinRiders','jura',1),'send a corps: it is busy for 4h');
 AR.send('yellowNumbers','jura',1,t0);ok(!AR.canSend('purpleCorps','jura',1),'… slots are limited');
 const e0=st.resources.essence;AR.tick(t0+3600000+1);ok(st.army.missions.length===1&&st.army.done===1&&st.resources.essence>e0&&st.army.units.yellowNumbers.xp>0,'a mission returns on its own (offline too) with its haul and XP');
-const big=AR.haul('purpleCorps','jura',1).essence;st.army.missions=[];const ent=AR.settle({id:99,unit:'purpleCorps',realm:'jura',zone:AR.zoneOf('jura').id,hours:1,start:0,end:1,risk:1},()=>0);
-ok(ent.routed&&Math.abs(ent.essence-big*AC.routKeep)<big*1e-9&&st.army.routed===1,'… a routed corps brings back '+AC.routKeep*100+'%');
+const big=AR.haul('purpleCorps','jura',1).essence;st.army.missions=[];const routed0=st.army.routed;const ent=AR.settle({id:99,unit:'purpleCorps',realm:'jura',zone:AR.zoneOf('jura').id,hours:1,start:0,end:1,risk:1},()=>0);
+ok(ent.routed&&Math.abs(ent.essence-big*AC.routKeep)<big*1e-9&&st.army.routed===routed0+1,'… a routed corps brings back '+AC.routKeep*100+'%');
 st.army.units.goblinRiders.xp=2*100;ok(AR.level('goblinRiders')===10&&AR.reach('goblinRiders')===AC.reachBase+5,'corps level from XP; every 2 levels +1 reach');
 const r0=AR.risk('kurenai','jura',1);st.tempest.allies.benimaru={kills:0,evo:1};ok(AR.ready('kurenai')&&AR.reach('kurenai')>=AC.reachBase+2+AC.evolvedReach,'… an evolved commander reaches further');
 AR.send('kurenai','jura',1);const sv=MD.stateSchema.sanitize(JSON.parse(JSON.stringify(st)));ok(sv.army.missions.length===1&&sv.army.units.goblinRiders.xp===200&&sv.army.done===2,'army survives save/load');
@@ -2308,7 +2311,7 @@ fuseIt('perfectCell');let s=MD.stats.get();ok(s.lowHpRegen>=1.5,'Perfect Cell: f
 {C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;en.atk=0;en.timer=-1e9;const p=MD.state.player;C.rt.phase='fighting';
  p.hp=s.maxHp*0.9;let h=p.hp;C.fightStep(0.01,MD.stats.get(),p);const hi=p.hp-h;p.hp=s.maxHp*0.1;h=p.hp;C.fightStep(0.01,MD.stats.get(),p);const lo=p.hp-h;
  ok(lo>hi*1.5,'… regenerates much faster at 10% HP than at 90%');C.reset(true);}
-fuseIt('bloodDevil');s=MD.stats.get();{C.spawn('giantBat',1);const p=MD.state.player;p.hp=s.maxHp*0.5;C.victory();ok(s.killHealPct>=0.05&&p.hp>=s.maxHp*0.55-1e-6,'Blood Devil\'s Hunger: a victory heals 5% max HP');C.reset(true);}
+fuseIt('bloodDevil');s=MD.stats.get();{still(()=>C.spawn('giantBat',1));const p=MD.state.player;p.hp=s.maxHp*0.5;still(()=>C.victory());ok(s.killHealPct>=0.05&&p.hp>=s.maxHp*0.55-1e-6,'Blood Devil\'s Hunger: a victory heals 5% max HP');C.reset(true);}
 fuseIt('monarchToxin');s=MD.stats.get();{C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;en.atk=0;en.timer=-1e9;C.rt.phase='fighting';en.def=Object.assign({},en.def,{affinity:Object.assign({},en.def.affinity,{poison:1})});
  en.statuses.push({id:'poison',t:10,max:10,power:1,srcAtk:100});let h=en.hp;C.fightStep(0.1,s,MD.state.player);const withT=h-en.hp;s.poisonPct=0;h=en.hp;C.fightStep(0.1,s,MD.state.player);const without=h-en.hp;
  ok(withT>without*1.3,'Monarch\'s Toxin: poison deals more');C.reset(true);}
@@ -2389,17 +2392,17 @@ MD.realms.ensureProgress('chainsaw').bossesDefeated[D.realms.chainsaw.zones.find
 {fresh();const st=MD.state,C=MD.combat,UK=MD.ultrakill,CF=MD.data.ultrakillConfig,D=MD.data,NC=MD.codes;
 st.player.level=9999;st.items.marksmanCoin=1;MD.realms.ensureProgress('chainsaw').bossesDefeated[D.realms.chainsaw.zones.find(z=>z.boss==='reze').id]=true;MD.realms.checkUnlocks();ok(MD.realms.travel('ultrakill'),'part 2: into Hell');UK.tick(0.1);
 ok(CF.difficulties.map(d=>d.mult).join()==='0.5,0.75,1,1.25,1.5'&&UK.difficulty().id==='standard','difficulty: five steps, Standard by default');
-C.reset(true);C.spawn('filth',1);const hp1=C.rt.fight.enemy.maxHp,atk1=C.rt.fight.enemy.atk;
-ok(UK.setDifficulty('brutal')&&!UK.setDifficulty('nightmare'),'… Brutal can be picked; unknown ids are refused');C.spawn('filth',1);ok(Math.abs(C.rt.fight.enemy.maxHp/hp1-1.5)<1e-9&&Math.abs(C.rt.fight.enemy.atk/atk1-1.5)<1e-9,'Brutal: enemy HP and attack ×1.5 in Hell');
-UK.setDifficulty('harmless');C.spawn('filth',1);ok(Math.abs(C.rt.fight.enemy.maxHp/hp1-0.5)<1e-9,'Harmless: ×0.5');
+C.reset(true);still(()=>C.spawn('filth',1));const hp1=C.rt.fight.enemy.maxHp,atk1=C.rt.fight.enemy.atk;
+ok(UK.setDifficulty('brutal')&&!UK.setDifficulty('nightmare'),'… Brutal can be picked; unknown ids are refused');still(()=>C.spawn('filth',1));ok(Math.abs(C.rt.fight.enemy.maxHp/hp1-1.5)<1e-9&&Math.abs(C.rt.fight.enemy.atk/atk1-1.5)<1e-9,'Brutal: enemy HP and attack ×1.5 in Hell');
+UK.setDifficulty('harmless');still(()=>C.spawn('filth',1));ok(Math.abs(C.rt.fight.enemy.maxHp/hp1-0.5)<1e-9,'Harmless: ×0.5');
 {const mr=Math.random;Math.random=()=>0.99;st.ultrakill.style=0;const win=()=>{C.spawn('filth',1);C.rt.phase='fighting';const q=C.rt.fight.enemy;q.hp=0;C.victory();return q.rewardMult;};
 UK.setDifficulty('standard');const r1=win();UK.setDifficulty('brutal');const r2=win();UK.setDifficulty('harmless');const r3=win();Math.random=mr;ok(Math.abs(r2/r1-1.5)<1e-9&&Math.abs(r3/r1-0.5)<1e-9,'… rewards scale with the difficulty (×'+r2+' / ×'+r3+')');}
 {const mr=Math.random;Math.random=()=>0.99;UK.setDifficulty('harmless');C.spawn('filth',1);C.rt.phase='fighting';const q=C.rt.fight.enemy;UK.setDifficulty('brutal');q.hp=0;C.victory();Math.random=mr;ok(Math.abs(q.ukDiff-0.5)<1e-9,'… rewards follow the difficulty the enemy was spawned on (no mid-fight switch)');}
 UK.setDifficulty('standard');MD.realms.travel('jura');ok(UK.enemyMult()===1&&UK.diffReward()===1,'… and it does nothing outside Hell');UK.setDifficulty('brutal');ok(UK.enemyMult()===1,'… even on Brutal');UK.setDifficulty('standard');MD.realms.travel('ultrakill');
 // ULTRAKILL MUST DIE
 ok(NC.redeem('ultrakill-must-die')==='mustDie'&&!NC.on('mustDie')&&NC.isChallenge('mustDie'),'ULTRAKILL-MUST-DIE: a challenge, starts off');NC.toggle('mustDie');
-C.spawn('filth',1);ok(UK.mustDie()&&Math.abs(C.rt.fight.enemy.maxHp/hp1-2)<1e-9,'MUST DIE: ×2 enemy HP in Hell');ok(Math.abs(UK.windupMult()-0.7)<1e-9&&Math.abs(UK.diffReward()-1.5)<1e-9,'… 30% shorter wind-ups, +50% rewards');
-UK.setDifficulty('brutal');C.spawn('filth',1);ok(Math.abs(C.rt.fight.enemy.maxHp/hp1-3)<1e-9,'… stacks with Brutal (×3)');UK.setDifficulty('standard');
+still(()=>C.spawn('filth',1));ok(UK.mustDie()&&Math.abs(C.rt.fight.enemy.maxHp/hp1-2)<1e-9,'MUST DIE: ×2 enemy HP in Hell');ok(Math.abs(UK.windupMult()-0.7)<1e-9&&Math.abs(UK.diffReward()-1.5)<1e-9,'… 30% shorter wind-ups, +50% rewards');
+UK.setDifficulty('brutal');still(()=>C.spawn('filth',1));ok(Math.abs(C.rt.fight.enemy.maxHp/hp1-3)<1e-9,'… stacks with Brutal (×3)');UK.setDifficulty('standard');
 {C.spawn('gabrielJudge',1);C.rt.phase='fighting';const g=C.rt.fight.enemy;g.timer=0;g.attacks=g.def.traits.charge.every-1;g.timer=g.def.interval;C.fightStep(0.001,MD.stats.get(),st.player);
 ok(g.charging&&Math.abs(g.charging.total-g.def.traits.charge.windup*(1+MD.stats.get().windupPct)*0.7)<1e-9,'… a real charge winds up 30% faster');g.charging=null;g.hp=0;C.victory();ok(st.ultrakill.umdBosses===1&&st.challenge.bosses.mustDie===1,'… Hell bosses beaten with it on are counted');}
 MD.realms.travel('jura');C.reset(true);ok(!UK.mustDie()&&UK.windupMult()===1,'… outside Hell it does nothing');C.spawn('direWolfLeader',1);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.challenge.bosses.mustDie===1&&st.ultrakill.umdBosses===1,'… and bosses outside Hell do not count');
@@ -2826,7 +2829,7 @@ SY.tick(0.1);ok(S.daily.streak===1,'… only once a day');
 // penalty
 S.daily.done=false;SY.rollDay(SY.dayKey());ok(S.penalty&&!S.penalty.active&&S.daily.day===SY.dayKey()&&!S.daily.done,'a missed day opens the Penalty Zone and new quests');
 ok(SY.penaltyStart()&&S.penalty.active,'entering the Penalty Zone');
-C.spawn('direWolf');const pen=C.rt.fight.enemy;C.rt.penaltyCheck=0;ok(pen.penalty&&Math.abs(pen.maxHp/(MD.data.enemies.direWolf.hp*C.zone().mult*C.threatHp(C.zone().mult,MD.data.enemies.direWolf)*MD.codes.enemyMult()*MD.ultrakill.enemyMult())-K.daily.penaltyMult)<1e-6,'penalty enemies: +50% HP');
+still(()=>C.spawn('direWolf'));const pen=C.rt.fight.enemy;C.rt.penaltyCheck=0;ok(pen.penalty&&Math.abs(pen.maxHp/(MD.data.enemies.direWolf.hp*C.zone().mult*C.threatHp(C.zone().mult,MD.data.enemies.direWolf)*MD.codes.enemyMult()*MD.ultrakill.enemyMult())-K.daily.penaltyMult)<1e-6,'penalty enemies: +50% HP');
 S.penalty.left=0.05;SY.tick(0.1);ok(!S.penalty&&S.daily.streak===1&&S.counters.penalties===1,'surviving keeps the streak');
 S.daily.streak=4;S.penalty={day:'2099-1-2',left:100,active:true};B.emit('combat:defeat',{id:'direWolf'});ok(!S.penalty&&S.daily.streak===0,'a defeat in the Penalty Zone loses the streak');
 S.daily.streak=4;S.daily.done=true;S.penalty={day:'2099-1-2',left:100,active:false};SY.rollDay('2099-1-3');ok(S.daily.streak===0&&!S.penalty,'a penalty ignored for a whole day loses the streak');
@@ -3002,10 +3005,10 @@ ok(MD.achievements.has('simrunPreservation'),'first clear on a Path: its achieve
 {SR.start(2);Math.random=()=>0.5;for(let g=0;g<40&&SR.active();g++){if(SR.run().offer)SR.choose(SR.run().offer.ids[0]);C.step(1.5);if(rt.fight&&SR.active()){rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);}}Math.random=origRandom;
  ok(S().last.won&&S().last.level===2&&!S().last.box&&SR.maxLevel()===3,'a second clear the same day: no box, but the next level opens');
  ok(SR.targetEp(1,3)>SR.targetEp(1,2),'… and it is harder');}
-// defeat keeps what was earned
-SR.start();SR.choose(SR.run().offer.ids[0]);C.step(1);rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);
+// defeat keeps what was earned (dice fixed: a random blessing could otherwise save you from the defeat)
+Math.random=()=>0.999;SR.start();SR.choose(SR.run().offer.ids[0]);C.step(1);rt.fight.enemy.hp=0;MD.state.player.hp=1e12;C.fightStep(0.01,MD.stats.get(),MD.state.player);
 if(SR.run().offer)SR.choose(SR.run().offer.ids[0]);C.step(1.5);const fr0=MD.state.resources.fragments;MD.state.player.hp=0;rt.fight.enemy.hp=rt.fight.enemy.maxHp;rt.fight.enemy.atk=1e30;
-C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(!SR.active()&&!S().last.won&&S().last.wins===1&&MD.state.resources.fragments>fr0,'a defeat ends the run; the fight won still pays');
+C.fightStep(0.01,MD.stats.get(),MD.state.player);ok(!SR.active()&&!S().last.won&&S().last.wins===1&&MD.state.resources.fragments>fr0,'a defeat ends the run; the fight won still pays');Math.random=origRandom;
 ok(!S().last.weekly&&S().records.preservation.clears===2,'… no clear, no weekly box');
 // auto-pick
 SR.start();MD.state.meta.playtime+=c.autoPickAfter+1;SR.tick();ok(SR.run().picks.length===1&&!SR.run().offer,'an open pick resolves itself after a minute');

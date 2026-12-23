@@ -1,9 +1,12 @@
-/* tests/browser.js — real-browser test with Playwright. Run: node tests/browser.js [screenshotDir] */
+/* tests/browser.js — real-browser test with Playwright. Run: node tests/browser.js [screenshotDir] [--seed=N]
+   The main page gets a seeded Math.random (tests/seed.js). The game loop still runs on real time, so a seed makes a run
+   close to repeatable, not exact. */
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, '..', 'index.html');
-const out = process.argv[2] || path.join(__dirname, 'shots');
+const seed = require('./seed'), SEED = seed.pick(); seed.announce(SEED);
+const out = seed.args()[0] || path.join(__dirname, 'shots');
 require('fs').mkdirSync(out, { recursive: true });
 
 let fails = 0;
@@ -12,6 +15,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 1 });
+  await ctx.addInitScript(seed.browserScript(SEED)); // seeded Math.random in every page of this context
   const page = await ctx.newPage();
   const errors = [];
   // General tabs (main UI): a section of another group is reached through its group button first, as a player would
@@ -298,8 +302,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.dungeons.active() && MD.dungeons.run().floor === 1), 'enter Ramiris\' Labyrinth via UI');
   await page.screenshot({ path: path.join(out, '27-dungeon-floor.png'), fullPage: true });
   const fightIdx = await page.evaluate(() => MD.dungeons.run().choices.findIndex(c => c.type === 'fight' || c.type === 'elite'));
-  await page.click('[data-action="dgChoose"][data-i="' + fightIdx + '"]'); await page.waitForTimeout(800);
-  ok(await page.evaluate(() => MD.ui.tab === 'combat' && !!MD.combat.rt.fight), 'choosing a fight room starts the fight in Combat');
+  await page.click('[data-action="dgChoose"][data-i="' + fightIdx + '"]');
+  // The room's enemy spawns 0.4 s later on the live loop and god mode can kill it within a few ticks, so a fixed wait raced
+  // the fight: catch it the moment it spawns and make it unkillable until the test ends it itself.
+  const roomFight = await page.waitForFunction(() => { const f = MD.combat.rt.fight; if (!f || !MD.dungeons.run() || !MD.dungeons.run().room) return false;
+    f.enemy.hp = f.enemy.maxHp = 1e12; return true; }, null, { timeout: 5000 }).then(() => true, () => false);
+  ok(roomFight && await page.evaluate(() => MD.ui.tab === 'combat' && !!MD.combat.rt.fight), 'choosing a fight room starts the fight in Combat');
   ok(await page.$('.dungeon-banner') !== null, 'dungeon banner shown in combat');
   await page.screenshot({ path: path.join(out, '28-dungeon-combat.png') });
   await page.evaluate(() => { MD.combat.rt.fight.enemy.hp = 0; });

@@ -76,8 +76,8 @@
       S.runs++;
       const s = MD.stats.get(); MD.state.player.hp = s.maxHp; MD.state.player.mana = s.maxMana;
       MD.combat.reset(true); MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.5;
+      if (MD.mgs.has('hertaMagic')) SR.hertaGift(); // before the first offer: a Path has only two 1★ blessings, and the offer could hold both
       SR.offer(false); // one free pick before fight 1
-      if (MD.mgs.has('hertaMagic')) SR.hertaGift();
       MD.log('✦ Simulated Run, difficulty ' + level + ': the Path of ' + PATHS()[path].name + '. ' + C().fights + ' fights. Herta is watching.', 'boss');
       MD.bus.emit('simrun:changed');
       return true;
