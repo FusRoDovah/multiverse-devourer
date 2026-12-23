@@ -1,9 +1,12 @@
-/* tests/browser.js — real-browser test with Playwright. Run: node tests/browser.js [screenshotDir] */
+/* tests/browser.js — real-browser test with Playwright. Run: node tests/browser.js [screenshotDir] [--seed=N]
+   The main page gets a seeded Math.random (tests/seed.js). The game loop still runs on real time, so a seed makes a run
+   close to repeatable, not exact. */
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
 const url = 'file://' + path.join(__dirname, '..', 'index.html');
-const out = process.argv[2] || path.join(__dirname, 'shots');
+const seed = require('./seed'), SEED = seed.pick(); seed.announce(SEED);
+const out = seed.args()[0] || path.join(__dirname, 'shots');
 require('fs').mkdirSync(out, { recursive: true });
 
 let fails = 0;
@@ -12,6 +15,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 1 });
+  await ctx.addInitScript(seed.browserScript(SEED)); // seeded Math.random in every page of this context
   const page = await ctx.newPage();
   const errors = [];
   // General tabs (main UI): a section of another group is reached through its group button first, as a player would
@@ -298,8 +302,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => MD.dungeons.active() && MD.dungeons.run().floor === 1), 'enter Ramiris\' Labyrinth via UI');
   await page.screenshot({ path: path.join(out, '27-dungeon-floor.png'), fullPage: true });
   const fightIdx = await page.evaluate(() => MD.dungeons.run().choices.findIndex(c => c.type === 'fight' || c.type === 'elite'));
-  await page.click('[data-action="dgChoose"][data-i="' + fightIdx + '"]'); await page.waitForTimeout(800);
-  ok(await page.evaluate(() => MD.ui.tab === 'combat' && !!MD.combat.rt.fight), 'choosing a fight room starts the fight in Combat');
+  await page.click('[data-action="dgChoose"][data-i="' + fightIdx + '"]');
+  // The room's enemy spawns 0.4 s later on the live loop and god mode can kill it within a few ticks, so a fixed wait raced
+  // the fight: catch it the moment it spawns and make it unkillable until the test ends it itself.
+  const roomFight = await page.waitForFunction(() => { const f = MD.combat.rt.fight; if (!f || !MD.dungeons.run() || !MD.dungeons.run().room) return false;
+    f.enemy.hp = f.enemy.maxHp = 1e12; return true; }, null, { timeout: 5000 }).then(() => true, () => false);
+  ok(roomFight && await page.evaluate(() => MD.ui.tab === 'combat' && !!MD.combat.rt.fight), 'choosing a fight room starts the fight in Combat');
   ok(await page.$('.dungeon-banner') !== null, 'dungeon banner shown in combat');
   await page.screenshot({ path: path.join(out, '28-dungeon-combat.png') });
   await page.evaluate(() => { MD.combat.rt.fight.enemy.hp = 0; });
@@ -491,14 +499,18 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   ok(await page.evaluate(() => /Ifrit/.test(document.querySelector('.panel.active .adm-main').textContent)), 'admin: search finds things by name');
   await page.click('[data-action="adm"][data-op="god"]'); ok(await page.evaluate(() => MD.admin.god()), 'admin: god mode back on via UI');
   // v1.109.0: every system has a section
-  for (const sec of ['realms', 'endgame', 'evolution', 'codes', 'town', 'games']) { await page.click('[data-action="adm"][data-op="sec"][data-v="' + sec + '"]'); await page.waitForTimeout(150); }
+  // Wait for each section to be the one shown: the UI redraws every 200 ms, so a fixed short wait raced it on slower machines
+  const admSec = async sec => { await page.click('[data-action="adm"][data-op="sec"][data-v="' + sec + '"]'); await page.waitForSelector('.panel.active .adm-nav-btn.on[data-v="' + sec + '"]', { timeout: 5000 }).catch(() => {}); };
+  for (const sec of ['realms', 'endgame', 'evolution', 'codes', 'town', 'games']) await admSec(sec);
   ok(await page.evaluate(() => document.querySelectorAll('.panel.active .adm-nav-btn').length >= 12 && !!document.querySelector('.panel.active [data-f="path"][data-id="den.patience"]')), 'admin: a section for every system (Minigames shown)');
   await page.fill('[data-f="path"][data-id="den.patience"]', '7'); await page.press('[data-f="path"][data-id="den.patience"]', 'Enter'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.state.den.patience === 7), 'admin: edit a value by its state path via UI');
   // v1.110.0: time, testing tools, inspector, raw tree
-  for (const sec of ['time', 'tools', 'inspect', 'raw']) { await page.click('[data-action="adm"][data-op="sec"][data-v="' + sec + '"]'); await page.waitForTimeout(150); }
+  for (const sec of ['time', 'tools', 'inspect', 'raw']) await admSec(sec);
+  await page.waitForFunction(() => document.querySelectorAll('.panel.active details.adm-tree').length > 20, null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => document.querySelectorAll('.panel.active details.adm-tree').length > 20), 'admin: the raw state tree lists every part of the save');
-  await page.click('[data-action="adm"][data-op="sec"][data-v="tools"]'); await page.click('[data-action="adm"][data-op="doctor"]'); await page.waitForTimeout(200);
+  await admSec('tools'); await page.click('[data-action="adm"][data-op="doctor"]');
+  await page.waitForFunction(() => /No problems found|Fix/.test(document.querySelector('.panel.active .adm-main').textContent), null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => /No problems found|Fix/.test(document.querySelector('.panel.active .adm-main').textContent)), 'admin: the save doctor reports');
   await page.screenshot({ path: path.join(out, '22-admin.png'), fullPage: true });
   await clickTab('settings'); await page.waitForTimeout(300);
@@ -1334,7 +1346,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.ui.setTab('settings'); MD.ui.markDirty('*'); }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => /unofficial, non-commercial fan game/.test(document.querySelector('.panel.active').textContent)), 'Settings: the fan-game disclaimer is shown');
   ok(await page.evaluate(() => /made with the help of Claude/i.test(document.querySelector('.panel.active').textContent) && !!document.querySelector('.panel.active a[href$="#about-ai-use"]')), 'Settings: the AI note is shown with a link to the README section');
-  await page.evaluate(() => { window._sk2 = MD.state.realm.unlocked.saiki; if (MD.state.realm.current === 'saiki') MD.realms.travel('jura'); delete MD.state.realm.unlocked.saiki; for (let i = 0; i < 6 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
+  await page.evaluate(() => { window._sk2 = MD.state.realm.unlocked.saiki; if (MD.state.realm.current === 'saiki') MD.realms.travel('jura'); delete MD.state.realm.unlocked.saiki; MD.ui.modalQueue.length = 0; for (let i = 0; i < 50 && MD.ui.modalOpen; i++) MD.ui.closeModal(); });
   await page.click('[data-action="showCredits"]');
   await page.waitForFunction(() => { const m = [...document.querySelectorAll('#modal-root .modal')].find(x => (x.querySelector('h2') || {}).textContent === 'Credits'), t = m ? m.textContent : ''; return /secret realm/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t); }, null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => { const m = [...document.querySelectorAll('#modal-root .modal')].find(x => (x.querySelector('h2') || {}).textContent === 'Credits'), t = m ? m.textContent : ''; return /That Time I Got Reincarnated as a Slime/.test(t) && /Fuse/.test(t) && !/Saiki K\./.test(t) && /secret realm/.test(t); }), 'Credits: lists the series and creators; an undiscovered secret realm stays unnamed');
