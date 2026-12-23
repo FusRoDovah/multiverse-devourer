@@ -1,6 +1,6 @@
 /* adminui.js — the Admin console (v1.108.0): the panel of the 🛠 Admin tab. A section list on the left, the chosen section on
    the right, a live status strip on top. All changes go through MD.admin (scripts/admin.js), which logs them for undo.
-   ui.js hands the tab to this file: PANELS.admin → AU.build/AU.live, data-action="adm" → AU.act, data-change="adm" → AU.change.
+   The UI (scripts/ui/) hands the tab to this file: PANELS.admin → AU.build/AU.live, data-action="adm" → AU.act, data-change="adm" → AU.change.
    Its own look (.adm, styles/admin.css) ignores the UI theme on purpose. */
 (function (MD) {
   'use strict';

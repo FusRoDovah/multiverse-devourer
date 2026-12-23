@@ -2,9 +2,10 @@
 'use strict';
 require('./seed').install(); // seeded Math.random: replay a failure with --seed=N
 const fs=require('fs'),path=require('path'),vm=require('vm');const root=path.join(__dirname,'..');
-const html=fs.readFileSync(root+'/index.html','utf8');const files=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(f=>!/ui\.js|main\.js/.test(f));
+const html=fs.readFileSync(root+'/index.html','utf8');const files=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(f=>!/^scripts\/ui\/|ui\.js|main\.js/.test(f));
 const ctx={console,Date,Math,JSON,TextEncoder,TextDecoder,btoa:s=>Buffer.from(s,'binary').toString('base64'),atob:s=>Buffer.from(s,'base64').toString('binary')};ctx.window=ctx;vm.createContext(ctx);
 for(const f of files)vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
+const uiSource=()=>[...html.matchAll(/<script src="(scripts\/ui\/[^"]+)"/g)].map(m=>fs.readFileSync(path.join(root,m[1]),'utf8')).join('\n'); // the UI files (scripts/ui/), in load order, as one text
 const MD=ctx.MD;let fails=0;const origRandom=Math.random;const ok=(c,m)=>{console.log((c?'  ok   ':'  FAIL ')+m);if(!c)fails++;};
 // still(f[, v]): run f with the dice fixed (default 0.999: no Named Monster, rare find, ambush or other chance event), for checks that compare numbers
 const still=(f,v)=>{const r=Math.random;Math.random=()=>(v==null?0.999:v);try{return f();}finally{Math.random=r;}};
@@ -2529,10 +2530,10 @@ const code=MD.saveManager.exportString();MD.newGame();MD.saveManager.importStrin
 MD.resources.addItem('deerCracker',1);MD.resources.spendItem('deerCracker',1);ok(RM.attuned('deerCracker'),'works for every item unlock (Deer Cracker)');
 MD.prestige.reincarnate(true);ok(!MD.realms.attuned('spiritCore'),'reincarnation clears attuned items (find it again each life)');}
 
-// Balance lab (v1.96.0): lab.html runs index.html's scripts (no ui.js / main.js), in order, then the bot and the page
+// Balance lab (v1.96.0): lab.html runs index.html's scripts (no UI files / main.js), in order, then the bot and the page
 {const lab=fs.readFileSync(root+'/lab.html','utf8'),src=s=>[...s.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
-const want=src(html).filter(f=>!/ui\.js|main\.js|adminui\.js/.test(f)).concat(['scripts/balancebot.js','scripts/labpage.js','scripts/sandbox.js']);
-ok(src(lab).join()===want.join(),'lab.html loads the same scripts as index.html (minus ui.js / adminui.js / main.js), then balancebot.js, labpage.js and the fight sandbox');
+const want=src(html).filter(f=>!/^scripts\/ui\/|ui\.js|main\.js|adminui\.js/.test(f)).concat(['scripts/balancebot.js','scripts/labpage.js','scripts/sandbox.js']);
+ok(src(lab).join()===want.join(),'lab.html loads the same scripts as index.html (minus the UI files / adminui.js / main.js), then balancebot.js, labpage.js and the fight sandbox');
 ok(!/<(script|link)[^>]+(src|href)="https?:/.test(lab)&&lab.indexOf('localStorage')>0&&lab.indexOf('MD_LAB_CLOCK')>0,'lab.html loads nothing from other sites, hides storage and fakes the clock before the game');
 ok(!src(html).some(f=>/balancebot|labpage/.test(f)),'the game itself does not load the balance bot');}
 
@@ -2545,7 +2546,7 @@ ok(MD.combat.estimate(D.goblin,1).ttk>0,'the odds model still works');
 ok(T.rankOf(500).rank==='F'&&T.rankOf(2600).rank==='C'&&T.rankOf(150000).cls==='Hazard'&&T.rankOf(250000).rank==='Special A'&&T.rankOf(3e6).cls==='Disaster'&&T.rankOf(9e6).rank==='SS'&&T.rankOf(9e6).cls==='Catastrophe'&&T.rankOf(2e7).cls==='Demon Lord'&&T.rankOf(5e7).cls==='Awakened Demon Lord'&&T.rankOf(1e8).cls==='True Dragon','TenSura ranks: F … C … A (Hazard), Special A (Calamity), S (Disaster), SS (Catastrophe → Demon Lord → Awakened Demon Lord → True Dragon)');
 const zj=MD.data.realms.jura.zones[0],zb=MD.data.realms.between.zones[MD.data.realms.between.zones.length-1];
 ok(/^Rank \S+/.test(T.zone(zj))&&/EP/.test(T.zone(zj))&&T.zoneEp(zb)>T.zoneEp(zj)*1000&&T.rankOf(T.zoneEp(zb)).rank==='SS','zones show rank and EP; The Space Between is SS, the first cave far below');
-ok(!/[Tt]hreat ×/.test(fs.readFileSync(root+'/scripts/ui.js','utf8')),'no "threat ×N" left in the UI');
+ok(!/[Tt]hreat ×/.test(uiSource()),'no "threat ×N" left in the UI');
 MD.state.player.level=30;MD.stats.invalidate();const s0=MD.stats.get();
 MD.abilities.acquire('regeneration');MD.state.equipment.owned={};MD.stats.invalidate();
 const base=MD.stats.get();ok(base.regen+base.regenPct*base.maxHp<=MD.stats.REGEN_CAP*base.maxHp+1e-9,'regen never exceeds 5% of max HP per second');
@@ -2575,7 +2576,7 @@ if(ev&&ev.beyond){MD.newGame();MD.state.upgrades[ev.id]=ev.beyond.from;MD.stats.
 ok(MD.data.upgrades.fearInoculation.maxLevel===40&&!MD.data.upgrades.fearInoculation.beyond,'an upgrade with no scaling key keeps its cap');
 MD.newGame();ok(!MD.realms.reached('saiki')&&MD.realms.reached('jura'),'realms reached: only what you have found');
 ok(!MD.realms.reached('konosuba'),'KonoSuba not reached on a new game');MD.state.stats.killsBy.flyingCabbage=1;MD.realms.noteReached(true);ok(MD.realms.reached('konosuba'),'old saves: realms with kills count as reached');
-const src=fs.readFileSync(root+'/scripts/ui.js','utf8');
+const src=uiSource();
 ok(/MD\.realms\.reached/.test(src.slice(src.indexOf('PANELS.prestige'))),'reincarnation text hides lines about realms you have not reached');
 ok(['standSection','servantSection','heroSection','arsenalSection','synergySection','fusionSection'].every(f=>src.includes('loadoutBlock() + PANELS.abilities.'+f))&&/return tabs \+ PANELS\.abilities\.loadoutBlock\(\)/.test(src),'presets and the full loadout show on every Abilities sub-tab (v1.98.1)');
 ok(/loreBox\(d\.description, 'ability-'/.test(src)&&!/'<p class="desc">' \+ esc\(d\.description\)/.test(src),'ability flavour text sits in a Lore details panel (v1.99.0)');
