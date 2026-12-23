@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..');
 const args = process.argv.slice(2), flag = n => { const a = args.find(x => x.startsWith('--' + n)); return a ? (a.split('=')[1] || true) : null; };
 const hours = +(args.find(a => !a.startsWith('--')) || 1);
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const files = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(f => !/ui\.js|main\.js/.test(f)).concat(['scripts/balancebot.js']);
+const files = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(f => !/^scripts\/ui\/|ui\.js|main\.js/.test(f)).concat(['scripts/balancebot.js']);
 const clock = { t: 0 }, BASE = Date.UTC(2026, 11, 1);
 class FDate extends Date { constructor(...a) { if (a.length) super(...a); else super(BASE + clock.t * 1000); } static now() { return BASE + clock.t * 1000; } }
 const ctx = { console, Date: FDate, Math, JSON, setInterval, clearInterval, TextEncoder, TextDecoder, MD_LAB_CLOCK: clock,

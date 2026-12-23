@@ -5,7 +5,7 @@ const seed = require('./seed'); seed.install(); // seeded Math.random: replay a 
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const files = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(f => !/ui\.js|main\.js/.test(f));
+const files = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(f => !/^scripts\/ui\/|ui\.js|main\.js/.test(f));
 
 const ctx = { console, Date, Math, JSON, setInterval, clearInterval, TextEncoder, TextDecoder, btoa: s => Buffer.from(s, 'binary').toString('base64'), atob: s => Buffer.from(s, 'base64').toString('binary') };
 ctx.window = ctx; ctx.globalThis = ctx;

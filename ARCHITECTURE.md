@@ -163,7 +163,10 @@ scripts/saveManager.js     localStorage, save slots (3) with a backup each, expo
 scripts/cloud.js           optional Google Drive cloud save (app-data folder, one file per save slot, browser-only OAuth token)
 scripts/offline.js         offline/away progress simulation + summary
 scripts/gameLoop.js        the one interval; fixed-step simulation, throttled render, autosave
-scripts/ui.js              DOM rendering, delegated input, modals, toasts
+scripts/ui/core.js         the UI core: DOM helpers (morph, setText…), MD.ui (render loop, tabs, modals, toasts, tooltips, delegated input), the kit
+scripts/ui/actions.js      SUPPLY (Just-in-Time Synthesis), CAN / LACK (why a button is disabled), ACTIONS (data-action), CHANGES (data-change)
+scripts/ui/widgets.js      pieces several panels share: status/affinity chips, approx numbers, ability effects, MOD_LABELS/modText, cost text, item lists
+scripts/ui/panels/*.js     one file per panel (PANELS.combat … PANELS.settings; realms.js also PANELS.ciel, settings.js also PANELS.admin)
 scripts/main.js            boot sequence
 tests/mechanics.js         Node: data integrity, system rules, realm checklist, migrations (not loaded by the game)
 tests/browser.js           Playwright: every main control, realm travel checks, phone layout
@@ -276,7 +279,7 @@ Realms may be `secret` (hidden until unlocked, excluded from the Tower and the R
 Dungeons carry `secret` (F40/50) and `deep` (F100) rewards (`ability` | `equip` | `evolve`); threat growth halves past `dungeonRules.DEEP_FROM`.
 Research may carry `realm` (classification) and, if repeatable, `modsPer` (stat bonus × level, generic in stats.js). Every realm must pass the
 realm checklist test (2 raids, dungeon, secret zone, 2 material upgrades, realm repeatable + one-time research, gear recipe).
-UI: disabled `data-can` buttons explain what is missing via the `LACK` map (ui.js) in their tooltip.
+UI: disabled `data-can` buttons explain what is missing via the `LACK` map (scripts/ui/actions.js) in their tooltip.
   ciel:{ rooms, risk, dungeon:{ on, id, target }, raid:{ on, id }, log, stats }   // Raphael/Ciel automation                                // v16
   servant: abilityId|null · fate:{ seals, sealT, used }   // the Servant slot (Fate)                                                     // v15
   stand: abilityId|null      // the Stand slot (JoJo); only abilities with `stand: true`                                                       // v9
@@ -309,9 +312,17 @@ and on `visibilitychange`/`beforeunload`.
 
 Logic modules never touch the DOM. They change state and emit events on `MD.bus`
 (`ability:acquired`, `combat:victory`, `research:done`, …). The UI listens and marks panels dirty.
-Panels rebuild by patching the DOM in place (`morph` in ui.js), not by replacing innerHTML, so hovered/focused nodes survive.
+Panels rebuild by patching the DOM in place (`morph` in scripts/ui/core.js), not by replacing innerHTML, so hovered/focused nodes survive.
 All input goes through one delegated click listener per root using `data-action` attributes, so no
 listener is ever added twice.
+
+**UI files (v1.114.3, split from the 620 KB ui.js).** `scripts/ui/` holds the UI as classic scripts, loaded in order by index.html:
+core.js → actions.js → widgets.js → one file per panel. They share helpers through one object, the kit (`MD.ui.kit`, `K` in
+each file): core.js creates it, and every file ends with `Object.assign(K, { … })` for the names other files use. A file reads
+names from earlier files by destructuring at its top (`const K = MD.ui.kit, { esc, fmt, U, PANELS } = K;`); a name from a
+*later* file is read as `K.name` inside a function (core.js calls `K.ACTIONS`, `K.CHANGES`, `K.CAN`, `K.itemList`). `PANELS`
+is created in core.js and filled by the panel files. A new panel: a file in `scripts/ui/panels/`, a script tag after the
+others, and `PANELS.name = { build() {…} }`. The Node tests leave `scripts/ui/` out, like main.js.
 
 Derived player stats are computed only in `stats.js` from level + upgrades + research + ability
 passives + mastery. Nothing else stores computed stats.

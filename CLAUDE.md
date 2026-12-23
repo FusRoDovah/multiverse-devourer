@@ -13,6 +13,9 @@ changing code; **CHECKPOINT.md** has the status and open ideas; **CHANGELOG.md**
 - **Old saves always load.** Adding a state field: default-fill it. Renaming or removing one: a migration in `state.js`.
   Decide for every new field whether reincarnation resets, keeps or forfeits it (see the checklist below).
 - **Logic modules never touch the DOM**; they change state and emit on `MD.bus`. Derived stats come only from `stats.js`.
+- **The UI is `scripts/ui/`** (core.js, actions.js, widgets.js, `panels/<tab>.js`). Files share helpers through `MD.ui.kit`:
+  destructure what you use from earlier files at the top, add names other files need to the `Object.assign(K, …)` at the end,
+  and read a later file's name as `K.name` inside a function. Keep each panel in its own file (ARCHITECTURE.md §5).
 - **Original work only.** Lore follows the source material, but art (pixel emblems), jokes and parodies are original; never copy
   a series' text, characters' artwork or signature designs. Credits for every realm (see the checklist).
 - **The repo is public**, CODES.md included: secrets (lore codes, reward codes) are stored only as hashes.

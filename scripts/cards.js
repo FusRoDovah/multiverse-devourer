@@ -1,5 +1,5 @@
 /* scripts/cards.js — Great Sage's Card Table (v1.103.0): Skill Deck Duel, Predator Draft, Great Sage's Gamble, Realm Conquest.
-   Config and card backs: data/cards.js. Logic only (no DOM); the UI lives in PANELS.raids.cards (ui.js).
+   Config and card backs: data/cards.js. Logic only (no DOM); the UI lives in PANELS.cards (scripts/ui/panels/cards.js).
    state.cards = { auto, deck:[abilityId] (custom deck, copies allowed), back, backs:{id:true}, daily:{ day, n },
                    duel:{ wins, losses, beat:{ realm: wins } }, draft:{ runs, best, clears },
                    conquest:{ wins, losses, draws, sweeps }, gamble:{ hlBest, hlWins, bjHands, tricks, staked, paid },

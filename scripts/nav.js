@@ -24,7 +24,7 @@
     last() { const se = MD.state.settings; if (!se.navLast || typeof se.navLast !== 'object') se.navLast = {}; return se.navLast; },
     remember(tab) { if (MD.state) NV.last()[NV.groupOf(tab).id] = tab; },
 
-    /* ---------- DOM (called from ui.js only) ---------- */
+    /* ---------- DOM (called from the UI in scripts/ui/ only) ---------- */
     btn(tab) { return document.querySelector('#tabs [data-tab="' + tab + '"]'); },
     shown(tab) { const b = NV.btn(tab); return !!b && !b.hidden; },
     label(b) { return b ? [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : ''; },

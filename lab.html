@@ -29,7 +29,7 @@
       try { Object.defineProperty(window, 'localStorage', { value: undefined, configurable: true }); } catch (e) { /* the save manager falls back to memory */ }
     })();
   </script>
-  <!-- LAB-SCRIPTS-START: index.html's scripts without ui.js and main.js, in the same order (a test keeps them in sync) -->
+  <!-- LAB-SCRIPTS-START: index.html's scripts without the UI (scripts/ui/, adminui.js) and main.js, in the same order (a test keeps them in sync) -->
   <script src="scripts/core.js"></script>
   <script src="scripts/threat.js"></script>
   <script src="data/abilities.js"></script>
