@@ -369,7 +369,8 @@ itself: `MD.combat.rule(point, order, id, fn)`. At each point the engine runs th
 object (`C.run`), or until one returns `true` (`C.stop`, for a rule that ends the hit). Orders and ids are unique per point
 (a clash throws at load); the numbers keep the sequence the rules had inline, because damage multipliers in a different order
 round differently in the last digit and the fight recorder (tests/fights.js) would differ. A new rule takes a free number
-between its neighbours; `MD.combat.rulesAt(point)` lists a point's rules. The points of `hitEnemy`, with context
+between its neighbours; `MD.combat.rulesAt(point)` lists a point's rules. A file that also loads without combat registers inside
+`if (MD.combat)` (codes.js: the wiki loads it for the code list). The points of `hitEnemy`, with context
 `h = {en, s, opts, element, mult, sureHit, raw, armor, flat, aff, dmg, sureCrit, critMult, crit}`:
 
 | Point | When | Rules (order) |
