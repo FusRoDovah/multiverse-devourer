@@ -35,5 +35,9 @@
     assistDps() { return SH.active() ? C().party.reduce((a, m) => a + m.mult / m.every, 0) : 0; }
   };
   /* Combat rules (MD.combat.rule) */
-  MD.combat.rule('hit.damage', 1400, 'shield', h => { h.dmg *= MD.shield.dealMult(h.opts); }); // the shield cannot attack
+  { const C = MD.combat;
+    C.rule('hit.damage', 1400, 'shield', h => { h.dmg *= MD.shield.dealMult(h.opts); }); // the shield cannot attack
+    C.rule('attack.damage', 400, 'shield', a => { a.dmg *= MD.shield.takenMult(); }); // the shield protects
+    C.rule('attack.taken', 700, 'shield.counter', a => { if (a.dmg > 0) MD.shield.onHit(); }); // every hit is countered
+  }
 })(window.MD);

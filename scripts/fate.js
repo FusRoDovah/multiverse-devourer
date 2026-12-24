@@ -198,6 +198,18 @@
       const en = h.en;
       if (h.opts.source !== 'ally' && MD.fate.quirk('meltVirus')) { h.dmg *= 1 + MD.data.meltConfig.virus.per * (en.melt || 0); en.melt = Math.min(MD.fate.virusCap(), (en.melt || 0) + 1); }
     });
+    C.rule('attack.avoid', 400, 'fate.crimeBallet', a => {
+      const f = a.f;
+      if (f.ballet > 0 && MD.fate.quirk('ballet')) { f.ballet--; { const L = MD.data.meltLines.ballet; C.clog('Crime Ballet: she pirouettes you past ' + (a.label || a.en.name + '\'s attack') + '. ' + L[Math.floor(Math.random() * L.length)], 'good'); } return true; }
+    });
+    C.rule('attack.damage', 100, 'fate.classAffinity', a => { if (a.en.def.traits.servantClass) a.dmg *= MD.fate.affinity(a.en.def).take; });
+    C.rule('attack.damage', 200, 'fate.meltVirus', a => { if (a.en.melt) a.dmg *= Math.max(0, 1 - MD.data.meltConfig.virus.per * a.en.melt); }); // it has less left to hit with
+    C.rule('attack.damage', 300, 'fate.melted', a => { if (a.f.melted) a.dmg *= 1 + MD.data.meltConfig.drain.per * a.f.melted; });
+    C.rule('attack.damage', 900, 'fate.kaleidostick', a => { // Kaleido Liner: the Kaleidostick's barrier soaks hits
+      const f = a.f;
+      if (f.kaleido > 0 && a.dmg > 0) { const soak = Math.min(f.kaleido, a.dmg); f.kaleido -= soak; a.dmg -= soak; if (f.kaleido <= 0) C.clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
+    });
+    C.rule('attack.taken', 450, 'fate.onHitTaken', a => { if (a.dmg > 0) MD.fate.onHitTaken(); }); // Spartacus and Angra Mainyu
     C.rule('hit.damage', 900, 'fate.melted', h => { const f = C.rt.fight; if (f.melted) h.dmg *= Math.max(0, 1 - MD.data.meltConfig.drain.per * f.melted); }); // her Melt Virus, on you
   }
 })(window.MD);

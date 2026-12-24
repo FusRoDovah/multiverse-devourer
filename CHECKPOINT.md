@@ -81,11 +81,15 @@ and the feature log: **CHANGELOG.md**. Sections: status → tests and tools.
   (v1.114.2), CLAUDE.md + CHANGELOG.md, the ui.js split (v1.114.3). Still open, most useful first:
   - **Realm rules out of combat.js** (in progress, owner Dec 24: six PRs, merged by Claude). PR 0: the fight recorder
     (tests/fights.js) that proves each move changes nothing. PR 1 (v1.114.4): the rule registry (`MD.combat.rule`, ARCHITECTURE.md §7)
-    and `hitEnemy`'s 33 realm checks moved into their modules. Next: `enemyAttack`, `fightStep`, spawn/victory/defeat, docs. `hitEnemy`, `enemyAttack`, `fightStep` and `spawn` call ~47 modules by name (Mashle's wand
+    and `hitEnemy`'s 33 realm checks moved into their modules. PR 2 (v1.114.5): `enemyAttack`'s 23. Next: `fightStep`,
+    spawn/victory/defeat, docs. `hitEnemy`, `enemyAttack`, `fightStep` and `spawn` call ~47 modules by name (Mashle's wand
     snap, Gachiakuta's Trash Beasts, ULTRAKILL's `preHit`, the ONE-PUNCH code…), so every realm edits the engine, against §7 of
     ARCHITECTURE.md ("new realms add data, not code"). Plan: realm scripts register hooks (like `MD.sig`) that combat runs at fixed
     points. **Risk: order.** Many rules multiply damage in sequence and some end a hit early (parry, evasion), so hooks must run in
     today's exact order; move one rule group per PR and check that fight results stay identical (fixed seed, same numbers).
+  - **Flaky check:** `node tests/mechanics.js --seed=1000` fails "Glass Archmage: abilities echo ~30%" with 35/200 (also on main
+    before the combat refactor). From a fresh game 60 seeds give 47–80, so the state left by earlier sections lowers it: look at
+    what blocks the echo there (or start the check from a fresh game).
   - **Game loop registry:** `MD.loop.simulate` calls ~45 tick functions by name; a registered list would stop a new system from
     being forgotten or ticked out of order.
   - **tests/mechanics.js** (470 KB, one shared state, long lines): split by system like the UI, each part starting from a fresh game.

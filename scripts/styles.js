@@ -172,5 +172,8 @@
     else if (ST.joke('rhyme')) MD.combat.clog('🎭 ' + MD.data.ahaLines.rhyme[Math.floor(Math.random() * MD.data.ahaLines.rhyme.length)], 'good');
   });
   /* Combat rules (MD.combat.rule) */
-  MD.combat.rule('hit.affinity', 100, 'styles.exploit', h => { h.aff = MD.styles.affinity(h.en, h.aff); }); // SILVER-WOLF: Exploit
+  { const C = MD.combat;
+    C.rule('hit.affinity', 100, 'styles.exploit', h => { h.aff = MD.styles.affinity(h.en, h.aff); }); // SILVER-WOLF: Exploit
+    C.rule('attack.taken', 100, 'styles.onTaken', a => MD.styles.onTaken(a.label || a.en.name + '\'s attack', a.dmg));
+  }
 })(window.MD);

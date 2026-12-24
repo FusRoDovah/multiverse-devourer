@@ -262,6 +262,9 @@
   /* Combat rules (MD.combat.rule) */
   { const C = MD.combat;
     C.rule('hit.crit', 300, 'rareFinds.crit', () => MD.rareFinds.onCrit());
+    C.rule('attack.avoid', 700, 'rareFinds.joseph', a => !a.unseen && MD.rareFinds.josephDodge(a.label, a.en)); // Joseph's Next Line
+    C.rule('attack.raw', 100, 'rareFinds.taken', a => { a.raw *= MD.rareFinds.takenMult(); });
+    C.rule('attack.taken', 200, 'rareFinds.onHitTaken', a => MD.rareFinds.onHitTaken(a.en, a.dmg)); // Stellaron Core: Preservation reflects
     C.rule('hit.damage', 100, 'rareFinds.finger', h => { h.dmg *= MD.rareFinds.dmgMult(); }); // Sukuna's Twenty-First Finger
   }
 })(window.MD);

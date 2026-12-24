@@ -110,6 +110,8 @@
         C.clog('✨ You release your suppressed mana. ' + en.name + ' realises it misjudged you — far too late.', 'crit');
       }
     });
+    C.rule('attack.raw', 200, 'realm.prepared', a => { if (MD.realms.has('prepared') && MD.sage.analysis(a.en.id) < 50) a.raw *= 1.25; }); // Preparation Is Everything
+    C.rule('attack.raw', 500, 'frieren.unaware', a => { if (a.en.def.traits.manaReader && !a.f.manaReleased && MD.realms.has('manaSuppression') && !MD.tower.active()) a.raw *= 1 - MD.data.manaSuppression.unaware; }); // it underestimates you
     // My Deer Friend Nokotan: a Calmed deer takes ×3 (munching a Deer Cracker); deer logic
     C.rule('hit.damage', 600, 'nokotan.calmed', h => { if (has(h.en.statuses, 'calmed')) h.dmg *= 3; });
     C.rule('hit.damage', 1200, 'nokotan.deerLogic', h => { if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { h.dmg *= 3; C.clog('Deer logic.', 'crit'); } });
