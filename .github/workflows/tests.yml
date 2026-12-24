@@ -26,6 +26,19 @@ jobs:
       - run: npm run test:sim
       - run: npm run test:balance
 
+  fights:
+    name: Fight recorder
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Thousands of fights with fixed dice, compared number for number with tests/fights.golden.json (no npm packages).
+      # A difference means combat played out differently: on purpose? Re-record with node tests/fights.js --record.
+      - run: npm run test:fights
+
   browser:
     name: Browser (Playwright)
     runs-on: ubuntu-latest

@@ -79,7 +79,8 @@ and the feature log: **CHANGELOG.md**. Sections: status → tests and tools.
   GitHub; brotli was unavailable, so WOFF not WOFF2). Tested: index.html and privacy.html load nothing from other sites.
 - **Code health backlog (project review, Dec 23; owner: "put it on a list for now").** Done from the same review: seeded tests + CI
   (v1.114.2), CLAUDE.md + CHANGELOG.md, the ui.js split (v1.114.3). Still open, most useful first:
-  - **Realm rules out of combat.js.** `hitEnemy`, `enemyAttack`, `fightStep` and `spawn` call ~47 modules by name (Mashle's wand
+  - **Realm rules out of combat.js** (in progress, owner Dec 24: six PRs, merged by Claude). PR 0: the fight recorder
+    (tests/fights.js) that proves each move changes nothing. `hitEnemy`, `enemyAttack`, `fightStep` and `spawn` call ~47 modules by name (Mashle's wand
     snap, Gachiakuta's Trash Beasts, ULTRAKILL's `preHit`, the ONE-PUNCH code…), so every realm edits the engine, against §7 of
     ARCHITECTURE.md ("new realms add data, not code"). Plan: realm scripts register hooks (like `MD.sig`) that combat runs at fixed
     points. **Risk: order.** Many rules multiply damage in sequence and some end a hit early (parry, evasion), so hooks must run in
@@ -106,6 +107,10 @@ and the feature log: **CHANGELOG.md**. Sections: status → tests and tools.
 - `node tests/sim.js` — headless bot: pacing, offline, save round-trip (≈8 min).
 - `node tests/cloud.js` — Google Drive cloud save against mocks.
 - `node tests/balance.js [hours]` — the balance bot (same as the Balance lab page); 1 hour is a smoke test.
+- `node tests/fights.js` — the fight recorder (≈1 min, worker threads): every enemy of every realm with three builds (max preset,
+  the 9-hour bot, a fresh slime), every raid phase, the dungeons, Tower, Simulated Run, Grail War, the combat codes and ten minutes
+  of each bot save, with fixed dice; every step is hashed and compared with `tests/fights.golden.json`. A refactor must match;
+  an intended change re-records (`--record`). `--only=<regex>`, `--dump=<dir>` (full traces to diff), `--list`.
 - Every runner takes `--seed=N` (or `TEST_SEED=N`): `Math.random` is seeded (tests/seed.js), the seed is printed at the start and a failed run prints the command to replay it. Checks that compare numbers run their spawns inside `still(f[, v])` (tests/mechanics.js) so no chance event (Named Monster, Rare Find, ambush) changes them. Browser runs use real time, so a seed makes them close to repeatable, not exact.
 - GitHub Actions (`.github/workflows/tests.yml`) runs every suite on each pull request and push to main, with a new seed each time.
 - Bump `MD.VERSION` (scripts/core.js) with every merged change to the game and add a line to the version history in CHANGELOG.md (a test checks it); tooling- or docs-only changes need no bump (CLAUDE.md).
