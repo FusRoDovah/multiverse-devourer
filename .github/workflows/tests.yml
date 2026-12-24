@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24 # the version the recording was made with: Math.pow rounds differently on Node 22
       # Thousands of fights with fixed dice, compared number for number with tests/fights.golden.json (no npm packages).
       # A difference means combat played out differently: on purpose? Re-record with node tests/fights.js --record.
       - run: npm run test:fights

@@ -38,6 +38,7 @@ changing code; **CHECKPOINT.md** has the status and open ideas; **CHANGELOG.md**
   `tests/fights.golden.json`. A **refactor** must match it without re-recording. A change to combat, enemies, abilities or other
   numbers **on purpose** makes groups differ: check that only the expected groups changed, re-record (`--record`) and say so in
   the PR. A new realm is not in the recording yet (`NEW`): re-record. `--only=<regex>` and `--dump=<dir>` find the first difference.
+  Record and compare on **Node 24** (CI's fights job uses it): other V8 versions round `Math.pow` differently in the last digit.
 - **CI:** `.github/workflows/tests.yml` runs every suite on each pull request and push to main. A red check means a real break.
 - **Seeds:** every runner seeds `Math.random` (`tests/seed.js`); the seed is printed and a failed run prints the replay command
   (`--seed=N`). New checks must pass for **any** seed: a check that compares numbers runs its spawns/rolls inside

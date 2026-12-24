@@ -19,7 +19,8 @@
    Enemies are scaled to the build (see matcher): fights last seconds, not milliseconds, and some are lost. Every step
    writes the fight (enemy, statuses, charge, the fight's own fields), the player's HP, mana, statuses and cooldowns, every
    combat and game log line and any error into a hash; every fight ends with a hash of the whole state. The dice never
-   change here (--seed is ignored). */
+   change here (--seed is ignored). Record and compare on Node 24, as CI does: other V8 versions round Math.pow differently
+   in the last digit (the recording notes its Node version and says so on another one). */
 'use strict';
 process.env.TZ = 'UTC';
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), os = require('os'), WT = require('worker_threads');
@@ -277,13 +278,16 @@ for (let w = 0; w < threads; w++) {
 }
 function finish() {
   console.log(todo.length + ' groups in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s (' + threads + ' threads)');
-  const golden = fs.existsSync(GOLDEN) ? JSON.parse(fs.readFileSync(GOLDEN, 'utf8')) : {};
+  const golden = fs.existsSync(GOLDEN) ? JSON.parse(fs.readFileSync(GOLDEN, 'utf8')) : {}, NODE = process.versions.node.split('.')[0];
+  // Math.pow and friends round the last digit differently between V8 versions (Node 22 and 24 do), so a recording only
+  // matches on the Node major version it was made with (CI uses the same one).
+  if (!RECORD && golden._node && golden._node !== NODE) console.log('NOTE  the recording was made with Node ' + golden._node + ', this is Node ' + NODE + ': last-digit differences are expected. Use Node ' + golden._node + '.');
   const keep = r => ({ hash: r.hash, steps: r.steps, wins: r.wins, losses: r.losses, errors: r.errors, subs: r.subs });
   if (RECORD) {
-    const out = ONLY ? golden : {};
+    const out = ONLY ? golden : {}; out._node = NODE;
     for (const n of GROUPS.map(g => g.name)) if (results[n]) out[n] = keep(results[n]);
-    fs.writeFileSync(GOLDEN, '{\n' + Object.keys(out).map(n => JSON.stringify(n) + ': ' + JSON.stringify(out[n])).join(',\n') + '\n}\n');
-    console.log('Recorded ' + Object.keys(results).length + ' groups to ' + path.relative(process.cwd(), GOLDEN) + '.');
+    fs.writeFileSync(GOLDEN, '{\n' + Object.keys(out).sort((a, b) => (a === '_node' ? -1 : b === '_node' ? 1 : 0)).map(n => JSON.stringify(n) + ': ' + JSON.stringify(out[n])).join(',\n') + '\n}\n');
+    console.log('Recorded ' + Object.keys(results).length + ' groups to ' + path.relative(process.cwd(), GOLDEN) + ' (Node ' + NODE + ').');
     process.exit(0);
   }
   let bad = 0;
@@ -296,7 +300,7 @@ function finish() {
     console.log('DIFF  ' + name + ': first different fight #' + i + ' ' + (a.subs[i] ? a.subs[i][0] : '(fewer fights)') + ' (steps ' + g.steps + ' → ' + a.steps + ', won ' + g.wins + ' → ' + a.wins + ', lost ' + g.losses + ' → ' + a.losses + ', errors ' + g.errors + ' → ' + a.errors + ')');
   }
   if (bad > 20) console.log('… and ' + (bad - 20) + ' more.');
-  if (!ONLY) for (const name in golden) if (!results[name]) { bad++; console.log('GONE  ' + name); }
+  if (!ONLY) for (const name in golden) if (name !== '_node' && !results[name]) { bad++; console.log('GONE  ' + name); }
   console.log(bad ? bad + ' group(s) differ from the recording. Same on purpose? node tests/fights.js --record' : 'All ' + todo.length + ' groups match the recording.');
   process.exit(bad ? 1 : 0);
 }
