@@ -90,4 +90,28 @@
   };
   // attune on pickup, before anything (kitchen, auto-buy) can spend the item in the same second
   MD.bus.on('items:changed', () => { if (MD.state && MD.state.realm) RM.attune(); });
+  /* Combat rules (MD.combat.rule) of realms without a script of their own */
+  { const C = MD.combat, N = MD.num, has = (l, id) => l.some(x => x.id === id);
+    // Gachiakuta: only a Vital Instrument truly hurts a Trash Beast
+    C.rule('hit.basic', 100, 'gachiakuta.trashBeast', h => { if (h.en.def.traits.trashBeast) h.mult *= 0.5; });
+    // Mashle: snap the wand
+    C.rule('hit.basic', 200, 'mashle.wandSnap', h => {
+      const en = h.en;
+      if (en.def.traits.wand && MD.realms.has('muscles') && !MD.tower.active() && !has(en.statuses, 'disarmed') && N.chance(MD.data.musclesConfig.wandSnap)) {
+        C.addStatus(en.statuses, 'disarmed', MD.data.musclesConfig.disarm, 0, 0); C.clog('💪 You snap ' + en.name + '\'s wand in half.', 'good');
+        if (N.chance(0.5)) MD.resources.addItem('brokenWand', 1);
+      }
+    });
+    // Frieren: the release of your suppressed mana
+    C.rule('hit.boost', 200, 'frieren.release', h => {
+      const en = h.en, f = C.rt.fight, o = h.opts;
+      if (en.def.traits.manaReader && !f.manaReleased && o.source && o.source !== 'ally' && MD.data.abilities[o.source] && MD.realms.has('manaSuppression') && !MD.tower.active()) {
+        f.manaReleased = true; h.dmg *= MD.data.manaSuppression.release; C.addStatus(en.statuses, 'stun', MD.data.manaSuppression.shock, 0, 0);
+        C.clog('✨ You release your suppressed mana. ' + en.name + ' realises it misjudged you — far too late.', 'crit');
+      }
+    });
+    // My Deer Friend Nokotan: a Calmed deer takes ×3 (munching a Deer Cracker); deer logic
+    C.rule('hit.damage', 600, 'nokotan.calmed', h => { if (has(h.en.statuses, 'calmed')) h.dmg *= 3; });
+    C.rule('hit.damage', 1200, 'nokotan.deerLogic', h => { if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { h.dmg *= 3; C.clog('Deer logic.', 'crit'); } });
+  }
 })(window.MD);

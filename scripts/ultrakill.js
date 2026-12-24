@@ -436,4 +436,11 @@
   // Mankind Is Dead: count the Hellblood you spend, wherever it goes
   const baseSpend = MD.resources.spendItem;
   MD.resources.spendItem = function (id, n) { const ok = baseSpend.apply(this, arguments); if (ok && id === 'hellBlood' && UK.ready()) UK.st().bloodSpent = (UK.st().bloodSpent || 0) + (n || 1); return ok; };
+  /* Combat rules (MD.combat.rule) */
+  { const C = MD.combat;
+    C.rule('hit.guard', 100, 'ultrakill.preHit', h => !MD.ultrakill.preHit(h.en, h.opts)); // the Apostle's teleport, Geryon's Emerald Barrier
+    C.rule('hit.damage', 1800, 'ultrakill', h => { h.dmg *= MD.ultrakill.dealMult(h.en, h.opts); }); // coin, Slam Storage, overheat, Last Stand
+    C.rule('hit.dealt', 400, 'ultrakill.bloodIsFuel', h => { if (h.opts.basic) MD.ultrakill.onBasicHit(h.dmg); });
+    C.rule('hit.dealt', 500, 'ultrakill.overheat', h => MD.ultrakill.onDealt(h.en, h.dmg)); // Geryon
+  }
 })(window.MD);

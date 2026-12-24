@@ -200,4 +200,9 @@
   };
   MD.bus.on('realm:unlocked', p => { if (p && p.id === 'between' && MD.state) MD.state.flags.betweenFound = true; });
   MD.bus.on('raid:complete', p => { if (!p || p.id !== 'devourerUnbound') return; const st = BW.st(); if (!st.epilogue) { st.epilogue = true; MD.bus.emit('between:epilogue'); } });
+  /* Combat rules (MD.combat.rule) */
+  { const C = MD.combat;
+    C.rule('hit.damage', 1100, 'between', h => { h.dmg *= MD.between.hitMult(h.en, h.opts); }); // Echo Step, devoured skills, one moment behind, the race
+    C.rule('hit.dealt', 100, 'between.imaginarySpace', h => MD.between.onDealt(h.dmg, h.opts)); // Imaginary Space stores a share
+  }
 })(window.MD);

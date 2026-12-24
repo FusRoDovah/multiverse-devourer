@@ -190,4 +190,14 @@
   MD.bus.on('ability:acquired', p => { if (MD.state && p.id === 'meltlilith') MD.log('💧 ' + MD.data.meltLines.contract, 'level'); });
   MD.bus.on('combat:victory', p => { if (!MD.state || !p.boss || MD.fate.servant() !== 'meltlilith' || MD.fate.drafted('meltlilith')) return;
     const m = MD.fate.melt(); m.bosses = (m.bosses || 0) + 1; if (m.bosses % MD.data.meltConfig.heartPerBoss === 0) MD.fate.addHeart(1, m.bosses + ' bosses together'); });
+  /* Combat rules (MD.combat.rule): class affinity, Andersen's story, the Melt Virus */
+  { const C = MD.combat;
+    C.rule('hit.damage', 300, 'fate.classAffinity', h => { if (h.en.def.traits.servantClass) h.dmg *= MD.fate.affinity(h.en.def).deal; }); // Holy Grail War: class affinity / no Servant
+    C.rule('hit.damage', 700, 'fate.andersen', h => { if (h.opts.source !== 'ally' && C.rt.playerStatuses.some(x => x.id === 'story')) h.dmg *= 1.3; }); // your story, rewritten
+    C.rule('hit.damage', 800, 'fate.meltVirus', h => { // what she liquefies is yours
+      const en = h.en;
+      if (h.opts.source !== 'ally' && MD.fate.quirk('meltVirus')) { h.dmg *= 1 + MD.data.meltConfig.virus.per * (en.melt || 0); en.melt = Math.min(MD.fate.virusCap(), (en.melt || 0) + 1); }
+    });
+    C.rule('hit.damage', 900, 'fate.melted', h => { const f = C.rt.fight; if (f.melted) h.dmg *= Math.max(0, 1 - MD.data.meltConfig.drain.per * f.melted); }); // her Melt Virus, on you
+  }
 })(window.MD);

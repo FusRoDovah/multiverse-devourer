@@ -54,4 +54,10 @@
       return out;
     }
   };
+  /* Combat rules (MD.combat.rule): your own domain, Black Flash */
+  { const C = MD.combat;
+    C.rule('hit.start', 100, 'jujutsu.domain', h => { h.domain = MD.jujutsu.playerDomain(); if (h.domain) h.sureHit = true; }); // inside your own domain every hit lands
+    C.rule('hit.boost', 100, 'jujutsu.domain', h => { if (h.domain) h.dmg *= 1 + MD.data.jujutsuConfig.domainDmg; });
+    C.rule('hit.boost', 300, 'jujutsu.blackFlash', h => { if (MD.jujutsu.blackFlash()) { h.dmg *= MD.data.jujutsuConfig.blackFlash.mult; C.clog('⚫ BLACK FLASH! Cursed energy hits within a millionth of a second.', 'crit'); } });
+  }
 })(window.MD);

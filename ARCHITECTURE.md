@@ -364,6 +364,29 @@ optional boss. Enemies are data with mechanics expressed as trait objects (`evas
 `enrage`, `onHit`, `aura`, `resist`, `weak`, `regen`, `reform`) that the combat engine interprets,
 so new realms add data, not code, unless they bring a genuinely new rule.
 
+**Combat rules (v1.114.4).** A realm's rule that combat must apply mid-hit lives in the realm's own script and registers
+itself: `MD.combat.rule(point, order, id, fn)`. At each point the engine runs the rules lowest `order` first with one context
+object (`C.run`), or until one returns `true` (`C.stop`, for a rule that ends the hit). Orders and ids are unique per point
+(a clash throws at load); the numbers keep the sequence the rules had inline, because damage multipliers in a different order
+round differently in the last digit and the fight recorder (tests/fights.js) would differ. A new rule takes a free number
+between its neighbours; `MD.combat.rulesAt(point)` lists a point's rules. The points of `hitEnemy`, with context
+`h = {en, s, opts, element, mult, sureHit, raw, armor, flat, aff, dmg, sureCrit, critMult, crit}`:
+
+| Point | When | Rules (order) |
+|---|---|---|
+| `hit.start` | before the evasion roll | your own domain: sure hit (jujutsu 100) |
+| `hit.guard` | `C.stop`: true ends the hit at 0 | ULTRAKILL preHit (100) |
+| `hit.basic` | basic attacks, on `h.mult` | Trash Beast ×0.5 (100), Mashle wand snap (200), Serious punch (codes 300) |
+| `hit.affinity` | on `h.aff` | SILVER-WOLF Exploit (styles 100) |
+| `hit.sureCrit` | may set `h.sureCrit`, on `h.dmg` | System Assassin (100), Lan's Arrow (simrun 200) |
+| `hit.critMult` | a crit, on `h.critMult` | crit armour (simrun 100) |
+| `hit.crit` | a crit not by an ally | codes (100), statistics (200), Rare Finds (300) |
+| `hit.boost` | before the damage roll | domain damage (jujutsu 100), Frieren's release (200), Black Flash (jujutsu 300) |
+| `hit.damage` | after analysis and insight | 100–1900: `MD.combat.rulesAt('hit.damage')` (tested in tests/mechanics.js) |
+| `hit.dealt` | after `dealEnemy` | Imaginary Space (100), simrun (200), lifesteal (300), ULTRAKILL (400, 500) |
+
+`enemyAttack`, `fightStep`, `spawn`, victory and defeat still name realm modules directly; they move in the next refactor PRs.
+
 **Zones are saved by ID (v6).** Zones can be appended, inserted or reordered without breaking saves; runtime code
 uses indices through `MD.combat` helpers (`zi()`, `kills()`, `addKills()`, `bossDone()`, `maxZone()`, `zoneOpen()`,
 `nextMain()`). Main zones form the unlock chain (`frontier`); **secret zones** (`secret: [req]`, `secretHint`) sit outside

@@ -259,4 +259,9 @@
 
   // Truck-kun's Bumper grows a Dent with every normal reincarnation it waits through
   MD.bus.on('prestige:done', () => { const st = MD.state && MD.state.rareFinds; if (st && !st.isekaiNow && (st.have.truckBumper || 0) > 0) { st.dents = Math.min(CF().bumper.maxDents, (st.dents || 0) + 1); MD.log('🚚 Truck-kun\'s Bumper gains a dent (' + st.dents + '/' + CF().bumper.maxDents + '). Souls ×' + RF.soulMult().toFixed(2) + ' when you use it.', 'loot'); } });
+  /* Combat rules (MD.combat.rule) */
+  { const C = MD.combat;
+    C.rule('hit.crit', 300, 'rareFinds.crit', () => MD.rareFinds.onCrit());
+    C.rule('hit.damage', 100, 'rareFinds.finger', h => { h.dmg *= MD.rareFinds.dmgMult(); }); // Sukuna's Twenty-First Finger
+  }
 })(window.MD);

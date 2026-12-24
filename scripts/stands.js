@@ -135,4 +135,6 @@
       return null;
     }
   };
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('hit.damage', 200, 'jojo.standRules', h => { if (h.en.def.traits.standUser && !MD.state.stand) h.dmg *= 0.5; }); // only a Stand can face a Stand
 })(window.MD);

@@ -34,4 +34,6 @@
     /** Odds model: party assist (Σ mult / every, like tempest.assistDps). */
     assistDps() { return SH.active() ? C().party.reduce((a, m) => a + m.mult / m.every, 0) : 0; }
   };
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('hit.damage', 1400, 'shield', h => { h.dmg *= MD.shield.dealMult(h.opts); }); // the shield cannot attack
 })(window.MD);
