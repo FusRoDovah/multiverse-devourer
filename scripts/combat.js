@@ -18,7 +18,7 @@
     MD.bus.emit('combat:log');
   }
   const has = (list, id) => list.some(x => x.id === id);
-  const disabled = () => { const god = MD.starrail.godMode(), numb = god || MD.fate.quirk('numb'); return rt.playerStatuses.some(x => ((x.id === 'stun' || x.id === 'fear') && !numb) || ((x.id === 'swallowed' || x.id === 'timeStop') && !god) || x.id === 'exhausted'); }; // Meltlilith: stun and fear slide off; God Mode: no crowd control // Meltlilith: stun and fear slide off
+  const disabled = () => { const c = { god: false, numb: false }; C.run('player.cc', c); const god = c.god, numb = god || c.numb; return rt.playerStatuses.some(x => ((x.id === 'stun' || x.id === 'fear') && !numb) || ((x.id === 'swallowed' || x.id === 'timeStop') && !god) || x.id === 'exhausted'); }; // Meltlilith: stun and fear slide off; God Mode: no crowd control // Meltlilith: stun and fear slide off
   // Unstoppable enemies (Nokotan) shrug off every kind of crowd control; only a Deer Cracker (Calmed) reaches them
   const CC = { stun: 1, slow: 1, timeStop: 1, frozen: 1, fear: 1, swallowed: 1, exhausted: 1, blind: 1, disarmed: 1, weaken: 1, overheated: 1 };
   function addStatus(list, id, dur, power, srcAtk) {
@@ -86,8 +86,9 @@
     /* ---------- Encounter lifecycle ---------- */
     spawn(enemyId, multOverride) {
       const z = C.zone(), mult = multOverride || z.mult;
-      if (!enemyId) enemyId = MD.tarot.encounter() || MD.cabbage.encounter() || N.pickWeighted(C.poolFor(z)).enemy; // tarot: fated Stand users in JoJo zones; Hunt changes the mix
-      const d = MD.data.enemies[enemyId], hm = MD.codes.enemyMult() * MD.ultrakill.enemyMult(), th = C.threatHp(mult, d), ta = C.threatAtk(mult, d);
+      if (!enemyId) { const pk = { id: null }; C.stop('spawn.pick', pk); enemyId = pk.id || N.pickWeighted(C.poolFor(z)).enemy; } // fated Stand users in JoJo zones, KonoSuba's cabbages; Hunt changes the mix
+      const sm = { mult: 1 }; C.run('spawn.mult', sm); // HARDCORE-SLIME, Hell's difficulty
+      const d = MD.data.enemies[enemyId], hm = sm.mult, th = C.threatHp(mult, d), ta = C.threatAtk(mult, d);
       const en = {
         def: d, id: d.id, name: d.name, boss: !!d.boss,
         maxHp: d.hp * mult * hm * th, hp: d.hp * mult * hm * th, atk: d.atk * mult * hm * ta, armor: d.def * mult, // HARDCORE-SLIME, Hell's difficulty and ULTRAKILL MUST DIE
@@ -95,25 +96,16 @@
         enraged: false, reforms: 0, killingElement: null, barrierUp: !!d.traits.barrier, stolen: 0, stealDone: false, atkStacks: 0, rewardMult: 1
       };
       rt.fight = { enemy: en, zoneMult: mult, elapsed: 0, taken: 0, rumFull: MD.resources.itemCount('fullPotion') >= MD.resources.POTION_MAX }; // rumFull: Why Is the Rum Gone?
-      MD.between.onSpawn(en); // The Space Between: Echo rules, mirrors, the Devourer
-      MD.fate.spent = false; // Arash's Stella: a new fight, a new arrow
-      if (MD.fate.quirk('ballet')) rt.fight.ballet = MD.data.meltConfig.ballet; // Crime Ballet: two evades a fight
-      MD.starrail.onSpawn(en); // Weakness Break: Toughness
-      if (MD.fate.kaleido()) rt.fight.kaleido = MD.stats.get().maxHp * MD.data.kaleidoConfig.barrier; // Kaleido Liner: a Kaleidostick's physical protection
-      if (!rt.raid && !MD.tower.active()) { MD.realms.onSpawn(en); MD.gintama.onSpawn(en); MD.diaries.onSpawn(en); } // Gintama: the current arc
-      MD.codes.onSpawn(en); // BEING-X-TRIAL
-      MD.system.onSpawn(en); // the System: Penalty Zone
-      MD.simrun.onSpawn(en); // Simulated Run: shields, IX's Silence, Fuli's freeze
-      MD.cabbage.onSpawn(en);
+      const sc = { en, d };
+      C.run('spawn.start', sc); // every realm's and code's new-fight rules: C.rulesAt('spawn.start')
       MD.evolution.autoModes(d);
       rt.playerStatuses = [];
-      if (MD.realms.has('shadowGarden') && !MD.tower.active()) addStatus(rt.playerStatuses, 'ambush', 8, 0, 0); // The Eminence in Shadow: strike from the shadows
+      C.run('spawn.ready', sc); // The Eminence in Shadow: strike from the shadows
       rt.pTimer = 0;
       rt.phase = 'fighting';
       clog((d.boss ? '★ BOSS: ' : '') + d.name + ' appears.', d.boss ? 'boss' : 'spawn');
       MD.loot.onSpawn(en); // Named Monsters
-      MD.rareFinds.onSpawn(en); // Rare Finds: Sukuna takes over, I am atomic
-      MD.beingX.onSpawn(en); // Being X's Daily Trial
+      C.run('spawn.after', sc); // Rare Finds (Sukuna takes over, I am atomic), Being X's Daily Trial
       MD.sig.start(); // signature effects: Haki, carried black flame, Faust
       MD.bus.emit('combat:spawn', { id: d.id });
     },
@@ -161,7 +153,7 @@
     canAttack() { return rt.phase === 'fighting' && !!rt.fight && rt.fight.enemy.hp > 0 && !disabled() && rt.pTimer >= MD.stats.get().interval - 1e-9; },
     attack() {
       if (!C.canAttack()) return false;
-      rt.pTimer -= MD.stats.get().interval; if (C.hitEnemy(1, 'physical', { basic: true, canMiss: true }) > 0) MD.fate.onBasic();
+      rt.pTimer -= MD.stats.get().interval; if (C.hitEnemy(1, 'physical', { basic: true, canMiss: true }) > 0) C.run('basic.landed', { en: rt.fight.enemy }); // Fate: the NP gauge
       return true;
     },
     /** Chronarch (Frozen Moment): an interrupt or a dodge takes seconds off every cooldown. */
@@ -171,10 +163,7 @@
     /** Perfect Mimic: the element this enemy is weakest to (keeps yours if nothing beats it). */
     mimicElement(aff, el) { let best = el, v = aff[el] == null ? 1 : aff[el]; for (const k in aff) if (aff[k] > v) { v = aff[k]; best = k; } return best; },
     chargeVisible(en) {
-      if (MD.codes.silent()) return false; // NO-SAGE: nobody warns you
-      if (MD.stats.get().clockwork) return true; // Chronarch keystone: Stopped Clock
-      if (MD.abyss.numb()) return false; // Made in Abyss: the 5th layer's strain takes your senses
-      if (MD.gintama.censored()) return false; // Gintama: the Parody Arc censors every telegraph
+      const cv = { en, v: true }; if (C.stop('charge.visible', cv)) return cv.v; // NO-SAGE, Stopped Clock, Made in Abyss, Gintama's Parody Arc
       if (C.standHidden(en) && MD.stats.get().spiritSight < 1) return false;
       if (en.fog && MD.stats.get().spiritSight < 1 && (en.fog === 'full' || MD.sage.analysis(en.id) < 50)) return false;
       if (MD.stats.get().spiritSight >= 1) return true;
@@ -294,12 +283,12 @@
     dealEnemy(dmg, element, source, meter) {
       const en = rt.fight.enemy;
       if (C.crackerShield(en)) return;
-      en.hp -= Math.max(0, dmg); MD.codes.meterAdd(source, meter, dmg); MD.styles.onDealt(source, meter, dmg); MD.statistics.hit(dmg, source, en); // DPS-METER, best hit
+      en.hp -= Math.max(0, dmg); C.run('deal.after', { en, dmg, source, meter }); MD.statistics.hit(dmg, source, en); // DPS-METER, styles; best hit
       if (dmg > 0) { en.killingElement = element; if (source) en.lastSource = source; }
     },
     healPlayer(v) {
-      if (MD.beingX.blocksHeal()) return; // Daily Trial: No Mercy
-      const p = MD.state.player, max = MD.stats.get().maxHp; v = MD.simrun.heal(v); // Simulated Run: Overgrowth, overflow
+      const hc = { v }; if (C.stop('heal.block', hc)) return; // Daily Trial: No Mercy
+      const p = MD.state.player, max = MD.stats.get().maxHp; C.run('heal.amount', hc); v = hc.v; // Simulated Run: Overgrowth, overflow
       p.hp = Math.min(max, p.hp + Math.max(0, v));
     },
     /** Devourer node: stacking ATK buff after absorbing. */
@@ -850,16 +839,15 @@
       const zi = C.zi(), z = C.zone(), prog = C.progress();
       MD.achievements.captain.onVictory(st.player.hp, s.maxHp); // Savvy? (before any on-kill heal)
       if (rt.cal && !en.boss) rt.cal.k++;
-      MD.sig.kill();
-      if (MD.realms.has('blood') && !MD.tower.active()) C.healPlayer(s.maxHp * 0.1); // Chainsaw Man: Blood
-      if (s.killHealPct) C.healPlayer(s.maxHp * s.killHealPct); // Blood Devil's Hunger
-      MD.ultrakill.rewardStart(en); // ULTRAKILL: the style meter multiplies Essence and XP
+      const v = { en, d, s, mult: 1 };
+      C.run('victory.start', v); // signatures, Chainsaw Man's Blood, Blood Devil's Hunger, ULTRAKILL's style meter
       const ess = MD.resources.add('essence', d.essence * mult * C.threatReward(mult) * (1 + s.essencePct) * en.rewardMult, 'combat');
-      MD.resources.addXp(d.xp * mult * C.threatReward(mult) * (1 + s.xpPct) * en.rewardMult * (MD.shadows.active() ? 1 + MD.data.shadowConfig.xpBonus : 1)); // Solo Leveling: the System
+      v.mult = 1; C.run('victory.xp', v); // Solo Leveling: the System
+      MD.resources.addXp(d.xp * mult * C.threatReward(mult) * (1 + s.xpPct) * en.rewardMult * v.mult);
       if (en.stolen > 0) { MD.resources.add('essence', en.stolen, 'combat'); clog('You recover ' + MD.fmt(en.stolen) + ' stolen Essence.', 'good'); }
       MD.equipment.rollDrops(d, { mult: MD.loot.dropMult(en) });
       MD.loot.onVictory(en); // Named Monsters, chests, Zone Trophies
-      MD.tempest.onKill(); MD.pups.onKill(); MD.shadows.onVictory(en); MD.senshi.onVictory(en); MD.saiki.onVictory(en, rt.fight.elapsed); MD.ultrakill.onVictory(en, rt.fight.elapsed); MD.quartet.onVictory(); MD.gintama.onVictory(); MD.diaries.onVictory(); MD.codes.onVictory(en);
+      C.run('victory.kill', v); // allies, realms and codes that count kills: C.rulesAt('victory.kill')
       st.stats.kills++; st.stats.killsBy[d.id] = (st.stats.killsBy[d.id] || 0) + 1; MD.statistics.onKill(en);
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
@@ -963,7 +951,8 @@
       if (!C.learning()) return;
       const cap = MD.stats.get().insightCap, cur = MD.state.insight[en.id] || 0;
       if (cur >= cap) return;
-      const nx = Math.min(cap, cur + MD.rareFinds.insightGain()); // Subaru's Tracksuit: double
+      const g = { en, n: 1 }; C.run('insight.gain', g); // Subaru's Tracksuit: double
+      const nx = Math.min(cap, cur + g.n);
       MD.state.insight[en.id] = nx;
       MD.log('Insight gained against ' + en.name + ' (' + nx + '/' + cap + '): you will hit harder and take less from it.', 'sage');
       MD.bus.emit('insight:gained', { id: en.id });
@@ -1041,9 +1030,8 @@
     zenkaiHere() { return MD.realms.has('zenkai') || !!(rt.raid && MD.data.raids[rt.raid.id].realm === 'dragonball'); },
     defeat(reason) {
       const st = MD.state, en = rt.fight.enemy;
-      st.stats.deaths++; MD.statistics.onDefeat(en); MD.codes.onDefeat(); MD.styles.report(false, en); // BEING-X, IRONMAN, the Analysis Report
-      if (C.zenkaiHere() && !MD.tower.active() && st.zenkai.stacks < MD.data.zenkaiConfig.max) { st.zenkai.stacks++; st.zenkai.best = Math.max(st.zenkai.best, st.zenkai.stacks); MD.stats.invalidate(); clog('💪 Zenkai! You come back stronger (' + st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ').', 'good'); }
-      C.gainInsight(en); MD.rareFinds.onDefeat();
+      st.stats.deaths++; MD.statistics.onDefeat(en);
+      C.run('defeat.start', { en, reason }); // BEING-X, IRONMAN, the Analysis Report, Zenkai, Insight, Rare Finds
       if (rt.raid) {
         MD.sage.analyze(en.id, en.def.analysisRate * MD.stats.get().defeatAnalysis * (C.learning() ? 3 : 1));
         MD.raids.fail(reason);
@@ -1262,5 +1250,10 @@
   C.rule('player.lethal', 400, 'signatures', t => { if (dying(t)) MD.sig.lethal(); }); // Gold Experience Requiem, God Hand
   C.rule('player.lethal', 500, 'revive', t => { if (dying(t) && C.reviveReady()) { rt.reviveAt = MD.state.meta.playtime; t.p.hp = t.s.maxHp * Math.min(1, t.s.revive); clog('💫 The Resurrection Bracelet glows — you get back up!', 'good'); MD.bus.emit('player:revived'); } });
   C.rule('player.defeat', 200, 'signatures', () => MD.sig.defeat()); // Return by Death
+  // spawn, victory, defeat and the helpers: the engine's own rules between the realms'
+  C.rule('charge.visible', 200, 'stoppedClock', c => { if (MD.stats.get().clockwork) { c.v = true; return true; } }); // Chronarch keystone
+  C.rule('victory.start', 100, 'signatures', () => MD.sig.kill());
+  C.rule('victory.start', 300, 'killHeal', v => { if (v.s.killHealPct) C.healPlayer(v.s.maxHp * v.s.killHealPct); }); // Blood Devil's Hunger
+  C.rule('defeat.start', 400, 'insight', c => C.gainInsight(c.en)); // Encounter Learning
   C.rule('hit.dealt', 300, 'lifesteal', h => { if (h.opts.basic && h.s.lifesteal > 0 && h.dmg > 0) C.healPlayer(h.dmg * h.s.lifesteal); });
 })(window.MD);

@@ -219,6 +219,9 @@
     C.rule('step.potion', 100, 'fate.numb', t => { if (MD.fate.quirk('numb')) t.mult *= MD.data.meltConfig.potionMult; }); // Meltlilith: you barely feel it
     C.rule('step.allies', 100, 'fate.noblePhantasm', t => { if (t.en.hp > 0) MD.fate.auto(); }); // a Servant's Noble Phantasm when the gauge is full
     C.rule('basic.landed', 100, 'fate.npGauge', () => MD.fate.onBasic());
+    C.rule('player.cc', 200, 'fate.numb', c => { if (!c.god) c.numb = MD.fate.quirk('numb'); }); // Meltlilith: stun and fear slide off
+    C.rule('spawn.start', 200, 'fate.newFight', () => { MD.fate.spent = false; if (MD.fate.quirk('ballet')) C.rt.fight.ballet = MD.data.meltConfig.ballet; }); // Arash's Stella: a new arrow; Crime Ballet: two evades a fight
+    C.rule('spawn.start', 400, 'fate.kaleido', () => { if (MD.fate.kaleido()) C.rt.fight.kaleido = MD.stats.get().maxHp * MD.data.kaleidoConfig.barrier; }); // Kaleido Liner: a Kaleidostick's physical protection
     C.rule('attack.taken', 450, 'fate.onHitTaken', a => { if (a.dmg > 0) MD.fate.onHitTaken(); }); // Spartacus and Angra Mainyu
     C.rule('hit.damage', 900, 'fate.melted', h => { const f = C.rt.fight; if (f.melted) h.dmg *= Math.max(0, 1 - MD.data.meltConfig.drain.per * f.melted); }); // her Melt Virus, on you
   }

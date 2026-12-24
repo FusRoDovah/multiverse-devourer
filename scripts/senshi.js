@@ -38,4 +38,6 @@
     mods() { const m = SE.meal(); return m ? MD.kitchen.effects(m.tastes, m.mult) : {}; },
     tick() { const st = MD.state && MD.state.senshi; if (st && st.meal && st.meal.until <= Date.now()) { st.meal = null; MD.stats.invalidate(); MD.log('Senshi\'s meal wears off. He is already sharpening the knife.', 'info'); MD.bus.emit('senshi:meal', {}); } }
   };
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('victory.kill', 400, 'senshi', v => MD.senshi.onVictory(v.en));
 })(window.MD);

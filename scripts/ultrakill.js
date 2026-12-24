@@ -446,6 +446,9 @@
     C.rule('step.regen', 200, 'ultrakill', t => { t.mult *= MD.ultrakill.regenMult(); });
     C.rule('step.allies', 900, 'ultrakill', t => { if (t.en.hp > 0) MD.ultrakill.combatTick(t.dt, t.en); }); // swords, orbs, Last Stand, V2's retreat
     C.rule('charge.windup', 100, 'ultrakill.mustDie', t => { t.mult *= MD.ultrakill.windupMult(); }); // ULTRAKILL MUST DIE: shorter wind-ups
+    C.rule('spawn.mult', 200, 'ultrakill.difficulty', c => { c.mult *= MD.ultrakill.enemyMult(); }); // Hell's difficulty and ULTRAKILL MUST DIE
+    C.rule('victory.start', 400, 'ultrakill.style', v => MD.ultrakill.rewardStart(v.en)); // the style meter multiplies Essence and XP
+    C.rule('victory.kill', 600, 'ultrakill', v => MD.ultrakill.onVictory(v.en, C.rt.fight.elapsed));
     C.rule('hit.dealt', 400, 'ultrakill.bloodIsFuel', h => { if (h.opts.basic) MD.ultrakill.onBasicHit(h.dmg); });
     C.rule('hit.dealt', 500, 'ultrakill.overheat', h => MD.ultrakill.onDealt(h.en, h.dmg)); // Geryon
   }

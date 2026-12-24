@@ -126,4 +126,7 @@
       MD.bus.emit('caravans:changed', { done: done.length });
     }
   };
+  /* Combat rules (MD.combat.rule): a Season's Cabbage */
+  MD.combat.rule('spawn.pick', 200, 'konosuba.cabbage', c => { const x = MD.cabbage.encounter(); if (x) { c.id = x; return true; } });
+  MD.combat.rule('spawn.start', 900, 'konosuba.cabbage', c => MD.cabbage.onSpawn(c.en));
 })(window.MD);

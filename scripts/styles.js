@@ -174,6 +174,8 @@
   /* Combat rules (MD.combat.rule) */
   { const C = MD.combat;
     C.rule('hit.affinity', 100, 'styles.exploit', h => { h.aff = MD.styles.affinity(h.en, h.aff); }); // SILVER-WOLF: Exploit
+    C.rule('deal.after', 200, 'styles', c => MD.styles.onDealt(c.source, c.meter, c.dmg));
+    C.rule('defeat.start', 200, 'styles.report', c => MD.styles.report(false, c.en)); // the Analysis Report
     C.rule('attack.taken', 100, 'styles.onTaken', a => MD.styles.onTaken(a.label || a.en.name + '\'s attack', a.dmg));
   }
 })(window.MD);

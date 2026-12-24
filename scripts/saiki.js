@@ -43,4 +43,6 @@
       return { dmgPct: c.dmg * q - (SK.step() >= 100 ? c.noticedPenalty : 0), essencePct: c.essence * q };
     }
   };
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('victory.kill', 500, 'saiki', v => MD.saiki.onVictory(v.en, MD.combat.rt.fight.elapsed));
 })(window.MD);

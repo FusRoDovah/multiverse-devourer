@@ -44,4 +44,10 @@
     censored() { return GT.arc() === 'parody'; },
     mods() { const d = GT.def(); return d && d.mods ? Object.assign({}, d.mods) : {}; }
   };
+  /* Combat rules (MD.combat.rule) */
+  { const C = MD.combat;
+    C.rule('spawn.start', 510, 'gintama', c => { if (!C.rt.raid && !MD.tower.active()) MD.gintama.onSpawn(c.en); }); // the current arc
+    C.rule('charge.visible', 400, 'gintama.parody', c => { if (MD.gintama.censored()) { c.v = false; return true; } }); // the Parody Arc censors every telegraph
+    C.rule('victory.kill', 800, 'gintama', () => MD.gintama.onVictory());
+  }
 })(window.MD);
