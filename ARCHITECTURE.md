@@ -398,7 +398,24 @@ The points of `enemyAttack` (v1.114.5), with context `a = {en, s, f, mult, label
 | `attack.taken` | after `p.hp -= dmg`, before the log line | styles (100), Stellaron Core (200), Hard Damage (300), damage taken (400), Fate (450), drain (500), adaptation (600), the shield's counter (700) |
 | `attack.after` | after curse marks | Fear Erosion (herox 100) |
 
-`fightStep`, `spawn`, victory and defeat still name realm modules directly; they move in the next refactor PRs.
+The points of `fightStep` (v1.114.6), with context `t = {en, s, p, f, dt, mult, charge}` (`mult` starts at 1 where a point multiplies):
+
+| Point | When | Rules (order) |
+|---|---|---|
+| `step.regen` | `t.mult` on regeneration | signatures (100), ULTRAKILL (200) |
+| `step.status` | before the potion | Melt Virus drain (fate 100) |
+| `step.potion` | `t.mult` on a Full Potion | Meltlilith's numbness (fate 100) |
+| `step.allies` | after auto-cast; each rule checks `en.hp > 0` | Noble Phantasm (fate 100), Tempest (200), Raphtalia and Filo (shield 300), the Fool's World (akashic 400), pups (500), signatures (600), Shadow Army (700), the Space Between (800), ULTRAKILL (900) |
+| `basic.landed` | a basic attack dealt damage | NP gauge (fate 100) |
+| `charge.block` | `C.stop`: true, no charged attack | the Fool's World (akashic 100), signatures (200) |
+| `charge.windup` | `t.mult` on the wind-up | ULTRAKILL MUST DIE (100) |
+| `charge.land` | a charge lands (`t.charge`) | the Space Between (100) |
+| `enemy.act` | `C.stop`: true, no normal attack | deer logic (realms 100) |
+| `step.enemy` | after the enemy's turn | an enemy's Domain Expansion (jujutsu 100) |
+| `player.lethal` | each rule checks `p.hp <= 0 && en.hp > 0` | Shenron (rareFinds 100), Simulated Run (200), Undying (300), signatures (400), the bracelet (500), Mooncocoon (starrail 600) |
+| `player.defeat` | `C.stop`: true, no defeat | Ainz's Script (rareFinds 100), Return by Death (signatures 200) |
+
+`spawn`, victory, defeat, abilities and the Deer Cracker still name realm modules directly; they move in the next refactor PR.
 
 **Zones are saved by ID (v6).** Zones can be appended, inserted or reordered without breaking saves; runtime code
 uses indices through `MD.combat` helpers (`zi()`, `kills()`, `addKills()`, `bossDone()`, `maxZone()`, `zoneOpen()`,

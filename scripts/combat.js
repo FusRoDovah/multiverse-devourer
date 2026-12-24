@@ -684,6 +684,7 @@
     fightStep(dt, s, p) {
       const f = rt.fight, en = f.enemy, tr = en.def.traits;
       f.elapsed += dt;
+      const t = { en, s, p, f, dt, mult: 1 }; // the step's context for the rules at 'step.*', 'charge.*', 'player.*' (C.rule; ARCHITECTURE.md §7)
 
       // Player statuses
       for (let i = rt.playerStatuses.length - 1; i >= 0; i--) {
@@ -695,7 +696,8 @@
         x.t -= dt; if (x.t <= 0) rt.playerStatuses.splice(i, 1);
       }
       // Player regen + aura
-      C.healPlayer(MD.sig.regen() * MD.ultrakill.regenMult() * (s.regen + s.regenPct * s.maxHp) * dt * (s.lowHpRegen ? 1 + s.lowHpRegen * Math.max(0, 1 - p.hp / s.maxHp) : 1)); // Perfect Cell: faster near death
+      t.mult = 1; C.run('step.regen', t); // signatures, ULTRAKILL
+      C.healPlayer(t.mult * (s.regen + s.regenPct * s.maxHp) * dt * (s.lowHpRegen ? 1 + s.lowHpRegen * Math.max(0, 1 - p.hp / s.maxHp) : 1)); // Perfect Cell: faster near death
       if (tr.aura) {
         const ae = tr.aura.element, ad = (f.adapt && f.adapt[ae]) || 0;
         p.hp -= en.atk * tr.aura.dps * dt * (1 - Math.min(0.9, (s.resist[ae] || 0) + ad));
@@ -751,14 +753,11 @@
         }
       }
 
-      // Meltlilith (Level 999): Melt Virus drains you every few seconds
-      if (tr.meltVirus && en.hp > 0) {
-        const M = MD.data.meltConfig.drain; f.meltT = (f.meltT || 0) + dt;
-        if (f.meltT >= M.every) { f.meltT = 0; if ((f.melted || 0) < M.max) { f.melted = (f.melted || 0) + 1; if (f.melted % 3 === 1) { const L = MD.data.meltLines.drain; clog('💧 Melt Virus: you are ' + Math.round(M.per * f.melted * 100) + '% less of yourself. ' + L[Math.floor(f.melted / 3) % L.length], 'hurt'); } } }
-      }
+      C.run('step.status', t); // Meltlilith: the Melt Virus drains you
       // Potion
       if (p.hp < s.maxHp * 0.3 && rt.potionCd <= 0 && MD.sage.has('potion') && MD.resources.spendItem('fullPotion', 1)) {
-        C.healPlayer(s.maxHp * 0.6 * (MD.fate.quirk('numb') ? MD.data.meltConfig.potionMult : 1)); rt.potionCd = POTION_CD; // Meltlilith: you barely feel it
+        t.mult = 1; C.run('step.potion', t); // Meltlilith: you barely feel it
+        C.healPlayer(s.maxHp * 0.6 * t.mult); rt.potionCd = POTION_CD;
         clog('You drink a Full Potion.', 'good'); MD.achievements.captain.onPotion(f);
       }
 
@@ -772,24 +771,14 @@
           if (en.hp <= 0) break;
         }
       }
-      // Servant: Noble Phantasm when the gauge is full
-      if (en.hp > 0) MD.fate.auto();
-
-      // Named allies' assist skills (Tempest)
-      if (en.hp > 0) MD.tempest.combatTick(dt, en);
-      if (en.hp > 0) MD.shield.combatTick(dt, en); // Shield Hero: Raphtalia and Filo
-      if (en.hp > 0) MD.fool.combatTick(dt); // Akashic Records: the Fool's World
-      if (en.hp > 0) MD.pups.combatTick(dt, en);
-      if (en.hp > 0) MD.sig.tick(dt); // signature effects: Amaterasu, the clock, Sheer Heart Attack
-      if (en.hp > 0) MD.shadows.combatTick(dt, en); // Solo Leveling: the Shadow Army
-      if (en.hp > 0) MD.between.combatTick(dt, en);
-      if (en.hp > 0) MD.ultrakill.combatTick(dt, en); // ULTRAKILL: swords, orbs, Last Stand, V2's retreat // The Space Between: copied skills, the void's hunger, Veldora's roar
+      // Allies and everything else that acts on its own each step, while the enemy stands: C.rulesAt('step.allies')
+      C.run('step.allies', t); // a Servant's Noble Phantasm, Tempest, Raphtalia and Filo, the Fool's World, pups, signatures, the Shadow Army, the Space Between, ULTRAKILL
 
       // Player basic attack
       if (!disabled() && en.hp > 0) {
         rt.pTimer += dt;
         if (!C.autoAttack()) rt.pTimer = Math.min(rt.pTimer, s.interval); // auto-attack off: the swing waits for you (C.attack)
-        else if (rt.pTimer >= s.interval) { rt.pTimer -= s.interval; if (C.hitEnemy(1, 'physical', { basic: true, canMiss: true }) > 0) MD.fate.onBasic(); }
+        else if (rt.pTimer >= s.interval) { rt.pTimer -= s.interval; if (C.hitEnemy(1, 'physical', { basic: true, canMiss: true }) > 0) C.run('basic.landed', t); } // Fate: the NP gauge
       }
 
       // Enemy action
@@ -798,23 +787,23 @@
         if (en.enraged && !has(en.statuses, 'weaken')) speed *= tr.enrage.speedMult;
         if (en.charging) {
           en.charging.t -= dt * speed;
-          if (en.charging.t <= 0) { const c = en.charging; en.charging = null; MD.between.landed(c); f.erasing = !!c.erase; f.timeStopping = c.timeStop || 0; C.enemyAttack(c.mult, c.name, c.instantDeath); f.erasing = false; f.timeStopping = 0; }
+          if (en.charging.t <= 0) { const c = en.charging; en.charging = null; t.charge = c; C.run('charge.land', t); f.erasing = !!c.erase; f.timeStopping = c.timeStop || 0; C.enemyAttack(c.mult, c.name, c.instantDeath); f.erasing = false; f.timeStopping = 0; }
         } else {
           en.timer += dt * speed;
           if (en.timer >= en.def.interval) {
             en.timer -= en.def.interval; en.attacks++;
             if (tr.charge && en.attacks % tr.charge.every === 0 && C.offerCracker(en)) { /* calmed instead */ }
-            else if (tr.charge && en.attacks % tr.charge.every === 0 && MD.fool.canCharge(en) && !MD.sig.charge()) {
-              const wind = tr.charge.windup * (1 + s.windupPct) * MD.ultrakill.windupMult(); // ULTRAKILL MUST DIE: shorter wind-ups
+            else if (tr.charge && en.attacks % tr.charge.every === 0 && !C.stop('charge.block', t)) { // the Fool's World, signatures
+              t.mult = 1; C.run('charge.windup', t); // ULTRAKILL MUST DIE: shorter wind-ups
+              const wind = tr.charge.windup * (1 + s.windupPct) * t.mult;
               en.charging = { name: tr.charge.name, t: wind, total: wind, mult: tr.charge.mult, instantDeath: !!tr.charge.instantDeath, erase: !!tr.charge.erase, timeStop: tr.charge.timeStop || 0 };
               if (C.chargeVisible(en)) clog('⚠ ' + en.name + ' is charging ' + tr.charge.name + '!', 'danger');
               MD.bus.emit('combat:telegraph', { name: tr.charge.name });
-            } else if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) clog(en.name + ' gets distracted by something more interesting.', 'miss');
-            else C.enemyAttack(1);
+            } else if (!C.stop('enemy.act', t)) C.enemyAttack(1); // Nokotan: deer logic
           }
         }
       }
-      if (tr.domain) MD.jujutsu.step(dt, en); // Jujutsu Kaisen: Domain Expansion
+      C.run('step.enemy', t); // Jujutsu Kaisen: Domain Expansion
       // Drop of Diablos (The Eminence in Shadow): heal once when losing — unless stunned, then the vial breaks
       if (tr.diablosDrop && !en.dropped && en.hp > 0 && en.hp / en.maxHp < tr.diablosDrop.below) {
         en.dropped = true;
@@ -839,12 +828,7 @@
       // Resolution — enemy death checked first
       if (en.hp <= 0 && tr.undying && !en.undyingUsed && en.killingElement !== 'steal') { en.undyingUsed = true; en.hp = 1; clog(en.name + ' refuses to die! (Undying)', 'danger'); }
       if (p.hp <= 0 && MD.admin.god()) p.hp = s.maxHp; // admin god mode
-      if (p.hp <= 0 && en.hp > 0 && MD.rareFinds.immortal() && !f.immortalUsed) { f.immortalUsed = true; p.hp = 1; clog('♾ Shenron\'s wish holds: you cannot die. Not this time.', 'good'); }
-      if (p.hp <= 0 && en.hp > 0) MD.simrun.lethal(p, s); // Simulated Run: Nanook's Pyre, Yaoshi's Gift
-      if (p.hp <= 0 && en.hp > 0 && s.undying && !f.undyingUsed) { f.undyingUsed = true; p.hp = 1; clog('Undying: you endure the killing blow at 1 HP!', 'good'); }
-      if (p.hp <= 0 && en.hp > 0) MD.sig.lethal(); // Gold Experience Requiem, God Hand
-      if (p.hp <= 0 && en.hp > 0 && C.reviveReady()) { rt.reviveAt = MD.state.meta.playtime; p.hp = s.maxHp * Math.min(1, s.revive); clog('💫 The Resurrection Bracelet glows — you get back up!', 'good'); MD.bus.emit('player:revived'); }
-      if (p.hp <= 0 && en.hp > 0 && MD.starrail.cocoon()) { p.hp = s.maxHp * MD.data.starrailConfig.castorice.hp; clog('🦋 A Mooncocoon closes around you — Castorice will not let you die yet. You get back up at full HP.', 'good'); }
+      C.run('player.lethal', t); // every rule saves you while p.hp <= 0 and the enemy stands: Shenron, Simulated Run, Undying, signatures, the bracelet, Mooncocoon
       if (en.hp <= 0 && tr.possession && (en.possessions || 0) < tr.possession.times) {
         if (MD.sage.analysis(en.id) >= 100) { if (!en.trueBody) { en.trueBody = true; clog('Great Sage: "That is the true body." There is nowhere left to possess.', 'sage'); } }
         else { en.possessions = (en.possessions || 0) + 1; en.hp = en.maxHp * tr.possession.hpPct; en.charging = null; clog(en.name + ' laughs — and possesses another body! (' + en.possessions + '/' + tr.possession.times + ') Full analysis would reveal the true one.', 'danger'); return; }
@@ -857,8 +841,7 @@
         }
         C.victory();
       } else if (p.hp <= 0) {
-        if (MD.rareFinds.ainzSave()) { p.hp = 1; en.hp = 0; en.killingElement = 'plan'; C.victory(); } // Ainz's Script
-        else if (!MD.sig.defeat()) C.defeat(); // Return by Death
+        if (!C.stop('player.defeat', t)) C.defeat(); // Ainz's Script, Return by Death
       }
     },
 
@@ -1270,5 +1253,14 @@
   C.rule('attack.taken', 400, 'taken', a => { if (a.dmg > 0) a.f.taken = (a.f.taken || 0) + a.dmg; }); // damage taken this fight
   C.rule('attack.taken', 500, 'drain', a => { const en = a.en; if (en.def.traits.drain && a.dmg > 0 && !en.cursedWound) en.hp = Math.min(en.maxHp, en.hp + a.dmg * en.def.traits.drain.pct); });
   C.rule('attack.taken', 600, 'adaptation', a => C.adapt(a.el));
+  // fightStep: the engine's own rules between the realms'
+  const dying = t => t.p.hp <= 0 && t.en.hp > 0; // you are dying and the enemy is not
+  C.rule('step.regen', 100, 'signatures', t => { t.mult *= MD.sig.regen(); });
+  C.rule('step.allies', 600, 'signatures', t => { if (t.en.hp > 0) MD.sig.tick(t.dt); }); // Amaterasu, the clock, Sheer Heart Attack
+  C.rule('charge.block', 200, 'signatures', () => MD.sig.charge());
+  C.rule('player.lethal', 300, 'undying', t => { if (dying(t) && t.s.undying && !t.f.undyingUsed) { t.f.undyingUsed = true; t.p.hp = 1; clog('Undying: you endure the killing blow at 1 HP!', 'good'); } });
+  C.rule('player.lethal', 400, 'signatures', t => { if (dying(t)) MD.sig.lethal(); }); // Gold Experience Requiem, God Hand
+  C.rule('player.lethal', 500, 'revive', t => { if (dying(t) && C.reviveReady()) { rt.reviveAt = MD.state.meta.playtime; t.p.hp = t.s.maxHp * Math.min(1, t.s.revive); clog('💫 The Resurrection Bracelet glows — you get back up!', 'good'); MD.bus.emit('player:revived'); } });
+  C.rule('player.defeat', 200, 'signatures', () => MD.sig.defeat()); // Return by Death
   C.rule('hit.dealt', 300, 'lifesteal', h => { if (h.opts.basic && h.s.lifesteal > 0 && h.dmg > 0) C.healPlayer(h.dmg * h.s.lifesteal); });
 })(window.MD);

@@ -197,4 +197,6 @@
   };
   // Commander: Vanguard — every party ally opens a fight with their assist
   MD.bus.on('combat:spawn', () => { if (MD.state && MD.stats.get().vanguard) for (const id of MD.state.tempest.party) MD.tempest.cds[id] = 0; });
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('step.allies', 200, 'tempest', t => { if (t.en.hp > 0) MD.tempest.combatTick(t.dt, t.en); }); // named allies' assist skills
 })(window.MD);

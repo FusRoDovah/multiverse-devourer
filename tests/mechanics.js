@@ -3222,5 +3222,9 @@ ok(C.rulesAt('attack.avoid').join(',')==='100 blind,200 signatures,300 between.m
 const r1=still(()=>C.enemyAttack(1,null,false));ok(r1===0&&P.hp===hp&&!C.rt.playerStatuses.some(x=>x.id==='evade'),'the evade status takes one hit, then is gone');
 s.foresight=1;const r2=still(()=>C.enemyAttack(1,'Test Slam',false)),r3=still(()=>C.enemyAttack(1,'Test Slam',false));delete s.foresight;MD.stats.invalidate();
 ok(r2===0&&r3>0&&P.hp<hp,'Foresight: the first charged attack of a fight is seen coming, the next one lands');}
+ok(C.rulesAt('step.allies').join(',')==='100 fate.noblePhantasm,200 tempest,300 shield,400 akashic.foolsWorld,500 pups,600 signatures,700 shadows,800 between,900 ultrakill'&&C.rulesAt('player.lethal').join(',')==='100 rareFinds.shenron,200 simrun,300 undying,400 signatures,500 revive,600 starrail.mooncocoon'&&C.rulesAt('player.defeat').join(',')==='100 rareFinds.ainz,200 signatures','fightStep: allies, death-saves and defeat in the order of v1.114.5');
+{fresh();const e3=fight('direWolf'),has0=MD.realms.has;MD.realms.has=id=>id==='deerLogic'||has0(id);
+const dist=still(()=>C.stop('enemy.act',{en:e3}),0),calm=still(()=>C.stop('enemy.act',{en:e3}));MD.realms.has=has0;
+ok(dist===true&&!calm&&C.rt.clog.some(l=>/distracted/.test(l.text)),'Nokotan: deer logic can distract an enemy from its attack');}
 }
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

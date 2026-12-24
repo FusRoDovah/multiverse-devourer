@@ -93,4 +93,6 @@
     },
     reset() { SH.cds = {}; }
   };
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('step.allies', 700, 'shadows', t => { if (t.en.hp > 0) MD.shadows.combatTick(t.dt, t.en); }); // Solo Leveling: the Shadow Army
 })(window.MD);

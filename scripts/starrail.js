@@ -106,5 +106,8 @@
   MD.bus.on('raid:complete', p => { if (!p || p.first) return; for (const id in EI.skills()) if (EI.skills()[id] === p.id) EI.gain(id, 'another clear'); });
   MD.bus.on('dungeon:floor', p => { if (p && p.id === 'simulatedUniverse' && p.floor % 40 === 0) EI.gain('hertaMagic', 'Simulated Universe floor ' + p.floor); });
   /* Combat rules (MD.combat.rule) */
-  MD.combat.rule('hit.damage', 1000, 'starrail.weaknessBreak', h => { h.dmg *= MD.starrail.hit(h.en, h.element, h.opts); });
+  { const C = MD.combat;
+    C.rule('hit.damage', 1000, 'starrail.weaknessBreak', h => { h.dmg *= MD.starrail.hit(h.en, h.element, h.opts); });
+    C.rule('player.lethal', 600, 'starrail.mooncocoon', t => { if (t.p.hp <= 0 && t.en.hp > 0 && MD.starrail.cocoon()) { t.p.hp = t.s.maxHp * MD.data.starrailConfig.castorice.hp; C.clog('🦋 A Mooncocoon closes around you — Castorice will not let you die yet. You get back up at full HP.', 'good'); } });
+  }
 })(window.MD);

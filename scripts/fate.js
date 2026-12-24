@@ -209,6 +209,16 @@
       const f = a.f;
       if (f.kaleido > 0 && a.dmg > 0) { const soak = Math.min(f.kaleido, a.dmg); f.kaleido -= soak; a.dmg -= soak; if (f.kaleido <= 0) C.clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
     });
+    C.rule('step.status', 100, 'fate.meltDrain', t => { // Meltlilith (Level 999): the Melt Virus drains you every few seconds
+      const en = t.en, f = t.f;
+      if (en.def.traits.meltVirus && en.hp > 0) {
+        const M = MD.data.meltConfig.drain; f.meltT = (f.meltT || 0) + t.dt;
+        if (f.meltT >= M.every) { f.meltT = 0; if ((f.melted || 0) < M.max) { f.melted = (f.melted || 0) + 1; if (f.melted % 3 === 1) { const L = MD.data.meltLines.drain; C.clog('💧 Melt Virus: you are ' + Math.round(M.per * f.melted * 100) + '% less of yourself. ' + L[Math.floor(f.melted / 3) % L.length], 'hurt'); } } }
+      }
+    });
+    C.rule('step.potion', 100, 'fate.numb', t => { if (MD.fate.quirk('numb')) t.mult *= MD.data.meltConfig.potionMult; }); // Meltlilith: you barely feel it
+    C.rule('step.allies', 100, 'fate.noblePhantasm', t => { if (t.en.hp > 0) MD.fate.auto(); }); // a Servant's Noble Phantasm when the gauge is full
+    C.rule('basic.landed', 100, 'fate.npGauge', () => MD.fate.onBasic());
     C.rule('attack.taken', 450, 'fate.onHitTaken', a => { if (a.dmg > 0) MD.fate.onHitTaken(); }); // Spartacus and Angra Mainyu
     C.rule('hit.damage', 900, 'fate.melted', h => { const f = C.rt.fight; if (f.melted) h.dmg *= Math.max(0, 1 - MD.data.meltConfig.drain.per * f.melted); }); // her Melt Virus, on you
   }

@@ -59,5 +59,9 @@
   };
   MD.bus.on('combat:spawn', () => F.reset());
   /* Combat rules (MD.combat.rule) */
-  MD.combat.rule('hit.damage', 1500, 'akashic.foolsWorld', h => { h.dmg *= MD.fool.dealMult(h.opts); });
+  { const C = MD.combat;
+    C.rule('hit.damage', 1500, 'akashic.foolsWorld', h => { h.dmg *= MD.fool.dealMult(h.opts); });
+    C.rule('step.allies', 400, 'akashic.foolsWorld', t => { if (t.en.hp > 0) MD.fool.combatTick(t.dt); });
+    C.rule('charge.block', 100, 'akashic.foolsWorld', t => !MD.fool.canCharge(t.en));
+  }
 })(window.MD);

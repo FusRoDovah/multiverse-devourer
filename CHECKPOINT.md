@@ -81,8 +81,8 @@ and the feature log: **CHANGELOG.md**. Sections: status → tests and tools.
   (v1.114.2), CLAUDE.md + CHANGELOG.md, the ui.js split (v1.114.3). Still open, most useful first:
   - **Realm rules out of combat.js** (in progress, owner Dec 24: six PRs, merged by Claude). PR 0: the fight recorder
     (tests/fights.js) that proves each move changes nothing. PR 1 (v1.114.4): the rule registry (`MD.combat.rule`, ARCHITECTURE.md §7)
-    and `hitEnemy`'s 33 realm checks moved into their modules. PR 2 (v1.114.5): `enemyAttack`'s 23. Next: `fightStep`,
-    spawn/victory/defeat, docs. `hitEnemy`, `enemyAttack`, `fightStep` and `spawn` call ~47 modules by name (Mashle's wand
+    and `hitEnemy`'s 33 realm checks moved into their modules. PR 2 (v1.114.5): `enemyAttack`'s 23. PR 3 (v1.114.6):
+    `fightStep`'s. Next: spawn/victory/defeat, abilities and the Deer Cracker; then docs. `hitEnemy`, `enemyAttack`, `fightStep` and `spawn` call ~47 modules by name (Mashle's wand
     snap, Gachiakuta's Trash Beasts, ULTRAKILL's `preHit`, the ONE-PUNCH code…), so every realm edits the engine, against §7 of
     ARCHITECTURE.md ("new realms add data, not code"). Plan: realm scripts register hooks (like `MD.sig`) that combat runs at fixed
     points. **Risk: order.** Many rules multiply damage in sequence and some end a hit early (parry, evasion), so hooks must run in
