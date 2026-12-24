@@ -386,7 +386,19 @@ between its neighbours; `MD.combat.rulesAt(point)` lists a point's rules. A file
 | `hit.damage` | after analysis and insight | 100–1900: `MD.combat.rulesAt('hit.damage')` (tested in tests/mechanics.js) |
 | `hit.dealt` | after `dealEnemy` | Imaginary Space (100), simrun (200), lifesteal (300), ULTRAKILL (400, 500) |
 
-`enemyAttack`, `fightStep`, `spawn`, victory and defeat still name realm modules directly; they move in the next refactor PRs.
+The points of `enemyAttack` (v1.114.5), with context `a = {en, s, f, mult, label, instantDeath, dom, sure, hidden, unseen, raw, defMult, dmg, el}`:
+
+| Point | When | Rules (order) |
+|---|---|---|
+| `attack.start` | before `hidden`/`unseen` | an enemy domain: sure hit (jujutsu 100) |
+| `attack.avoid` | `C.stop`: true, the attack misses | blind (100), signatures (200), Mirror Guard (between 300), Crime Ballet (fate 400), Feedbacker (ultrakill 500), evasion (600), Joseph (rareFinds 700), evade status (800), Foresight (900) |
+| `attack.raw` | on `a.raw`, before charge reduction | Twenty-First Finger (rareFinds 100), Preparation (realms 200), disarmed (300), domain (jujutsu 400), Frieren (realms 500) |
+| `attack.def` | on `a.defMult`, the player's DEF factor | Primes (ultrakill 100) |
+| `attack.damage` | on `a.dmg`, after the roll | 100–900: `MD.combat.rulesAt('attack.damage')` (tested) |
+| `attack.taken` | after `p.hp -= dmg`, before the log line | styles (100), Stellaron Core (200), Hard Damage (300), damage taken (400), Fate (450), drain (500), adaptation (600), the shield's counter (700) |
+| `attack.after` | after curse marks | Fear Erosion (herox 100) |
+
+`fightStep`, `spawn`, victory and defeat still name realm modules directly; they move in the next refactor PRs.
 
 **Zones are saved by ID (v6).** Zones can be appended, inserted or reordered without breaking saves; runtime code
 uses indices through `MD.combat` helpers (`zi()`, `kills()`, `addKills()`, `bossDone()`, `maxZone()`, `zoneOpen()`,

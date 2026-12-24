@@ -440,6 +440,9 @@
   { const C = MD.combat;
     C.rule('hit.guard', 100, 'ultrakill.preHit', h => !MD.ultrakill.preHit(h.en, h.opts)); // the Apostle's teleport, Geryon's Emerald Barrier
     C.rule('hit.damage', 1800, 'ultrakill', h => { h.dmg *= MD.ultrakill.dealMult(h.en, h.opts); }); // coin, Slam Storage, overheat, Last Stand
+    C.rule('attack.avoid', 500, 'ultrakill.parry', a => !a.hidden && MD.ultrakill.parry(a.en, a.label, a.mult)); // Feedbacker
+    C.rule('attack.def', 100, 'ultrakill.primes', a => { a.defMult *= MD.ultrakill.defMult(a.en); }); // Primes hit through DEF
+    C.rule('attack.taken', 300, 'ultrakill.hardDamage', a => MD.ultrakill.onHitTaken(a.dmg, a.s)); // Hard Damage, the meter drains
     C.rule('hit.dealt', 400, 'ultrakill.bloodIsFuel', h => { if (h.opts.basic) MD.ultrakill.onBasicHit(h.dmg); });
     C.rule('hit.dealt', 500, 'ultrakill.overheat', h => MD.ultrakill.onDealt(h.en, h.dmg)); // Geryon
   }

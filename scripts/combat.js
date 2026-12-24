@@ -323,59 +323,29 @@
     },
     enemyAttack(mult, label, instantDeath) {
       const f = rt.fight, en = f.enemy, s = MD.stats.get(), p = MD.state.player;
-      const dom = MD.jujutsu.domainOn(en), sure = dom && (s.simpleDomain || 0) < 1; // Jujutsu Kaisen: a domain's attacks are sure-hit
-      const hidden = ((en.def.traits.unseen || C.standHidden(en)) && s.spiritSight < 1) || f.timeStopping || sure;
-      const unseen = hidden || !!(label && en.def.traits.undodgeable); // Sisyphus Prime: slams cannot be dodged
-      if (has(en.statuses, 'blind') && N.chance(0.5)) { clog(en.name + ' swings blindly and misses.', 'good'); return 0; }
-      if (MD.sig.incoming(label, mult)) return 0; // signature effects: Absolute Defense, Uriel, Avalon, King Crimson…
-      if (MD.between.reflect(en, label, mult)) return 0; // Mirror Guard
-      if (f.ballet > 0 && MD.fate.quirk('ballet')) { f.ballet--; { const L = MD.data.meltLines.ballet; clog('Crime Ballet: she pirouettes you past ' + (label || en.name + '\'s attack') + '. ' + L[Math.floor(Math.random() * L.length)], 'good'); } return 0; }
-      if (!hidden && MD.ultrakill.parry(en, label, mult)) return 0; // ULTRAKILL: Feedbacker
-      if (!unseen && s.playerEvasion > 0 && N.chance(s.playerEvasion)) { clog('You dodge ' + (label || en.name + '\'s attack') + ' on instinct.', 'good'); MD.state.stats.tempo++; return 0; }
-      if (!unseen && MD.rareFinds.josephDodge(label, en)) return 0; // Joseph's Next Line
-      const evade = !unseen && rt.playerStatuses.find(x => x.id === 'evade');
-      if (evade) {
-        rt.playerStatuses.splice(rt.playerStatuses.indexOf(evade), 1);
-        C.onDodge(label, mult);
-        return 0;
-      }
-      if (label && s.foresight && !f.foresightUsed) {
-        f.foresightUsed = true;
-        clog('Foresight: you saw ' + label + ' coming.', 'good');
-        C.onDodge(label, mult);
-        return 0;
-      }
+      // the attack's context for the rules at 'attack.*' (C.rule; ARCHITECTURE.md §7)
+      const a = { en, s, f, mult, label, instantDeath, dom: null, sure: false, hidden: false, unseen: false, raw: 0, defMult: 1, dmg: 0, el: en.def.element };
+      C.run('attack.start', a); // Jujutsu Kaisen: a domain's attacks are sure-hit
+      a.hidden = ((en.def.traits.unseen || C.standHidden(en)) && s.spiritSight < 1) || f.timeStopping || a.sure;
+      a.unseen = a.hidden || !!(label && en.def.traits.undodgeable); // Sisyphus Prime: slams cannot be dodged
+      if (C.stop('attack.avoid', a)) return 0; // blind, signatures, Mirror Guard, Crime Ballet, Feedbacker, evasion, Joseph, evade, Foresight
       if (instantDeath && s.deathResist < 1) {
         clog('☠ ' + label + ' — instant death!', 'danger');
         p.hp = 0; return Infinity;
       }
-      let raw = en.atk * mult * (1 + en.atkStacks) * (1 - s.enemyAtkReduce) * Math.max(0.2, 1 - 0.06 * C.insight(en.id)) * MD.rareFinds.takenMult();
-      if (MD.realms.has('prepared') && MD.sage.analysis(en.id) < 50) raw *= 1.25;
-      if (has(en.statuses, 'disarmed')) raw *= 0.6;
-      if (dom) raw *= MD.jujutsu.domainMult(en, s);
-      if (en.def.traits.manaReader && !f.manaReleased && MD.realms.has('manaSuppression') && !MD.tower.active()) raw *= 1 - MD.data.manaSuppression.unaware; // it underestimates you
+      a.raw = en.atk * mult * (1 + en.atkStacks) * (1 - s.enemyAtkReduce) * Math.max(0.2, 1 - 0.06 * C.insight(en.id));
+      C.run('attack.raw', a); let raw = a.raw; // the Twenty-First Finger, Preparation, disarmed, a domain, Frieren's suppressed mana
       if (label) raw *= 1 - Math.min(0.6, s.chargeReduce);
       { const fl = C.flatStacks(en); if (fl) raw *= Math.max(0, 1 - MD.data.flattenConfig.dmgDealt * fl); } // X's Flattened
       if (has(en.statuses, 'weaken')) raw *= 0.7;
       else if (en.enraged) raw *= en.def.traits.enrage.atkMult;
-      const el = en.def.element;
+      const el = a.el;
       const res = Math.min(0.9, (s.resist[el] || 0) + ((f.adapt && f.adapt[el]) || 0));
-      let dmg = raw * raw / (raw + s.def * MD.ultrakill.defMult(en)) * (1 - res) * N.rand(0.9, 1.1); // Primes hit through DEF
-      if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).take;
-      if (en.melt) dmg *= Math.max(0, 1 - MD.data.meltConfig.virus.per * en.melt); // Melt Virus: it has less left to hit with
-      if (f.melted) dmg *= 1 + MD.data.meltConfig.drain.per * f.melted;
-      dmg *= MD.shield.takenMult(); // Shield Hero: the shield protects
-      dmg *= MD.sig.taken(label, mult); // Thoth, Echoes ACT1, Yellow Temperance…
-      dmg *= 1 + s.dmgTakenPct;     // Chronarch keystone trade-off
-      dmg *= MD.between.takenMult(en); // Echo Step; the Devourer won the analysis race
-      dmg = MD.simrun.taken(dmg, raw); // Simulated Run: Qlipoth's Wall, shields, Counterweight
-      if (f.kaleido > 0 && dmg > 0) { const soak = Math.min(f.kaleido, dmg); f.kaleido -= soak; dmg -= soak; if (f.kaleido <= 0) clog('The Kaleidostick\'s barrier breaks.', 'hurt'); }
-      p.hp -= dmg; MD.styles.onTaken(label || en.name + '\'s attack', dmg); MD.rareFinds.onHitTaken(en, dmg); // Stellaron Core: Preservation reflects
-      MD.ultrakill.onHitTaken(dmg, s); // ULTRAKILL: Hard Damage, the meter drains
-      if (dmg > 0) { f.taken = (f.taken || 0) + dmg; MD.fate.onHitTaken(); } // damage taken this fight: Spartacus and Angra Mainyu
-      if (en.def.traits.drain && dmg > 0 && !en.cursedWound) en.hp = Math.min(en.maxHp, en.hp + dmg * en.def.traits.drain.pct);
-      C.adapt(el);
-      if (dmg > 0) MD.shield.onHit(); // Shield Hero: every hit is countered
+      a.raw = raw; C.run('attack.def', a); // ULTRAKILL: Primes hit through DEF
+      a.dmg = raw * raw / (raw + s.def * a.defMult) * (1 - res) * N.rand(0.9, 1.1);
+      C.run('attack.damage', a); let dmg = a.dmg; // class affinity, the Melt Virus, the shield, signatures, Echo Step, Simulated Run, the Kaleidostick
+      p.hp -= dmg;
+      C.run('attack.taken', a); // styles, the Stellaron Core, ULTRAKILL's Hard Damage, damage taken this fight, drain, adaptation, the shield's counter
       clog((label ? en.name + ' unleashes ' + label : en.name + ' hits you') + ' for ' + MD.fmt(dmg, 1) + '.', label ? 'danger' : 'hurt');
       // Curse marks (Re:Zero mabeasts)
       const cu = en.def.traits.curse;
@@ -387,7 +357,7 @@
         clog('A curse mark burns into you (' + mk.power + '/' + limit + ').', 'hurt');
         if (mk.power >= limit) { clog('☠ The curse marks consume you!', 'danger'); p.hp = 0; }
       }
-      MD.heroX.onHit(en, dmg); // Fear Erosion
+      C.run('attack.after', a); // Fear Erosion
       // Erasing attacks: lose buffs, mana and ability progress
       if (f.erasing && dmg > 0) {
         f.erasing = false;
@@ -1283,5 +1253,22 @@
   C.rule('hit.damage', 1300, 'flattened', h => { if (h.flat) h.dmg *= 1 + MD.data.flattenConfig.dmgTaken * h.flat; }); // X's Flattened
   C.rule('hit.damage', 1600, 'signatures', h => { h.opts.crit = h.crit; h.dmg *= MD.sig.deal(h.opts); }); // signature effects (Satanael, Ashura Form, Reid…)
   C.rule('hit.damage', 1900, 'allies', h => { if (h.opts.source === 'ally') h.dmg *= 1 + h.s.allyDmgPct; }); // Commander: allies, shadows and pups
+  // enemyAttack: the engine's own rules between the realms'
+  C.rule('attack.avoid', 100, 'blind', a => { if (has(a.en.statuses, 'blind') && N.chance(0.5)) { clog(a.en.name + ' swings blindly and misses.', 'good'); return true; } });
+  C.rule('attack.avoid', 200, 'signatures', a => MD.sig.incoming(a.label, a.mult)); // Absolute Defense, Uriel, Avalon, King Crimson…
+  C.rule('attack.avoid', 600, 'evasion', a => { if (!a.unseen && a.s.playerEvasion > 0 && N.chance(a.s.playerEvasion)) { clog('You dodge ' + (a.label || a.en.name + '\'s attack') + ' on instinct.', 'good'); MD.state.stats.tempo++; return true; } });
+  C.rule('attack.avoid', 800, 'evade', a => {
+    const evade = !a.unseen && rt.playerStatuses.find(x => x.id === 'evade');
+    if (evade) { rt.playerStatuses.splice(rt.playerStatuses.indexOf(evade), 1); C.onDodge(a.label, a.mult); return true; }
+  });
+  C.rule('attack.avoid', 900, 'foresight', a => {
+    if (a.label && a.s.foresight && !a.f.foresightUsed) { a.f.foresightUsed = true; clog('Foresight: you saw ' + a.label + ' coming.', 'good'); C.onDodge(a.label, a.mult); return true; }
+  });
+  C.rule('attack.raw', 300, 'disarmed', a => { if (has(a.en.statuses, 'disarmed')) a.raw *= 0.6; });
+  C.rule('attack.damage', 500, 'signatures', a => { a.dmg *= MD.sig.taken(a.label, a.mult); }); // Thoth, Echoes ACT1, Yellow Temperance…
+  C.rule('attack.damage', 600, 'dmgTaken', a => { a.dmg *= 1 + a.s.dmgTakenPct; }); // Chronarch keystone trade-off
+  C.rule('attack.taken', 400, 'taken', a => { if (a.dmg > 0) a.f.taken = (a.f.taken || 0) + a.dmg; }); // damage taken this fight
+  C.rule('attack.taken', 500, 'drain', a => { const en = a.en; if (en.def.traits.drain && a.dmg > 0 && !en.cursedWound) en.hp = Math.min(en.maxHp, en.hp + a.dmg * en.def.traits.drain.pct); });
+  C.rule('attack.taken', 600, 'adaptation', a => C.adapt(a.el));
   C.rule('hit.dealt', 300, 'lifesteal', h => { if (h.opts.basic && h.s.lifesteal > 0 && h.dmg > 0) C.healPlayer(h.dmg * h.s.lifesteal); });
 })(window.MD);

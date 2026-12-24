@@ -1168,8 +1168,10 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.screenshot({ path: path.join(out, '63-rift.png'), fullPage: true });
   await page.click('[data-action="riftBuy"][data-id="riftCore"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => MD.equipment.owned('riftCore') && MD.state.rift.shards === 400), 'Rift: buy Rift gear with Rift Shards');
-  await page.click('[data-action="riftStart"][data-f="1"]'); await page.waitForTimeout(600);
-  ok(await page.evaluate(() => MD.rift.active() && /Multiverse Rift/.test(document.querySelector('[data-k="raidbar"]').textContent)), 'Rift: enter from the Tower tab; the combat banner shows the run');
+  await page.click('[data-action="riftStart"][data-f="1"]');
+  { const riftOn = () => MD.rift.active() && /Multiverse Rift/.test((document.querySelector('[data-k="raidbar"]') || {}).textContent || '');
+    await page.waitForFunction(riftOn, null, { timeout: 5000 }).catch(() => {});
+    ok(await page.evaluate(riftOn), 'Rift: enter from the Tower tab; the combat banner shows the run'); }
   await page.evaluate(() => MD.tower.leave()); await page.waitForTimeout(200);
   // Loadout presets, Abilities search, Statistics page
   await page.evaluate(() => { MD.ui.abView = 'abilities'; MD.ui.setTab('abilities'); MD.ui.markDirty('*'); });

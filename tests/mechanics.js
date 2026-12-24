@@ -3217,5 +3217,10 @@ ok(!C.stop('no.such.point',{})&&C.rulesAt('no.such.point').length===0,'a point w
 fresh();const eid=Object.keys(MD.data.enemies).find(k=>!MD.data.enemies[k].traits.trashBeast&&!MD.data.enemies[k].boss),en=fight(eid);en.hp=en.maxHp=1e12;en.def.traits.trashBeast=true;const keep=MD.num.rand;MD.num.rand=(a,b)=>(a+b)/2;
 const d1=still(()=>C.hitEnemy(1,'physical',{basic:true}));delete en.def.traits.trashBeast;const d2=still(()=>C.hitEnemy(1,'physical',{basic:true}));MD.num.rand=keep;
 ok(d1>0&&Math.abs(d1/d2-0.5)<1e-9,'a rule in realms.js applies: a Trash Beast takes half from a basic attack');
+ok(C.rulesAt('attack.avoid').join(',')==='100 blind,200 signatures,300 between.mirrorGuard,400 fate.crimeBallet,500 ultrakill.parry,600 evasion,700 rareFinds.joseph,800 evade,900 foresight'&&C.rulesAt('attack.damage').join(',')==='100 fate.classAffinity,200 fate.meltVirus,300 fate.melted,400 shield,500 signatures,600 dmgTaken,700 between,800 simrun,900 fate.kaleidostick','enemyAttack: what avoids a hit and what changes the damage, in the order of v1.114.4');
+{fresh();const e2=fight('direWolf');e2.hp=e2.maxHp=1e12;const P=MD.state.player,s=MD.stats.get();C.rt.playerStatuses.push({id:'evade',t:5,max:5,power:0,srcAtk:0});const hp=P.hp;
+const r1=still(()=>C.enemyAttack(1,null,false));ok(r1===0&&P.hp===hp&&!C.rt.playerStatuses.some(x=>x.id==='evade'),'the evade status takes one hit, then is gone');
+s.foresight=1;const r2=still(()=>C.enemyAttack(1,'Test Slam',false)),r3=still(()=>C.enemyAttack(1,'Test Slam',false));delete s.foresight;MD.stats.invalidate();
+ok(r2===0&&r3>0&&P.hp<hp,'Foresight: the first charged attack of a fight is seen coming, the next one lands');}
 }
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
