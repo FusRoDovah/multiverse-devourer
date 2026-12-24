@@ -267,6 +267,9 @@
     C.rule('attack.taken', 200, 'rareFinds.onHitTaken', a => MD.rareFinds.onHitTaken(a.en, a.dmg)); // Stellaron Core: Preservation reflects
     C.rule('player.lethal', 100, 'rareFinds.shenron', t => { const f = t.f; if (t.p.hp <= 0 && t.en.hp > 0 && MD.rareFinds.immortal() && !f.immortalUsed) { f.immortalUsed = true; t.p.hp = 1; C.clog('♾ Shenron\'s wish holds: you cannot die. Not this time.', 'good'); } });
     C.rule('player.defeat', 100, 'rareFinds.ainz', t => { if (MD.rareFinds.ainzSave()) { t.p.hp = 1; t.en.hp = 0; t.en.killingElement = 'plan'; C.victory(); return true; } }); // Ainz's Script
+    C.rule('spawn.after', 100, 'rareFinds', c => MD.rareFinds.onSpawn(c.en)); // Sukuna takes over, I am atomic
+    C.rule('insight.gain', 100, 'rareFinds.tracksuit', g => { g.n *= MD.rareFinds.insightGain(); }); // Subaru's Tracksuit: double
+    C.rule('defeat.start', 500, 'rareFinds', () => MD.rareFinds.onDefeat());
     C.rule('hit.damage', 100, 'rareFinds.finger', h => { h.dmg *= MD.rareFinds.dmgMult(); }); // Sukuna's Twenty-First Finger
   }
 })(window.MD);

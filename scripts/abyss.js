@@ -53,4 +53,6 @@
       return out;
     }
   };
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('charge.visible', 300, 'abyss.numb', c => { if (MD.abyss.numb()) { c.v = false; return true; } }); // the 5th layer's strain takes your senses
 })(window.MD);

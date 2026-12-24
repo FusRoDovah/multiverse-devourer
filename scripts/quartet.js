@@ -24,4 +24,6 @@
   };
   // The bonus depends on the loadout, which does not otherwise touch the stat cache.
   MD.bus.on('loadout:changed', () => { if (QT.active()) MD.stats.invalidate(); });
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('victory.kill', 700, 'quartet', () => MD.quartet.onVictory());
 })(window.MD);

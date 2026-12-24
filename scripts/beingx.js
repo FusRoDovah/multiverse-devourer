@@ -77,4 +77,9 @@
     blocksCast(id) { return B.rule('oneSkill') && MD.state.loadout[0] !== id; },
     trialText(t) { t = t || B.trial(); if (!t) return ''; const R = RULES[t.rule]; return '⚖ Being X\'s Daily Trial — ' + MD.data.realms[t.realm].name + ': ' + R.name + '. ' + R.text + ' Double Essence and XP there today.'; }
   };
+  /* Combat rules (MD.combat.rule) */
+  { const C = MD.combat;
+    C.rule('spawn.after', 200, 'beingX', c => MD.beingX.onSpawn(c.en)); // Being X's Daily Trial
+    C.rule('heal.block', 100, 'beingX.noMercy', () => !!MD.beingX.blocksHeal()); // Daily Trial: No Mercy
+  }
 })(window.MD);

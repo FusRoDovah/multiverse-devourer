@@ -415,7 +415,27 @@ The points of `fightStep` (v1.114.6), with context `t = {en, s, p, f, dt, mult, 
 | `player.lethal` | each rule checks `p.hp <= 0 && en.hp > 0` | Shenron (rareFinds 100), Simulated Run (200), Undying (300), signatures (400), the bracelet (500), Mooncocoon (starrail 600) |
 | `player.defeat` | `C.stop`: true, no defeat | Ainz's Script (rareFinds 100), Return by Death (signatures 200) |
 
-`spawn`, victory, defeat, abilities and the Deer Cracker still name realm modules directly; they move in the next refactor PR.
+The points of spawn, victory, defeat and the helpers (v1.114.7):
+
+| Point | Context | Rules (order) |
+|---|---|---|
+| `spawn.pick` | `{id}`; `C.stop`: the first rule that sets `id` wins | fated Stand users (stands 100), Season's Cabbage (trade 200) |
+| `spawn.mult` | `{mult}` on enemy HP and ATK | HARDCORE-SLIME (codes 100), Hell's difficulty (ultrakill 200) |
+| `spawn.start` | `{en, d}`, after `rt.fight` exists | between (100), fate (200, 400), starrail (300), the realm's modifiers (realms 500), Gintama (510), diaries (520), codes (600), System (700), simrun (800), cabbage (900) |
+| `spawn.ready` | after `playerStatuses` reset | the Eminence in Shadow's ambush (realms 100) |
+| `spawn.after` | after Named Monsters, before `sig.start` | Rare Finds (100), Being X (200) |
+| `victory.start` | `v = {en, d, s, mult}` | signatures (100), Chainsaw Man's Blood (realms 200), kill heal (300), ULTRAKILL's style meter (400) |
+| `victory.xp` | `v.mult` on XP | Solo Leveling's System (shadows 100) |
+| `victory.kill` | after drops and Named Monsters | 100–1000: `MD.combat.rulesAt('victory.kill')` (tested) |
+| `defeat.start` | `{en, reason}` | codes (100), the Analysis Report (styles 200), Zenkai (realms 300), Insight (400), Rare Finds (500) |
+| `insight.gain` | `{en, n}` | Subaru's Tracksuit (rareFinds 100) |
+| `player.cc` | `{god, numb}`, for `disabled()` | God Mode (starrail 100), Meltlilith's numbness (fate 200) |
+| `charge.visible` | `{en, v}`; `C.stop`: `v` is the answer | NO-SAGE (codes 100), Stopped Clock (200), Made in Abyss (abyss 300), the Parody Arc (gintama 400) |
+| `deal.after` | `{en, dmg, source, meter}` | DPS-METER (codes 100), styles (200) |
+| `heal.block`, `heal.amount` | `{v}` | No Mercy (beingx 100); Overgrowth (simrun 100) |
+
+Abilities, the Deer Cracker, Flattened, the activity dispatch (raids, dungeons, Tower, Grail War, Simulated Run) and `estimate`
+still name realm modules directly; they move in the next refactor PR.
 
 **Zones are saved by ID (v6).** Zones can be appended, inserted or reordered without breaking saves; runtime code
 uses indices through `MD.combat` helpers (`zi()`, `kills()`, `addKills()`, `bossDone()`, `maxZone()`, `zoneOpen()`,

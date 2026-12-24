@@ -27,4 +27,9 @@
       if (MD.realms.unlocked('diaries')) { const s = DI.season(); if (DI.active()) MD.log('📔 ' + s.icon + ' ' + s.name + ' comes to Tempest. ' + s.desc, 'info'); MD.bus.emit('diaries:season', { season: s.id }); }
     }
   };
+  /* Combat rules (MD.combat.rule) */
+  { const C = MD.combat;
+    C.rule('spawn.start', 520, 'diaries', c => { if (!C.rt.raid && !MD.tower.active()) MD.diaries.onSpawn(c.en); });
+    C.rule('victory.kill', 900, 'diaries', () => MD.diaries.onVictory());
+  }
 })(window.MD);

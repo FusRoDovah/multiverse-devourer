@@ -232,5 +232,6 @@
   MD.bus.on('combat:defeat', p => { if (MD.state) SY.onDefeat(p || {}); });
   MD.bus.on('dungeon:floor', () => { if (SY.awakened()) { const c = SY.st().counters; c.floors = (c.floors || 0) + 1; } });
   /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('spawn.start', 700, 'system.penaltyZone', c => MD.system.onSpawn(c.en));
   MD.combat.rule('hit.sureCrit', 100, 'system.assassin', h => { const fs = MD.system.firstStrike(h.opts); if (fs) { h.sureCrit = true; h.dmg *= fs; } }); // the System: Assassin
 })(window.MD);

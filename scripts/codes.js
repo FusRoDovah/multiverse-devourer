@@ -288,5 +288,11 @@
   if (MD.combat) { const C = MD.combat;
     C.rule('hit.basic', 300, 'codes.onePunch', h => { const sp = MD.codes.seriousBasic(); if (sp > 1) { h.mult *= sp; h.opts.pierce = 1; h.opts.name = '👊 Serious punch! You hit'; } });
     C.rule('hit.crit', 100, 'codes.crit', () => MD.codes.onCrit());
+    C.rule('spawn.mult', 100, 'codes.hardcore', c => { c.mult *= MD.codes.enemyMult(); }); // HARDCORE-SLIME
+    C.rule('spawn.start', 600, 'codes', c => MD.codes.onSpawn(c.en)); // BEING-X-TRIAL
+    C.rule('charge.visible', 100, 'codes.noSage', c => { if (MD.codes.silent()) { c.v = false; return true; } }); // NO-SAGE: nobody warns you
+    C.rule('deal.after', 100, 'codes.dpsMeter', c => MD.codes.meterAdd(c.source, c.meter, c.dmg)); // DPS-METER
+    C.rule('victory.kill', 1000, 'codes', v => MD.codes.onVictory(v.en));
+    C.rule('defeat.start', 100, 'codes', () => MD.codes.onDefeat()); // BEING-X, IRONMAN
   }
 })(window.MD);

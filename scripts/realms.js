@@ -113,6 +113,13 @@
     C.rule('attack.raw', 200, 'realm.prepared', a => { if (MD.realms.has('prepared') && MD.sage.analysis(a.en.id) < 50) a.raw *= 1.25; }); // Preparation Is Everything
     C.rule('attack.raw', 500, 'frieren.unaware', a => { if (a.en.def.traits.manaReader && !a.f.manaReleased && MD.realms.has('manaSuppression') && !MD.tower.active()) a.raw *= 1 - MD.data.manaSuppression.unaware; }); // it underestimates you
     C.rule('enemy.act', 100, 'nokotan.deerLogic', t => { if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { C.clog(t.en.name + ' gets distracted by something more interesting.', 'miss'); return true; } });
+    C.rule('spawn.start', 500, 'realms', c => { if (!C.rt.raid && !MD.tower.active()) MD.realms.onSpawn(c.en); }); // the realm's modifiers
+    C.rule('spawn.ready', 100, 'eminence.ambush', () => { if (MD.realms.has('shadowGarden') && !MD.tower.active()) C.addStatus(C.rt.playerStatuses, 'ambush', 8, 0, 0); }); // The Eminence in Shadow: strike from the shadows
+    C.rule('victory.start', 200, 'chainsawMan.blood', v => { if (MD.realms.has('blood') && !MD.tower.active()) C.healPlayer(v.s.maxHp * 0.1); }); // Chainsaw Man: Blood
+    C.rule('defeat.start', 300, 'dragonball.zenkai', () => { // Dragon Ball: Zenkai
+      const st = MD.state;
+      if (C.zenkaiHere() && !MD.tower.active() && st.zenkai.stacks < MD.data.zenkaiConfig.max) { st.zenkai.stacks++; st.zenkai.best = Math.max(st.zenkai.best, st.zenkai.stacks); MD.stats.invalidate(); C.clog('💪 Zenkai! You come back stronger (' + st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ').', 'good'); }
+    });
     // My Deer Friend Nokotan: a Calmed deer takes ×3 (munching a Deer Cracker); deer logic
     C.rule('hit.damage', 600, 'nokotan.calmed', h => { if (has(h.en.statuses, 'calmed')) h.dmg *= 3; });
     C.rule('hit.damage', 1200, 'nokotan.deerLogic', h => { if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { h.dmg *= 3; C.clog('Deer logic.', 'crit'); } });

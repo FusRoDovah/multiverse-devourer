@@ -136,5 +136,6 @@
     }
   };
   /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('spawn.pick', 100, 'jojo.tarot', c => { const x = MD.tarot.encounter(); if (x) { c.id = x; return true; } }); // fated Stand users in JoJo zones
   MD.combat.rule('hit.damage', 200, 'jojo.standRules', h => { if (h.en.def.traits.standUser && !MD.state.stand) h.dmg *= 0.5; }); // only a Stand can face a Stand
 })(window.MD);

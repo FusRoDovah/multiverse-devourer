@@ -3226,5 +3226,7 @@ ok(C.rulesAt('step.allies').join(',')==='100 fate.noblePhantasm,200 tempest,300 
 {fresh();const e3=fight('direWolf'),has0=MD.realms.has;MD.realms.has=id=>id==='deerLogic'||has0(id);
 const dist=still(()=>C.stop('enemy.act',{en:e3}),0),calm=still(()=>C.stop('enemy.act',{en:e3}));MD.realms.has=has0;
 ok(dist===true&&!calm&&C.rt.clog.some(l=>/distracted/.test(l.text)),'Nokotan: deer logic can distract an enemy from its attack');}
+ok(C.rulesAt('spawn.start').join(',')==='100 between,200 fate.newFight,300 starrail.toughness,400 fate.kaleido,500 realms,510 gintama,520 diaries,600 codes,700 system.penaltyZone,800 simrun,900 konosuba.cabbage'&&C.rulesAt('victory.kill').join(',')==='100 tempest,200 pups,300 shadows,400 senshi,500 saiki,600 ultrakill,700 quartet,800 gintama,900 diaries,1000 codes'&&C.rulesAt('defeat.start').join(',')==='100 codes,200 styles.report,300 dragonball.zenkai,400 insight,500 rareFinds'&&C.rulesAt('charge.visible').join(',')==='100 codes.noSage,200 stoppedClock,300 abyss.numb,400 gintama.parody','spawn, victory, defeat and telegraphs: rules in the order of v1.114.6');
+{fresh();const P=MD.state.player;fight('direWolf');P.hp=1;const b0=MD.beingX.blocksHeal;MD.beingX.blocksHeal=()=>true;C.healPlayer(50);const blocked=P.hp===1;MD.beingX.blocksHeal=b0;C.healPlayer(50);ok(blocked&&P.hp>1,'heal.block: a rule that returns true stops the heal (Daily Trial: No Mercy)');}
 }
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

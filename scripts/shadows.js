@@ -94,5 +94,7 @@
     reset() { SH.cds = {}; }
   };
   /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('victory.xp', 100, 'shadows.system', v => { if (MD.shadows.active()) v.mult *= 1 + MD.data.shadowConfig.xpBonus; }); // Solo Leveling: the System
+  MD.combat.rule('victory.kill', 300, 'shadows', v => MD.shadows.onVictory(v.en));
   MD.combat.rule('step.allies', 700, 'shadows', t => { if (t.en.hp > 0) MD.shadows.combatTick(t.dt, t.en); }); // Solo Leveling: the Shadow Army
 })(window.MD);
