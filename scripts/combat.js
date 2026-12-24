@@ -34,6 +34,9 @@
      the point's context object and changes it; C.stop(point, c) ends at the first rule that returns true. C.rulesAt(point)
      lists a point's rules in order. The points and their context fields: ARCHITECTURE.md §7. */
   const RULES = {};
+  /* Activities (v1.114.9): dungeons, the Tower, the Holy Grail War and the Simulated Run register here (C.activity); at most
+     one runs at a time (each refuses to start while another runs). Raids stay rt.raid. */
+  const ACTS = [];
 
   const C = MD.combat = {
     log: (text, type) => clog(text, type),
@@ -47,6 +50,17 @@
     stop(point, c) { const l = RULES[point]; if (l) for (const r of l) if (r.fn(c) === true) return true; return false; },
     rulesAt(point) { return (RULES[point] || []).map(r => r.order + ' ' + r.id); },
     rulePoints() { return Object.keys(RULES); },
+    /** Register an activity: { id, order, flag (the combat:victory/defeat event key), absorb (Predator absorbs after a kill),
+       fall (the defeat line), active(), spawnPending(), onVictory(en), fail(en) }. */
+    activity(def) {
+      if (ACTS.some(a => a.id === def.id || a.order === def.order)) throw new Error('combat activity ' + def.id + ': id or order taken');
+      ACTS.push(def); ACTS.sort((a, b) => a.order - b.order);
+    },
+    /** The activity running now (dungeon, Tower, Grail War, Simulated Run), or null. */
+    activityNow() { for (const a of ACTS) if (a.active()) return a; return null; },
+    activities() { return ACTS.map(a => a.id); },
+    /** A mana cost after every rule that changes it (Fullmetal Alchemist: Equivalent Exchange). */
+    manaCost(id, cost) { const c = { id, cost }; C.run('cast.cost', c); return c.cost; },
     realm() { return MD.data.realms[MD.state.realm.current]; },
     progress(realmId) { const st = MD.state; return st.realm.progress[realmId || st.realm.current]; },
 
@@ -112,10 +126,7 @@
     nextEncounter() {
       const st = MD.state;
       if (rt.raid) { C.startRaidPhase(); return; }
-      if (MD.dungeons.active()) { MD.dungeons.spawnPending(); return; }
-      if (MD.tower.active()) { MD.tower.spawnPending(); return; }
-      if (MD.grailWar.active()) { MD.grailWar.spawnPending(); return; }
-      if (MD.simrun.active()) { MD.simrun.spawnPending(); return; }
+      { const act = C.activityNow(); if (act) { act.spawnPending(); return; } } // a dungeon, the Tower, the Grail War, a Simulated Run
       if (C.bossAvailable() && C.automation() && st.combat.autoBoss && rt.bossRetry <= 0 && (!C.bossDone(C.zi()) || C.bossAbsorbPending())) {
         // Combat Routine only challenges when Great Sage projects a win; otherwise it keeps farming.
         const z = C.zone(), odds = C.estimate(MD.data.enemies[z.boss], z.mult);
@@ -189,16 +200,16 @@
       return !!(e && e.absorb && e.absorb.grants.some(g => !MD.abilities.owned(g.ability)));
     },
     challengeBoss() {
-      if (rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || MD.simrun.active() || !C.bossAvailable()) return false;
+      if (rt.raid || C.activityNow() || !C.bossAvailable()) return false;
       C.spawn(C.zone().boss);
       return true;
     },
     selectZone(i) {
-      if (rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || MD.simrun.active()) return false;
+      if (rt.raid || C.activityNow()) return false;
       if (i < 0 || i >= C.realm().zones.length || !C.zoneOpen(i)) return false;
       const from = { realm: MD.state.realm.current, zone: MD.state.realm.zone };
       MD.state.realm.zone = C.realm().zones[i].id;
-      MD.abyss.moved(from); // Made in Abyss: going back up hurts
+      C.run('zone.moved', { from }); // Made in Abyss: going back up hurts
       rt.fight = null; rt.phase = 'resting'; rt.timer = 0.5; rt.consecutiveDefeats = 0;
       clog('Moved to ' + C.zone().name + '.', 'info');
       MD.bus.emit('zone:changed');
@@ -353,7 +364,7 @@
         rt.playerStatuses = rt.playerStatuses.filter(x => x.id === 'curseMark' || x.id === 'poison' || x.id === 'burn');
         p.mana = 0;
         for (const id of MD.state.loadout.concat([MD.state.stand, MD.state.hero, MD.state.arm])) if (id) rt.cooldowns[id] = MD.abilities.activeInfo(id).cooldown;
-        MD.fate.np = 0;
+        C.run('attack.erased', a); // Fate: the NP gauge empties
         clog('🌫 The fog erases you: buffs gone, mana gone, every cooldown restarted.', 'danger');
       }
       // Time stop: frozen in stopped time — unless your own Stand is The World
@@ -391,7 +402,7 @@
       if (disabled()) return false;
       if (C.stop('cast.block', cc)) return false; // the Fool's World, the Devourer, One Prayer, ULTRAKILL's arms
       if (id === 'explosion' && MD.resources.itemCount('manatite') > 0) return true;
-      return MD.state.player.mana + 1e-9 >= MD.alchemy.manaCost(id, MD.abilities.activeInfo(id).cost); // Fullmetal Alchemist: Equivalent Exchange
+      return MD.state.player.mana + 1e-9 >= C.manaCost(id, MD.abilities.activeInfo(id).cost); // Fullmetal Alchemist: Equivalent Exchange
     },
     cast(id, manual) {
       if (!C.canCast(id) || (MD.state.loadout.indexOf(id) < 0 && MD.state.stand !== id && MD.state.hero !== id && MD.state.arm !== id)) return false;
@@ -401,8 +412,8 @@
         // Explosion spends everything (min cost) — or a Manatite Crystal pays instead
         if (MD.resources.itemCount('manatite') > 0 && MD.state.player.mana < MD.stats.get().maxMana * 0.9) { if (!(MD.sage.has('manatiteRefine') && N.chance(0.25))) MD.resources.spendItem('manatite', 1); clog('A Manatite Crystal pays for Explosion.', 'skill'); }
         else { rt.explosionSpent = MD.state.player.mana; MD.state.player.mana = 0; }
-      } else if (MD.alchemy.pay(id)) rt.exchange = true; // Fullmetal Alchemist: paid in materials, +50%
-      else MD.resources.spendMana(MD.alchemy.manaCost(id, info.cost));
+      } else if (C.stop('cast.pay', cc)) rt.exchange = true; // Fullmetal Alchemist: paid in materials, +50%
+      else MD.resources.spendMana(C.manaCost(id, info.cost));
       rt.cooldowns[id] = info.cooldown;
       C.run('cast.paid', cc); // Saiki K.: flashy skills draw attention
       own.uses++;
@@ -424,9 +435,9 @@
       mult *= rt.sigMult || 1;
       const el = MD.sig.element(id, act.element); let dealt = 0;
       if (id === 'explosion') mult *= 1 + s.explosionMult;
-      if (rt.exchange && !echo) mult *= 1 + MD.alchemy.boost(); // Equivalent Exchange
       const tg = act.tags || [], f0 = rt.fight;
       const a = { id, info, act, en, s, echo, name, tg, f: f0, mult, dealt: 0 }; // the cast's context for 'ability.*'
+      C.run('ability.boost', a); // Equivalent Exchange: a cast paid in materials
       C.run('ability.scale', a); // Gintama: the Parody Arc (breaksBarrier runs it too)
       C.run('ability.mult', a); mult = a.mult; // the Fool's World; Noble Phantasm conditions (Meltlilith, Dragon-Slayer, beloved, night, warmonger)
       if (act.kind === 'damage' && act.mult > 0) {
@@ -571,7 +582,7 @@
       const breaker = en.barrierUp && act.kind === 'damage' && info.mult > 0 ? C.breaksBarrier(id, en) : null;
       // keep mana for absorbing this target
       const reserve = st.predator.autoAbsorb && en.def.absorb && MD.predator.eligibility(en.id, null).reasons.filter(r => r.indexOf('finished') < 0).length === 0
-        && st.player.mana - MD.alchemy.manaCost(id, act.cost) < MD.predator.manaCost(en.id);
+        && st.player.mana - C.manaCost(id, act.cost) < MD.predator.manaCost(en.id);
       if (breaker === false) return false;
       if (breaker === true) return !reserve;
       { const ac = { id, en, v: null }; if (C.stop('autocast.decide', ac)) return ac.v; } // ULTRAKILL: parry timing, Slam Storage, arms
@@ -604,7 +615,7 @@
        per zone (state.combat.calib); offline time in that zone uses it. */
     CALIB_WINDOW: 90, CALIB_MIN: 0.3, CALIB_MAX: 3,
     calibKey(zi, realmId) { const r = realmId || MD.state.realm.current, z = MD.data.realms[r].zones[zi == null ? C.zi() : zi]; return r + ':' + (z ? z.id : '?'); },
-    calibFarming() { return !rt.raid && !MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active() && !MD.simrun.active() && !(rt.fight && rt.fight.enemy.boss); },
+    calibFarming() { return !rt.raid && !C.activityNow() && !(rt.fight && rt.fight.enemy.boss); },
     calibTick(dt) {
       if (!C.calibFarming()) { rt.cal = null; return; }
       const key = C.calibKey();
@@ -635,7 +646,7 @@
         return; // between dungeon rooms: waiting for your choice, no healing
       }
       if (rt.phase === 'resting') {
-        if (!MD.dungeons.active() && !MD.tower.active() && !MD.grailWar.active() && !MD.simrun.active()) C.healPlayer(s.maxHp * 0.12 * dt); // HP carries between dungeon rooms / tower floors
+        if (!C.activityNow()) C.healPlayer(s.maxHp * 0.12 * dt); // HP carries between dungeon rooms / tower floors
         rt.timer -= dt;
         if (rt.timer <= 0) C.nextEncounter();
         return;
@@ -838,28 +849,13 @@
         if (!MD.raids.onVictory()) { rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME * 2; }
         return;
       }
-      if (MD.tower.active()) {
-        C.absorbAfterKill(d, mult, en);
-        MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, tower: true });
-        MD.tower.onVictory();
-        return;
-      }
-      if (MD.simrun.active()) {
-        MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, simrun: true });
-        MD.simrun.onVictory();
-        return;
-      }
-      if (MD.grailWar.active()) {
-        MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, grailWar: true });
-        MD.grailWar.onVictory();
-        return;
-      }
-      if (MD.dungeons.active()) {
-        C.absorbAfterKill(d, mult, en);
-        MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, dungeon: true });
-        MD.dungeons.onVictory(en);
-        return;
-      }
+      { const act = C.activityNow(); // a dungeon, the Tower, the Grail War, a Simulated Run: the activity takes over
+        if (act) {
+          if (act.absorb) C.absorbAfterKill(d, mult, en);
+          MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, [act.flag]: true });
+          act.onVictory(en);
+          return;
+        } }
       if (d.boss) {
         if (!prog.bossesDefeated[z.id]) {
           prog.bossesDefeated[z.id] = true;
@@ -969,34 +965,14 @@
         return;
       }
       MD.sage.analyze(en.id, en.def.analysisRate * 0.5 * MD.stats.get().defeatAnalysis * (C.learning() ? 3 : 1));
-      if (MD.simrun.active()) {
-        MD.simrun.fail(en.name);
-        clog('The simulation ends. Reforming…', 'danger');
-        rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
-        MD.bus.emit('combat:defeat', { id: en.id, simrun: true });
-        return;
-      }
-      if (MD.grailWar.active()) {
-        MD.grailWar.fail(en.name);
-        clog('You fall in the Holy Grail War. Reforming…', 'danger');
-        rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
-        MD.bus.emit('combat:defeat', { id: en.id, grailWar: true });
-        return;
-      }
-      if (MD.tower.active()) {
-        MD.tower.fail(en.name);
-        clog('You fall in the Tower. Reforming…', 'danger');
-        rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
-        MD.bus.emit('combat:defeat', { id: en.id, tower: true });
-        return;
-      }
-      if (MD.dungeons.active()) {
-        MD.dungeons.fail('defeated by ' + en.name);
-        clog('You fall in the dungeon. Reforming…', 'danger');
-        rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
-        MD.bus.emit('combat:defeat', { id: en.id, dungeon: true });
-        return;
-      }
+      { const act = C.activityNow(); // the activity ends: a dungeon, the Tower, the Grail War, a Simulated Run
+        if (act) {
+          act.fail(en);
+          clog(act.fall, 'danger');
+          rt.fight = null; rt.phase = 'recovering'; rt.timer = RECOVER_TIME; rt.playerStatuses = [];
+          MD.bus.emit('combat:defeat', { id: en.id, [act.flag]: true });
+          return;
+        } }
       MD.log('Defeated by ' + en.name + '. Great Sage recorded what it learned.', 'warn');
       clog('You were defeated by ' + en.name + '. Reforming…', 'danger');
       if (en.boss) rt.bossRetry = BOSS_RETRY;
@@ -1107,7 +1083,7 @@
       st.combat.hunt[k] = id; MD.bus.emit('combat:hunt', { id }); return true; },
     /** The encounter mix of a zone: its pool, or (hunting) the target at huntShare and the rest by their weights. */
     poolFor(z, realmId) {
-      if (MD.tower.active() || rt.raid || MD.dungeons.active() || MD.grailWar.active() || MD.simrun.active()) return z.pool;
+      if (rt.raid || C.activityNow()) return z.pool;
       const t = C.huntTarget(z, realmId); return t ? C.huntPool(z, t) : z.pool;
     },
     /** A zone's mix with target t at huntShare and the rest by their weights. */

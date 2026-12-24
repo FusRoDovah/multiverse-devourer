@@ -253,4 +253,7 @@
       MD.combat.rt.fight = null; MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.5;
     }
   };
+  /* Combat: the Infinite Tower is an activity (MD.combat.activity) */
+  MD.combat.activity({ id: 'tower', order: 200, flag: 'tower', absorb: true, fall: 'You fall in the Tower. Reforming…',
+    active: () => T.active(), spawnPending: () => T.spawnPending(), onVictory: () => T.onVictory(), fail: en => T.fail(en.name) });
 })(window.MD);

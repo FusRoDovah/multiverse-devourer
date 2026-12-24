@@ -222,6 +222,7 @@
     C.rule('player.cc', 200, 'fate.numb', c => { if (!c.god) c.numb = MD.fate.quirk('numb'); }); // Meltlilith: stun and fear slide off
     C.rule('spawn.start', 200, 'fate.newFight', () => { MD.fate.spent = false; if (MD.fate.quirk('ballet')) C.rt.fight.ballet = MD.data.meltConfig.ballet; }); // Arash's Stella: a new arrow; Crime Ballet: two evades a fight
     C.rule('spawn.start', 400, 'fate.kaleido', () => { if (MD.fate.kaleido()) C.rt.fight.kaleido = MD.stats.get().maxHp * MD.data.kaleidoConfig.barrier; }); // Kaleido Liner: a Kaleidostick's physical protection
+    C.rule('attack.erased', 100, 'fate.npGauge', () => { MD.fate.np = 0; }); // the fog erases the NP gauge too
     C.rule('cast.after', 200, 'fate', () => MD.fate.onCast());
     // Noble Phantasm conditions (Grail Draft Servants)
     C.rule('ability.mult', 200, 'fate.meltlilith', a => { // her heart: +5% per point; full heart: buffs stripped first, Melt Virus to the cap
