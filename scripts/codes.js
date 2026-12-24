@@ -284,4 +284,9 @@
     },
     splits() { const st = MD.state; return NC.splitDefs().filter(s => st.splits && s.key in st.splits).map(s => Object.assign({ t: st.splits[s.key] }, s)).sort((a, b) => a.t - b.t); }
   };
+  /* Combat rules (MD.combat.rule); the wiki loads this file for the code list, without combat */
+  if (MD.combat) { const C = MD.combat;
+    C.rule('hit.basic', 300, 'codes.onePunch', h => { const sp = MD.codes.seriousBasic(); if (sp > 1) { h.mult *= sp; h.opts.pierce = 1; h.opts.name = '👊 Serious punch! You hit'; } });
+    C.rule('hit.crit', 100, 'codes.crit', () => MD.codes.onCrit());
+  }
 })(window.MD);

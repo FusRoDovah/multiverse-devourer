@@ -28,9 +28,25 @@
     else list.push({ id, t: dur, max: dur, power: power || 0, srcAtk: srcAtk || 0 });
   }
 
+  /* Combat rules (v1.114.4): realm and system scripts add their rules at fixed points of a fight instead of combat.js
+     naming them. C.rule(point, order, id, fn) registers one; at each point the rules run lowest `order` first (the numbers
+     keep the order the rules had inside combat.js, so every fight plays out exactly as before: tests/fights.js). fn gets
+     the point's context object and changes it; C.stop(point, c) ends at the first rule that returns true. C.rulesAt(point)
+     lists a point's rules in order. The points and their context fields: ARCHITECTURE.md §7. */
+  const RULES = {};
+
   const C = MD.combat = {
     log: (text, type) => clog(text, type),
     rt, clog, addStatus,
+    rule(point, order, id, fn) {
+      const l = RULES[point] = RULES[point] || [];
+      if (l.some(r => r.order === order || r.id === id)) throw new Error('combat rule ' + point + ': order ' + order + ' or id ' + id + ' is taken');
+      l.push({ order, id, fn }); l.sort((a, b) => a.order - b.order);
+    },
+    run(point, c) { const l = RULES[point]; if (l) for (const r of l) r.fn(c); return c; },
+    stop(point, c) { const l = RULES[point]; if (l) for (const r of l) if (r.fn(c) === true) return true; return false; },
+    rulesAt(point) { return (RULES[point] || []).map(r => r.order + ' ' + r.id); },
+    rulePoints() { return Object.keys(RULES); },
     realm() { return MD.data.realms[MD.state.realm.current]; },
     progress(realmId) { const st = MD.state; return st.realm.progress[realmId || st.realm.current]; },
 
@@ -205,23 +221,20 @@
       const en = rt.fight.enemy, s = MD.stats.get(), Ev = MD.evolution; opts = opts || {};
       if (opts.basic && s.archmage) { const p = MD.state.player; p.mana = Math.min(s.maxMana, p.mana + s.maxMana * s.archmage); MD.state.stats.basicHits = (MD.state.stats.basicHits || 0) + 1; return 0; } // Glass Archmage
       if (s.mimic && opts.source !== 'ally') element = C.mimicElement(en.def.affinity, element); // Perfect Mimic
-      const myDomain = MD.jujutsu.playerDomain();
-      if (opts.canMiss && !myDomain) {
+      const h = { en, s, opts, element, mult, sureHit: false }; // the hit, for the rules (C.rule)
+      C.run('hit.start', h); // Jujutsu Kaisen: inside your own domain every hit lands
+      if (opts.canMiss && !h.sureHit) {
         const ev = Math.max(0, (en.def.traits.evasion || 0) - s.accuracy);
         if (ev > 0 && N.chance(ev)) { clog(en.name + ' evaded your attack.', 'miss'); return 0; }
       }
       if (opts.basic && en.def.traits.counter && N.chance(en.def.traits.counter.chance)) { // Water God Style: parry and answer
         clog(en.name + ' parries — and counters!', 'danger'); C.enemyAttack(en.def.traits.counter.mult, 'Counter'); return 0;
       }
-      if (!MD.ultrakill.preHit(en, opts)) return 0; // ULTRAKILL: the Apostle's teleport, Geryon's Emerald Barrier
+      if (C.stop('hit.guard', h)) return 0; // ULTRAKILL: the Apostle's teleport, Geryon's Emerald Barrier
       if (opts.basic) {
         mult *= s.basicMult;
         if (s.basicSpell) mult *= 1 + s.abilityDmgPct * Math.min(1, s.basicSpell); // Muscle Magic: fists count as spells
-        if (en.def.traits.trashBeast) mult *= 0.5; // Gachiakuta: only a Vital Instrument truly hurts a Trash Beast
-        if (en.def.traits.wand && MD.realms.has('muscles') && !MD.tower.active() && !has(en.statuses, 'disarmed') && N.chance(MD.data.musclesConfig.wandSnap)) { // Mashle: snap the wand
-          addStatus(en.statuses, 'disarmed', MD.data.musclesConfig.disarm, 0, 0); clog('💪 You snap ' + en.name + '\'s wand in half.', 'good');
-          if (N.chance(0.5)) MD.resources.addItem('brokenWand', 1); }
-        const sp = MD.codes.seriousBasic(); if (sp > 1) { mult *= sp; opts.pierce = 1; opts.name = '👊 Serious punch! You hit'; } // ONE-PUNCH
+        h.mult = mult; C.run('hit.basic', h); mult = h.mult; // Trash Beasts, Mashle's wand snap, ONE-PUNCH
         MD.state.stats.basicHits = (MD.state.stats.basicHits || 0) + 1; // Brawler attunement
         if (s.boneBreaker) opts.pierce = Math.max(opts.pierce || 0, s.boneBreaker); // Brawler: Bone Breaker
         if (s.combo) { const f = rt.fight; mult *= 1 + s.combo * Math.min(10, f.combo || 0); f.combo = (f.combo || 0) + 1; } // Brawler: Combo
@@ -237,7 +250,8 @@
       let dmg = raw * raw / (raw + armor);
       let aff = en.def.affinity[element]; aff = aff == null ? 1 : aff;
       if (aff > 1) aff += s.weaknessBonus;
-      aff = MD.styles.affinity(en, aff); // SILVER-WOLF: Exploit
+      h.mult = mult; h.raw = raw; h.armor = armor; h.flat = flat; h.aff = aff;
+      C.run('hit.affinity', h); aff = h.aff; // SILVER-WOLF: Exploit
       dmg *= aff;
       let critChance = s.crit;
       if (Ev.synergy('echoHunter') && has(en.statuses, 'stun')) critChance += 0.25;
@@ -250,43 +264,18 @@
         en.barrierUp = false;
         clog('💥 The barrier SHATTERS!', 'crit');
       }
-      let fs = MD.system.firstStrike(opts); if (fs) { critChance = 1; dmg *= fs; } // the System: Assassin
-      { const la = MD.simrun.forceCrit(opts); if (la) { fs = fs || 1; dmg *= la; } } // Simulated Run: Lan's Arrow
-      const crit = fs ? true : N.chance(Math.min(0.95, critChance)); if (crit) { dmg *= s.critMult * MD.simrun.critArmor(raw, armor); if (opts.source !== 'ally') { MD.codes.onCrit(); MD.statistics.onCrit(); MD.rareFinds.onCrit(); } }
-      if (myDomain) dmg *= 1 + MD.data.jujutsuConfig.domainDmg;                     // inside your own domain
-      if (en.def.traits.manaReader && !rt.fight.manaReleased && opts.source && opts.source !== 'ally' && MD.data.abilities[opts.source] && MD.realms.has('manaSuppression') && !MD.tower.active()) { // Frieren: the release
-        rt.fight.manaReleased = true; dmg *= MD.data.manaSuppression.release; addStatus(en.statuses, 'stun', MD.data.manaSuppression.shock, 0, 0);
-        clog('✨ You release your suppressed mana. ' + en.name + ' realises it misjudged you — far too late.', 'crit'); }
-      if (MD.jujutsu.blackFlash()) { dmg *= MD.data.jujutsuConfig.blackFlash.mult; clog('⚫ BLACK FLASH! Cursed energy hits within a millionth of a second.', 'crit'); }
+      h.dmg = dmg; h.sureCrit = false; C.run('hit.sureCrit', h); dmg = h.dmg; // the System: Assassin; Simulated Run: Lan's Arrow
+      const crit = h.sureCrit ? true : N.chance(Math.min(0.95, critChance));
+      if (crit) { h.critMult = s.critMult; C.run('hit.critMult', h); dmg *= h.critMult; if (opts.source !== 'ally') C.run('hit.crit', h); } // Simulated Run's crit armour; crit counters
+      h.crit = crit; h.dmg = dmg;
+      C.run('hit.boost', h); dmg = h.dmg; // your own domain, Frieren's release, Black Flash
       dmg *= N.rand(0.9, 1.1);
       if (MD.sage.analysis(en.id) >= 100) dmg *= 1 + s.analysedBonus;
       dmg *= 1 + s.dmgPct + (rt.raid ? s.raidDmgPct : 0) + (en.boss ? s.bossDmgPct : 0);
       dmg *= 1 + 0.06 * C.insight(en.id);
-      dmg *= MD.rareFinds.dmgMult();                                         // Sukuna's Twenty-First Finger
-      if (en.def.traits.standUser && !MD.state.stand) dmg *= 0.5;          // Stand Rules: only a Stand can face a Stand
-      if (en.def.traits.servantClass) dmg *= MD.fate.affinity(en.def).deal; // Holy Grail War: class affinity / no Servant
-      if (has(en.statuses, 'timeStop')) dmg *= 1.5 + s.timeStopDmg;        // stopped time: free hits
-      dmg *= MD.heroX.erosionMult();                                         // Fear Erosion (To Be Hero X)
-      if (has(en.statuses, 'calmed')) dmg *= 3;                              // munching a deer cracker
-      if (opts.source !== 'ally' && has(rt.playerStatuses, 'story')) dmg *= 1.3; // Andersen: your story, rewritten
-      if (opts.source !== 'ally' && MD.fate.quirk('meltVirus')) { dmg *= 1 + MD.data.meltConfig.virus.per * (en.melt || 0); en.melt = Math.min(MD.fate.virusCap(), (en.melt || 0) + 1); } // Melt Virus: what she liquefies is yours
-      if (rt.fight.melted) dmg *= Math.max(0, 1 - MD.data.meltConfig.drain.per * rt.fight.melted); // her Melt Virus, on you
-      dmg *= MD.starrail.hit(en, element, opts); // Weakness Break
-      dmg *= MD.between.hitMult(en, opts);       // The Space Between: Echo Step, devoured skills, one moment behind, the race
-      if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { dmg *= 3; clog('Deer logic.', 'crit'); }
-      if (flat) dmg *= 1 + FC.dmgTaken * flat;                               // X's Flattened
-      dmg *= MD.shield.dealMult(opts);                                       // Shield Hero: the shield cannot attack
-      dmg *= MD.fool.dealMult(opts);
-      opts.crit = crit; dmg *= MD.sig.deal(opts); // signature effects (Satanael, Ashura Form, Reid…)
-      dmg *= MD.simrun.dealMult(en, opts, crit); // Simulated Run: blessings and Resonance
-      dmg *= MD.ultrakill.dealMult(en, opts); // ULTRAKILL: coin, Slam Storage, overheat, Last Stand
-      if (opts.source === 'ally') dmg *= 1 + s.allyDmgPct;                // Commander: allies, shadows and pups                                         // Akashic Records: fists in the Fool's World
+      h.dmg = dmg; C.run('hit.damage', h); dmg = h.dmg; // every realm's and system's multiplier, in order: C.rulesAt('hit.damage')
       C.dealEnemy(dmg, element, opts.source || 'basic', opts.meter);
-      MD.between.onDealt(dmg, opts); // Imaginary Space stores a share
-      MD.simrun.afterHit(en, dmg, opts, crit);
-      if (opts.basic && s.lifesteal > 0 && dmg > 0) C.healPlayer(dmg * s.lifesteal);
-      if (opts.basic) MD.ultrakill.onBasicHit(dmg); // Blood is Fuel
-      MD.ultrakill.onDealt(en, dmg); // Geryon: overheat
+      h.dmg = dmg; C.run('hit.dealt', h); // Imaginary Space, Simulated Run, lifesteal, ULTRAKILL's blood and overheat
       const label = opts.name ? opts.name : 'You hit';
       clog(label + ' ' + en.name + ' for ' + MD.fmt(dmg, 1) + (crit ? ' (critical!)' : '') + (aff === 0 ? ' — immune' : aff > 1 ? ' — weak!' : aff < 1 ? ' — resisted' : '') + '.', crit ? 'crit' : 'hit');
       // Steam Burst synergy: water soaks, fire detonates
@@ -1287,4 +1276,12 @@
       rt.playerStatuses = []; rt.pTimer = 0; rt.consecutiveDefeats = 0; rt.bossRetry = 0; rt.advanceHold = 0; rt.lastAbsorbMsg = {}; rt.corpse = null; rt.clog = keepLog ? log : []; rt.modeCd = {};
     }
   };
+
+  /* The engine's own rules at the shared points (the realms' rules sit between them; their scripts register them). */
+  C.rule('hit.crit', 200, 'statistics', () => MD.statistics.onCrit());
+  C.rule('hit.damage', 400, 'timeStop', h => { if (has(h.en.statuses, 'timeStop')) h.dmg *= 1.5 + h.s.timeStopDmg; }); // stopped time: free hits
+  C.rule('hit.damage', 1300, 'flattened', h => { if (h.flat) h.dmg *= 1 + MD.data.flattenConfig.dmgTaken * h.flat; }); // X's Flattened
+  C.rule('hit.damage', 1600, 'signatures', h => { h.opts.crit = h.crit; h.dmg *= MD.sig.deal(h.opts); }); // signature effects (Satanael, Ashura Form, Reid…)
+  C.rule('hit.damage', 1900, 'allies', h => { if (h.opts.source === 'ally') h.dmg *= 1 + h.s.allyDmgPct; }); // Commander: allies, shadows and pups
+  C.rule('hit.dealt', 300, 'lifesteal', h => { if (h.opts.basic && h.s.lifesteal > 0 && h.dmg > 0) C.healPlayer(h.dmg * h.s.lifesteal); });
 })(window.MD);

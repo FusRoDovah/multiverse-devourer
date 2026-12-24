@@ -3203,4 +3203,19 @@ const o=JSON.parse(JSON.stringify(MD.state));o.dash={best:-3,runs:'x',eaten:2.7,
 ok(s2.dash.best===0&&s2.dash.runs===0&&s2.dash.eaten===2&&s2.dash.units===C.reward.dailyUnits&&s2.dash.day===''&&s2.dash.fakeDay===''&&s2.dash.found===true&&s2.dash.last===null,'save cleaning');
 MD.state.dash.best=1234;MD.prestige.reincarnate(true);ok(MD.state.dash.best===1234,'kept through reincarnation (a record)');
 }
+// Combat rules (v1.114.4): realm rules register at named points of the engine, in a fixed order (ARCHITECTURE.md §7)
+console.log('— Combat rules');
+{const C=MD.combat;
+ok(C.rulesAt('hit.damage').join(',')==='100 rareFinds.finger,200 jojo.standRules,300 fate.classAffinity,400 timeStop,500 herox.fearErosion,600 nokotan.calmed,700 fate.andersen,800 fate.meltVirus,900 fate.melted,1000 starrail.weaknessBreak,1100 between,1200 nokotan.deerLogic,1300 flattened,1400 shield,1500 akashic.foolsWorld,1600 signatures,1700 simrun,1800 ultrakill,1900 allies','hit.damage: every multiplier in the order of v1.114.3');
+ok(['hit.start','hit.guard','hit.basic','hit.affinity','hit.sureCrit','hit.critMult','hit.crit','hit.boost','hit.damage','hit.dealt'].every(p=>C.rulesAt(p).length>0),'every point of a hit has its rules');
+let thrown=0;try{C.rule('hit.damage',400,'test.taken',()=>{});}catch(e){thrown++;}try{C.rule('hit.damage',401,'timeStop',()=>{});}catch(e){thrown++;}
+ok(thrown===2&&C.rulesAt('hit.damage').length===19,'a taken order or id is refused');
+C.rule('test.point',20,'b',c=>{c.l.push('b');return true;});C.rule('test.point',10,'a',c=>{c.l.push('a');});C.rule('test.point',30,'c',c=>{c.l.push('c');});
+const c={l:[]};ok(C.stop('test.point',c)&&c.l.join('')==='ab','stop: lowest order first, ends at the first rule that returns true');
+c.l=[];C.run('test.point',c);ok(c.l.join('')==='abc','run: every rule, in order');
+ok(!C.stop('no.such.point',{})&&C.rulesAt('no.such.point').length===0,'a point without rules does nothing');
+fresh();const eid=Object.keys(MD.data.enemies).find(k=>!MD.data.enemies[k].traits.trashBeast&&!MD.data.enemies[k].boss),en=fight(eid);en.hp=en.maxHp=1e12;en.def.traits.trashBeast=true;const keep=MD.num.rand;MD.num.rand=(a,b)=>(a+b)/2;
+const d1=still(()=>C.hitEnemy(1,'physical',{basic:true}));delete en.def.traits.trashBeast;const d2=still(()=>C.hitEnemy(1,'physical',{basic:true}));MD.num.rand=keep;
+ok(d1>0&&Math.abs(d1/d2-0.5)<1e-9,'a rule in realms.js applies: a Trash Beast takes half from a basic attack');
+}
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

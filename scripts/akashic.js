@@ -58,4 +58,6 @@
     share() { const c = C(); return F.active() ? c.sealed / c.period : 0; }
   };
   MD.bus.on('combat:spawn', () => F.reset());
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('hit.damage', 1500, 'akashic.foolsWorld', h => { h.dmg *= MD.fool.dealMult(h.opts); });
 })(window.MD);

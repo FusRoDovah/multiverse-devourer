@@ -63,4 +63,6 @@
   });
   MD.bus.on('raid:complete', p => { const r = MD.data.raids[p.id]; if (MD.state && r && r.realm === 'herox') HX.add(C().perRaid, 'raid'); });
   MD.bus.on('combat:defeat', p => { if (MD.state && HX.inRealm() && !p.tower && !p.grailWar && !p.simrun) HX.add(C().perDefeat, 'defeat'); });
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('hit.damage', 500, 'herox.fearErosion', h => { h.dmg *= MD.heroX.erosionMult(); });
 })(window.MD);

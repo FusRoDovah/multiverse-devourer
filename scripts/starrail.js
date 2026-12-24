@@ -105,4 +105,6 @@
   };
   MD.bus.on('raid:complete', p => { if (!p || p.first) return; for (const id in EI.skills()) if (EI.skills()[id] === p.id) EI.gain(id, 'another clear'); });
   MD.bus.on('dungeon:floor', p => { if (p && p.id === 'simulatedUniverse' && p.floor % 40 === 0) EI.gain('hertaMagic', 'Simulated Universe floor ' + p.floor); });
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('hit.damage', 1000, 'starrail.weaknessBreak', h => { h.dmg *= MD.starrail.hit(h.en, h.element, h.opts); });
 })(window.MD);

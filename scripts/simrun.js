@@ -295,4 +295,11 @@
       }
     }
   };
+  /* Combat rules (MD.combat.rule) */
+  { const C = MD.combat;
+    C.rule('hit.sureCrit', 200, 'simrun.lansArrow', h => { const la = MD.simrun.forceCrit(h.opts); if (la) { h.sureCrit = true; h.dmg *= la; } });
+    C.rule('hit.critMult', 100, 'simrun.critArmor', h => { h.critMult *= MD.simrun.critArmor(h.raw, h.armor); });
+    C.rule('hit.damage', 1700, 'simrun', h => { h.dmg *= MD.simrun.dealMult(h.en, h.opts, h.crit); }); // blessings and Resonance
+    C.rule('hit.dealt', 200, 'simrun.afterHit', h => MD.simrun.afterHit(h.en, h.dmg, h.opts, h.crit));
+  }
 })(window.MD);
