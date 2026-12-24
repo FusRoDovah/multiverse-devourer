@@ -109,6 +109,7 @@
   { const C = MD.combat;
     C.rule('player.cc', 100, 'starrail.godMode', c => { c.god = MD.starrail.godMode(); }); // God Mode: no crowd control
     C.rule('spawn.start', 300, 'starrail.toughness', c => MD.starrail.onSpawn(c.en)); // Weakness Break: Toughness
+    C.rule('ability.after', 400, 'starrail.implant', a => { if (a.tg.indexOf('implant') >= 0) MD.starrail.implant(a.en, 10); }); // Canvas of Colour, Allow Changes?
     C.rule('hit.damage', 1000, 'starrail.weaknessBreak', h => { h.dmg *= MD.starrail.hit(h.en, h.element, h.opts); });
     C.rule('player.lethal', 600, 'starrail.mooncocoon', t => { if (t.p.hp <= 0 && t.en.hp > 0 && MD.starrail.cocoon()) { t.p.hp = t.s.maxHp * MD.data.starrailConfig.castorice.hp; C.clog('🦋 A Mooncocoon closes around you — Castorice will not let you die yet. You get back up at full HP.', 'good'); } });
   }

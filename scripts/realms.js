@@ -120,6 +120,44 @@
       const st = MD.state;
       if (C.zenkaiHere() && !MD.tower.active() && st.zenkai.stacks < MD.data.zenkaiConfig.max) { st.zenkai.stacks++; st.zenkai.best = Math.max(st.zenkai.best, st.zenkai.stacks); MD.stats.invalidate(); C.clog('💪 Zenkai! You come back stronger (' + st.zenkai.stacks + '/' + MD.data.zenkaiConfig.max + ').', 'good'); }
     });
+    /* My Deer Friend Nokotan: the Deer Cracker (moved from combat.js, v1.114.8). Deer logic's odds stay MD.combat.DEER_LOGIC. */
+    const NK = MD.realms.nokotan = {
+      CRACKER_RESERVE: 25,
+      /** An enemy with `cracker` is about to start a charged attack: offer a Deer Cracker if you carry one (zone enemies only
+         while you keep more than CRACKER_RESERVE for raids and bosses). Returns true if it was calmed instead. */
+      offerCracker(en) {
+        const ck = en.def.traits.cracker; if (!ck) return false;
+        const n = MD.resources.itemCount('deerCracker'), important = en.boss || !!C.rt.raid;
+        if (n < 1 || (!important && n <= NK.CRACKER_RESERVE)) return false;
+        MD.resources.spendItem('deerCracker', 1);
+        C.addStatus(en.statuses, 'calmed', ck.dur, 0, 0);
+        C.clog('🍘 You offer a Deer Cracker. ' + en.name + ' eats it happily and calms down (' + ck.dur + 's, ×3 damage taken). ' + (n - 1) + ' left.', 'good');
+        MD.state.flags.cracker = true; MD.bus.emit('combat:cracker', { id: en.id });
+        return true;
+      },
+      /** Noko Shikanoko (`crackerOnly`): invincible unless Calmed. True when the damage is refused (logs now and then). */
+      crackerShield(en) {
+        if (!en || !en.def.traits.crackerOnly || has(en.statuses, 'calmed')) return false;
+        const now = C.rt.fight ? C.rt.fight.elapsed : 0;
+        if (!(en.shieldLogAt > now - 4)) { en.shieldLogAt = now; C.clog('🦌 ' + en.name + ' does not even notice. Nothing hurts her — unless she is busy with a Deer Cracker.', 'miss'); }
+        return true;
+      },
+      /** Serious Punch on a Calmed Nokotan: the punch shatters her Deer Cracker. She takes nothing, and she is MAD. */
+      crackerBreak(id) {
+        const en = C.rt.fight && C.rt.fight.enemy;
+        if (id !== 'seriousPunch' || !en || !en.def.traits.crackerOnly || !has(en.statuses, 'calmed')) return false;
+        en.statuses = en.statuses.filter(x => x.id !== 'calmed'); en.charging = null;
+        C.clog('👊 SERIOUS PUNCH — and it smashes the Deer Cracker right out of ' + en.name + '\'s hands.', 'crit');
+        C.clog('🦌 ' + en.name + ' stares at the crumbs. She is MAD. You do not survive the next second. (She does not have a scratch.)', 'danger');
+        MD.state.flags.crackerBroken = true;
+        MD.state.player.hp = 0; C.defeat('Noko Shikanoko (you broke her Deer Cracker)');
+        return true;
+      },
+    };
+    C.rule('charge.offer', 100, 'nokotan.cracker', t => NK.offerCracker(t.en)); // a Deer Cracker instead of a charged attack
+    C.rule('deal.guard', 100, 'nokotan.unharmed', c => NK.crackerShield(c.en)); // Noko Shikanoko: invincible unless Calmed
+    C.rule('step.resolve', 100, 'nokotan.unharmed', t => { const en = t.en; if (en.def.traits.crackerOnly) { if (has(en.statuses, 'calmed')) en.safeHp = en.hp; else if (en.safeHp != null && en.hp < en.safeHp) { en.hp = en.safeHp; NK.crackerShield(en); } else en.safeHp = en.hp; } });
+    C.rule('cast.blocked', 200, 'nokotan.crackerBreak', c => NK.crackerBreak(c.id)); // Serious Punch on a Calmed Nokotan
     // My Deer Friend Nokotan: a Calmed deer takes ×3 (munching a Deer Cracker); deer logic
     C.rule('hit.damage', 600, 'nokotan.calmed', h => { if (has(h.en.statuses, 'calmed')) h.dmg *= 3; });
     C.rule('hit.damage', 1200, 'nokotan.deerLogic', h => { if (MD.realms.has('deerLogic') && N.chance(C.DEER_LOGIC)) { h.dmg *= 3; C.clog('Deer logic.', 'crit'); } });

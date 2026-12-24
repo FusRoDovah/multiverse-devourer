@@ -222,6 +222,23 @@
     C.rule('player.cc', 200, 'fate.numb', c => { if (!c.god) c.numb = MD.fate.quirk('numb'); }); // Meltlilith: stun and fear slide off
     C.rule('spawn.start', 200, 'fate.newFight', () => { MD.fate.spent = false; if (MD.fate.quirk('ballet')) C.rt.fight.ballet = MD.data.meltConfig.ballet; }); // Arash's Stella: a new arrow; Crime Ballet: two evades a fight
     C.rule('spawn.start', 400, 'fate.kaleido', () => { if (MD.fate.kaleido()) C.rt.fight.kaleido = MD.stats.get().maxHp * MD.data.kaleidoConfig.barrier; }); // Kaleido Liner: a Kaleidostick's physical protection
+    C.rule('cast.after', 200, 'fate', () => MD.fate.onCast());
+    // Noble Phantasm conditions (Grail Draft Servants)
+    C.rule('ability.mult', 200, 'fate.meltlilith', a => { // her heart: +5% per point; full heart: buffs stripped first, Melt Virus to the cap
+      const en = a.en;
+      if (a.id === 'meltlilith' && !MD.fate.drafted(a.id)) {
+        a.mult *= 1 + MD.data.meltConfig.npPerHeart * MD.fate.heart();
+        if (MD.fate.heartMax()) { en.enraged = false; en.atkStacks = 0; en.statuses = en.statuses.filter(x => x.id !== 'regen'); if (en.charging && !en.def.traits.unstoppable) { en.charging = null; en.timer = 0; } en.melt = MD.fate.virusCap(); }
+      }
+    });
+    C.rule('ability.mult', 300, 'fate.dragonSlayer', a => { if (a.tg.indexOf('dragonSlayer') >= 0 && C.isDragon(a.en.def)) { a.mult *= 2; C.clog('Dragon-Slayer: ' + a.en.name + ' is a dragon (×2).', 'crit'); } });
+    C.rule('ability.mult', 400, 'fate.beloved', a => { if (a.tg.indexOf('beloved') >= 0 && a.en.boss) a.mult *= 1.5; });
+    C.rule('ability.mult', 500, 'fate.night', a => { if (a.tg.indexOf('night') >= 0 && C.isNight()) { a.mult *= 1.5; C.clog('Night falls over the fog (×1.5).', 'crit'); } });
+    C.rule('ability.mult', 600, 'fate.warmonger', a => { if (a.tg.indexOf('warmonger') >= 0) a.mult *= 1 + Math.min(3, 2 * (a.f.taken || 0) / Math.max(1, a.s.maxHp)); });
+    C.rule('ability.after', 200, 'fate.retaliate', a => { const en = a.en, f0 = a.f; if (a.tg.indexOf('retaliate') >= 0 && en.hp > 0 && f0.taken > 0) { const back = f0.taken * 3 * a.info.power; C.dealEnemy(back, 'arcane', a.id); C.clog(a.name + ' returns ' + MD.fmt(back) + ' damage — every wound you took.', 'crit'); } });
+    C.rule('ability.after', 300, 'fate.lastShot', a => { if (a.tg.indexOf('lastShot') >= 0) { MD.fate.spent = true; C.clog(a.name + ' gave everything to that arrow. No more Noble Phantasm in this fight.', 'skill'); } });
+    C.rule('ability.after', 900, 'fate.meltCleanse', a => { if (a.tg.indexOf('erase') >= 0 && C.rt.fight.melted) C.rt.fight.melted = Math.max(0, C.rt.fight.melted - MD.data.meltConfig.drain.cleanse); }); // stripping her buffs slows the drain
+    C.rule('stun.interrupt', 100, 'fate.meltCleanse', () => { const f = C.rt.fight; if (f.melted) { f.melted = Math.max(0, f.melted - MD.data.meltConfig.drain.cleanse); C.clog('You pull part of yourself back out of the Melt Virus. ' + MD.data.meltLines.take, 'good'); } });
     C.rule('attack.taken', 450, 'fate.onHitTaken', a => { if (a.dmg > 0) MD.fate.onHitTaken(); }); // Spartacus and Angra Mainyu
     C.rule('hit.damage', 900, 'fate.melted', h => { const f = C.rt.fight; if (f.melted) h.dmg *= Math.max(0, 1 - MD.data.meltConfig.drain.per * f.melted); }); // her Melt Virus, on you
   }

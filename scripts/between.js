@@ -208,6 +208,9 @@
     C.rule('step.allies', 800, 'between', t => { if (t.en.hp > 0) MD.between.combatTick(t.dt, t.en); }); // copied skills, the void's hunger, Veldora's roar
     C.rule('charge.land', 100, 'between', t => MD.between.landed(t.charge));
     C.rule('spawn.start', 100, 'between', c => MD.between.onSpawn(c.en)); // Echo rules, mirrors, the Devourer
+    C.rule('cast.block', 200, 'between.sealed', c => !!MD.between.sealed(c.id)); // the Devourer ate this slot for the fight
+    C.rule('ability.after', 100, 'between.devour', a => { if (a.tg.indexOf('devour') >= 0) MD.between.devourHit(a.en); }); // Devour the Multiverse
+    C.rule('focus', 100, 'between', () => MD.between.onFocus()); // the analysis race against the Devourer
     C.rule('hit.dealt', 100, 'between.imaginarySpace', h => MD.between.onDealt(h.dmg, h.opts)); // Imaginary Space stores a share
   }
 })(window.MD);

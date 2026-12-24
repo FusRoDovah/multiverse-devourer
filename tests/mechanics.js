@@ -1369,16 +1369,16 @@ const bad=JSON.parse(JSON.stringify(st));bad.starrail.cocoonAt='x';ok(MD.stateSc
 ok(MD.heroX.effective()===600&&MD.heroX.heroMult()>m0*1.5,'Number One\'s Wristband: Trust counts as at least 600 for the Hero slot');}
 // X's Flattened
 {fresh();const C=MD.combat,st=MD.state,F=MD.data.flattenConfig;MD.abilities.acquire('fingertipDimension');st.hero='fingertipDimension';
-C.reset(true);C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;st.trust.value=0;C.flatten(en);ok(C.flatStacks(en)===1,'Flattened: 1 stack per snap at 0 Trust');
-ok(C.flatNeed()===10,'… two-dimensional at 10 stacks at 0 Trust');st.trust.value=1000;ok(C.flatNeed()===1,'… at 1 stack at full Trust');
-{const h=en.hp;C.flatten(en);ok(en.hp<h&&en.hp>=h-en.maxHp*0.15-1&&en.statuses.some(x=>x.id==='twoDim')&&C.flatStacks(en)===F.after,'full Trust: one snap (+5 stacks) makes it two-dimensional, 15% burst, stacks fall back');}
+C.reset(true);C.spawn('giantBat',1);const en=C.rt.fight.enemy;en.hp=en.maxHp=1e12;st.trust.value=0;MD.heroX.flatten(en);ok(C.flatStacks(en)===1,'Flattened: 1 stack per snap at 0 Trust');
+ok(MD.heroX.flatNeed()===10,'… two-dimensional at 10 stacks at 0 Trust');st.trust.value=1000;ok(MD.heroX.flatNeed()===1,'… at 1 stack at full Trust');
+{const h=en.hp;MD.heroX.flatten(en);ok(en.hp<h&&en.hp>=h-en.maxHp*0.15-1&&en.statuses.some(x=>x.id==='twoDim')&&C.flatStacks(en)===F.after,'full Trust: one snap (+5 stacks) makes it two-dimensional, 15% burst, stacks fall back');}
 {en.statuses=[];en.statuses.push({id:'twoDim',t:3,max:3,power:0,srcAtk:0});en.charging=null;const t0=en.timer;C.rt.phase='fighting';C.fightStep(0.5,MD.stats.get(),st.player);ok(en.timer===t0,'two-dimensional: a drawing cannot act');en.statuses=[];}
 st.trust.value=0;
 const r0=Math.random;Math.random=()=>0.99;const hit=()=>{const b=en.hp;C.hitEnemy(1,'physical',{});return b-en.hp;};
 en.statuses=en.statuses.filter(x=>x.id!=='flattened');const a=hit();en.statuses.push({id:'flattened',t:15,max:15,power:5,srcAtk:0});const b=hit();Math.random=r0;ok(b>a*1.15,'Flattened: the target takes more damage and loses armour');
-en.statuses.find(x=>x.id==='flattened').power=9;const hp0=en.hp;C.flatten(en);ok(en.hp<hp0&&C.flatStacks(en)===F.after&&en.statuses.some(x=>x.id==='twoDim')&&!en.statuses.some(x=>x.id==='stun')&&st.flags.flattened,'two-dimensional at 10 stacks: flat (not stunned), damaged, stacks fall back');
-C.reset(true);C.spawn('giantBat',1);const e2=C.rt.fight.enemy;e2.hp=e2.maxHp*0.2;e2.statuses.push({id:'flattened',t:15,max:15,power:9,srcAtk:0});C.flatten(e2);ok(e2.hp<=0,'two-dimensional: a non-boss below 30% HP is erased');
-C.reset(true);C.spawn('giantBat',1);const e3=C.rt.fight.enemy;e3.hp=e3.maxHp*0.95;st.trust.value=1000;C.flatten(e3);ok(e3.hp<=0,'… at full Trust anything that is not a boss is erased by one snap');st.trust.value=0;}
+en.statuses.find(x=>x.id==='flattened').power=9;const hp0=en.hp;MD.heroX.flatten(en);ok(en.hp<hp0&&C.flatStacks(en)===F.after&&en.statuses.some(x=>x.id==='twoDim')&&!en.statuses.some(x=>x.id==='stun')&&st.flags.flattened,'two-dimensional at 10 stacks: flat (not stunned), damaged, stacks fall back');
+C.reset(true);C.spawn('giantBat',1);const e2=C.rt.fight.enemy;e2.hp=e2.maxHp*0.2;e2.statuses.push({id:'flattened',t:15,max:15,power:9,srcAtk:0});MD.heroX.flatten(e2);ok(e2.hp<=0,'two-dimensional: a non-boss below 30% HP is erased');
+C.reset(true);C.spawn('giantBat',1);const e3=C.rt.fight.enemy;e3.hp=e3.maxHp*0.95;st.trust.value=1000;MD.heroX.flatten(e3);ok(e3.hp<=0,'… at full Trust anything that is not a boss is erased by one snap');st.trust.value=0;}
 // ---------- Offline calibration (known gap: special effects the odds model does not see) ----------
 {fresh();const C=MD.combat,st=MD.state;C.reset(true);const est=Object.values(C.zoneRates(C.zi()).killRates).reduce((a,b)=>a+b,0);
 C.rt.cal={key:C.calibKey(),t:C.CALIB_WINDOW-0.01,k:Math.round(est*C.CALIB_WINDOW*2)};C.calibTick(0.02);
@@ -1468,7 +1468,7 @@ st.items.deerCracker=3;MD.realms.checkUnlocks();ok(MD.realms.unlocked('nokotan')
 C.reset(true);C.spawn('nokoShikanoko',1);const en=C.rt.fight.enemy;en.boss=true;en.hp=en.maxHp=1e12;
 MD.abilities.acquire('kaioken');C.applyAbility('kaioken',MD.abilities.activeInfo('kaioken'));ok(!en.statuses.some(x=>x.id==='stun'),'Noko is unstoppable: no stun');
 en.charging={name:'x',t:5,total:5,mult:1};MD.abilities.acquire('waterBlade');MD.abilities.acquire('ultrasonic');C.applyAbility('ultrasonic',MD.abilities.activeInfo('ultrasonic'));ok(!!en.charging,'… and no interrupt');
-en.charging=null;ok(C.offerCracker(en)&&st.items.deerCracker===2&&en.statuses.some(x=>x.id==='calmed'),'a Deer Cracker calms her (boss: always offered)');
+en.charging=null;ok(MD.realms.nokotan.offerCracker(en)&&st.items.deerCracker===2&&en.statuses.some(x=>x.id==='calmed'),'a Deer Cracker calms her (boss: always offered)');
 const r0=Math.random;Math.random=()=>0.99;const b=en.hp;C.hitEnemy(1,'physical',{});const calmedDmg=b-en.hp;en.statuses=[];const b2=en.hp;C.hitEnemy(1,'physical',{});Math.random=r0;ok(calmedDmg>0&&b2===en.hp,'Noko: hurt only while Calmed; otherwise nothing hurts her');
 {const sv=en.statuses,rr=Math.random;Math.random=()=>0.99;en.statuses=[{id:'calmed',t:6,max:6,power:0,srcAtk:0}];const hb=en.hp;en.def.traits.crackerOnly=false;C.hitEnemy(1,'physical',{});const raw=hb-en.hp;en.def.traits.crackerOnly=true;en.hp=hb;C.hitEnemy(1,'physical',{});Math.random=rr;ok(Math.abs((hb-en.hp)/raw-1)<0.05&&raw>0,'… and while Calmed she takes the usual ×3 (unchanged)');en.statuses=sv;}
 for(const cc of ['stun','slow','timeStop','frozen','fear','blind','weaken','disarmed'])C.addEnemyStatus(cc,5);ok(!en.statuses.some(x=>['stun','slow','timeStop','frozen','fear','blind','weaken','disarmed'].includes(x.id)),'Noko: immune to every crowd control');
@@ -1476,12 +1476,12 @@ for(const cc of ['stun','slow','timeStop','frozen','fear','blind','weaken','disa
 
 st.items.deerCracker=0;const no=C.estimate(N,1400,1,{boss:true});st.items.deerCracker=999;const yes=C.estimate(N,1400,1,{boss:true});ok(!no.win&&no.tte<1&&yes.tte>no.tte*5,'Noko: without crackers she is hopeless; with crackers merely absurd');
 // Serious Punch on a Calmed Noko: the cracker breaks, she takes nothing, you die on the spot (no revive, no Undying)
-{C.reset(true);C.spawn('nokoShikanoko',1);const nk=C.rt.fight.enemy;nk.hp=nk.maxHp=1e12;C.rt.phase='fighting';st.items.deerCracker=5;C.offerCracker(nk);MD.abilities.acquire('seriousPunch');st.loadout[0]='seriousPunch';st.player.mana=1e9;C.rt.cooldowns={};
+{C.reset(true);C.spawn('nokoShikanoko',1);const nk=C.rt.fight.enemy;nk.hp=nk.maxHp=1e12;C.rt.phase='fighting';st.items.deerCracker=5;MD.realms.nokotan.offerCracker(nk);MD.abilities.acquire('seriousPunch');st.loadout[0]='seriousPunch';st.player.mana=1e9;C.rt.cooldowns={};
  const h=nk.hp,d0=st.stats.deaths;const cr=C.cast('seriousPunch',true);ok(cr&&nk.hp===h&&!nk.statuses.some(x=>x.id==='calmed')&&st.stats.deaths===d0+1&&st.flags.crackerBroken,'Serious Punch on a Calmed Noko: cracker broken, no damage to her, you die');
  MD.achievements.check(false);ok(st.achievements.done.crackerBroken,'… "You Broke Her Cracker"');}
-{C.reset(true);C.spawn('nokoShikanoko',1);const nk=C.rt.fight.enemy;C.flatten(nk);ok(!C.flatStacks(nk),'Noko: cannot be Flattened');C.reset(true);C.spawn('antlerEcho',1);const ae=C.rt.fight.enemy;C.addEnemyStatus('stun',5);ok(!ae.statuses.some(x=>x.id==='stun'),'other unstoppable enemies: no stun');C.flatten(ae);ok(C.flatStacks(ae)>0,'… but they can still be Flattened');ae.hp=ae.maxHp=1e12;MD.state.trust.value=1000;C.flatten(ae);ok(ae.statuses.some(x=>x.id==='twoDim'),'… and become two-dimensional (not CC: unstoppable does not help)');MD.state.trust.value=0;C.reset(true);}
-C.reset(true);C.spawn('deerHerd',1);const dh=C.rt.fight.enemy;st.items.deerCracker=10;ok(!C.offerCracker(dh)&&st.items.deerCracker===10,'zone deer do not eat your last 25 crackers');
-st.items.deerCracker=30;ok(C.offerCracker(dh)&&st.items.deerCracker===29,'… above the reserve they do');}
+{C.reset(true);C.spawn('nokoShikanoko',1);const nk=C.rt.fight.enemy;MD.heroX.flatten(nk);ok(!C.flatStacks(nk),'Noko: cannot be Flattened');C.reset(true);C.spawn('antlerEcho',1);const ae=C.rt.fight.enemy;C.addEnemyStatus('stun',5);ok(!ae.statuses.some(x=>x.id==='stun'),'other unstoppable enemies: no stun');MD.heroX.flatten(ae);ok(C.flatStacks(ae)>0,'… but they can still be Flattened');ae.hp=ae.maxHp=1e12;MD.state.trust.value=1000;MD.heroX.flatten(ae);ok(ae.statuses.some(x=>x.id==='twoDim'),'… and become two-dimensional (not CC: unstoppable does not help)');MD.state.trust.value=0;C.reset(true);}
+C.reset(true);C.spawn('deerHerd',1);const dh=C.rt.fight.enemy;st.items.deerCracker=10;ok(!MD.realms.nokotan.offerCracker(dh)&&st.items.deerCracker===10,'zone deer do not eat your last 25 crackers');
+st.items.deerCracker=30;ok(MD.realms.nokotan.offerCracker(dh)&&st.items.deerCracker===29,'… above the reserve they do');}
 // ---------- Serious Punch (0.01% drop in One Punch Man) ----------
 {fresh();const D=MD.data,regs=new Set(D.realms.onepunch.zones.flatMap(z=>z.pool.map(p=>p.enemy)));
 ok([...regs].every(e=>(D.enemies[e].drops||[]).some(d=>d.ability==='seriousPunch'&&d.chance===0.0001)),'Serious Punch: 0.01% from every regular One Punch Man monster');
@@ -3228,5 +3228,12 @@ const dist=still(()=>C.stop('enemy.act',{en:e3}),0),calm=still(()=>C.stop('enemy
 ok(dist===true&&!calm&&C.rt.clog.some(l=>/distracted/.test(l.text)),'Nokotan: deer logic can distract an enemy from its attack');}
 ok(C.rulesAt('spawn.start').join(',')==='100 between,200 fate.newFight,300 starrail.toughness,400 fate.kaleido,500 realms,510 gintama,520 diaries,600 codes,700 system.penaltyZone,800 simrun,900 konosuba.cabbage'&&C.rulesAt('victory.kill').join(',')==='100 tempest,200 pups,300 shadows,400 senshi,500 saiki,600 ultrakill,700 quartet,800 gintama,900 diaries,1000 codes'&&C.rulesAt('defeat.start').join(',')==='100 codes,200 styles.report,300 dragonball.zenkai,400 insight,500 rareFinds'&&C.rulesAt('charge.visible').join(',')==='100 codes.noSage,200 stoppedClock,300 abyss.numb,400 gintama.parody','spawn, victory, defeat and telegraphs: rules in the order of v1.114.6');
 {fresh();const P=MD.state.player;fight('direWolf');P.hp=1;const b0=MD.beingX.blocksHeal;MD.beingX.blocksHeal=()=>true;C.healPlayer(50);const blocked=P.hp===1;MD.beingX.blocksHeal=b0;C.healPlayer(50);ok(blocked&&P.hp>1,'heal.block: a rule that returns true stops the heal (Daily Trial: No Mercy)');}
+{const np=(tg,en,f)=>{const a={id:'test',info:{power:1},tg,en,s:{maxHp:100},f:f||{taken:0},mult:1,name:'Test'};C.run('ability.mult',a);return a.mult;},wolf={name:'Wolf',boss:false,def:{traits:{}}};
+ok(np(['dragonSlayer'],{name:'Dragon',boss:false,def:{traits:{dragon:true}}})===2&&np(['dragonSlayer'],wolf)===1,'Noble Phantasm: Dragon-Slayer ×2 against a dragon only');
+ok(np(['beloved'],{name:'Boss',boss:true,def:{traits:{}}})===1.5&&np(['beloved'],wolf)===1,'… beloved ×1.5 against a boss');
+ok(np(['warmonger'],wolf,{taken:50})===2&&np(['warmonger'],wolf,{taken:1e9})===4,'… warmonger: +2× per max HP taken, at most ×4');
+fresh();const rw=fight('direWolf');rw.hp=rw.maxHp=1e6;C.rt.fight.taken=10;const a={id:'test',info:{power:1},tg:['retaliate'],en:rw,s:MD.stats.get(),f:C.rt.fight,name:'Test',dealt:0};C.run('ability.after',a);
+ok(rw.hp===1e6-30,'… retaliate returns three times the damage taken this fight');
+ok(['dragonSlayer','beloved','night','warmonger','retaliate','lastShot'].every(t=>Object.values(MD.data.abilities).some(d=>d.active&&(d.active.tags||[]).indexOf(t)>=0)),'… every Noble Phantasm tag the rules read is used by an ability');}
 }
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

@@ -282,7 +282,7 @@
     },
     dealEnemy(dmg, element, source, meter) {
       const en = rt.fight.enemy;
-      if (C.crackerShield(en)) return;
+      if (C.stop('deal.guard', { en, dmg, element, source })) return; // Noko Shikanoko: only while Calmed
       en.hp -= Math.max(0, dmg); C.run('deal.after', { en, dmg, source, meter }); MD.statistics.hit(dmg, source, en); // DPS-METER, styles; best hit
       if (dmg > 0) { en.killingElement = element; if (source) en.lastSource = source; }
     },
@@ -384,22 +384,19 @@
     canCast(id) {
       const d = MD.data.abilities[id];
       if (!d || !d.active || !MD.abilities.owned(id)) return false;
-      if (MD.codes.sealed()) return false; // ONE-PUNCH: skills are sealed
+      const cc = { id, d };
+      if (C.stop('cast.sealed', cc)) return false; // ONE-PUNCH: skills are sealed
       if (rt.phase !== 'fighting' || !rt.fight) return false;
       if ((rt.cooldowns[id] || 0) > 0) return false;
       if (disabled()) return false;
-      if (MD.fool.blocks(id)) return false; // Akashic Records: the Fool's World seals magic
-      if (MD.between.sealed(id)) return false; // the Devourer ate this slot for the fight
-      if (MD.beingX.blocksCast(id)) return false; // Daily Trial: One Prayer
-      if (d.arm && !MD.ultrakill.armUsable()) return false; // ULTRAKILL: arms work outside Hell only after Minos Prime
+      if (C.stop('cast.block', cc)) return false; // the Fool's World, the Devourer, One Prayer, ULTRAKILL's arms
       if (id === 'explosion' && MD.resources.itemCount('manatite') > 0) return true;
       return MD.state.player.mana + 1e-9 >= MD.alchemy.manaCost(id, MD.abilities.activeInfo(id).cost); // Fullmetal Alchemist: Equivalent Exchange
     },
     cast(id, manual) {
       if (!C.canCast(id) || (MD.state.loadout.indexOf(id) < 0 && MD.state.stand !== id && MD.state.hero !== id && MD.state.arm !== id)) return false;
-      const info = MD.abilities.activeInfo(id), own = MD.state.abilities[id];
-      if (MD.codes.castCostsHp()) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * 0.01); } // Youjo Senki (or ELINIUM): mental pollution
-      if (MD.stats.get().gluttonous) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * 0.02); } // Gluttonous Form: hunger has a price
+      const info = MD.abilities.activeInfo(id), own = MD.state.abilities[id], cc = { id, info, manual };
+      C.run('cast.start', cc); // Youjo Senki's mental pollution, Gluttonous Form
       if (id === 'explosion') {
         // Explosion spends everything (min cost) — or a Manatite Crystal pays instead
         if (MD.resources.itemCount('manatite') > 0 && MD.state.player.mana < MD.stats.get().maxMana * 0.9) { if (!(MD.sage.has('manatiteRefine') && N.chance(0.25))) MD.resources.spendItem('manatite', 1); clog('A Manatite Crystal pays for Explosion.', 'skill'); }
@@ -407,15 +404,14 @@
       } else if (MD.alchemy.pay(id)) rt.exchange = true; // Fullmetal Alchemist: paid in materials, +50%
       else MD.resources.spendMana(MD.alchemy.manaCost(id, info.cost));
       rt.cooldowns[id] = info.cooldown;
-      MD.saiki.onCast(id); // Saiki K.: flashy skills draw attention
+      C.run('cast.paid', cc); // Saiki K.: flashy skills draw attention
       own.uses++;
       if (manual) own.manual++;
       MD.abilities.gainMastery(id, manual ? 2 : 1); // active play: manual casts train mastery twice as fast
-      if (MD.ultrakill.blocksCast(id)) { MD.bus.emit('combat:cast', { id }); return true; } // Sisyphus Prime: "NICE TRY!"
-      if (C.crackerBreak(id)) { MD.bus.emit('combat:cast', { id }); return true; } // Serious Punch on a Calmed Nokotan
-      MD.ultrakill.onCast(id); rt.ukCoinFresh = true; // ULTRAKILL: style; a fresh coin waits for the next hit
-      C.applyAbility(id, info, false); rt.exchange = false; rt.ukCoinFresh = false;
-      MD.fate.onCast();
+      if (C.stop('cast.blocked', cc)) { MD.bus.emit('combat:cast', { id }); return true; } // Sisyphus Prime: "NICE TRY!"; Serious Punch on a Calmed Nokotan
+      C.run('cast.before', cc); // ULTRAKILL: style; a fresh coin waits for the next hit
+      C.applyAbility(id, info, false); rt.exchange = false;
+      C.run('cast.after', cc); // ULTRAKILL's coin, Fate
       MD.bus.emit('combat:cast', { id });
       return true;
     },
@@ -429,18 +425,10 @@
       const el = MD.sig.element(id, act.element); let dealt = 0;
       if (id === 'explosion') mult *= 1 + s.explosionMult;
       if (rt.exchange && !echo) mult *= 1 + MD.alchemy.boost(); // Equivalent Exchange
-      mult *= MD.gintama.abilityMult(id); // Gintama: the Parody Arc
-      if ((act.tags || []).indexOf('foolsWorld') >= 0) MD.fool.trigger(); // The Fool's World: seal the field now
-      // Noble Phantasm conditions (Grail Draft Servants)
       const tg = act.tags || [], f0 = rt.fight;
-      if (id === 'meltlilith' && !MD.fate.drafted(id)) { // her heart: +5% per point; full heart: buffs stripped first, Melt Virus to the cap
-        mult *= 1 + MD.data.meltConfig.npPerHeart * MD.fate.heart();
-        if (MD.fate.heartMax()) { en.enraged = false; en.atkStacks = 0; en.statuses = en.statuses.filter(x => x.id !== 'regen'); if (en.charging && !en.def.traits.unstoppable) { en.charging = null; en.timer = 0; } en.melt = MD.fate.virusCap(); }
-      }
-      if (tg.indexOf('dragonSlayer') >= 0 && C.isDragon(en.def)) { mult *= 2; clog('Dragon-Slayer: ' + en.name + ' is a dragon (×2).', 'crit'); }
-      if (tg.indexOf('beloved') >= 0 && en.boss) mult *= 1.5;
-      if (tg.indexOf('night') >= 0 && C.isNight()) { mult *= 1.5; clog('Night falls over the fog (×1.5).', 'crit'); }
-      if (tg.indexOf('warmonger') >= 0) mult *= 1 + Math.min(3, 2 * (f0.taken || 0) / Math.max(1, s.maxHp));
+      const a = { id, info, act, en, s, echo, name, tg, f: f0, mult, dealt: 0 }; // the cast's context for 'ability.*'
+      C.run('ability.scale', a); // Gintama: the Parody Arc (breaksBarrier runs it too)
+      C.run('ability.mult', a); mult = a.mult; // the Fool's World; Noble Phantasm conditions (Meltlilith, Dragon-Slayer, beloved, night, warmonger)
       if (act.kind === 'damage' && act.mult > 0) {
         st.stats.spellCasts++;
         if (s.spellMomentum) { const f = rt.fight; mult *= 1 + s.spellMomentum * Math.min(6, f.momentum || 0); f.momentum = (f.momentum || 0) + 1; } // Arcane: Spell Momentum
@@ -454,16 +442,8 @@
           }
         }
       } else clog((echo ? 'Echo: ' : 'You use ') + name + '.', 'skill');
-      if (tg.indexOf('devour') >= 0) MD.between.devourHit(en); // Devour the Multiverse
-      if (tg.indexOf('retaliate') >= 0 && en.hp > 0 && f0.taken > 0) { const back = f0.taken * 3 * info.power; C.dealEnemy(back, 'arcane', id); clog(name + ' returns ' + MD.fmt(back) + ' damage — every wound you took.', 'crit'); }
-      if (tg.indexOf('lastShot') >= 0) { MD.fate.spent = true; clog(name + ' gave everything to that arrow. No more Noble Phantasm in this fight.', 'skill'); }
-      if ((act.tags || []).indexOf('implant') >= 0) MD.starrail.implant(en, 10); // Canvas of Colour, Allow Changes?
-      if ((act.tags || []).indexOf('steal') >= 0) C.trySteal(en, s);
-      if ((act.tags || []).indexOf('death') >= 0) C.deathSpell(id, en, s, info);
-      if ((act.tags || []).indexOf('flatten') >= 0 && en.hp > 0) C.flatten(en);
-      if ((act.tags || []).indexOf('recoil') >= 0) { const p = MD.state.player; p.hp = Math.max(1, p.hp - s.maxHp * 0.06); } // Kaioken
+      a.dealt = dealt; C.run('ability.after', a); // tags: devour, retaliate, lastShot, implant, steal, death, flatten, recoil; erase eases the Melt Virus
       const unstop = !!en.def.traits.unstoppable;
-      if ((act.tags || []).indexOf('erase') >= 0 && rt.fight.melted) rt.fight.melted = Math.max(0, rt.fight.melted - MD.data.meltConfig.drain.cleanse); // stripping her buffs slows the drain
       if ((act.tags || []).indexOf('erase') >= 0) {
         if (en.charging && !unstop) { clog('The fog erases ' + en.charging.name + ' from its mind.', 'good'); en.charging = null; en.timer = 0; }
         en.enraged = false; en.atkStacks = 0; en.statuses = en.statuses.filter(x => x.id !== 'regen');
@@ -484,9 +464,9 @@
           if (s.clockwork && en.charging) dur = Math.max(dur, 2); // Stopped Clock: an interrupt freezes them
           if (id === 'ultrasonic' && MD.evolution.synergy('echoHunter')) dur += 0.5;
           if (en.charging) {
-            if (rt.fight.melted) { rt.fight.melted = Math.max(0, rt.fight.melted - MD.data.meltConfig.drain.cleanse); clog('You pull part of yourself back out of the Melt Virus. ' + MD.data.meltLines.take, 'good'); }
+            C.run('stun.interrupt', a); // the Melt Virus: you pull part of yourself back
             clog(name + ' interrupted ' + en.charging.name + '!', 'good');
-            en.charging = null; en.timer = 0; C.tempoRefund(); MD.ultrakill.onInterrupt();
+            en.charging = null; en.timer = 0; C.tempoRefund(); C.run('stun.interrupted', a); // ULTRAKILL: style
             MD.abilities.gainMastery(id, 3);
             if (st.abilities[id]) st.abilities[id].procs++; // a borrowed draft Servant has no record
           }
@@ -501,7 +481,7 @@
         if (sx.id === 'exhausted' && (s.explosionMult > 0 || echo)) continue; // Overload: no exhaustion
         const dur = sx.id === 'exhausted' ? sx.dur * (MD.evolution.branch(id) && MD.evolution.branch(id).id === 'rapidChant' ? 0.5 : 1) : sx.dur * durScale;
         addStatus(rt.playerStatuses, sx.id, dur, 0, 0);
-        if (sx.id === 'domain') MD.jujutsu.onPlayerDomain(en); // Jujutsu Kaisen: domain clash
+        a.sx = sx; C.run('ability.selfStatus', a); // Jujutsu Kaisen: domain clash
       }
       if (act.heal) { const h = s.maxHp * act.heal * info.power; C.healPlayer(h); clog(name + ': you recover ' + MD.fmt(h) + ' HP.', 'good'); }
       if (!echo) { MD.sig.after(id, info, dealt); MD.sig.afterAny(id, info, dealt); }
@@ -566,7 +546,7 @@
       rt.focusCd = MD.sage.FOCUS_CD;
       const g = MD.sage.analyze(rt.fight.enemy.id, MD.sage.FOCUS_AMOUNT);
       MD.state.abilities.greatSage.uses++;
-      MD.between.onFocus(); // the analysis race against the Devourer
+      C.run('focus', { en: rt.fight.enemy }); // the analysis race against the Devourer
       clog(MD.evolution.uniqueName('greatSage') + ' focuses on ' + rt.fight.enemy.name + ' (+' + g.toFixed(1) + '% analysis).', 'sage');
       return true;
     },
@@ -577,7 +557,7 @@
       const info = MD.abilities.activeInfo(id); if (!info) return false;
       let mult = info.mult;
       if (id === 'explosion') mult *= 1 + MD.stats.get().explosionMult;
-      mult *= MD.gintama.abilityMult(id);
+      { const a = { id, mult }; C.run('ability.scale', a); mult = a.mult; } // Gintama: the Parody Arc
       return mult >= tr.minMult;
     },
     /** Great Sage's auto-cast decision for one ability. */
@@ -594,7 +574,7 @@
         && st.player.mana - MD.alchemy.manaCost(id, act.cost) < MD.predator.manaCost(en.id);
       if (breaker === false) return false;
       if (breaker === true) return !reserve;
-      { const u = MD.ultrakill.shouldAutoCast(id, en); if (u !== null) return u; } // ULTRAKILL: parry timing, Slam Storage, arms
+      { const ac = { id, en, v: null }; if (C.stop('autocast.decide', ac)) return ac.v; } // ULTRAKILL: parry timing, Slam Storage, arms
       if (reserve) return false;
       if (tags.indexOf('interrupt') >= 0 || tags.indexOf('dodge') >= 0) {
         if (!predict) return true;
@@ -781,7 +761,7 @@
           en.timer += dt * speed;
           if (en.timer >= en.def.interval) {
             en.timer -= en.def.interval; en.attacks++;
-            if (tr.charge && en.attacks % tr.charge.every === 0 && C.offerCracker(en)) { /* calmed instead */ }
+            if (tr.charge && en.attacks % tr.charge.every === 0 && C.stop('charge.offer', t)) { /* calmed instead (Nokotan: a Deer Cracker) */ }
             else if (tr.charge && en.attacks % tr.charge.every === 0 && !C.stop('charge.block', t)) { // the Fool's World, signatures
               t.mult = 1; C.run('charge.windup', t); // ULTRAKILL MUST DIE: shorter wind-ups
               const wind = tr.charge.windup * (1 + s.windupPct) * t.mult;
@@ -812,8 +792,7 @@
         en.killingElement = 'devour'; en.lastSource = 'predator'; en.hp = 0;
       }
 
-      // Noko Shikanoko: nothing hurts her unless she is Calmed by a Deer Cracker (catches every way HP can drop)
-      if (tr.crackerOnly) { if (has(en.statuses, 'calmed')) en.safeHp = en.hp; else if (en.safeHp != null && en.hp < en.safeHp) { en.hp = en.safeHp; C.crackerShield(en); } else en.safeHp = en.hp; }
+      C.run('step.resolve', t); // Noko Shikanoko: nothing hurts her unless she is Calmed (catches every way HP can drop)
       // Resolution — enemy death checked first
       if (en.hp <= 0 && tr.undying && !en.undyingUsed && en.killingElement !== 'steal') { en.undyingUsed = true; en.hp = 1; clog(en.name + ' refuses to die! (Undying)', 'danger'); }
       if (p.hp <= 0 && MD.admin.god()) p.hp = s.maxHp; // admin god mode
@@ -965,60 +944,9 @@
       rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME;
     },
     /* ---------- My Deer Friend Nokotan ---------- */
-    DEER_LOGIC: 0.1, CRACKER_RESERVE: 25,
-    /** An enemy with `cracker` is about to start a charged attack: offer a Deer Cracker if you carry one (zone enemies only
-       while you keep more than CRACKER_RESERVE for raids and bosses). Returns true if it was calmed instead. */
-    offerCracker(en) {
-      const ck = en.def.traits.cracker; if (!ck) return false;
-      const n = MD.resources.itemCount('deerCracker'), important = en.boss || !!rt.raid;
-      if (n < 1 || (!important && n <= C.CRACKER_RESERVE)) return false;
-      MD.resources.spendItem('deerCracker', 1);
-      addStatus(en.statuses, 'calmed', ck.dur, 0, 0);
-      clog('🍘 You offer a Deer Cracker. ' + en.name + ' eats it happily and calms down (' + ck.dur + 's, ×3 damage taken). ' + (n - 1) + ' left.', 'good');
-      MD.state.flags.cracker = true; MD.bus.emit('combat:cracker', { id: en.id });
-      return true;
-    },
-    /** Noko Shikanoko (`crackerOnly`): invincible unless Calmed. True when the damage is refused (logs now and then). */
-    crackerShield(en) {
-      if (!en || !en.def.traits.crackerOnly || has(en.statuses, 'calmed')) return false;
-      const now = rt.fight ? rt.fight.elapsed : 0;
-      if (!(en.shieldLogAt > now - 4)) { en.shieldLogAt = now; clog('🦌 ' + en.name + ' does not even notice. Nothing hurts her — unless she is busy with a Deer Cracker.', 'miss'); }
-      return true;
-    },
-    /** Serious Punch on a Calmed Nokotan: the punch shatters her Deer Cracker. She takes nothing, and she is MAD. */
-    crackerBreak(id) {
-      const en = rt.fight && rt.fight.enemy;
-      if (id !== 'seriousPunch' || !en || !en.def.traits.crackerOnly || !has(en.statuses, 'calmed')) return false;
-      en.statuses = en.statuses.filter(x => x.id !== 'calmed'); en.charging = null;
-      clog('👊 SERIOUS PUNCH — and it smashes the Deer Cracker right out of ' + en.name + '\'s hands.', 'crit');
-      clog('🦌 ' + en.name + ' stares at the crumbs. She is MAD. You do not survive the next second. (She does not have a scratch.)', 'danger');
-      MD.state.flags.crackerBroken = true;
-      MD.state.player.hp = 0; C.defeat('Noko Shikanoko (you broke her Deer Cracker)');
-      return true;
-    },
+    DEER_LOGIC: 0.1, // the odds of deer logic (realms.js: MD.realms.nokotan has the Deer Cracker)
     /** X's Flattened: stacks on the enemy (status power = stacks). */
     flatStacks(en) { const x = en && en.statuses.find(y => y.id === 'flattened'); return x ? x.power : 0; },
-    /** Stacks needed to become two-dimensional: 10 at 0 Trust, 1 at full Trust. */
-    flatNeed() { const n = MD.data.flattenConfig.need; return Math.max(1, Math.round(n[0] + (n[1] - n[0]) * MD.heroX.frac())); },
-    flatten(en) {
-      if (en.def.traits.crackerOnly) { clog('▱ ' + en.name + ' shrugs off being Flattened.', 'warn'); return; }
-      const F = MD.data.flattenConfig, gain = F.base + Math.floor(MD.heroX.effective() / F.perTrust);
-      let x = en.statuses.find(y => y.id === 'flattened');
-      if (!x) { x = { id: 'flattened', t: F.dur, max: F.dur, power: 0, srcAtk: 0 }; en.statuses.push(x); }
-      x.power = Math.min(F.max, x.power + gain); x.t = F.dur;
-      const k = MD.heroX.frac(), lerp = a => a[0] + (a[1] - a[0]) * k, need = C.flatNeed();
-      clog('▱ ' + en.name + ' is Flattened (' + x.power + '/' + need + ').', 'good');
-      if (x.power < need) return;
-      // Two-dimensional: a drawing cannot act (not CC: unstoppable enemies too)
-      if (en.charging && !en.def.traits.unstoppable) { en.charging = null; en.timer = 0; }
-      en.statuses = en.statuses.filter(y => y.id !== 'twoDim'); const pd = lerp(F.paper);
-      en.statuses.push({ id: 'twoDim', t: pd, max: pd, power: 0, srcAtk: 0 });
-      if (!en.boss && en.hp < en.maxHp * lerp(F.eraseBelow)) { clog('✦ ' + en.name + ' is folded into two dimensions — and is gone.', 'crit'); C.dealEnemy(en.hp, 'arcane', 'fingertipDimension'); }
-      else { const d = en.maxHp * lerp(F.bossBurst); clog('✦ ' + en.name + ' becomes two-dimensional: ' + MD.fmt(d) + ' damage!', 'crit'); C.dealEnemy(d, 'arcane', 'fingertipDimension'); }
-      x.power = Math.min(x.power, F.after);
-      MD.state.flags.flattened = true;
-      MD.bus.emit('combat:flattened', { enemy: en.id });
-    },
     /** Resurrection Bracelet: revive once every REVIVE_CD seconds of play. */
     REVIVE_CD: 180,
     reviveReady() { const s = MD.stats.get(); return s.revive > 0 && (rt.reviveAt == null || MD.state.meta.playtime - rt.reviveAt >= C.REVIVE_CD || MD.state.meta.playtime < rt.reviveAt); },
@@ -1124,7 +1052,7 @@
       const MC = MD.data.meltConfig, virus = MD.fate.quirk('meltVirus') ? MC.virus.per * MD.fate.virusCap() / 2 : 0, drained = tr.meltVirus ? MC.drain.per * MC.drain.max / 2 : 0; // Melt Virus: yours (average stacks) and hers
       pDps *= (1 + virus) * (1 - drained) * MD.starrail.estimateMult(d); // Weakness Break (rough)
       if (tr.charge && tr.charge.timeStop && MD.state.stand !== 'theWorld' && !counters) pDps *= 1 - tr.charge.timeStop / (d.interval * tr.charge.every + tr.charge.windup);
-      const crackers = tr.cracker && tr.charge && MD.resources.itemCount('deerCracker') > ((d.boss || opts.boss || MD.combat.rt.raid) ? 0 : C.CRACKER_RESERVE);
+      const crackers = tr.cracker && tr.charge && MD.resources.itemCount('deerCracker') > ((d.boss || opts.boss || MD.combat.rt.raid) ? 0 : MD.realms.nokotan.CRACKER_RESERVE);
       if (crackers) { counters = true; pDps *= tr.crackerOnly ? 3 * tr.cracker.dur / (d.interval * tr.charge.every + tr.cracker.dur) : 1 + 2 * tr.cracker.dur / (d.interval * tr.charge.every); }
       else if (tr.crackerOnly) pDps = 0; // Nokotan: no Deer Crackers, no damage
       if (MD.state.realm && MD.data.realms[MD.state.realm.current].modifiers && MD.realms.has('deerLogic')) pDps *= 1 + 2 * C.DEER_LOGIC;
@@ -1255,5 +1183,10 @@
   C.rule('victory.start', 100, 'signatures', () => MD.sig.kill());
   C.rule('victory.start', 300, 'killHeal', v => { if (v.s.killHealPct) C.healPlayer(v.s.maxHp * v.s.killHealPct); }); // Blood Devil's Hunger
   C.rule('defeat.start', 400, 'insight', c => C.gainInsight(c.en)); // Encounter Learning
+  // abilities: the engine's own rules between the realms'
+  C.rule('cast.start', 200, 'gluttonous', () => { if (MD.stats.get().gluttonous) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * 0.02); } }); // Gluttonous Form: hunger has a price
+  C.rule('ability.after', 500, 'steal', a => { if (a.tg.indexOf('steal') >= 0) C.trySteal(a.en, a.s); });
+  C.rule('ability.after', 600, 'death', a => { if (a.tg.indexOf('death') >= 0) C.deathSpell(a.id, a.en, a.s, a.info); });
+  C.rule('ability.after', 800, 'recoil', a => { if (a.tg.indexOf('recoil') >= 0) { const p = MD.state.player; p.hp = Math.max(1, p.hp - a.s.maxHp * 0.06); } }); // Kaioken
   C.rule('hit.dealt', 300, 'lifesteal', h => { if (h.opts.basic && h.s.lifesteal > 0 && h.dmg > 0) C.healPlayer(h.dmg * h.s.lifesteal); });
 })(window.MD);
