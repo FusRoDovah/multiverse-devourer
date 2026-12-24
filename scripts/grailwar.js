@@ -17,7 +17,7 @@
     run() { return MD.state.grailWar.run; },
     active() { return !!(MD.state && MD.state.grailWar && MD.state.grailWar.run); },
     unlocked() { return MD.realms.unlocked('fate') && MD.evolution.checkAll(CFG().unlock).ok; },
-    canEnter() { return GW.unlocked() && !GW.active() && !MD.raids.active() && !MD.dungeons.active() && !MD.tower.active(); },
+    canEnter() { return GW.unlocked() && !GW.active() && !MD.raids.active() && !MD.dungeons.active() && !MD.tower.active() && !MD.simrun.active(); }, // one activity at a time (v1.114.9)
 
     /* ---------- The bracket ---------- */
     period(now) { return Math.floor((now || Date.now()) / (CFG().rotateHours * 3600 * 1000)); },
@@ -270,4 +270,7 @@
   };
   // Kaleido Liner: owning Illya, Miyu and Chloe grants the Divine Protection (whatever brought the last of them)
   MD.bus.on('ability:acquired', p => { const K = MD.data.kaleidoConfig; if (MD.state && K && K.trio.indexOf(p.id) >= 0 && K.trio.every(id => MD.abilities.owned(id)) && !MD.abilities.owned('kaleidoLiner')) MD.abilities.acquire('kaleidoLiner', 'three magical girls'); });
+  /* Combat: the Holy Grail War is an activity (MD.combat.activity) */
+  MD.combat.activity({ id: 'grailWar', order: 300, flag: 'grailWar', absorb: false, fall: 'You fall in the Holy Grail War. Reforming…',
+    active: () => GW.active(), spawnPending: () => GW.spawnPending(), onVictory: () => GW.onVictory(), fail: en => GW.fail(en.name) });
 })(window.MD);

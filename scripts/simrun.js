@@ -304,6 +304,8 @@
     C.rule('player.lethal', 200, 'simrun', t => { if (t.p.hp <= 0 && t.en.hp > 0) MD.simrun.lethal(t.p, t.s); }); // Nanook's Pyre, Yaoshi's Gift
     C.rule('spawn.start', 800, 'simrun', c => MD.simrun.onSpawn(c.en)); // shields, IX's Silence, Fuli's freeze
     C.rule('heal.amount', 100, 'simrun', c => { c.v = MD.simrun.heal(c.v); }); // Overgrowth, overflow
+    C.activity({ id: 'simrun', order: 400, flag: 'simrun', absorb: false, fall: 'The simulation ends. Reforming…', // the Simulated Run is an activity
+      active: () => SR.active(), spawnPending: () => SR.spawnPending(), onVictory: () => SR.onVictory(), fail: en => SR.fail(en.name) });
     C.rule('hit.dealt', 200, 'simrun.afterHit', h => MD.simrun.afterHit(h.en, h.dmg, h.opts, h.crit));
   }
 })(window.MD);

@@ -457,8 +457,26 @@ The points of casting (v1.114.8). `canCast`/`cast` pass `c = {id, d | info, manu
 | `step.resolve` | before death checks | Noko Shikanoko's HP floor (realms 100) |
 
 A realm's own combat functions live in its module: the Deer Cracker in `MD.realms.nokotan` (realms.js), X's Flattened in
-`MD.heroX.flatten`/`flatNeed` (`MD.combat.flatStacks` only reads the status). The activity dispatch (raids, dungeons, Tower,
-Grail War, Simulated Run) and `estimate` still name modules directly; they move in the last refactor PR.
+`MD.heroX.flatten`/`flatNeed` (`MD.combat.flatStacks` only reads the status).
+
+The last points (v1.114.9): `cast.cost` (`MD.combat.manaCost(id, cost)`: Equivalent Exchange, alchemy 100), `cast.pay`
+(`C.stop`: paid in materials, alchemy 100), `ability.boost` (before `ability.scale`: the exchange's +50%, alchemy 100),
+`zone.moved` (`{from}`: Made in Abyss's ascent, abyss 100) and `attack.erased` (the fog empties the NP gauge, fate 100).
+
+**Activities.** Dungeons (100), the Infinite Tower (200), the Holy Grail War (300) and the Simulated Run (400) register with
+`MD.combat.activity({ id, order, flag, absorb, fall, active, spawnPending, onVictory(en), fail(en) })`; at most one runs at a
+time (each refuses to start while another runs). `MD.combat.activityNow()` is the one running or null: the next encounter
+comes from it, a victory or defeat hands over to it (`absorb`: Predator absorbs first; `flag`: the key on `combat:victory`
+and `combat:defeat`; `fall`: the defeat line), and zone choice, bosses, healing between fights, calibration and the Hunt
+stay off while it runs. Raids are not an activity: `rt.raid` and `MD.raids` stay core.
+
+**Adding a realm's combat rule.** Find the point in the tables (or add one where the engine has none: `C.run`/`C.stop` at
+the spot, a context object, a line in the table), pick an order between the neighbours, and register it at the end of the
+realm's script (`realms.js` for a realm without one). Read other modules at call time (`MD.x.fn()`), so tests can stub
+them. A rule must not change numbers already in the fight recording unless the change is on purpose (CLAUDE.md, Tests).
+What still names realms in combat.js: `estimate` (Great Sage's odds model has one rough term per realm, which only makes
+sense next to the others: teach it a new realm's rule there), `learning()` and `zenkaiHere()` (a raid's realm), and
+`DEER_LOGIC` (read by `estimate`).
 
 **Zones are saved by ID (v6).** Zones can be appended, inserted or reordered without breaking saves; runtime code
 uses indices through `MD.combat` helpers (`zi()`, `kills()`, `addKills()`, `bossDone()`, `maxZone()`, `zoneOpen()`,

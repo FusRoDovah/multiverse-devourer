@@ -269,4 +269,7 @@
       MD.combat.rt.phase = run.room ? 'resting' : 'dungeon'; MD.combat.rt.timer = 0.5;
     }
   };
+  /* Combat: the dungeon is an activity (MD.combat.activity) */
+  MD.combat.activity({ id: 'dungeon', order: 100, flag: 'dungeon', absorb: true, fall: 'You fall in the dungeon. Reforming…',
+    active: () => DG.active(), spawnPending: () => DG.spawnPending(), onVictory: en => DG.onVictory(en), fail: en => DG.fail('defeated by ' + en.name) });
 })(window.MD);

@@ -43,4 +43,10 @@
     },
     boost() { return C().boost; }
   };
+  /* Combat rules (MD.combat.rule): Equivalent Exchange */
+  { const C = MD.combat;
+    C.rule('cast.cost', 100, 'alchemy', c => { c.cost = AL.manaCost(c.id, c.cost); }); // covered skills cost nothing, others rebound
+    C.rule('cast.pay', 100, 'alchemy', c => !!AL.pay(c.id)); // paid in materials
+    C.rule('ability.boost', 100, 'alchemy', a => { if (C.rt.exchange && !a.echo) a.mult *= 1 + AL.boost(); }); // +50% for an exchange
+  }
 })(window.MD);

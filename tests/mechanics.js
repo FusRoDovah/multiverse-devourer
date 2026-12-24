@@ -3235,5 +3235,11 @@ ok(np(['warmonger'],wolf,{taken:50})===2&&np(['warmonger'],wolf,{taken:1e9})===4
 fresh();const rw=fight('direWolf');rw.hp=rw.maxHp=1e6;C.rt.fight.taken=10;const a={id:'test',info:{power:1},tg:['retaliate'],en:rw,s:MD.stats.get(),f:C.rt.fight,name:'Test',dealt:0};C.run('ability.after',a);
 ok(rw.hp===1e6-30,'… retaliate returns three times the damage taken this fight');
 ok(['dragonSlayer','beloved','night','warmonger','retaliate','lastShot'].every(t=>Object.values(MD.data.abilities).some(d=>d.active&&(d.active.tags||[]).indexOf(t)>=0)),'… every Noble Phantasm tag the rules read is used by an ability');}
+{fresh();ok(C.activities().join(',')==='dungeon,tower,grailWar,simrun'&&C.activityNow()===null,'activities: dungeons, the Tower, the Grail War and the Simulated Run register; none runs in a new game');
+const t0=MD.tower.active;MD.tower.active=()=>true;const now=C.activityNow();MD.tower.active=t0;ok(now&&now.id==='tower'&&now.flag==='tower'&&now.absorb,'… activityNow names the one that runs');
+let thrown=false;try{C.activity({id:'tower',order:999});}catch(e){thrown=true;}ok(thrown,'… an activity id is registered once');
+const u0=MD.grailWar.unlocked,s0=MD.simrun.active;MD.grailWar.unlocked=()=>true;const free=MD.grailWar.canEnter();MD.simrun.active=()=>true;const busy=MD.grailWar.canEnter();MD.grailWar.unlocked=u0;MD.simrun.active=s0;
+ok(free&&!busy,'Fix (v1.114.9): the Holy Grail War does not start during a Simulated Run (one activity at a time)');
+ok(C.manaCost('waterBlade',10)===MD.alchemy.manaCost('waterBlade',10),'manaCost: the cast.cost rules (Equivalent Exchange)');}
 }
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');
