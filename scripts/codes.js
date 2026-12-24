@@ -288,6 +288,8 @@
   if (MD.combat) { const C = MD.combat;
     C.rule('hit.basic', 300, 'codes.onePunch', h => { const sp = MD.codes.seriousBasic(); if (sp > 1) { h.mult *= sp; h.opts.pierce = 1; h.opts.name = '👊 Serious punch! You hit'; } });
     C.rule('hit.crit', 100, 'codes.crit', () => MD.codes.onCrit());
+    C.rule('cast.sealed', 100, 'codes.onePunch', () => !!MD.codes.sealed()); // ONE-PUNCH: skills are sealed
+    C.rule('cast.start', 100, 'codes.mentalPollution', () => { if (MD.codes.castCostsHp()) { const p = MD.state.player; p.hp = Math.max(1, p.hp - MD.stats.get().maxHp * 0.01); } }); // Youjo Senki (or ELINIUM)
     C.rule('spawn.mult', 100, 'codes.hardcore', c => { c.mult *= MD.codes.enemyMult(); }); // HARDCORE-SLIME
     C.rule('spawn.start', 600, 'codes', c => MD.codes.onSpawn(c.en)); // BEING-X-TRIAL
     C.rule('charge.visible', 100, 'codes.noSage', c => { if (MD.codes.silent()) { c.v = false; return true; } }); // NO-SAGE: nobody warns you

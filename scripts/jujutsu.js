@@ -61,6 +61,7 @@
     C.rule('attack.start', 100, 'jujutsu.domain', a => { a.dom = MD.jujutsu.domainOn(a.en); a.sure = a.dom && (a.s.simpleDomain || 0) < 1; }); // an enemy domain's attacks are sure-hit
     C.rule('attack.raw', 400, 'jujutsu.domain', a => { if (a.dom) a.raw *= MD.jujutsu.domainMult(a.en, a.s); });
     C.rule('step.enemy', 100, 'jujutsu.domain', t => { if (t.en.def.traits.domain) MD.jujutsu.step(t.dt, t.en); }); // an enemy's Domain Expansion
+    C.rule('ability.selfStatus', 100, 'jujutsu.domainClash', a => { if (a.sx.id === 'domain') MD.jujutsu.onPlayerDomain(a.en); });
     C.rule('hit.boost', 300, 'jujutsu.blackFlash', h => { if (MD.jujutsu.blackFlash()) { h.dmg *= MD.data.jujutsuConfig.blackFlash.mult; C.clog('⚫ BLACK FLASH! Cursed energy hits within a millionth of a second.', 'crit'); } });
   }
 })(window.MD);

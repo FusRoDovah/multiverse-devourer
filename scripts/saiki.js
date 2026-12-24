@@ -45,4 +45,5 @@
   };
   /* Combat rules (MD.combat.rule) */
   MD.combat.rule('victory.kill', 500, 'saiki', v => MD.saiki.onVictory(v.en, MD.combat.rt.fight.elapsed));
+  MD.combat.rule('cast.paid', 100, 'saiki.attention', c => MD.saiki.onCast(c.id)); // flashy skills draw attention
 })(window.MD);

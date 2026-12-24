@@ -80,6 +80,7 @@
   /* Combat rules (MD.combat.rule) */
   { const C = MD.combat;
     C.rule('spawn.after', 200, 'beingX', c => MD.beingX.onSpawn(c.en)); // Being X's Daily Trial
+    C.rule('cast.block', 300, 'beingX.onePrayer', c => !!MD.beingX.blocksCast(c.id)); // Daily Trial: One Prayer
     C.rule('heal.block', 100, 'beingX.noMercy', () => !!MD.beingX.blocksHeal()); // Daily Trial: No Mercy
   }
 })(window.MD);

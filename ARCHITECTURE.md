@@ -434,8 +434,31 @@ The points of spawn, victory, defeat and the helpers (v1.114.7):
 | `deal.after` | `{en, dmg, source, meter}` | DPS-METER (codes 100), styles (200) |
 | `heal.block`, `heal.amount` | `{v}` | No Mercy (beingx 100); Overgrowth (simrun 100) |
 
-Abilities, the Deer Cracker, Flattened, the activity dispatch (raids, dungeons, Tower, Grail War, Simulated Run) and `estimate`
-still name realm modules directly; they move in the next refactor PR.
+The points of casting (v1.114.8). `canCast`/`cast` pass `c = {id, d | info, manual}`; `applyAbility` passes
+`a = {id, info, act, en, s, echo, name, tg, f, mult, dealt, sx}`:
+
+| Point | When | Rules (order) |
+|---|---|---|
+| `cast.sealed` | `C.stop`, before phase and cooldown | ONE-PUNCH (codes 100) |
+| `cast.block` | `C.stop`, after crowd control | the Fool's World (akashic 100), the Devourer (between 200), One Prayer (beingx 300), arms (ultrakill 400) |
+| `cast.start` | before paying | mental pollution (codes 100), Gluttonous Form (200) |
+| `cast.paid` | after the cooldown starts | Saiki (100) |
+| `cast.blocked` | `C.stop`: the cast is spent, no effect | NICE TRY! (ultrakill 100), Serious Punch on a Calmed Nokotan (realms 200) |
+| `cast.before`, `cast.after` | around `applyAbility` | ULTRAKILL's style and coin (100); Fate (after 200) |
+| `ability.scale` | `a.mult`; `breaksBarrier` runs it too | the Parody Arc (gintama 100) |
+| `ability.mult` | `a.mult`, before the hits | the Fool's World (akashic 100), Noble Phantasm conditions (fate 200–600) |
+| `ability.after` | after the hits (`a.dealt`), by tag | devour (between 100), retaliate (fate 200), lastShot (fate 300), implant (starrail 400), steal (500), death (600), flatten (herox 700), recoil (800), erase eases the Melt Virus (fate 900) |
+| `stun.interrupt`, `stun.interrupted` | a stun interrupts a charge: before the log, after the tempo refund | the Melt Virus (fate 100); ULTRAKILL (100) |
+| `ability.selfStatus` | each self status (`a.sx`) | domain clash (jujutsu 100) |
+| `focus` | Focus Analysis | the Space Between (100) |
+| `autocast.decide` | `C.stop`: `c.v` is the decision | ULTRAKILL (100) |
+| `charge.offer` | `C.stop`: calmed instead of charging | the Deer Cracker (realms 100) |
+| `deal.guard` | `C.stop`: the damage is refused | Noko Shikanoko (realms 100) |
+| `step.resolve` | before death checks | Noko Shikanoko's HP floor (realms 100) |
+
+A realm's own combat functions live in its module: the Deer Cracker in `MD.realms.nokotan` (realms.js), X's Flattened in
+`MD.heroX.flatten`/`flatNeed` (`MD.combat.flatStacks` only reads the status). The activity dispatch (raids, dungeons, Tower,
+Grail War, Simulated Run) and `estimate` still name modules directly; they move in the last refactor PR.
 
 **Zones are saved by ID (v6).** Zones can be appended, inserted or reordered without breaking saves; runtime code
 uses indices through `MD.combat` helpers (`zi()`, `kills()`, `addKills()`, `bossDone()`, `maxZone()`, `zoneOpen()`,

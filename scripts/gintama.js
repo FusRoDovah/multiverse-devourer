@@ -49,5 +49,6 @@
     C.rule('spawn.start', 510, 'gintama', c => { if (!C.rt.raid && !MD.tower.active()) MD.gintama.onSpawn(c.en); }); // the current arc
     C.rule('charge.visible', 400, 'gintama.parody', c => { if (MD.gintama.censored()) { c.v = false; return true; } }); // the Parody Arc censors every telegraph
     C.rule('victory.kill', 800, 'gintama', () => MD.gintama.onVictory());
+    C.rule('ability.scale', 100, 'gintama.parody', a => { a.mult *= MD.gintama.abilityMult(a.id); }); // the Parody Arc
   }
 })(window.MD);

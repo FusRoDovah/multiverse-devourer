@@ -67,5 +67,30 @@
   { const C = MD.combat;
     C.rule('hit.damage', 500, 'herox.fearErosion', h => { h.dmg *= MD.heroX.erosionMult(); });
     C.rule('attack.after', 100, 'herox.fearErosion', a => MD.heroX.onHit(a.en, a.dmg));
+    /* X's Flattened (moved from combat.js, v1.114.8); MD.combat.flatStacks reads the stacks */
+    Object.assign(HX, {
+      /** Stacks needed to become two-dimensional: 10 at 0 Trust, 1 at full Trust. */
+      flatNeed() { const n = MD.data.flattenConfig.need; return Math.max(1, Math.round(n[0] + (n[1] - n[0]) * MD.heroX.frac())); },
+      flatten(en) {
+        if (en.def.traits.crackerOnly) { C.clog('▱ ' + en.name + ' shrugs off being Flattened.', 'warn'); return; }
+        const F = MD.data.flattenConfig, gain = F.base + Math.floor(MD.heroX.effective() / F.perTrust);
+        let x = en.statuses.find(y => y.id === 'flattened');
+        if (!x) { x = { id: 'flattened', t: F.dur, max: F.dur, power: 0, srcAtk: 0 }; en.statuses.push(x); }
+        x.power = Math.min(F.max, x.power + gain); x.t = F.dur;
+        const k = MD.heroX.frac(), lerp = a => a[0] + (a[1] - a[0]) * k, need = HX.flatNeed();
+        C.clog('▱ ' + en.name + ' is Flattened (' + x.power + '/' + need + ').', 'good');
+        if (x.power < need) return;
+        // Two-dimensional: a drawing cannot act (not CC: unstoppable enemies too)
+        if (en.charging && !en.def.traits.unstoppable) { en.charging = null; en.timer = 0; }
+        en.statuses = en.statuses.filter(y => y.id !== 'twoDim'); const pd = lerp(F.paper);
+        en.statuses.push({ id: 'twoDim', t: pd, max: pd, power: 0, srcAtk: 0 });
+        if (!en.boss && en.hp < en.maxHp * lerp(F.eraseBelow)) { C.clog('✦ ' + en.name + ' is folded into two dimensions — and is gone.', 'crit'); C.dealEnemy(en.hp, 'arcane', 'fingertipDimension'); }
+        else { const d = en.maxHp * lerp(F.bossBurst); C.clog('✦ ' + en.name + ' becomes two-dimensional: ' + MD.fmt(d) + ' damage!', 'crit'); C.dealEnemy(d, 'arcane', 'fingertipDimension'); }
+        x.power = Math.min(x.power, F.after);
+        MD.state.flags.flattened = true;
+        MD.bus.emit('combat:flattened', { enemy: en.id });
+      },
+    });
+    C.rule('ability.after', 700, 'herox.flatten', a => { if (a.tg.indexOf('flatten') >= 0 && a.en.hp > 0) HX.flatten(a.en); });
   }
 })(window.MD);

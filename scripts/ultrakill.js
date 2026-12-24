@@ -449,6 +449,12 @@
     C.rule('spawn.mult', 200, 'ultrakill.difficulty', c => { c.mult *= MD.ultrakill.enemyMult(); }); // Hell's difficulty and ULTRAKILL MUST DIE
     C.rule('victory.start', 400, 'ultrakill.style', v => MD.ultrakill.rewardStart(v.en)); // the style meter multiplies Essence and XP
     C.rule('victory.kill', 600, 'ultrakill', v => MD.ultrakill.onVictory(v.en, C.rt.fight.elapsed));
+    C.rule('cast.block', 400, 'ultrakill.arms', c => !!(c.d.arm && !MD.ultrakill.armUsable())); // arms work outside Hell only after Minos Prime
+    C.rule('cast.blocked', 100, 'ultrakill.niceTry', c => !!MD.ultrakill.blocksCast(c.id)); // Sisyphus Prime: "NICE TRY!"
+    C.rule('cast.before', 100, 'ultrakill.style', c => { MD.ultrakill.onCast(c.id); C.rt.ukCoinFresh = true; }); // style; a fresh coin waits for the next hit
+    C.rule('cast.after', 100, 'ultrakill.coin', () => { C.rt.ukCoinFresh = false; });
+    C.rule('stun.interrupted', 100, 'ultrakill.style', () => MD.ultrakill.onInterrupt());
+    C.rule('autocast.decide', 100, 'ultrakill', c => { const u = MD.ultrakill.shouldAutoCast(c.id, c.en); if (u !== null) { c.v = u; return true; } }); // parry timing, Slam Storage, arms
     C.rule('hit.dealt', 400, 'ultrakill.bloodIsFuel', h => { if (h.opts.basic) MD.ultrakill.onBasicHit(h.dmg); });
     C.rule('hit.dealt', 500, 'ultrakill.overheat', h => MD.ultrakill.onDealt(h.en, h.dmg)); // Geryon
   }

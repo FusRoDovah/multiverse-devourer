@@ -63,5 +63,7 @@
     C.rule('hit.damage', 1500, 'akashic.foolsWorld', h => { h.dmg *= MD.fool.dealMult(h.opts); });
     C.rule('step.allies', 400, 'akashic.foolsWorld', t => { if (t.en.hp > 0) MD.fool.combatTick(t.dt); });
     C.rule('charge.block', 100, 'akashic.foolsWorld', t => !MD.fool.canCharge(t.en));
+    C.rule('cast.block', 100, 'akashic.foolsWorld', c => !!MD.fool.blocks(c.id)); // the Fool's World seals magic
+    C.rule('ability.mult', 100, 'akashic.foolsWorld', a => { if (a.tg.indexOf('foolsWorld') >= 0) MD.fool.trigger(); }); // seal the field now
   }
 })(window.MD);
