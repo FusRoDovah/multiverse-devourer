@@ -22,7 +22,7 @@ changing code; **CHECKPOINT.md** has the status and open ideas; **CHANGELOG.md**
 
 ## Workflow
 - **Never push to main.** One branch per batch, pushed by Claude. Give the PR title and the PR description in **copyable code
-  blocks** (owner, Dec 7). The owner merges via the compare link, or asks Claude to: then open the PR, wait until both CI
+  blocks** (owner, Dec 7). The owner merges via the compare link, or asks Claude to: then open the PR, wait until all three CI
   checks pass, and merge it.
 - **Every merged change that touches the game:** bump `MD.VERSION` and `MD.VERSION_DATE` in `scripts/core.js` (minor: content,
   patch: fixes) and add a `- **vX.Y.Z** (date) — …` line to the version history in CHANGELOG.md (a test checks it). If `main`
@@ -34,6 +34,11 @@ changing code; **CHECKPOINT.md** has the status and open ideas; **CHANGELOG.md**
 ## Tests
 - `npm test` runs everything; `node tests/mechanics.js` (seconds) is the one to run after every change.
   `test:sim` (pacing bot), `test:balance` (balance bot), `test:browser` and `test:cloud` (Playwright; `npm run setup` once).
+- **Fight recorder** (`node tests/fights.js`, about a minute): thousands of fights with fixed dice, compared number for number with
+  `tests/fights.golden.json`. A **refactor** must match it without re-recording. A change to combat, enemies, abilities or other
+  numbers **on purpose** makes groups differ: check that only the expected groups changed, re-record (`--record`) and say so in
+  the PR. A new realm is not in the recording yet (`NEW`): re-record. `--only=<regex>` and `--dump=<dir>` find the first difference.
+  Record and compare on **Node 24** (CI's fights job uses it): other V8 versions round `Math.pow` differently in the last digit.
 - **CI:** `.github/workflows/tests.yml` runs every suite on each pull request and push to main. A red check means a real break.
 - **Seeds:** every runner seeds `Math.random` (`tests/seed.js`); the seed is printed and a failed run prints the replay command
   (`--seed=N`). New checks must pass for **any** seed: a check that compares numbers runs its spawns/rolls inside
