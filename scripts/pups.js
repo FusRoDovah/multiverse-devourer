@@ -103,4 +103,6 @@
       }
     }
   };
+  /* Combat rules (MD.combat.rule) */
+  MD.combat.rule('step.allies', 500, 'pups', t => { if (t.en.hp > 0) MD.pups.combatTick(t.dt, t.en); });
 })(window.MD);

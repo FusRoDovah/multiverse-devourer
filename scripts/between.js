@@ -205,6 +205,8 @@
     C.rule('hit.damage', 1100, 'between', h => { h.dmg *= MD.between.hitMult(h.en, h.opts); }); // Echo Step, devoured skills, one moment behind, the race
     C.rule('attack.avoid', 300, 'between.mirrorGuard', a => MD.between.reflect(a.en, a.label, a.mult));
     C.rule('attack.damage', 700, 'between', a => { a.dmg *= MD.between.takenMult(a.en); }); // Echo Step; the Devourer won the analysis race
+    C.rule('step.allies', 800, 'between', t => { if (t.en.hp > 0) MD.between.combatTick(t.dt, t.en); }); // copied skills, the void's hunger, Veldora's roar
+    C.rule('charge.land', 100, 'between', t => MD.between.landed(t.charge));
     C.rule('hit.dealt', 100, 'between.imaginarySpace', h => MD.between.onDealt(h.dmg, h.opts)); // Imaginary Space stores a share
   }
 })(window.MD);

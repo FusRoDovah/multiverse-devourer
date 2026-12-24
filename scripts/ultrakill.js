@@ -443,6 +443,9 @@
     C.rule('attack.avoid', 500, 'ultrakill.parry', a => !a.hidden && MD.ultrakill.parry(a.en, a.label, a.mult)); // Feedbacker
     C.rule('attack.def', 100, 'ultrakill.primes', a => { a.defMult *= MD.ultrakill.defMult(a.en); }); // Primes hit through DEF
     C.rule('attack.taken', 300, 'ultrakill.hardDamage', a => MD.ultrakill.onHitTaken(a.dmg, a.s)); // Hard Damage, the meter drains
+    C.rule('step.regen', 200, 'ultrakill', t => { t.mult *= MD.ultrakill.regenMult(); });
+    C.rule('step.allies', 900, 'ultrakill', t => { if (t.en.hp > 0) MD.ultrakill.combatTick(t.dt, t.en); }); // swords, orbs, Last Stand, V2's retreat
+    C.rule('charge.windup', 100, 'ultrakill.mustDie', t => { t.mult *= MD.ultrakill.windupMult(); }); // ULTRAKILL MUST DIE: shorter wind-ups
     C.rule('hit.dealt', 400, 'ultrakill.bloodIsFuel', h => { if (h.opts.basic) MD.ultrakill.onBasicHit(h.dmg); });
     C.rule('hit.dealt', 500, 'ultrakill.overheat', h => MD.ultrakill.onDealt(h.en, h.dmg)); // Geryon
   }
