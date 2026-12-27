@@ -1024,6 +1024,12 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fai
   await page.evaluate(() => { MD.state.items.strawberryMilk = 1; MD.state.stats.killsBy.lust = 1; const p = MD.state.realm.progress.fma || (MD.state.realm.progress.fma = { frontier: 'centralCity', zoneKills: {}, bossesDefeated: {}, lastZone: 'centralCity' }); p.bossesDefeated.centralCity = true; MD.realms.checkUnlocks(); MD.realms.travel('gintama'); MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'gintama' && /Gintama: .* Arc/.test(document.querySelector('.panel.active').textContent)), 'Gintama (secret): opens with Strawberry Milk after Lust; the Overview shows the current arc');
+  await page.evaluate(() => { MD.state.items.moonBamboo = 1; MD.state.raids.cleared.magicCompetition = 1; MD.realms.checkUnlocks(); MD.realms.travel('kaguya'); MD.ui.setTab('overview'); MD.ui.markDirty('*'); });
+  await page.waitForFunction(() => /Going Live!/.test(document.querySelector('.panel.active').textContent), null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => MD.state.realm.current === 'kaguya' && /Going Live! — New Channel/.test(document.querySelector('.panel.active').textContent)), 'Cosmic Princess Kaguya! (secret): opens with Glowing Bamboo after the Magic Competition; the Overview shows the fan rank');
+  await page.evaluate(() => { MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
+  await page.waitForFunction(() => /fans · hype/.test((document.querySelector('[data-k="kaguyaState"]') || {}).textContent || ''), null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => /fans · (hype|ENCORE)/.test((document.querySelector('[data-k="kaguyaState"]') || {}).textContent || '')), 'Going Live!: the Combat tab shows rank, fans and hype');
   await page.evaluate(() => { MD.state.walpurgis.sessions = Math.max(1, MD.state.walpurgis.sessions || 0); MD.state.items.blankDiary = 1; MD.realms.checkUnlocks(); MD.realms.travel('diaries'); MD.ui.setTab('combat'); MD.ui.markDirty('*'); });
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => MD.state.realm.current === 'diaries' && new RegExp(MD.diaries.season().name + ' in Tempest').test(document.querySelector('.panel.active').textContent)), 'The Slime Diaries (secret): opens after a Walpurgis Banquet with a Blank Diary; the Combat tab shows the season and when it turns');

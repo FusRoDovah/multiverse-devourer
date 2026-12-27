@@ -1755,6 +1755,29 @@ set(3);C.rt.phase='fighting';C.rt.fight.enemy.hp=0;C.victory();ok(st.diaries.win
 Date.now=now;MD.stats.invalidate();}
 {fresh();const st=MD.state,E=MD.evolution;const a0=MD.stats.get().atk;st.evolution.synergies.napSwordsmen=true;MD.abilities.acquire('shiroyashaSoul');MD.abilities.acquire('swordSaint');MD.stats.invalidate();const a1=MD.stats.get().atk;delete st.evolution.synergies.napSwordsmen;MD.stats.invalidate();const a2=MD.stats.get().atk;
 ok(E.synergy('napSwordsmen')===false||a1>a2*1.08,'synergies with ATK/HP percentages now apply (Swordsmen Who Would Rather Nap: '+(a1/a2).toFixed(3)+'×)');}
+// ---------- Cosmic Princess Kaguya!: Going Live! (secret realm) ----------
+{fresh();const st=MD.state,C=MD.combat,K=MD.kaguya,cf=MD.data.kaguyaConfig;st.raids.cleared.magicCompetition=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('kaguya'),'Kaguya stays hidden without Glowing Bamboo');
+st.items.moonBamboo=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('kaguya')&&MD.data.realms.kaguya.secret,'… and opens (secret) after the Magic Competition with Glowing Bamboo');
+const go=(id,dead)=>{still(()=>C.spawn(id,1));C.rt.phase='fighting';const f=C.rt.fight;if(dead)f.enemy.hp=0;return f;};
+st.kaguya.fans=5000;ok(!K.mods().dmgPct,'fans count for nothing outside the realm');MD.realms.travel('kaguya');MD.stats.invalidate();ok(K.live()&&K.rankIndex()===2&&Math.abs(K.mods().dmgPct-0.12)<1e-9&&Math.abs(K.mods().essencePct-0.16)<1e-9,'… in it, each fan rank gives +6% damage and +8% Essence');
+let f=go('overdueBill');K.onCast('a');K.onCast('b');const varied=f.show;f=go('overdueBill');K.onCast('a');K.onCast('a');K.onCast('a');ok(varied===16&&f.show===0,'show: different skills earn, repeating one bores the chat ('+varied+' vs '+f.show+')');
+f=go('overdueBill');f.show=0;let b=st.kaguya.fans;still(()=>C.defeat());ok(st.kaguya.fans===b&&st.kaguya.comebacks===0,'a boring defeat earns no fans');
+f=go('overdueBill');f.show=100;b=st.kaguya.fans;still(()=>C.defeat());ok(st.kaguya.fans===b+40&&st.kaguya.comebacks===1,'a defeat with a good show does (+'+(st.kaguya.fans-b)+')');
+f=go('overdueBill',true);st.kaguya.hype=0;b=st.kaguya.fans;still(()=>C.victory());ok(st.kaguya.fans-b>=10,'a win earns at least 10 fans');
+f=go('overdueBill');st.kaguya.hype=98;K.onCast('x');ok(K.encoreOn()&&st.kaguya.hype===0,'full hype starts an Encore');
+const hit=()=>still(()=>{const e=C.rt.fight.enemy;e.barrierUp=false;e.hp=e.maxHp=1e30;return C.hitEnemy(1,'physical',{sureHit:true});});const on=hit();st.kaguya.encore=0;const off=hit();ok(Math.abs(on/off-1.4)<0.01,'… +40% damage ('+(on/off).toFixed(2)+'×)');
+st.kaguya.encore=1;C.run('step.status',{dt:2,p:st.player,s:MD.stats.get(),f:C.rt.fight,en:C.rt.fight.enemy});ok(st.kaguya.encore===0,'… and it ends');
+f=go('lunarEnvoy');st.kaguya.hype=50;C.run('charge.land',{en:f.enemy,f,charge:{}});ok(st.kaguya.hype===20,'a Lunar Envoy\'s Silence takes 30 hype');still(()=>C.defeat());ok(st.kaguya.hype===0,'… and losing to it takes the rest');
+const pk={id:null};still(()=>C.stop('spawn.pick',pk),0);ok(pk.id==='lunarEnvoy','fame attracts envoys');st.kaguya.fans=0;ok(K.envoyChance()===0,'… an unknown channel is left alone');
+st.kaguya.fans=5000;st.realm.zone='theMoon';MD.bus.emit('zone:changed');f=go('lunarClerk',true);b=st.kaguya.fans;ok(!K.live()&&!K.mods().dmgPct&&f.enemy.rewardMult===1.5&&K.envoyChance()===0,'the Moon: nobody watches, no bonus, +50% rewards');still(()=>C.victory());ok(st.kaguya.fans===b,'… and no fans');
+st.kaguya.fans=1e4;st.kaguya.best=1e4;MD.bus.emit('raid:complete',{id:'graduationConcert',first:true});ok(st.kaguya.happy&&st.kaguya.fans===1e4+cf.raidFans,'the Graduation Concert: the Happy Ending');
+st.resources.essence=1e30;st.stats.essenceEarned=1e30;st.prestige.lifeEssence0=0;C.reset(true);MD.prestige.reincarnate(true);ok(MD.state.kaguya.fans===0&&MD.state.kaguya.hype===0&&MD.state.kaguya.happy&&MD.state.kaguya.best>=1e4,'reincarnation: fans and hype reset, best and the Happy Ending stay');
+MD.stats.invalidate();ok(Math.abs(K.mods().dmgPct-0.03)<1e-9,'… and the Happy Ending works everywhere');}
+{const cast=(id,pre)=>{MD.combat.rt.fight.elapsed=pre==null?0:pre;return MD.sig.castMult(id,MD.abilities.activeInfo(id));};
+fresh();MD.abilities.acquire('boostBazooka');MD.abilities.acquire('eightThousandYears');MD.abilities.acquire('emperorsCrest');still(()=>MD.combat.spawn('direWolf',1));const i=MD.abilities.activeInfo('boostBazooka');
+MD.sig.afterAny('waterBlade',i,1);MD.sig.afterAny('blackFlame',i,1);const a=cast('boostBazooka'),b=cast('boostBazooka');ok(Math.abs(a-1.4)<1e-9&&b===1,'Boost Bazooka: +20% per different skill since the last shot');
+ok(Math.abs(cast('eightThousandYears',10)-1.5)<1e-9&&Math.abs(cast('eightThousandYears',100)-2.5)<1e-9,'Eight Thousand Years: +5% a second, up to +150%');
+const c3=[1,2,3].map(()=>cast('emperorsCrest'));ok(c3[0]===1&&c3[1]===1&&c3[2]===MD.stats.get().critMult,'The Emperor\'s Crest: every third cast');}
 // ---------- Gintama: Genre Shift (secret realm) ----------
 {fresh();const st=MD.state,C=MD.combat,GT=MD.gintama,cf=MD.data.gintamaConfig;st.realm.progress.fma={frontier:'centralCity',zoneKills:{},bossesDefeated:{centralCity:true},lastZone:'centralCity'};st.stats.killsBy.lust=1;MD.realms.checkUnlocks();ok(!MD.realms.unlocked('gintama'),'Gintama stays hidden without Strawberry Milk');
 st.items.strawberryMilk=1;MD.realms.checkUnlocks();ok(MD.realms.unlocked('gintama')&&MD.data.realms.gintama.secret,'… and opens (secret) after Lust with Strawberry Milk');
@@ -2703,7 +2726,7 @@ MD.state.realm.current='jura';MD.state.realm.zone='sealedCave';
 console.log('Ability overhaul phase 4 (v1.102.0)');
 {const A=MD.abilities,D=MD.data,AB=D.abilities,C=MD.combat,S=MD.sig,DG=MD.dungeons,SH=MD.shadows,EI=MD.eidolons;
 const er={};for(const r in D.realms)for(const z of D.realms[r].zones){for(const p of z.pool||[])er[p.enemy]=er[p.enemy]||r;if(z.boss)er[z.boss]=er[z.boss]||r;}
-const R4=['gachiakuta','eminence','sololeveling','delicious','jujutsu','mashle','frieren','saiki','abyss','quartet','fma','gintama','shield','akashic','starrail','between'];
+const R4=['gachiakuta','eminence','sololeveling','delicious','jujutsu','mashle','frieren','saiki','abyss','quartet','fma','gintama','shield','akashic','starrail','kaguya','between'];
 const realm=id=>{const x=AB[id],s=x.source||{},Rd=s.raid&&D.raids[s.raid],dg=s.dungeon&&D.dungeons[s.dungeon],it=s.item&&D.equipment[s.item];return x.realm||s.realm||(Rd&&Rd.realm)||(dg&&dg.realm)||(it&&it.realm)||er[s.enemy];};
 const need=Object.keys(AB).filter(id=>['unique','ultimate'].indexOf(AB[id].rarity)>=0&&R4.indexOf(realm(id))>=0);
 const miss=need.filter(id=>!S.def(id)&&!S.NATIVE[id]);ok(need.length>=80&&!miss.length,'every Unique and Ultimate from Gachiakuta to The Space Between (secret realms too) has its own rule ('+need.length+')'+(miss.length?' — missing '+miss.join(', '):''));
@@ -3206,10 +3229,10 @@ MD.state.dash.best=1234;MD.prestige.reincarnate(true);ok(MD.state.dash.best===12
 // Combat rules (v1.114.4): realm rules register at named points of the engine, in a fixed order (ARCHITECTURE.md §7)
 console.log('— Combat rules');
 {const C=MD.combat;
-ok(C.rulesAt('hit.damage').join(',')==='100 rareFinds.finger,200 jojo.standRules,300 fate.classAffinity,400 timeStop,500 herox.fearErosion,600 nokotan.calmed,700 fate.andersen,800 fate.meltVirus,900 fate.melted,1000 starrail.weaknessBreak,1100 between,1200 nokotan.deerLogic,1300 flattened,1400 shield,1500 akashic.foolsWorld,1600 signatures,1700 simrun,1800 ultrakill,1900 allies','hit.damage: every multiplier in the order of v1.114.3');
+ok(C.rulesAt('hit.damage').join(',')==='100 rareFinds.finger,200 jojo.standRules,300 fate.classAffinity,400 timeStop,500 herox.fearErosion,600 nokotan.calmed,700 fate.andersen,800 fate.meltVirus,900 fate.melted,1000 starrail.weaknessBreak,1100 between,1200 nokotan.deerLogic,1300 flattened,1400 shield,1450 kaguya.encore,1500 akashic.foolsWorld,1600 signatures,1700 simrun,1800 ultrakill,1900 allies','hit.damage: every multiplier in the order of v1.114.3');
 ok(['hit.start','hit.guard','hit.basic','hit.affinity','hit.sureCrit','hit.critMult','hit.crit','hit.boost','hit.damage','hit.dealt'].every(p=>C.rulesAt(p).length>0),'every point of a hit has its rules');
 let thrown=0;try{C.rule('hit.damage',400,'test.taken',()=>{});}catch(e){thrown++;}try{C.rule('hit.damage',401,'timeStop',()=>{});}catch(e){thrown++;}
-ok(thrown===2&&C.rulesAt('hit.damage').length===19,'a taken order or id is refused');
+ok(thrown===2&&C.rulesAt('hit.damage').length===20,'a taken order or id is refused');
 C.rule('test.point',20,'b',c=>{c.l.push('b');return true;});C.rule('test.point',10,'a',c=>{c.l.push('a');});C.rule('test.point',30,'c',c=>{c.l.push('c');});
 const c={l:[]};ok(C.stop('test.point',c)&&c.l.join('')==='ab','stop: lowest order first, ends at the first rule that returns true');
 c.l=[];C.run('test.point',c);ok(c.l.join('')==='abc','run: every rule, in order');
@@ -3226,7 +3249,7 @@ ok(C.rulesAt('step.allies').join(',')==='100 fate.noblePhantasm,200 tempest,300 
 {fresh();const e3=fight('direWolf'),has0=MD.realms.has;MD.realms.has=id=>id==='deerLogic'||has0(id);
 const dist=still(()=>C.stop('enemy.act',{en:e3}),0),calm=still(()=>C.stop('enemy.act',{en:e3}));MD.realms.has=has0;
 ok(dist===true&&!calm&&C.rt.clog.some(l=>/distracted/.test(l.text)),'Nokotan: deer logic can distract an enemy from its attack');}
-ok(C.rulesAt('spawn.start').join(',')==='100 between,200 fate.newFight,300 starrail.toughness,400 fate.kaleido,500 realms,510 gintama,520 diaries,600 codes,700 system.penaltyZone,800 simrun,900 konosuba.cabbage'&&C.rulesAt('victory.kill').join(',')==='100 tempest,200 pups,300 shadows,400 senshi,500 saiki,600 ultrakill,700 quartet,800 gintama,900 diaries,1000 codes'&&C.rulesAt('defeat.start').join(',')==='100 codes,200 styles.report,300 dragonball.zenkai,400 insight,500 rareFinds'&&C.rulesAt('charge.visible').join(',')==='100 codes.noSage,200 stoppedClock,300 abyss.numb,400 gintama.parody','spawn, victory, defeat and telegraphs: rules in the order of v1.114.6');
+ok(C.rulesAt('spawn.start').join(',')==='100 between,200 fate.newFight,300 starrail.toughness,400 fate.kaleido,500 realms,510 gintama,520 diaries,530 kaguya,600 codes,700 system.penaltyZone,800 simrun,900 konosuba.cabbage'&&C.rulesAt('victory.kill').join(',')==='100 tempest,200 pups,300 shadows,400 senshi,500 saiki,600 ultrakill,700 quartet,800 gintama,850 kaguya,900 diaries,1000 codes'&&C.rulesAt('defeat.start').join(',')==='100 codes,200 styles.report,300 dragonball.zenkai,400 insight,500 rareFinds,600 kaguya'&&C.rulesAt('charge.visible').join(',')==='100 codes.noSage,200 stoppedClock,300 abyss.numb,400 gintama.parody','spawn, victory, defeat and telegraphs: rules in the order of v1.114.6');
 {fresh();const P=MD.state.player;fight('direWolf');P.hp=1;const b0=MD.beingX.blocksHeal;MD.beingX.blocksHeal=()=>true;C.healPlayer(50);const blocked=P.hp===1;MD.beingX.blocksHeal=b0;C.healPlayer(50);ok(blocked&&P.hp>1,'heal.block: a rule that returns true stops the heal (Daily Trial: No Mercy)');}
 {const np=(tg,en,f)=>{const a={id:'test',info:{power:1},tg,en,s:{maxHp:100},f:f||{taken:0},mult:1,name:'Test'};C.run('ability.mult',a);return a.mult;},wolf={name:'Wolf',boss:false,def:{traits:{}}};
 ok(np(['dragonSlayer'],{name:'Dragon',boss:false,def:{traits:{dragon:true}}})===2&&np(['dragonSlayer'],wolf)===1,'Noble Phantasm: Dragon-Slayer ×2 against a dragon only');

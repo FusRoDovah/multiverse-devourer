@@ -52,6 +52,7 @@ data/starrail.js           secret realm Honkai: Star Rail (Weakness Break, Paths
 data/between.js            the final realm The Space Between (original; secret, opens after every other realm): Echoes, mirrors, the Devourer (scripts/between.js; load after every realm file)
 data/akashic.js            realm Akashic Records of Bastard Magic Instructor (The Fool's World seal; scripts/akashic.js)
 data/shield.js             realm The Rising of the Shield Hero (Legendary Shield: 10% own damage, counters, party; scripts/shield.js)
+data/kaguya.js             secret realm Cosmic Princess Kaguya! (Going Live!: fans, hype, Encore, lunar envoys; scripts/kaguya.js)
 data/gintama.js            secret realm Gintama (Genre Shift: Comedy / Serious / Parody arcs; scripts/gintama.js)
 data/fma.js                realm Fullmetal Alchemist (Equivalent Exchange: skills paid in materials; scripts/alchemy.js)
 data/quartet.js            secret realm Isekai Quartet (Band Together!: home worlds in the loadout; scripts/quartet.js)
@@ -128,6 +129,7 @@ scripts/akashic.js         Fool's World: canCast blocks magic while sealed, hitE
 scripts/starrail.js        Honkai: Star Rail: Weakness Break (spawn Toughness, hitEnemy), Paths (stats mods), implants, God Mode grant, Ice Elation
 scripts/between.js         The Space Between: Echo rules (realms.has sees them), mirrors, the Devourer (solo-damage copy, devour back, seal, behind, race), skills
 scripts/shield.js          Shield Hero: own hits ×0.1 (hitEnemy), −30% taken and counter blows (enemyAttack), Raphtalia/Filo (fightStep), stat shieldCounter
+scripts/kaguya.js          Cosmic Princess Kaguya!: show points per fight → fans (won or lost) and hype; fan rank mods, Encore, envoys, the quiet Moon, Happy Ending
 scripts/gintama.js         Gintama: arcs every 12 zone wins; enemy changes at spawn, player mods, parody skill boost, censored telegraphs
 scripts/alchemy.js         Fullmetal Alchemist: Equivalent Exchange (combat.canCast/cast pay materials, +50%; Philosopher's Stone)
 scripts/quartet.js         Isekai Quartet: counts the four worlds among the loadout's home realms (MD.statistics.homeOf)
@@ -257,6 +259,7 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   diaries:{ wins:{ season: n } }   // The Slime Diaries (default-filled, kept on reincarnation)
   akashic:{ seals, sealedHits, fizzles }   // Fool's World counters (default-filled)
   shield:{ counters, best }   // Shield Hero (default-filled, kept on reincarnation)
+  kaguya:{ fans, best, hype, encore, encores, comebacks, happy }   // Going Live! (default-filled; reincarnation resets fans, hype, encore; per fight: rt.fight.show)
   gintama:{ arc, left, episodes }   // Gintama: Genre Shift (default-filled, kept on reincarnation)
   alchemy:{ exchanges, stone, paid:{ itemId: n } }   // Fullmetal Alchemist (default-filled, kept on reincarnation)
   abyss:{ level, until, ascents, worst, deepest }   // Made in Abyss: the strain of ascending (default-filled, kept on reincarnation)
@@ -381,7 +384,7 @@ between its neighbours; `MD.combat.rulesAt(point)` lists a point's rules. A file
 | `hit.affinity` | on `h.aff` | SILVER-WOLF Exploit (styles 100) |
 | `hit.sureCrit` | may set `h.sureCrit`, on `h.dmg` | System Assassin (100), Lan's Arrow (simrun 200) |
 | `hit.critMult` | a crit, on `h.critMult` | crit armour (simrun 100) |
-| `hit.crit` | a crit not by an ally | codes (100), statistics (200), Rare Finds (300) |
+| `hit.crit` | a crit not by an ally | codes (100), statistics (200), Rare Finds (300), kaguya (400) |
 | `hit.boost` | before the damage roll | domain damage (jujutsu 100), Frieren's release (200), Black Flash (jujutsu 300) |
 | `hit.damage` | after analysis and insight | 100–1900: `MD.combat.rulesAt('hit.damage')` (tested in tests/mechanics.js) |
 | `hit.dealt` | after `dealEnemy` | Imaginary Space (100), simrun (200), lifesteal (300), ULTRAKILL (400, 500) |
@@ -403,13 +406,13 @@ The points of `fightStep` (v1.114.6), with context `t = {en, s, p, f, dt, mult, 
 | Point | When | Rules (order) |
 |---|---|---|
 | `step.regen` | `t.mult` on regeneration | signatures (100), ULTRAKILL (200) |
-| `step.status` | before the potion | Melt Virus drain (fate 100) |
+| `step.status` | before the potion | Melt Virus drain (fate 100), the Encore's clock and close calls (kaguya 200) |
 | `step.potion` | `t.mult` on a Full Potion | Meltlilith's numbness (fate 100) |
 | `step.allies` | after auto-cast; each rule checks `en.hp > 0` | Noble Phantasm (fate 100), Tempest (200), Raphtalia and Filo (shield 300), the Fool's World (akashic 400), pups (500), signatures (600), Shadow Army (700), the Space Between (800), ULTRAKILL (900) |
 | `basic.landed` | a basic attack dealt damage | NP gauge (fate 100) |
 | `charge.block` | `C.stop`: true, no charged attack | the Fool's World (akashic 100), signatures (200) |
 | `charge.windup` | `t.mult` on the wind-up | ULTRAKILL MUST DIE (100) |
-| `charge.land` | a charge lands (`t.charge`) | the Space Between (100) |
+| `charge.land` | a charge lands (`t.charge`) | the Space Between (100), an envoy's Silence (kaguya 200) |
 | `enemy.act` | `C.stop`: true, no normal attack | deer logic (realms 100) |
 | `step.enemy` | after the enemy's turn | an enemy's Domain Expansion (jujutsu 100) |
 | `player.lethal` | each rule checks `p.hp <= 0 && en.hp > 0` | Shenron (rareFinds 100), Simulated Run (200), Undying (300), signatures (400), the bracelet (500), Mooncocoon (starrail 600) |
@@ -419,15 +422,15 @@ The points of spawn, victory, defeat and the helpers (v1.114.7):
 
 | Point | Context | Rules (order) |
 |---|---|---|
-| `spawn.pick` | `{id}`; `C.stop`: the first rule that sets `id` wins | fated Stand users (stands 100), Season's Cabbage (trade 200) |
+| `spawn.pick` | `{id}`; `C.stop`: the first rule that sets `id` wins | fated Stand users (stands 100), Season's Cabbage (trade 200), lunar envoys (kaguya 300) |
 | `spawn.mult` | `{mult}` on enemy HP and ATK | HARDCORE-SLIME (codes 100), Hell's difficulty (ultrakill 200) |
-| `spawn.start` | `{en, d}`, after `rt.fight` exists | between (100), fate (200, 400), starrail (300), the realm's modifiers (realms 500), Gintama (510), diaries (520), codes (600), System (700), simrun (800), cabbage (900) |
+| `spawn.start` | `{en, d}`, after `rt.fight` exists | between (100), fate (200, 400), starrail (300), the realm's modifiers (realms 500), Gintama (510), diaries (520), kaguya (530), codes (600), System (700), simrun (800), cabbage (900) |
 | `spawn.ready` | after `playerStatuses` reset | the Eminence in Shadow's ambush (realms 100) |
 | `spawn.after` | after Named Monsters, before `sig.start` | Rare Finds (100), Being X (200) |
 | `victory.start` | `v = {en, d, s, mult}` | signatures (100), Chainsaw Man's Blood (realms 200), kill heal (300), ULTRAKILL's style meter (400) |
 | `victory.xp` | `v.mult` on XP | Solo Leveling's System (shadows 100) |
 | `victory.kill` | after drops and Named Monsters | 100–1000: `MD.combat.rulesAt('victory.kill')` (tested) |
-| `defeat.start` | `{en, reason}` | codes (100), the Analysis Report (styles 200), Zenkai (realms 300), Insight (400), Rare Finds (500) |
+| `defeat.start` | `{en, reason}` | codes (100), the Analysis Report (styles 200), Zenkai (realms 300), Insight (400), Rare Finds (500), fans for a lost fight (kaguya 600) |
 | `insight.gain` | `{en, n}` | Subaru's Tracksuit (rareFinds 100) |
 | `player.cc` | `{god, numb}`, for `disabled()` | God Mode (starrail 100), Meltlilith's numbness (fate 200) |
 | `charge.visible` | `{en, v}`; `C.stop`: `v` is the answer | NO-SAGE (codes 100), Stopped Clock (200), Made in Abyss (abyss 300), the Parody Arc (gintama 400) |
@@ -444,11 +447,11 @@ The points of casting (v1.114.8). `canCast`/`cast` pass `c = {id, d | info, manu
 | `cast.start` | before paying | mental pollution (codes 100), Gluttonous Form (200) |
 | `cast.paid` | after the cooldown starts | Saiki (100) |
 | `cast.blocked` | `C.stop`: the cast is spent, no effect | NICE TRY! (ultrakill 100), Serious Punch on a Calmed Nokotan (realms 200) |
-| `cast.before`, `cast.after` | around `applyAbility` | ULTRAKILL's style and coin (100); Fate (after 200) |
+| `cast.before`, `cast.after` | around `applyAbility` | ULTRAKILL's style and coin (100); Fate (after 200); Going Live! (after: kaguya 300) |
 | `ability.scale` | `a.mult`; `breaksBarrier` runs it too | the Parody Arc (gintama 100) |
 | `ability.mult` | `a.mult`, before the hits | the Fool's World (akashic 100), Noble Phantasm conditions (fate 200–600) |
 | `ability.after` | after the hits (`a.dealt`), by tag | devour (between 100), retaliate (fate 200), lastShot (fate 300), implant (starrail 400), steal (500), death (600), flatten (herox 700), recoil (800), erase eases the Melt Virus (fate 900) |
-| `stun.interrupt`, `stun.interrupted` | a stun interrupts a charge: before the log, after the tempo refund | the Melt Virus (fate 100); ULTRAKILL (100) |
+| `stun.interrupt`, `stun.interrupted` | a stun interrupts a charge: before the log, after the tempo refund | the Melt Virus (fate 100); ULTRAKILL (100), kaguya (200) |
 | `ability.selfStatus` | each self status (`a.sx`) | domain clash (jujutsu 100) |
 | `focus` | Focus Analysis | the Space Between (100) |
 | `autocast.decide` | `C.stop`: `c.v` is the decision | ULTRAKILL (100) |

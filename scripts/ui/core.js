@@ -110,6 +110,7 @@
       B.on('avatar:changed', () => { U.updatePfp(); U.markDirty('combat'); });
       B.on('state:loaded', () => U.updatePfp());
       B.on('diaries:season', p => { U.markDirty('combat', 'overview'); const s = MD.data.diariesConfig.seasons.find(x => x.id === p.season); if (s && MD.diaries.active()) U.toast('📔 ' + s.icon + ' <b>' + esc(s.name) + '</b> comes to Tempest.', 'info'); });
+      B.on('kaguya:rank', p => { U.markDirty('combat', 'overview'); U.toast('🎤 New fan rank: <b>' + esc(MD.data.kaguyaConfig.ranks[p.rank].name) + '</b>', 'good'); });
       B.on('gintama:arc', p => { U.markDirty('combat', 'overview'); const d = MD.data.gintamaConfig.arcs[p.arc]; U.toast('📺 Next episode: ' + d.icon + ' <b>' + esc(d.name) + '</b>', 'info'); });
       B.on('dungeon:secret', p => { U.markDirty('dungeons', 'abilities', 'inventory', 'combat'); U.modal({ title: '✧ Dungeon secret', html: '<p>At the bottom of <b>' + esc(MD.data.dungeons[p.id].name) + '</b> you find <b>' + esc(p.name) + '</b>.</p>', buttons: [{ label: 'Wonderful', cls: 'primary' }] }); });
       B.on('ciel:changed', () => U.markDirty('dungeons', 'raids'));

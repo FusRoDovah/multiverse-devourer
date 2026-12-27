@@ -1,7 +1,7 @@
 # CLAUDE.md — Multiverse Devourer
 
 A browser idle RPG (an unofficial, non-commercial fan game): you start as a slime with Predator and Great Sage and devour
-your way across 32 realms, each a tribute to a series. Owner: FusRoDovah. Claude writes almost all code, text and docs;
+your way across 33 realms, each a tribute to a series. Owner: FusRoDovah. Claude writes almost all code, text and docs;
 the owner decides direction, reviews and merges. Read **ARCHITECTURE.md** (structure, save schema, how systems talk) before
 changing code; **CHECKPOINT.md** has the status and open ideas; **CHANGELOG.md** has every version and the feature log.
 
