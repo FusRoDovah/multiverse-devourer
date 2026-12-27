@@ -700,6 +700,21 @@
       after(c) { c.sg.friends = 3; }, deal(c) { if (!c.opts || !c.opts.basic || !c.sg.friends) return 1; c.sg.friends--; if (c.en.hp > 0) MD.combat.dealEnemy(c.s.atk, 'holy', 'silverSoul'); return 1; } },
     lakeToya: { text: 'It cuts what he means to cut: every basic attack this fight adds +1% damage (up to +30%)',
       deal(c) { if (!c.opts || c.opts.source === 'ally') return 1; const m = 1 + Math.min(0.3, 0.01 * (c.sg.n || 0)); if (c.opts.basic) c.sg.n = (c.sg.n || 0) + 1; return m; } },
+    // ---- Cosmic Princess Kaguya!
+    raiTraps: { text: 'The trap stays set: the next attack that reaches you within 8 s springs it (3× ATK)',
+      after(c) { c.sg.until = c.f.elapsed + 8; },
+      taken(c) { if (c.sg.until > c.f.elapsed) { c.sg.until = 0; if (c.en.hp > 0) { MD.combat.dealEnemy(c.s.atk * 3, 'lightning', 'raiTraps'); log('🪤 ' + c.en.name + ' steps into the trap.', 'good'); } } return 1; } },
+    emperorsCrest: { text: 'The crest opens slowly: every third cast in a fight is a guaranteed critical hit that ignores all armour',
+      castMult(c) { c.sg.n = (c.sg.n || 0) + 1; if (c.sg.n % 3) return 1; c.pierce = 1; log('👁 The red crest opens.', 'crit'); return c.s.critMult; } },
+    boostBazooka: {
+      text: c => ['Teamwork: every different skill you cast since the last shot loads the bazooka, +20% damage each (up to +80%)', 'Both lanes at once: +30% each (up to +150%)'][Math.min(1, c.stage)],
+      castMult(c) { const n = Object.keys(c.sg.seen || {}).length; c.sg.seen = {}; return 1 + Math.min(c.stage ? 1.5 : 0.8, n * (c.stage ? 0.3 : 0.2)); },
+      afterAny(c) { if (c.id === 'boostBazooka') return; const g = c.f.sig.boostBazooka = c.f.sig.boostBazooka || {}; (g.seen = g.seen || {})[c.id] = true; } },
+    eightThousandYears: { text: 'She can wait: +5% damage for every second since its last cast in this fight (up to +150%)',
+      castMult(c) { const m = 1 + Math.min(1.5, 0.05 * (c.f.elapsed - (c.sg.last || 0))); c.sg.last = c.f.elapsed; return m; } },
+    oneMoreSong: {
+      text: c => ['Encore: every other skill you have on cooldown comes back 3 s sooner', 'The song never ends: 5 s sooner, and you heal 10% of your max HP'][Math.min(1, c.stage)],
+      after(c) { const cd = rt().cooldowns; for (const k in cd) if (k !== 'oneMoreSong') cd[k] = Math.max(0, cd[k] - (c.stage ? 5 : 3)); if (c.stage) MD.combat.healPlayer(c.s.maxHp * 0.1); } },
     // ---- The Rising of the Shield Hero
     soulEaterShield: { text: 'It eats: every blow you take restores mana equal to 3% of its power',
       taken(c) { MD.resources.addMana(c.en.atk * (c.mult || 1) * 0.03); return 1; } },

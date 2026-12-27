@@ -47,7 +47,7 @@ To move a game, use **Settings → Export** in one and **Settings → Import** i
 - Settings: save, export/import, reset, number format.
 
 ## Status
-A complete idle RPG with 32 realms (ten of them secret, the last one included), raids, roguelike dungeons, the Infinite Tower and the weekly Multiverse Rift, two prestige layers (reincarnation and True Dragon Ascension), the town of Tempest, achievements, codes and three save slots. See `CHECKPOINT.md` for the status and what is next, `CHANGELOG.md` for every version, and `ARCHITECTURE.md` for how the code is organised. Privacy: [privacy.html](privacy.html).
+A complete idle RPG with 33 realms (eleven of them secret, the last one included), raids, roguelike dungeons, the Infinite Tower and the weekly Multiverse Rift, two prestige layers (reincarnation and True Dragon Ascension), the town of Tempest, achievements, codes and three save slots. See `CHECKPOINT.md` for the status and what is next, `CHANGELOG.md` for every version, and `ARCHITECTURE.md` for how the code is organised. Privacy: [privacy.html](privacy.html).
 
 ## Tests (optional, need Node.js 18+)
 One-time setup in the project folder:
@@ -104,6 +104,7 @@ Every realm is a tribute to a series. All of them belong to their creators and r
 - **The Slime Diaries** — Shiba (manga), based on Fuse's story with character designs by Mitz Vah
 - **Honkai: Star Rail** — HoYoverse (miHoYo)
 - **ULTRAKILL** — Arsi "Hakita" Patala (Hakita), published by New Blood Interactive
+- **Cosmic Princess Kaguya!** — Shingo Yamashita (director, screenplay), Saeri Natsuo (screenplay); Studio Colorido and Studio Chromato; Netflix
 - **The Space Between** — an original world made for this game (no series); the final realm
 - **Isekai Quartet** — Studio Puyukai and Kadokawa, with the works of Natsume Akatsuki, Kugane Maruyama, Tappei Nagatsuki and Carlo Zen
 

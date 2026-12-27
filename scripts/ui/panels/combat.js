@@ -125,6 +125,8 @@
           return '<div class="event-strip" role="note">✦ ' + (MD.realms.has('weaknessBreak') ? '<b>Weakness Break</b> — weak elements wear Toughness down; a break stuns and opens a +25% window · ' : '') + 'Path: ' + (p ? P[p].icon + ' <b>' + esc(P[p].name) + '</b>' : 'none') + ' (slot W)</div>'; })() : '') +
         U.ukStrip() +
         (MD.between.inRealm() ? '<div class="event-strip finale" role="note">🔊 <b>Echoes</b> — every enemy here brings a rule from its world. <span data-k="betweenState"></span></div>' : '') +
+        (MD.kaguya.active() ? '<div class="event-strip" role="note">' + (MD.kaguya.quiet() ? '🌕 <b>No signal</b> — nobody watches on the Moon: no fan bonus, +50% Essence and XP.'
+          : '🎤 <b>Going Live!</b> <span class="mono" data-k="kaguyaState"></span> — mix skills, crit, interrupt: a good show earns fans, won or lost.') + '</div>' : '') +
         (MD.gintama.active() && !MD.combat.rt.raid ? '<div class="event-strip" role="note">' + MD.gintama.def().icon + ' <b>' + esc(MD.gintama.def().name) + '</b> — ' + esc(MD.gintama.def().desc) + '</div>' : '') +
         (MD.abyss.level() ? '<div class="event-strip abyss-strip" role="note">🩸 <b>Strain of ascending</b> (layer ' + MD.abyss.level() + ': ' + esc(MD.data.abyssConfig.layers[MD.abyss.level()]) + ') — −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP' + (MD.abyss.numb() ? ', no telegraphs' : '') + ' · <span class="mono" data-until="' + MD.state.abyss.until + '">' + MD.fmtTime(MD.abyss.left()) + '</span> left</div>' : '') +
         '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || MD.simrun.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
@@ -210,6 +212,7 @@
         if (tr.caster && MD.fool.active()) bits.push('Caster: its spells fizzle while sealed');
         if (MD.shield.active()) bits.push('🛡 Legendary Shield: your hits 10%; every hit you take is countered (×' + MD.shield.counterMult().toFixed(1) + ' ATK); Raphtalia and Filo strike');
         if (en.tough != null && MD.starrail.active()) { const els = Object.keys(en.def.affinity).filter(e => en.def.affinity[e] > 1); bits.push(MD.starrail.broken(en) ? '💥 Broken: +25% damage taken' : 'Toughness ' + Math.ceil(en.tough) + '/' + en.toughMax + ' · weak to ' + (MD.starrail.godMode() ? 'everything (God Mode)' : els.length ? els.map(e => MD.data.elements[e].icon).join('') : 'nothing')); }
+        if (MD.kaguya.live()) bits.push(MD.kaguya.encoreOn() ? '🎶 ENCORE +40% (' + MD.state.kaguya.encore.toFixed(0) + 's)' : '🎤 Hype ' + Math.round(MD.state.kaguya.hype) + '%');
         if (MD.gintama.active()) { const d = MD.gintama.def(); bits.push(d.icon + ' ' + d.name + ' · ' + MD.state.gintama.left + ' wins to the next episode'); }
         if (MD.alchemy.active()) { const ex = MD.alchemy.stone() ? 'the Philosopher\'s Stone' : MD.alchemy.material(); bits.push('⚗ Equivalent Exchange: ' + (ex ? 'casts paid with ' + esc(MD.data.items[ex] ? MD.data.items[ex].name + ' (' + fmt(MD.resources.itemCount(ex)) + ')' : ex) + ', +50% damage' : 'nothing to pay with — double mana')); }
         if (MD.quartet.active()) { const w = MD.quartet.worlds(); bits.push('🔴 Quartet ' + w.length + '/4 (' + (w.length ? '+' : '') + Math.round(100 * MD.data.quartetConfig.perWorld * (w.length - 1)) + '% damage)'); }
@@ -261,6 +264,7 @@
       }
       if (k.trustc) setText(k.trustc, String(Math.floor(MD.state.trust.value)));
       if (k.betweenState) setHTML(k.betweenState, U.betweenState());
+      if (k.kaguyaState) { const K = MD.kaguya, S = MD.state.kaguya; setText(k.kaguyaState, K.rank().name + ' · ' + fmt(S.fans) + ' fans · ' + (K.encoreOn() ? 'ENCORE +40% (' + S.encore.toFixed(0) + 's)' : 'hype ' + Math.round(S.hype) + '%')); }
       if (k.foolState) setText(k.foolState, !MD.combat.rt.fight ? '' : MD.fool.sealed() ? '· SEALED ' + MD.fool.left().toFixed(0) + 's' : '· seal in ' + MD.fool.left().toFixed(0) + 's');
       if (k.cabbageLeft) { const left = MD.cabbage.endsAt() - Date.now(); if (left <= 0 || !MD.cabbage.active()) U.markDirty('combat'); else setText(k.cabbageLeft, MD.fmtTime(left / 1000)); }
       else if (MD.cabbage.active() && MD.cabbage.unlocked() && !MD.combat.rt.raid && U._cabbageOn !== true) { U._cabbageOn = true; U.markDirty('combat'); }

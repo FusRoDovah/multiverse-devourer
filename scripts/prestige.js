@@ -90,6 +90,7 @@
       // Ciel's operations need cleared raids / opened dungeons again: switch them off instead of failing later
       if (st.ciel.dungeon.on || st.ciel.raid.on) { st.ciel.dungeon.on = false; st.ciel.raid.on = false; MD.log('◈ Ciel paused her operations: this life has to clear its dungeons and raids again.', 'sage'); }
       st.walpurgis.current = null; // a banquet in progress is abandoned (favour stays)
+      st.kaguya.fans = 0; st.kaguya.hype = 0; st.kaguya.encore = 0; // a new life is a new channel (best rank, counters and the Happy Ending stay)
       st.trust.value = 0; st.zenkai.stacks = 0; st.heroAssoc.points = 0; // Zenkai lives in the body: a new body starts over (best is remembered) // a reborn slime has no reputation (best Trust is remembered; hero powers stay)
       MD.system.onReincarnate(); // the System stays; an unfinished Job Change trial is cancelled
       MD.simrun.onReincarnate(); // records stay; an open run (only possible in a forced reset) ends

@@ -5,7 +5,7 @@ losing structure (Claude Code reads CLAUDE.md by itself). Standing rules and the
 and the feature log: **CHANGELOG.md**. Sections: status → tests and tools.
 
 ## Status and what is next
-- **All phases done** (0 architecture … 5 polish) plus every content batch since: 32 realms (10 secret, the final realm The Space Between included), minigames, Technology
+- **All phases done** (0 architecture … 5 polish) plus every content batch since: 33 realms (11 secret, the final realm The Space Between included), minigames, Technology
   tree, Pups, Loops, Walpurgis, Gamblers' Den, Holy Grail War, Tower, dungeons with F40/F100 secrets.
 - **Realm queue** (owner, Dec 5, in order): ✅ **Solo Leveling** (Shadow Extraction: a shadow army) · ✅ **Delicious in Dungeon**
   (cooking monsters, tied to Shion's Kitchen) · ✅ **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · ✅ **Mashle: Magic and
@@ -19,6 +19,7 @@ and the feature log: **CHANGELOG.md**. Sections: status → tests and tools.
   - Secret: ✅ **Gintama** (v1.59.0; Genre Shift: comedy / serious / parody arcs with their own modifiers; parodies must be original
     jokes, never copied material; "censored" lines) · **Isekai Quartet** (the casts of KonoSuba, Overlord, Re:Zero and Youjo
     Senki in one school class; ✅ v1.57.0).
+- ✅ **Cosmic Princess Kaguya!** (owner, Dec 27; secret, v1.115.0; Going Live!: fans, hype, Encore; you can lose a fight and still win fans).
 - **Realm ideas not scheduled:** Mob Psycho 100 (???% emotion gauge) · Hunter × Hunter (Nen vows) · Demon Slayer (Breathing
   styles, dawn deadline) · Attack on Titan (nape weak point, ODM gas) · One Piece (one Devil Fruit per life, Haki) · Dr. Stone
   (science tree into Technology) · Hell's Paradise (five-elements Tao cycle); silly: The Way of the Househusband, Sakamoto Days,
