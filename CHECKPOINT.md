@@ -67,6 +67,14 @@ and the feature log: **CHANGELOG.md**. Sections: status → tests and tools.
   like the lore codes (plain list in the private project doc, not CODES.md — the repo is public); rewards scale with progress
   (e.g. 30 minutes of Essence income, a few Grail Shards) or are cosmetic (titles, emblems, a code achievement); optional soft
   expiry by the player's clock. Avoid big power rewards (Servants, gear, Divine Protections).
+- **Future: a complete rebalancing (owner, Dec 29: "at some point so players don't snowball so hard").** Not now. What we know: a late
+  save ends a zone fight in 0.1–0.3 s, a boss often dies to the first hit, and the +% pools are so large that a new +40% Essence is
+  worth about ×1.02. When it is picked up: measure with the balance bot first, then look at the additive pools, the separate
+  multipliers (`sep` in stats.js), the reward curve (threat.js) and skill upgrade growth together. Until then new content avoids
+  large multipliers that work everywhere.
+- **Idea (owner, Dec 29, "on the idea list please"): a Back to the Future / DeLorean reference — or pop-culture references in general.**
+  Thoughts so far: a time machine fits the Dragon Break (The Elder Scrolls' dungeon of colliding timelines), Return by Death Loops and
+  Truck-kun; as an easter egg it could sit in the Rare Finds, the lore codes or a dungeon event. Original jokes and art only, as always.
 - **Ideas for later (owner, Dec 5, "keep it as an idea"):**
   - **Hide the admin code** like the lore codes (store only its hash, drop it from CODES.md). True owner-only access is impossible
     without a server: the game runs entirely in the player's browser, and anyone can edit a save with the developer tools.
