@@ -38,7 +38,7 @@
         const unlocked = MD.combat.zoneOpen(i), cur = i === MD.combat.zi(), zk = MD.combat.kills(i);
         const pool = z.pool.map(p => { const e = MD.data.enemies[p.enemy]; return (st.stats.killsBy[e.id] || MD.sage.analysis(e.id)) ? e.icon + ' ' + esc(e.name) : '?'; }).join(' · ');
         return '<div class="card zone-card' + (cur ? ' current' : '') + (unlocked ? '' : ' locked') + (z.secret ? ' secret' : '') + '"><div class="row between"><h3>' + (z.secret ? '✧ ' : (realm.zones.slice(0, i + 1).filter(q => !q.secret).length) + '. ') + esc(z.name) + '</h3><span class="chip">' + (z.secret ? 'Secret · ' : '') + MD.threat.zone(z, true) + '</span></div>' +
-          loreBox(z.desc, 'zone-' + realm.id + '-' + z.id) +
+          (z.house ? K.tes.zoneLine(z) : '') + loreBox(z.desc, 'zone-' + realm.id + '-' + z.id) +
           (unlocked ? '<div class="bar-label"><span>Explored</span><b>' + Math.min(zk, z.killsToClear) + '/' + z.killsToClear + '</b></div><div class="bar xp"><i style="width:' + (100 * Math.min(1, zk / z.killsToClear)).toFixed(0) + '%"></i></div>' +
             '<div class="dim" style="font-size:12px">' + pool + '</div>' +
             (z.boss ? '<div style="font-size:12.5px">Boss: ' + esc(MD.data.enemies[z.boss].name) + ' ' + (MD.combat.bossDone(i) ? '<span class="c-good">defeated</span>' : '<span class="c-warn">undefeated</span>') + '</div>' : '') +

@@ -117,7 +117,7 @@
       C.run('spawn.ready', sc); // The Eminence in Shadow: strike from the shadows
       rt.pTimer = 0;
       rt.phase = 'fighting';
-      clog((d.boss ? '★ BOSS: ' : '') + d.name + ' appears.', d.boss ? 'boss' : 'spawn');
+      clog((d.boss ? '★ BOSS: ' : '') + (en.called || d.name) + ' appears.', d.boss ? 'boss' : 'spawn'); // en.called: a rule gave this one a name of its own
       MD.loot.onSpawn(en); // Named Monsters
       C.run('spawn.after', sc); // Rare Finds (Sukuna takes over, I am atomic), Being X's Daily Trial
       MD.sig.start(); // signature effects: Haki, carried black flame, Faust
@@ -145,7 +145,7 @@
     /** Gluttony may only devour targets with no element/killing-blow requirements that Predator could absorb. */
     devourable(en) {
       const d = en.def;
-      if (rt.raid || !d.absorb || d.absorb.conditions.some(c => c.type === 'never')) return false;
+      if (rt.raid || en.noDevour || !d.absorb || d.absorb.conditions.some(c => c.type === 'never')) return false; // noDevour: a duel is not a meal (Stros M'Kai)
       if (MD.evolution.azathoth()) return true; // the void swallows everything
       if (d.traits.reform || d.absorb.conditions.some(c => c.type === 'killingBlow')) return false;
       return MD.predator.eligibility(d.id, null).ok;
@@ -842,7 +842,7 @@
       if (en.lastSource && st.abilities[en.lastSource] && MD.data.abilities[en.lastSource].active) st.abilities[en.lastSource].kills++;
       MD.sage.analyze(d.id, d.analysisRate);
       for (const id in st.abilities) if (MD.abilities.passiveTrains(id)) MD.abilities.gainMastery(id, 1); // only passives that are working (heroes: only the one in the slot)
-      clog('Defeated ' + d.name + '. +' + MD.fmt(ess, 1) + ' Essence.', 'victory');
+      clog('Defeated ' + (en.called || d.name) + '. +' + MD.fmt(ess, 1) + ' Essence.', 'victory');
 
       if (rt.raid) {
         MD.bus.emit('combat:victory', { id: d.id, boss: !!d.boss, raid: true });
@@ -994,8 +994,9 @@
     estimate(d, mult, power, opts) {
       if (d.traits && d.traits.devourer) return MD.between.estimate(d); // an exact copy of you: its own model
       const s = MD.stats.get(); power = power || 1; opts = opts || {};
+      const hr = MD.tes.estimate(d, opts.room, power); if (hr.fixed) return hr.fixed; // The Elder Scrolls: the house rules this enemy fights under
       const ga = !MD.combat.rt.raid && !d.raid ? MD.gintama.def() : null; // Gintama: the current arc changes zone enemies
-      const hc = MD.codes.enemyMult() * MD.ultrakill.enemyMult(), hp = d.hp * mult * hc * C.threatHp(mult, d) * (ga && ga.enemyHp || 1), atk = d.atk * mult * hc * C.threatAtk(mult, d) * (1 - s.enemyAtkReduce) * (ga && ga.enemyAtk || 1) * (!MD.combat.rt.raid && !d.raid ? MD.diaries.enemyAtk() : 1), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
+      const hc = MD.codes.enemyMult() * MD.ultrakill.enemyMult(), hp = d.hp * mult * hc * C.threatHp(mult, d) * (ga && ga.enemyHp || 1) * hr.hp, atk = d.atk * mult * hc * C.threatAtk(mult, d) * (1 - s.enemyAtkReduce) * (ga && ga.enemyAtk || 1) * hr.atk * (!MD.combat.rt.raid && !d.raid ? MD.diaries.enemyAtk() : 1), armor = d.def * mult, tr = d.traits; // HARDCORE-SLIME
       if (MD.codes.sealed()) { opts = Object.assign({}, opts, { abilities: false }); } // ONE-PUNCH: no skills
       const pRaw = s.atk * power;
       const affOf = el => { const e = s.mimic ? C.mimicElement(d.affinity, el) : el; return d.affinity[e] == null ? 1 : d.affinity[e]; }; // Perfect Mimic
@@ -1072,9 +1073,9 @@
     },
     /* ---------- Hunt (research Scent Tracking): most encounters in a zone become one chosen enemy ---------- */
     huntKey(z, realmId) { return (realmId || MD.state.realm.current) + ':' + z.id; },
-    /** Can this enemy be hunted in this zone? Met before, in the zone's pool, not a boss, does not flee. */
+    /** Can this enemy be hunted in this zone? Met before, in the zone's pool, not a boss, does not flee, not a rare visitor (noHunt). */
     huntable(z, id) { const d = MD.data.enemies[id], st = MD.state;
-      return !!(d && z.pool.some(p => p.enemy === id) && !d.boss && !d.traits.flee && ((st.stats.killsBy[id] || 0) > 0 || MD.sage.analysis(id) > 0)); },
+      return !!(d && z.pool.some(p => p.enemy === id) && !d.boss && !d.traits.flee && !d.noHunt && ((st.stats.killsBy[id] || 0) > 0 || MD.sage.analysis(id) > 0)); },
     huntTarget(z, realmId) { const st = MD.state; if (!MD.sage.has('scentTracking') || !st.combat.hunt) return null;
       const id = st.combat.hunt[C.huntKey(z, realmId)]; return id && C.huntable(z, id) ? id : null; },
     huntShare() { const st = MD.state, wolf = st.tempest.party.indexOf('ranga') >= 0 || MD.pups.packed().some(p => p.traits.indexOf('keenNose') >= 0); return wolf ? 0.85 : 0.7; },

@@ -57,6 +57,7 @@
     starrail: T(['#cfd8ff', '#f4f0ff'], ['#06061a', '#1c1c4a'], '#4a4a6a', '#a07aff', 'Fragmentum Crystal', 'Automaton Bird'),
     diaries: T(['#e0f2d6', '#fffbe8'], ['#10161a', '#2a3644'], '#7a8a4a', '#d0805a', 'Sweet Potato Basket', 'Festival Lantern'),
     kaguya: T(['#ffd6ea', '#fff4d8'], ['#0c0a24', '#3a2358'], '#5a4a7a', '#f2d060', 'Utility Pole', 'Paper Lantern'),
+    elderscrolls: T(['#cfdbe6', '#f3efe2'], ['#0a0e18', '#24324a'], '#6a6458', '#c2a25a', 'Barrel', 'Cliff Racer'),
     between: T(['#b8b8d0', '#e4e4f0'], ['#040408', '#141428'], '#2e2e3e', '#8888c0', 'Mirror Shard', 'Echo')
   };
 

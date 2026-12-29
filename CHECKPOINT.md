@@ -5,7 +5,7 @@ losing structure (Claude Code reads CLAUDE.md by itself). Standing rules and the
 and the feature log: **CHANGELOG.md**. Sections: status → tests and tools.
 
 ## Status and what is next
-- **All phases done** (0 architecture … 5 polish) plus every content batch since: 33 realms (11 secret, the final realm The Space Between included), minigames, Technology
+- **All phases done** (0 architecture … 5 polish) plus every content batch since: 34 realms (12 secret, the final realm The Space Between included), minigames, Technology
   tree, Pups, Loops, Walpurgis, Gamblers' Den, Holy Grail War, Tower, dungeons with F40/F100 secrets.
 - **Realm queue** (owner, Dec 5, in order): ✅ **Solo Leveling** (Shadow Extraction: a shadow army) · ✅ **Delicious in Dungeon**
   (cooking monsters, tied to Shion's Kitchen) · ✅ **Jujutsu Kaisen** (Domain Expansion, Sukuna's fingers) · ✅ **Mashle: Magic and
@@ -20,6 +20,9 @@ and the feature log: **CHANGELOG.md**. Sections: status → tests and tools.
     jokes, never copied material; "censored" lines) · **Isekai Quartet** (the casts of KonoSuba, Overlord, Re:Zero and Youjo
     Senki in one school class; ✅ v1.57.0).
 - ✅ **Cosmic Princess Kaguya!** (owner, Dec 27; secret, v1.115.0; Going Live!: fans, hype, Encore; you can lose a fight and still win fans).
+- ✅ **The Elder Scrolls** (owner, Dec 29: "all the games having their dedicated zones", a dungeon where the timelines clash, Sheogorath and
+  "a name thing"; secret, v1.116.0; House Rules: eleven zones, each a game with its own rule; the Dragon Break mixes them). Left for later:
+  The Elder Scrolls VI has only a waiting room (Sentinel): when it comes out, that zone needs a real rule.
 - **Realm ideas not scheduled:** Mob Psycho 100 (???% emotion gauge) · Hunter × Hunter (Nen vows) · Demon Slayer (Breathing
   styles, dawn deadline) · Attack on Titan (nape weak point, ODM gas) · One Piece (one Devil Fruit per life, Haki) · Dr. Stone
   (science tree into Technology) · Hell's Paradise (five-elements Tao cycle); silly: The Way of the Househusband, Sakamoto Days,

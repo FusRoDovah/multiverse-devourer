@@ -43,8 +43,8 @@
 
     /* ---------- Room, boon and event choices (Raphael and Ciel) ---------- */
     /** Safety margin of a fight from current HP (Great Sage's odds model). */
-    margin(enemyId, mult) {
-      const o = MD.combat.estimate(MD.data.enemies[enemyId], mult), s = MD.stats.get();
+    margin(enemyId, mult, room) {
+      const o = MD.combat.estimate(MD.data.enemies[enemyId], mult, null, { room }), s = MD.stats.get();
       const hpShare = Math.max(0.05, MD.state.player.hp / s.maxHp);
       return o.ttk > 0 ? o.tte * hpShare / o.ttk : 99;
     },
@@ -55,7 +55,7 @@
       let best = -1, score = -Infinity;
       run.choices.forEach((r, i) => {
         let sc;
-        if (r.enemy) { const m = CI.margin(r.enemy, r.mult); if (m < need * (r.type === 'elite' ? 1.3 : 1)) return; sc = (r.type === 'elite' ? 7 : r.type === 'boss' ? 6 : 4) + Math.min(2, m / need - 1); }
+        if (r.enemy) { const m = CI.margin(r.enemy, r.mult, r); if (m < need * (r.type === 'elite' ? 1.3 : 1)) return; sc = (r.type === 'elite' ? 7 : r.type === 'boss' ? 6 : 4) + Math.min(2, m / need - 1); }
         else if (r.type === 'rest') sc = hp < 0.5 ? 9 : hp < 0.8 ? 5 : 0.5;
         else if (r.type === 'treasure') sc = 6;
         else if (r.type === 'event') sc = 3;

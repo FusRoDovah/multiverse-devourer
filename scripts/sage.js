@@ -188,6 +188,8 @@
       const ownedActives = Object.keys(st.abilities).filter(id => MD.data.abilities[id].active && !MD.data.abilities[id].stand && !MD.data.abilities[id].servant && !st.abilities[id].mergedInto);
 
       if (t === 0) out.push({ k: 'info', t: 'Insufficient data on ' + e.name + '. Analysis continues with every encounter. Focus Analysis speeds it up.' });
+      if (MD.tes.madgod()) out.push({ k: 'info', t: '🧀 ' + MD.tes.cheeseTip() }); // your other adviser
+      { const x = MD.tes.tip(fight); if (x) out.push(x); } // the house rule you are standing in (The Elder Scrolls): about the place, not the enemy
 
       if (t >= 2) {
         const weak = Object.keys(e.affinity).filter(el => e.affinity[el] > 1);

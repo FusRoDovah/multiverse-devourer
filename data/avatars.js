@@ -101,6 +101,9 @@
     kaguya: { name: 'Glowing Bamboo', realm: 'kaguya', pal: { k: K, g: '#4aa35a', l: '#9be08a', y: '#ffe98a', w: '#fffbe0' }, px: [
       '................', '......kkkk......', '.....kggglk.....', '.....kggglk.....', '.....kkkkkk.....', '....ykyyyyky....', '...y.kywwyk.y...', '..y..kywwyk..y..',
       '...y.kywwyk.y...', '....ykyyyyky....', '.....kkkkkk.....', '.....kggglk.....', '.....kggglk.....', '.....kggglk.....', '......kkkk......', '................'] },
+    elderscrolls: { name: 'Wheel of Cheese', realm: 'elderscrolls', pal: { k: K, y: '#f6c945', l: '#ffe48a', o: '#cf8f24', r: '#b8402f', h: '#dba532' }, px: [
+      '................', '................', '.....kkkkkk.....', '...kkllllllkk...', '..kllyyyyylk....', '.klyyyhyyyk.....', '.klyyyyyyk..kk..', 'klyyhyyyk.kkylk.',
+      'klyyyyyykkyyhyk.', 'krllyyyyyyyyllrk', 'krrrlllllllllrrk', 'korrrrrrrrrrrrok', '.koorrrrrrrrook.', '..kkkoooooookk..', '.....kkkkkkk....', '................'] },
     starrail: { name: 'Astral Express Ticket', realm: 'starrail', pal: { k: K, y: '#f2d27a', r: '#b0263b', w: '#ffffff' }, px: ['................', '................', '.kkkkkkkkkkkkkk.', '.kyyyyyyyyyyyyk.', '.kyrrrryyyyyyyk.', '.kyyyyyyyyywyyk.', '.kyyyyyyyywwwyk.', '.kkyyyyyyyywyyk.', '..kyyyyyyyyyyyk.', '.kkyyyyyyyyyyyk.', '.kyrrrrrrrryyyk.', '.kyyyyyyyyyyyyk.', '.kkkkkkkkkkkkkk.', '................', '................', '................'] },
     shield: { name: 'Small Round Shield', realm: 'shield', pal: { k: K, s: '#3fa66b', l: '#8be0a8', d: '#1f5a3a', y: '#ffd54a' }, px: [
       '................', '..kkkkkkkkkkkk..', '..kllllllllssk..', '..klssssssssdk..', '..klsssyysssdk..', '..klssyyyysssk..', '..klsssyysssdk..', '..klssssssssdk..',

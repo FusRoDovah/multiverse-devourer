@@ -15,7 +15,7 @@
         body = '<div class="ds">❔ ' + esc(blind) + '</div><div class="ds dim">' + (r.type === 'boss' ? 'Loot ×3, +3 Fragments, choose a boon' : r.type === 'elite' ? 'Loot ×2, +1 Fragment, choose a boon' : 'Loot to the satchel') + '</div>';
       } else if (r.enemy) {
         const e = MD.data.enemies[r.enemy], known = MD.sage.analysis(e.id) > 0 || MD.state.stats.killsBy[e.id];
-        const o = MD.combat.estimate(e, r.mult);
+        const o = MD.combat.estimate(e, r.mult, null, { room: r });
         body = '<div class="ds">' + (known ? e.icon + ' ' + esc(e.name) : '❔ Unknown foe') + ' · ' + MD.threat.of(e, r.mult) + '</div>' +
           '<div class="ds ' + (o.win ? (o.margin > 2 ? 'c-good' : '') : 'c-bad') + '">Great Sage: ' + (o.win ? (o.margin > 2 ? 'a safe win' : 'winnable, but it will hurt') : 'you would probably lose') + '</div>' +
           '<div class="ds dim">' + (r.type === 'boss' ? 'Loot ×3, +3 Fragments, choose a boon' : r.type === 'elite' ? 'Loot ×2, +1 Fragment, choose a boon' : 'Loot to the satchel') + '</div>';
@@ -28,7 +28,7 @@
     /** The floors read in advance (run.ahead): what kind of rooms they offer. */
     ahead(run) {
       const fl = Object.keys(run.ahead || {}).map(Number).sort((a, b) => a - b); if (!fl.length) return '';
-      return '<p class="dim dg-ahead">📜 It is written: ' + fl.map(f => '<b>F' + f + '</b> ' + run.ahead[f].map(r => ROOM_ICON[r.type] + ' ' + ROOM_NAME[r.type]).join(', ')).join(' · ') + '</p>';
+      return '<p class="dim dg-ahead" style="margin-top:14px">📜 It is written: ' + fl.map(f => '<b>F' + f + '</b> ' + run.ahead[f].map(r => ROOM_ICON[r.type] + ' ' + ROOM_NAME[r.type]).join(', ')).join(' · ') + '</p>';
     },
     build() {
       const st = MD.state, DG = MD.dungeons, R = MD.data.dungeonRules;
@@ -60,7 +60,7 @@
           main = '<div class="card"><p>Fighting <b>' + esc(MD.data.enemies[run.room.enemy].name) + '</b> (' + ROOM_NAME[run.room.type] + ', ' + MD.threat.of(MD.data.enemies[run.room.enemy], run.room.mult) + ').</p><div class="row"><button class="btn primary" data-action="tab" data-tab="combat">Go to combat</button><button class="btn danger" data-action="dgGiveUp">Give up (keep half)</button></div></div>';
         } else {
           main = '<div class="section-title"><h2>Floor ' + run.floor + (DG.isBossFloor(run.floor) ? ' — guardian floor' : '') + '</h2><span class="dim">pick a room · HP does not regenerate between rooms</span></div>' +
-            '<div class="grid grid-cards">' + run.choices.map(PANELS.dungeons.roomCard).join('') + '</div>' + PANELS.dungeons.ahead(run) +
+            '<div class="grid grid-cards">' + run.choices.map(PANELS.dungeons.roomCard).join('') + '</div>' + PANELS.dungeons.ahead(run) + K.tes.scroll() +
             '<div class="row" style="margin-top:12px"><button class="btn" data-action="dgLeave">Leave with the satchel</button><span class="dim" style="font-size:12.5px">Leaving between rooms keeps everything; dying keeps ' + Math.round(MD.dungeons.deathKeep() * 100) + '%.</span></div>';
         }
         const le = run.lastEvent;

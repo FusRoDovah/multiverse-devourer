@@ -51,6 +51,7 @@ merged change — minor for content, patch for fixes — and add a line here (a 
 - **v1.114.8** (2026-12-24) — **Realm rules leave the abilities** (no change in play; refactor PR 5 of 7). Casting runs rule points for sealing (cast.sealed: ONE-PUNCH; cast.block: the Fool's World, the Devourer, One Prayer, ULTRAKILL's arms), its costs (cast.start), after paying (cast.paid: Saiki), a blocked cast (cast.blocked: NICE TRY!, Serious Punch on a Calmed Nokotan), around the effect (cast.before, cast.after) and inside it (ability.scale: Gintama's Parody Arc, also for barriers; ability.mult: the Fool's World and the Noble Phantasm conditions; ability.after: devour, retaliate, lastShot, implant, steal, death, flatten, recoil, erase; stun.interrupt, stun.interrupted; ability.selfStatus: domain clash), plus focus, autocast.decide, charge.offer, deal.guard and step.resolve. The Deer Cracker moved to realms.js (`MD.realms.nokotan`), X's Flattened to herox.js (`MD.heroX.flatten`, `flatNeed`). The fight recorder matches all 130 groups without re-recording; tests/mechanics.js now checks Dragon-Slayer, beloved, warmonger and retaliate, which nothing covered before.
 - **v1.114.9** (2026-12-24) — **Activities register with combat; the realm-rules refactor is done** (refactor PR 7 of 7). Dungeons, the Infinite Tower, the Holy Grail War and the Simulated Run register as activities (`MD.combat.activity`): spawning, victory, defeat, zone and boss choice, healing between floors, calibration and the Hunt ask `MD.combat.activityNow()` instead of naming all four. Equivalent Exchange's cost, payment and boost (cast.cost, cast.pay, ability.boost), Made in Abyss's ascent (zone.moved) and the fog's erasing of the NP gauge (attack.erased) are rules too. **Fix:** the Holy Grail War could be entered during a Simulated Run (every other activity already refused to start while another ran); now it waits like the rest. The fight recorder matches all 130 groups without re-recording. ARCHITECTURE.md §7 and CLAUDE.md describe how a new realm adds combat rules without editing combat.js.
 - **v1.115.0** (2026-12-27) — **Secret realm: Cosmic Princess Kaguya!** (owner's idea and go-ahead). Realm rule **Going Live!**: fights are streamed; a good show earns fans even in a lost fight, fan ranks raise damage, Essence and materials, full hype starts an Encore, and fame attracts lunar envoys. Four zones and the secret Moon, two raids, a dungeon, seven skills, six pieces of gear, seven secret achievements. Details: "Secret realm: Cosmic Princess Kaguya!" below.
+- **v1.116.0** (2026-12-29) — **Secret realm: The Elder Scrolls** (owner's idea and go-ahead). Realm rule **House Rules**: every game is a zone of its own and plays by its own rule, from Arena's dice to Sentinel's waiting room; the rule of a finished zone can come along to other worlds. Eleven zones (five of them secret), two raids, a dungeon in which the timelines run into each other, ten skills, eight pieces of gear, a clerk with thirteen birth signs, names that mean something, fifteen secret achievements and a new lore code. The Space Between now asks for this realm too. **Fix:** 26 dungeon pages of the wiki said "Something went wrong" while spoilers were on. Details: "Secret realm: The Elder Scrolls" below.
 - **v1.92.2** (2026-12-08) — **Judgement fix** (owner). ULTRAKILL's Judgement (copied from Gabriel) used the id `judgement`, the same as the Stand Judgement from the Gamblers' Den (Cameo), and replaced it: freeing Cameo gave Gabriel's skill without ever entering Hell. ULTRAKILL's is `ukJudgement` now (its evolution too). Save v30 migration: a save keeps the Stand if Cameo was freed and gets ULTRAKILL's if Gabriel was fully analysed (both: both; levels, evolution and slot go with ULTRAKILL's). A new test fails if any data file overwrites an id another file defined.
 - **v1.92.1** (2026-12-08) — **Rare skills in Rare Finds** (owner). The Finds list also shows the two skills that are as rare as a Rare Find: the Luck Goddess' Panties (0.01% per Steal on a Pickpocket Thief, or Shenron) and Serious Punch (0.01% per regular kill in One Punch Man), with their odds (luck included) and found state; ??? until their realm is found. They stay skills with their own levels (nothing migrates); "owned · skill" opens the Abilities tab. They do not count toward the Finds total.
 - **v1.92.0** (2026-12-08) — **Wiki: Codes page** (owner). Fun codes, themes and challenge modes with their achievements (read from scripts/codes.js), the lore codes explained without giving any away (how many, and which realms' texts hide them), and the admin/lab codes behind spoilers. Codes of secret realms (their themes, ULTRAKILL-MUST-DIE, NOKOTAN, GOOD-GRIEF) stay hidden with spoilers off; the spoiler crawl test covers the page.
@@ -162,6 +163,51 @@ merged change — minor for content, patch for fixes — and add a line here (a 
 - **v1.18.1** (2026-12-04) — version indicator in the header and Settings.
 - **v1.18.0** (2026-12-04) — Kaijin's Forge, Shion's Kitchen, Grail Shard shop; experimental research views behind a code.
 - v1.17.x — Holy Grail War Tournament, Ruler, Stands/Servants subtabs, mastery and flicker fixes, polish pass, GitHub Pages.
+
+## Secret realm: The Elder Scrolls (v1.116.0)
+
+- `data/elderscrolls.js`, `scripts/elderscrolls.js` (`MD.tes`, `state.tes`, default-filled), `scripts/ui/elderscrolls.js`. Lore researched
+  (UESP, Wikipedia, the press); every line and joke is original, the games are pointed at and never quoted. **Secret** (order 29, between
+  Kaguya and The Space Between, out of the Tower). Opens after the Project Revive Life raid **and** carrying an Arrest Warrant (recipe after
+  that raid).
+- **Realm rule House Rules (`houseRules`):** each zone is one game with one rule. The six main games have a good and a bad half; bosses play fair.
+  - Arena, *Nothing Is Decided Yet*: HP and attack are rolled from ×0.5 to ×2.5, and the pay follows the roll (×1 on average).
+  - Daggerfall, *Everything Happens Twice*: one win in eight has to be won, and pays, a second time.
+  - Morrowind, *You Were Standing Right There*: 30% of all hits miss on both sides; the next one that lands brings them along. Cliff racers
+    come in fours and pay half.
+  - Oblivion, *They Grow With You*: every win in a row pays 2.5% more (up to +75%) and toughens the next enemy by how hard you hit; the gate
+    can be closed, also by itself at 10, 25 or 50 wins.
+  - Skyrim, *There Might Be a Dragon*: one enemy in 25, triple pay and a soul; three souls shout the next five enemies away. The zone gets a
+    new title with every reincarnation.
+  - Online, *Everybody Is the Chosen One*: the next enemy comes after 0.6 s, and strangers take 25% of the loot.
+  - Secret zones: the Shivering Isles (two moods, 20 fights each), the Battlespire (five levels, a defeat sends you back), Stros M'Kai (duels:
+    three touches), the Retired Servers (30 good wins a day), Sentinel (never quite explored; finished once you stop waiting).
+- **A finished main rule can be carried** to the zones of other worlds (not to raids or dungeons), one at a time.
+- **The clerk** asks for a name and a birth sign (13; one per life, a small bonus; the Serpent borrows another one every hour) and reads your
+  crime, which stays blacked out. **Names** work on the form and in Settings, in every realm: Sheogorath lends you a spare one, Jyggalag puts
+  the whole game in order for ten minutes, Todd releases Skyrim again, each of the seven heroes has a line.
+- **Raids:** The Brass God Walks (9950): Numidium says no seven times, and each denial breaks only to something it has not met in this fight;
+  the Totem then goes to one of seven powers for this life, and once all seven have had it all seven bonuses stay. The Greymarch (10200):
+  Sheogorath fights beside you until he remembers who he is; Jyggalag allows only the next skill of your loadout, ignores critical hits and
+  falls in ten equal parts, one per half second at most. Then you have his job.
+- **Dungeon The Dragon Break** (×9400): two, three, four and at last six games share a room (floors 1 / 25 / 50 / 100). The guardians are two
+  bosses in one; after each you follow one of its games, or both for 25% more loot. Relic Receipt for Something That Never Happened; F50
+  Elder Scroll (three floors ahead in **every** dungeon, without names or odds); F100 The Other Ending; F200 **CHIM** (names and odds are
+  readable, and one main rule loses its bad half).
+- Skills: Staff of Chaos, Necromancer's Moon, Scroll of Icarian Flight, Oblivion Gate, Unrelenting Force, Stealth Archer (evolves into
+  Stealth Archer, Again), Nobody Home, The Refusal, Wabbajack (eight outcomes), Elder Scroll. Synergy The Voice and the Storm (Unrelenting
+  Force + Blessing of the Storm). Gear: Horse Armour, The Untouched Sweetroll, Fork of Horripilation (kill a zone boss with it),
+  Spear of Bitter Mercy, Totem of Tiber Septim, Sword of Jyggalag. Materials Septim, Black Soul Gem, Wheel of Cheese; upgrades Haggling, One
+  Iron Dagger at a Time; research Applied Dragon Breaks + Prisoner Studies; technology Silt Strider Stop; caravan route The Imperial City.
+- **Reincarnation:** sign, crime, streak, souls, mood, Battlespire level and the Totem bonus of this life reset; names, titles, the seven
+  endings, the job, finished rules, the carried rule and CHIM's choice stay.
+- On 2 February every boss gets a Wabbajack, free of charge. Whoever answers to Sheogorath's name and has his job gets a second adviser.
+- **Engine:** dungeons can have rules of their own (`MD.dungeons.own`), ask a question after a guardian, own events and floors rolled in
+  advance (`DG.sight`); a zone rule can set its pause and pay (`zone.rates`); gifts are a source of gear (`quest`); a rule can rename an
+  enemy, refuse a hunt or a meal. The fight recording was made anew: it also covers the order of the dice, every log line and a hash of
+  the whole save, so a new realm changes every group. Replayed with the dice reset before each fight, the old fights are the same.
+- **Wiki fix:** the dungeon pages asked for the name of an evolved skill from a module the wiki does not load; every page is now opened with
+  spoilers on in tests/browser.js.
 
 ## Secret realm: Cosmic Princess Kaguya! (v1.115.0)
 

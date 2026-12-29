@@ -71,6 +71,11 @@
       const fu = !WK.spoilers && a.source && a.source.type === 'fusion' && D.skillFusions[id]; // a fusion with a secret ingredient is a secret too
       if (fu && (depth || 0) < 4 && fu.inputs.some(x => !WK.abilityVisible(x.id, (depth || 0) + 1))) return false; return WK.vis('abilities', id, WK.abilityRealm(id)); },
 
+    /** What a skill is called at stage n of its evolution (the game's logic, MD.abilities.stageDef, is not loaded here). */
+    stageName(id, n) { const ev = D.skillEvolutions[id]; let name = (D.abilities[id] || {}).name || id; for (const s of ev ? [ev].concat(ev.stages || []).slice(0, n) : []) name = s.name || name; return name; },
+    /** The Elder Scrolls: every zone is a game with a rule of its own. */
+    houseRule(z) { const r = z.house && D.tesConfig && D.tesConfig.rules[z.house]; return r ? '<br>' + r.icon + ' <b>' + E(r.name) + '</b> <span class="dim">(' + E(r.game) + ')</span>: ' + E(r.text || r.good + ' ' + r.bad) : ''; },
+
     /* ---------- conditions (unlocks, discoveries, requirements) ---------- */
     cond(c) {
       if (!c || typeof c !== 'object') return '';
@@ -98,6 +103,7 @@
         case 'walpurgis': return 'Attend a Walpurgis Council';
         case 'draftTitle': return 'Win a Draft title';
         case 'ultrakillRank': return WK.spoilers ? 'Reach the ULTRAKILL style rank' : 'A secret condition';
+        case 'tes': return WK.spoilers ? 'Call yourself ' + ({ cyrus: 'Cyrus', todd: 'Todd' }[c.key] || '???') + ' (Settings, or on the clerk\'s form)' : 'A secret condition';
         default: return E(human(c.type || '?')) + (v != null ? ' ' + E(String(v)) : '');
       }
     },
@@ -248,7 +254,7 @@
         const un = WK.conds(r.unlock);
         const zones = r.zones.map(z => {
           if (z.secret && !WK.spoilers) return '<li class="dim">🔒 A hidden zone (spoiler)</li>';
-          return '<li><b>' + E(z.name) + '</b>' + (z.secret ? ' <span class="wk-chip warn">hidden zone</span>' : '') + ' <span class="dim">· ' + E(MD.threat.zone(z)) + ' (level ×' + F(z.mult) + ') · ' + z.killsToClear + ' kills to clear</span><br><span class="dim">' + E(z.desc || '') + '</span><br>' +
+          return '<li><b>' + E(z.name) + '</b>' + (z.secret ? ' <span class="wk-chip warn">hidden zone</span>' : '') + ' <span class="dim">· ' + E(MD.threat.zone(z)) + ' (level ×' + F(z.mult) + ') · ' + (z.clearText || z.killsToClear + ' kills to clear') + '</span>' + WK.houseRule(z) + '<br><span class="dim">' + E(z.desc || '') + '</span><br>' +
             (z.pool || []).map(p => WK.enemyLink(p.enemy)).join(' · ') + (z.boss ? ' · Boss: ' + WK.enemyLink(z.boss) : '') +
             (z.secret && WK.spoilers ? '<br><span class="dim">Opens with: ' + WK.conds(z.secret).join(', ') + '</span>' : '') + '</li>';
         }).join('');
@@ -346,7 +352,7 @@
         const g = D.equipment[id]; if (!g) return WK.notFound();
         if (!WK.vis('equipment', id, g.realm)) return WK.spoilerPage();
         const rec = WK.ix.recipeFor[id], from = (WK.ix.gearFrom[id] || []).slice();
-        if (!from.length) from.push({ den: 'Won in the Gamblers\' Den', steal: 'Stolen from an enemy', rift: 'The Multiverse Rift shop' }[g.source] || E(human(g.source || 'unknown')));
+        if (!from.length) from.push({ den: 'Won in the Gamblers\' Den', steal: 'Stolen from an enemy', rift: 'The Multiverse Rift shop', quest: 'A gift for a certain deed. The description says which.' }[g.source] || E(human(g.source || 'unknown')));
         return '<p class="wk-crumb"><a href="#gear">Gear</a> ›</p><h1>' + E(g.name) + ' <span class="wk-chip">' + E(D.equipSlots[g.slot] || g.slot) + '</span> <span class="wk-chip">' + E(human(g.rarity || '')) + '</span></h1><p class="lead">' + E(g.desc || '') + '</p>' +
           WK.card('📊 Stats', WK.list(modText(g.mods))) +
           WK.card('📦 Where to get it', WK.list(from) + (rec ? '<p>Recipe: ' + Object.keys(rec.cost).map(k => WK.itemLink(k, rec.cost[k])).join(' + ') + '</p>' + (rec.discover ? '<p class="dim">Recipe appears after: ' + WK.conds(rec.discover).join(', ') + '</p>' : '') : '')) +
@@ -377,7 +383,7 @@
       dungeon(id) {
         const d = D.dungeons[id]; if (!d) return WK.notFound();
         if (!WK.vis('dungeons', id, d.realm)) return WK.spoilerPage();
-        const sec = (s, label) => s ? '<li><b>' + label + ', floor ' + s.floor + '</b>: ' + (WK.spoilers ? (s.equip ? WK.gearLink(s.equip) : s.ability ? WK.abilityLink(s.ability) : s.evolve ? WK.abilityLink(s.evolve) + ' → ' + E(MD.abilities.stageDef(s.evolve, s.stage || 1).name) : s.wish ? E(s.name + ': ' + s.text) : '?') : '<span class="spoiler">???</span>') + '<br><span class="dim">' + E(s.hint || '') + '</span></li>' : '';
+        const sec = (s, label) => s ? '<li><b>' + label + ', floor ' + s.floor + '</b>: ' + (WK.spoilers ? (s.equip ? WK.gearLink(s.equip) : s.ability ? WK.abilityLink(s.ability) : s.evolve ? WK.abilityLink(s.evolve) + ' → ' + E(WK.stageName(s.evolve, s.stage || 1)) : s.wish ? E(s.name + ': ' + s.text) : '?') : '<span class="spoiler">???</span>') + '<br><span class="dim">' + E(s.hint || '') + '</span></li>' : '';
         const abil = Object.keys(D.abilities).filter(a => D.abilities[a].source && D.abilities[a].source.dungeon === id).map(WK.abilityLink);
         return '<p class="wk-crumb"><a href="#dungeons">Dungeons</a> ›</p><h1>' + (d.icon || '') + ' ' + E(d.name) + '</h1><p class="lead">' + E(d.desc || '') + '</p>' +
           WK.card('🔓 Unlock', WK.list(WK.conds(d.unlock), 'Open once its realm is.')) +
