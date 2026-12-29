@@ -885,7 +885,8 @@
         MD.log('Combat Routine: advancing to ' + C.zone().name + '.', 'sage');
         return;
       }
-      rt.fight = null; rt.phase = 'resting'; rt.timer = REST_TIME;
+      const rc = { en, t: REST_TIME }; C.run('victory.rest', rc); // the pause until the next zone fight
+      rt.fight = null; rt.phase = 'resting'; rt.timer = rc.t;
     },
     absorbAfterKill(d, mult, en) {
       const r = MD.predator.tryAbsorb(d.id, mult, { killingElement: en.killingElement });
@@ -1100,12 +1101,13 @@
       const pool = power && power < 1 ? C.dupPool(z, hunt) : C.poolFor(z, realmId); // your own fights follow your Hunt; a duplicate follows its own
       for (const e of pool) tw += e.w;
       let time = 0, ess = 0, xp = 0; const kills = {};
+      const zr = { z, realmId: realmId || MD.state.realm.current, power: power || 1, rest: REST_TIME, pay: 1 }; C.run('zone.rates', zr); // a zone rule's share in the model: its pause and its average pay
       for (const e of pool) {
         const d = MD.data.enemies[e.enemy], est = C.estimate(d, z.mult, power, { abilities: !power || power >= 1 }), w = e.w / tw;
         if (est.win) {
-          time += w * (est.ttk + REST_TIME);
-          ess += w * d.essence * z.mult * C.threatReward(z.mult) * (1 + s.essencePct);
-          xp += w * d.xp * z.mult * C.threatReward(z.mult);
+          time += w * (est.ttk + zr.rest);
+          ess += w * d.essence * z.mult * C.threatReward(z.mult) * (1 + s.essencePct) * zr.pay;
+          xp += w * d.xp * z.mult * C.threatReward(z.mult) * zr.pay;
           kills[d.id] = w;
         } else time += w * (Math.min(est.tte, 60) + RECOVER_TIME);
       }

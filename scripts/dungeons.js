@@ -1,8 +1,17 @@
 /* dungeons.js — roguelike delves (Phase 3e).
    state.dungeons = { best:{ [id]: deepest floor cleared }, milestones:{ [id+':'+floor]: true }, runs (all dungeons), runsBy:{ [id]: runs of that dungeon (counted since v1.98.0) }, run: null | Run }
    Run = { id, floor, boons:[boonId], satchel:{ essence, fragments, items:{} }, choices:[Room], room: Room|null,
-           boonChoice: [boonId]|null, event: eventId|null, cleared: rooms cleared }
+           boonChoice: [boonId]|null, event: eventId|null, ask: Question|null, cleared: rooms cleared }
    Room = { type:'fight'|'elite'|'boss'|'treasure'|'rest'|'event', enemy?, mult?, event? }
+   Question = { id, options:[string] } asked after a guardian (or whenever a dungeon's own script sets one); no room can be chosen until it is answered
+   A dungeon's own rules (MD.dungeons.own(id, hooks), registered by its realm's script; all optional):
+     enter(run) · room(room, run): add to a freshly rolled room · spawned(en, room, run): the room's enemy has appeared ·
+     again(en, room, run) → true: the room is not over, its next enemy comes · loot(loot, room, run, en): before it goes into the satchel ·
+     after(room, run): the room is done (may set run.ask) · answer(run, option, ask) · event(run, eventId, option, result) → true: handled ·
+     pick(run, ask) → option (Raphael's and Ciel's answer) · for the panel: question(run, ask) → { icon, title, text, options:{ [option]: { label, text } } }
+     and lines(room, run) → [{ text, cls }] on the room's card
+   An event with `dungeon: id` appears only in that dungeon. A dungeon's `bosses: [enemyId]` replaces the realm's zone bosses.
+   run.ahead = { [floor]: [Room] }: floors rolled in advance because somebody read them (DG.sight); they come exactly as rolled.
    The run lives in the save. Fights use the normal combat engine (MD.combat), are active-only, and never progress
    offline: a fight interrupted by closing the game or a long pause simply restarts when you return. HP carries
    between rooms (no resting heal inside a dungeon). Leave between rooms to keep the satchel; die and keep half. */
@@ -10,6 +19,7 @@
   'use strict';
   const RULES = () => MD.data.dungeonRules;
   const N = MD.num;
+  const HOOKS = {}; // dungeon id → its own rules (DG.own)
 
   const DG = MD.dungeons = {
     st() { return MD.state.dungeons; },
@@ -28,7 +38,14 @@
       for (const z of r.zones) for (const p of z.pool) if (!seen[p.enemy]) { seen[p.enemy] = 1; out.push(p.enemy); }
       return out;
     },
-    bosses(id) { return MD.data.realms[DG.def(id).realm].zones.filter(z => z.boss).map(z => z.boss); },
+    bosses(id) { return DG.def(id).bosses ? DG.def(id).bosses.slice() : MD.data.realms[DG.def(id).realm].zones.filter(z => z.boss).map(z => z.boss); },
+    /** Register a dungeon's own rules (see the header). */
+    own(id, hooks) { HOOKS[id] = hooks; },
+    hook(id, name) { const h = HOOKS[id]; return (h && h[name]) || null; },
+    /** How many floors you can read ahead, and why the rooms' names and odds are hidden ('' = they are not). The Elder Scroll replaces it. */
+    sight() { return { ahead: 0, blind: '' }; },
+    /** The events that can appear in a dungeon: the common ones and its own. */
+    events(id) { return Object.keys(MD.data.dungeonEvents).filter(k => !MD.data.dungeonEvents[k].dungeon || MD.data.dungeonEvents[k].dungeon === id); },
     /** Threat of a floor. Past floor 50 it grows half as fast, so the floor-100 secrets are a long climb, not a wall;
         past floor 100 a quarter as fast, so floor 200 (the abyss secrets, v1.99.0) is reachable too. */
     threat(id, floor) {
@@ -49,6 +66,7 @@
       st.dungeons.runs++; st.dungeons.runsBy[id] = (st.dungeons.runsBy[id] || 0) + 1;
       const s = MD.stats.get(); st.player.hp = s.maxHp; st.player.mana = s.maxMana;
       MD.combat.reset(true); MD.combat.rt.phase = 'dungeon';
+      { const h = DG.hook(id, 'enter'); if (h) h(DG.run()); }
       DG.rollChoices();
       MD.log('You enter ' + d.name + '. Choose your path — loot goes into your satchel.', 'boss');
       MD.bus.emit('dungeon:changed');
@@ -92,28 +110,58 @@
     /* ---------- Rooms ---------- */
     rollChoices() {
       const run = DG.run(), f = run.floor;
+      run.choices = (run.ahead && run.ahead[f]) || DG.rollFloor(f, run.lastType === 'rest'); // what was read comes as read
+      DG.foresee();
+    },
+    /** The rooms of a floor. After a rest there is no second one. */
+    rollFloor(f, rested) {
+      const run = DG.run();
       if (DG.isBossFloor(f)) {
         const bs = DG.bosses(run.id), boss = bs[(f / RULES().BOSS_EVERY - 1) % bs.length];
-        run.choices = [{ type: 'boss', enemy: boss, mult: Math.round(DG.threat(run.id, f) * RULES().BOSS_MULT) }];
-        return;
+        return [DG.dress({ type: 'boss', enemy: boss, mult: Math.round(DG.threat(run.id, f) * RULES().BOSS_MULT) }, f)];
       }
-      const weights = [{ t: 'fight', w: 4 }, { t: 'elite', w: f >= 2 ? 1.5 : 0 }, { t: 'treasure', w: 1.2 }, { t: 'rest', w: run.lastType === 'rest' ? 0 : 1 }, { t: 'event', w: 1.2 }];
+      const weights = [{ t: 'fight', w: 4 }, { t: 'elite', w: f >= 2 ? 1.5 : 0 }, { t: 'treasure', w: 1.2 }, { t: 'rest', w: rested ? 0 : 1 }, { t: 'event', w: 1.2 }];
       const n = MD.sage.has('delverInstinct') || N.chance(0.5) ? 3 : 2, out = [];
       for (let i = 0; i < n; i++) {
         const pick = N.pickWeighted(weights.filter(x => x.w > 0 && !(x.t !== 'fight' && out.some(o => o.type === x.t))));
-        out.push(DG.makeRoom(pick.t));
+        out.push(DG.makeRoom(pick.t, f));
       }
-      if (!out.some(r => r.type === 'fight' || r.type === 'elite')) out[0] = DG.makeRoom('fight'); // always at least one way forward through a fight
-      run.choices = out;
+      if (!out.some(r => r.type === 'fight' || r.type === 'elite')) out[0] = DG.makeRoom('fight', f); // always at least one way forward through a fight
+      return out;
     },
-    makeRoom(type) {
-      const run = DG.run(), pool = DG.pool(run.id), t = DG.threat(run.id, run.floor);
-      if (type === 'fight') return { type, enemy: pool[Math.floor(Math.random() * pool.length)], mult: t };
-      if (type === 'elite') return { type, enemy: pool[Math.floor(Math.random() * pool.length)], mult: Math.round(t * RULES().ELITE_MULT) };
-      if (type === 'event') { const ev = Object.keys(MD.data.dungeonEvents); return { type, event: ev[Math.floor(Math.random() * ev.length)] }; }
+    makeRoom(type, f) {
+      const run = DG.run(), pool = DG.pool(run.id), t = DG.threat(run.id, f);
+      if (type === 'fight') return DG.dress({ type, enemy: pool[Math.floor(Math.random() * pool.length)], mult: t }, f);
+      if (type === 'elite') return DG.dress({ type, enemy: pool[Math.floor(Math.random() * pool.length)], mult: Math.round(t * RULES().ELITE_MULT) }, f);
+      if (type === 'event') { const ev = DG.events(run.id); return { type, event: ev[Math.floor(Math.random() * ev.length)] }; }
       return { type };
     },
-    canChoose() { const run = DG.run(); return !!run && !run.room && !run.boonChoice && !run.event; },
+    /** A dungeon's own script may add to a freshly rolled room of floor f. */
+    dress(room, f) { const run = DG.run(), h = DG.hook(run.id, 'room'); if (h) h(room, run, f); return room; },
+    /** Read ahead (DG.sight): the next floors are rolled now and kept. Without the sight nothing is rolled, so nobody else's dice move. */
+    foresee() {
+      const run = DG.run(), f = run.floor, ahead = {};
+      for (const k in run.ahead || {}) if (+k > f) ahead[k] = run.ahead[k];
+      for (let k = f + 1; k <= f + DG.sight().ahead; k++) if (!ahead[k]) ahead[k] = DG.rollFloor(k, false);
+      if (Object.keys(ahead).length) run.ahead = ahead; else delete run.ahead;
+    },
+    /** The open question, ready to show: { icon, title, text, options:[{ id, label, text }] } (null: none). */
+    question() {
+      const run = DG.run(), ask = run && run.ask; if (!ask) return null;
+      const h = DG.hook(run.id, 'question'), q = (h && h(run, ask)) || {};
+      return { icon: q.icon || '❔', title: q.title || 'A question', text: q.text || '', options: ask.options.map(o => Object.assign({ id: o, label: o, text: '' }, q.options && q.options[o])) };
+    },
+    /** What a dungeon's own rules add to a room's card. */
+    lines(room) { const run = DG.run(), h = run && DG.hook(run.id, 'lines'); return (h && h(room, run)) || []; },
+    canChoose() { const run = DG.run(); return !!run && !run.room && !run.boonChoice && !run.event && !run.ask; },
+    /** Answer the question a dungeon asks (run.ask). */
+    answer(opt) {
+      const run = DG.run(); if (!run || !run.ask || run.boonChoice || run.ask.options.indexOf(opt) < 0) return false;
+      const ask = run.ask, h = DG.hook(run.id, 'answer'); delete run.ask;
+      if (h) h(run, opt, ask);
+      MD.stats.invalidate(); MD.bus.emit('dungeon:changed'); MD.saveManager.save();
+      return true;
+    },
     choose(i) {
       const run = DG.run(); if (!DG.canChoose()) return false;
       const room = run.choices[i]; if (!room) return false;
@@ -140,18 +188,22 @@
       C.spawn(r.enemy, r.mult);
       const en = C.rt.fight.enemy;
       if (r.type === 'elite') { en.name = 'Elite ' + en.name; en.rewardMult = 1.5; }
+      { const h = DG.hook(run.id, 'spawned'); if (h) h(en, r, run); }
       C.clog('DUNGEON floor ' + run.floor + ' — ' + (r.type === 'boss' ? 'Floor guardian' : r.type === 'elite' ? 'Elite' : 'Fight'), 'boss');
     },
     onVictory(en) {
       const run = DG.run(), r = run.room; if (!r) return;
+      { const h = DG.hook(run.id, 'again'); if (h && h(en, r, run)) { MD.combat.rt.fight = null; MD.combat.rt.phase = 'resting'; MD.combat.rt.timer = 0.2; MD.bus.emit('dungeon:changed'); return; } } // the room goes on
       const d = MD.data.enemies[r.enemy], mult = r.mult;
       const loot = { essence: d.essence * mult * 0.6, fragments: 0, items: {} };
       if (d.absorb && d.absorb.items) for (const k in d.absorb.items) { const [lo, hi] = d.absorb.items[k]; const n = Math.max(1, Math.round((lo + hi) / 2)); loot.items[k] = (loot.items[k] || 0) + n; }
       if (r.type === 'elite') { loot.essence *= 2; loot.fragments += 1; }
       if (r.type === 'boss') { loot.essence *= 3; loot.fragments += 3; }
+      { const h = DG.hook(run.id, 'loot'); if (h) h(loot, r, run, en); }
       DG.addLoot(loot);
       run.room = null;
       if (r.type === 'elite' || r.type === 'boss') DG.offerBoons();
+      { const h = DG.hook(run.id, 'after'); if (h) h(r, run); } // may ask a question (run.ask)
       DG.advance(r.type === 'boss');
     },
     advance(bossFloor) {
@@ -245,7 +297,9 @@
       const ev = run.event, p = MD.state.player, s = MD.stats.get(), E = MD.data.dungeonEvents[ev];
       // The outcome stays on screen (run.lastEvent) until the next room is chosen.
       const result = (kind, text) => { run.lastEvent = { icon: E.icon, name: E.name, kind, text, floor: run.floor }; MD.log(text, kind === 'bad' ? 'warn' : kind === 'good' ? 'good' : 'info'); };
-      if (ev === 'shrine' && opt === 'bleed') { const hp = s.maxHp * 0.25; p.hp = Math.max(1, p.hp - hp); DG.offerBoons(); result('info', 'The shrine drinks your blood (−' + MD.fmt(hp) + ' HP). Choose a boon.'); }
+      const own = DG.hook(run.id, 'event');
+      if (own && own(run, ev, opt, result)) { /* the dungeon's own event */ }
+      else if (ev === 'shrine' && opt === 'bleed') { const hp = s.maxHp * 0.25; p.hp = Math.max(1, p.hp - hp); DG.offerBoons(); result('info', 'The shrine drinks your blood (−' + MD.fmt(hp) + ' HP). Choose a boon.'); }
       else if (ev === 'gambler' && opt === 'bet') {
         const stake = run.satchel.essence * 0.5;
         if (stake <= 0) result('info', 'Your satchel is empty — the Gambler shrugs. Nothing won, nothing lost.');

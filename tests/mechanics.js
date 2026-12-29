@@ -3264,5 +3264,30 @@ let thrown=false;try{C.activity({id:'tower',order:999});}catch(e){thrown=true;}o
 const u0=MD.grailWar.unlocked,s0=MD.simrun.active;MD.grailWar.unlocked=()=>true;const free=MD.grailWar.canEnter();MD.simrun.active=()=>true;const busy=MD.grailWar.canEnter();MD.grailWar.unlocked=u0;MD.simrun.active=s0;
 ok(free&&!busy,'Fix (v1.114.9): the Holy Grail War does not start during a Simulated Run (one activity at a time)');
 ok(C.manaCost('waterBlade',10)===MD.alchemy.manaCost('waterBlade',10),'manaCost: the cast.cost rules (Equivalent Exchange)');}
+// A zone's own pace, and a dungeon's own rules (v1.116.0)
+{let on=false;C.rule('victory.rest',9000,'test.rest',c=>{if(on)c.t=0.05;});C.rule('zone.rates',9000,'test.rates',c=>{if(on){c.rest=0;c.pay=2;}});
+const pause=()=>{fresh();const en=fight('direWolf');en.hp=0;still(()=>C.fightStep(0.1,MD.stats.get(),MD.state.player));return rt.phase==='resting'?rt.timer:-1;};
+const p0=pause(),r0=C.zoneRates(C.zi());on=true;const p1=pause(),r1=C.zoneRates(C.zi());on=false;
+ok(p0===1&&p1===0.05,'victory.rest: a rule can shorten the pause after a win');
+ok(r0.essence>0&&r1.encountersPerSec>r0.encountersPerSec&&r1.essence>r0.essence*2,'zone.rates: … and tell the offline maths about it (pace and pay)');}
+{fresh();MD.state.realm.progress.jura.bossesDefeated.burningRuins=true;const DG=MD.dungeons,log=[];
+const hooks={enter:r=>{r.mark=1;},room:(r,run,f)=>{r.probe=f;},spawned:en=>{en.name='Probe';},again:(en,r)=>{r.waves=(r.waves||0)+1;return r.waves<2;},loot:l=>{l.essence=1000;l.items={};l.fragments=0;},
+after:(r,run)=>{run.ask={id:'way',options:['left','right']};},answer:(run,o,ask)=>{log.push(ask.id+':'+o);},question:()=>({title:'Which way?',options:{left:{label:'Left',text:'A door.'}}}),lines:r=>[{text:'probe '+r.probe}]};
+DG.own('labyrinth',hooks);still(()=>DG.enter('labyrinth'),0.1);const run=DG.run();ok(run.mark===1&&run.choices.filter(r=>r.enemy).every(r=>r.probe===1)&&DG.lines(run.choices.find(r=>r.enemy))[0].text==='probe 1','a dungeon\'s own rules: enter, room and lines');
+DG.choose(run.choices.findIndex(r=>r.enemy));still(()=>C.step(0.5));const kill=()=>{const e=rt.fight.enemy;e.hp=0;still(()=>C.fightStep(0.1,MD.stats.get(),MD.state.player));};
+ok(rt.fight&&rt.fight.enemy.name==='Probe','… spawned: the room\'s enemy can be changed');kill();ok(run.room&&run.floor===1&&!rt.fight,'… again: the room goes on after the first win');
+still(()=>C.step(0.5));kill();const q=DG.question();
+ok(!run.room&&run.floor===2&&run.satchel.essence===1000*(1+DG.mods().lootPct+(MD.stats.get().dungeonLootPct||0)),'… loot: what the room pays');
+ok(q.title==='Which way?'&&q.options.map(o=>o.label).join()==='Left,right'&&!DG.canChoose()&&!DG.choose(0),'… after: it may ask a question, and no room opens before the answer');
+ok(!DG.answer('up')&&DG.answer('right')&&log.join()==='way:right'&&!run.ask&&DG.canChoose(),'… answer: only one of its options');
+const o=JSON.parse(JSON.stringify(MD.state));o.dungeons.run.ask={id:'x',options:[]};o.dungeons.run.ahead={3:[{type:'fight',enemy:'nobody',mult:1}],4:[{type:'rest'}],1:[{type:'rest'}]};const c=MD.stateSchema.sanitize(o).dungeons.run;
+ok(!c.ask&&Object.keys(c.ahead).join()==='4','save cleaning: a broken question and unknown rooms are dropped');
+ok(run.ahead===undefined,'without the sight no floor is rolled in advance');DG.leave();
+// reading ahead
+const s0=DG.sight;DG.sight=()=>({ahead:3,blind:'It is written.'});DG.enter('labyrinth');const r2=DG.run();DG.own('labyrinth',null);
+ok(Object.keys(r2.ahead).join()==='2,3,4','DG.sight: the next three floors are rolled in advance');
+const told=JSON.stringify(r2.ahead[2]);r2.choices=[{type:'treasure'}];DG.choose(0);ok(JSON.stringify(r2.choices)===told&&Object.keys(r2.ahead).join()==='3,4,5','… they come exactly as read, and one more is read');
+DG.sight=()=>({ahead:0,blind:''});const told3=JSON.stringify(r2.ahead[3]);r2.choices=[{type:'treasure'}];DG.choose(0);ok(JSON.stringify(r2.choices)===told3&&Object.keys(r2.ahead).join()==='4,5','… closing the scroll does not re-roll what was read');
+DG.sight=s0;DG.leave();}
 }
 process.exitCode=fails?1:0;console.log(fails?fails+' FAILURES':'all mechanics verified');

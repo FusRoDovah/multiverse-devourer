@@ -645,6 +645,7 @@
     dgEnter: d => { if (MD.dungeons.enter(d.id)) U.markDirty('*'); else U.toast('You cannot enter right now (finish your raid first).', 'warn'); },
     dgChoose: d => { MD.dungeons.choose(+d.i); const r = MD.dungeons.run(); if (r && r.room) U.setTab('combat'); },
     dgBoon: d => MD.dungeons.takeBoon(d.id),
+    dgAnswer: d => MD.dungeons.answer(d.opt),
     cielToggle: d => MD.ciel.set(d.path, !(d.path === 'rooms' ? MD.state.ciel.rooms : MD.state.ciel[d.path.split('.')[0]].on)),
     dgEvent: d => MD.dungeons.resolveEvent(d.opt),
     dgLeave: () => U.modal({ title: 'Leave the dungeon?', html: '<p>You keep <b>everything</b> in your satchel. The run ends; your deepest floor is recorded.</p>',

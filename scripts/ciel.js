@@ -81,6 +81,7 @@
     stepDungeon() {
       const DG = MD.dungeons, run = DG.run(); if (!run || run.room) return false;
       if (run.boonChoice) { const b = CI.pickBoon(run.boonChoice); DG.takeBoon(b); return true; }
+      if (run.ask) { const h = DG.hook(run.id, 'pick'); DG.answer(h ? h(run, run.ask) : run.ask.options[0]); return true; }
       if (run.event) { DG.resolveEvent(CI.pickEvent(run.event)); return true; }
       if (!DG.canChoose()) return false;
       const op = CI.canOperate() && CI.st().dungeon.on;

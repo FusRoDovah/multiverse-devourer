@@ -182,7 +182,11 @@
         run.satchel = run.satchel && typeof run.satchel === 'object' ? run.satchel : { essence: 0, fragments: 0, items: {} };
         run.satchel.items = run.satchel.items || {}; for (const k in run.satchel.items) if (!MD.data.items[k]) delete run.satchel.items[k];
         if (!Array.isArray(run.choices)) run.choices = [];
-        run.choices = run.choices.filter(c => c && c.type && (!c.enemy || MD.data.enemies[c.enemy]));
+        const roomOk = c => c && c.type && (!c.enemy || MD.data.enemies[c.enemy]) && (!c.event || MD.data.dungeonEvents[c.event]);
+        run.choices = run.choices.filter(roomOk);
+        if (run.ahead) { const ah = run.ahead; delete run.ahead; // floors read in advance
+          if (typeof ah === 'object') for (const k in ah) if (+k > run.floor && Array.isArray(ah[k]) && ah[k].length && ah[k].every(roomOk)) (run.ahead = run.ahead || {})[k] = ah[k]; }
+        if (run.ask && !(typeof run.ask.id === 'string' && Array.isArray(run.ask.options) && run.ask.options.length && run.ask.options.every(o => typeof o === 'string'))) delete run.ask; // a dungeon's own question
         if (run.room && (!run.room.enemy || !MD.data.enemies[run.room.enemy])) run.room = null;
         if (run.boonChoice && !Array.isArray(run.boonChoice)) run.boonChoice = null;
         if (run.event && !MD.data.dungeonEvents[run.event]) run.event = null;
