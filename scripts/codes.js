@@ -70,7 +70,8 @@
     puffBox: { hash: '17e8e442483adf', icon: '🧁', name: 'Is It?', host: ['equipment', 'creamPuffBox', 'desc'] },
     cracker: { hash: '1b429f92b156ac', icon: '🦌', name: 'The Song', host: ['items', 'deerCracker', 'desc'] },
     cord: { hash: '1b207bbcfaba9d', icon: '🐶', name: 'Good Boy', host: ['equipment', 'starterCord', 'desc'] },
-    pot: { hash: '14080bc9ee6b9', icon: '🍲', name: 'Itadakimasu', host: ['equipment', 'adamantitePot', 'desc'] }
+    pot: { hash: '14080bc9ee6b9', icon: '🍲', name: 'Itadakimasu', host: ['equipment', 'adamantitePot', 'desc'] },
+    manual: { hash: '1c269ea5063d91', icon: '🎭', name: 'The Manual', host: ['abilities', 'wabbajack', 'description'] }
   };
   /* UI themes: CSS variables set on <body> (ui.applySettings) and the background's palette and drawing (`bg`: 'wolf' | 'aha' |
      'split' (God Mode Elation: Silver Wolf on the left, Aha on the right) | 'circles'). RGB triples for the canvas. */

@@ -111,6 +111,7 @@
       B.on('state:loaded', () => U.updatePfp());
       B.on('diaries:season', p => { U.markDirty('combat', 'overview'); const s = MD.data.diariesConfig.seasons.find(x => x.id === p.season); if (s && MD.diaries.active()) U.toast('📔 ' + s.icon + ' <b>' + esc(s.name) + '</b> comes to Tempest.', 'info'); });
       B.on('kaguya:rank', p => { U.markDirty('combat', 'overview'); U.toast('🎤 New fan rank: <b>' + esc(MD.data.kaguyaConfig.ranks[p.rank].name) + '</b>', 'good'); });
+      B.on('tes:changed', () => { U.applySettings(); U.markDirty('combat', 'overview', 'raids', 'realms', 'settings'); });
       B.on('gintama:arc', p => { U.markDirty('combat', 'overview'); const d = MD.data.gintamaConfig.arcs[p.arc]; U.toast('📺 Next episode: ' + d.icon + ' <b>' + esc(d.name) + '</b>', 'info'); });
       B.on('dungeon:secret', p => { U.markDirty('dungeons', 'abilities', 'inventory', 'combat'); U.modal({ title: '✧ Dungeon secret', html: '<p>At the bottom of <b>' + esc(MD.data.dungeons[p.id].name) + '</b> you find <b>' + esc(p.name) + '</b>.</p>', buttons: [{ label: 'Wonderful', cls: 'primary' }] }); });
       B.on('ciel:changed', () => U.markDirty('dungeons', 'raids'));
@@ -658,6 +659,7 @@
     applySettings() {
       document.body.classList.toggle('reduce-motion', !!MD.state.settings.reduceMotion);
       document.body.classList.toggle('retro', MD.codes.on('retro')); // RETRO
+      document.documentElement.classList.toggle('in-order', MD.tes.order()); // Jyggalag's ten minutes (on the root: a filter on the body would move fixed dialogs)
       U.cmdline(); // RETRO: the Command Line
       { const th = MD.codes.uiTheme(), T = MD.data.uiThemes, b = document.body, keys = Object.keys(T.silverWolf.vars); // SILVER-WOLF, AHA, PATHSTRIDER
         if (th) { b.dataset.theme = th; for (const k in T[th].vars) b.style.setProperty(k, T[th].vars[k]); } else { delete b.dataset.theme; keys.forEach(k => b.style.removeProperty(k)); } }

@@ -18,7 +18,7 @@
     equippedIn(id) { const e = EQ.eq().equipped; for (const s in e) if (e[s] === id) return s; return null; },
 
     lastResult: null,
-    /** Add an item to the collection. source: 'craft' | 'drop' | 'steal' | 'raid'. Sets EQ.lastResult. */
+    /** Add an item to the collection. source: 'craft' | 'drop' | 'steal' | 'raid' | 'quest' (a one-time gift). Sets EQ.lastResult. */
     gain(id, source, forge) {
       const d = EQ.def(id); if (!d) return false;
       const own = EQ.eq().owned[id], q = EQ.rollQuality(source, forge);
@@ -45,8 +45,8 @@
     /** forge = { bonus, cap } from Kaijin's Forge (hand forging), added to the roll; three perfect strikes lift the cap. */
     rollQuality(source, forge) {
       const luck = MD.stats.get().luck, fb = forge ? forge.bonus || 0 : 0, cap = 1.25 + (forge ? forge.cap || 0 : 0);
-      // Raid and stolen gear is always at least Fine: 1.00–1.20, luck pushes it towards 1.25
-      if (source === 'raid' || source === 'steal') return Math.round(Math.max(1, Math.min(cap, 1 + Math.random() * 0.2 + luck * 0.002 + fb)) * 100) / 100;
+      // Raid and stolen gear and gifts are always at least Fine: 1.00–1.20, luck pushes it towards 1.25
+      if (source === 'raid' || source === 'steal' || source === 'quest') return Math.round(Math.max(1, Math.min(cap, 1 + Math.random() * 0.2 + luck * 0.002 + fb)) * 100) / 100;
       return Math.round(Math.max(0.8, Math.min(cap, 0.85 + Math.random() * 0.3 + luck * 0.002 + (MD.sage.has('precisionCrafting') ? 0.05 : 0) + MD.stats.get().craftQuality + fb)) * 100) / 100;
     },
     qText(q) { return q >= 1.15 ? 'Masterwork (' + q.toFixed(2) + ')' : q >= 1 ? 'Fine (' + q.toFixed(2) + ')' : 'Crude (' + q.toFixed(2) + ')'; },

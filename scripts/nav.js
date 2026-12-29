@@ -49,6 +49,8 @@
       document.body.classList.toggle('newui', on); document.body.classList.add('navside');
       const cur = MD.ui.tab, g = NV.groupOf(cur);
       const vis = NV.groups.map(x => ({ g: x, tabs: x.tabs.filter(NV.shown) })).filter(x => x.tabs.length);
+      const neat = MD.tes.order(), az = [...tabs.querySelectorAll('button[data-tab]')].sort((a, b) => NV.label(a) < NV.label(b) ? -1 : 1); // while everything is in order, the tabs are too
+      az.forEach((b, i) => { b.style.order = neat ? i : ''; }); if (neat) vis.sort((a, b) => a.g.name < b.g.name ? -1 : 1);
       tabs.querySelectorAll('button[data-tab]').forEach(b => b.classList.toggle('nav-out', on && g.tabs.indexOf(b.dataset.tab) < 0));
       tabs.classList.toggle('single', on && g.tabs.filter(NV.shown).length < 2);
       const flags = t => { const b = NV.btn(t); return { locked: b.classList.contains('locked'), badge: !!b.querySelector('.badge-dot'), tip: b.dataset.tip || '' }; };

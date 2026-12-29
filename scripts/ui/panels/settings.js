@@ -62,7 +62,7 @@
           '<div class="row"><button class="btn primary" data-action="restoreCorrupt">Restore it…</button><button class="btn" data-action="exportCorrupt">Show export code</button><button class="btn" data-action="downloadCorrupt">Download</button><button class="btn ghost" data-action="discardCorrupt">Delete it…</button></div></div>'; })() +
         '<div class="section-title"><h3 class="c-bad">Danger zone</h3></div><button class="btn danger" data-action="resetGame">Reset this slot (slot ' + MD.saveManager.active() + ')…</button><p class="dim" style="font-size:12px;margin:6px 0 0">Starts a new game in the slot you are playing. Your other save slots stay as they are.</p></div>' +
         '<div class="card"><div class="card-head"><h2>Preferences</h2></div><div class="stack">' +
-        '<label class="row between"><span>Your name</span><input class="btn" style="text-align:left" data-change="playerName" maxlength="24" value="' + esc(st.player.name) + '"></label>' +
+        '<label class="row between"><span>Your name</span><input class="btn" style="text-align:left" data-change="playerName" maxlength="24" value="' + esc(st.player.name) + '"></label>' + K.tes.nameNote() +
         '<label class="row between"><span>Number format</span>' + sel('numberFormat', se.numberFormat, [['suffix', '1.23M (suffixes)'], ['sci', '1.23e6 (scientific)']]) + '</label>' +
         '<label class="row between"><span>Autosave every</span>' + sel('autosave', se.autosaveSec, [[15, '15 seconds'], [30, '30 seconds'], [60, '1 minute'], [120, '2 minutes']]) + '</label>' +
         toggle(se.showOffline, 'toggleSetting', 'Show “while you were away” summary', 'data-key="showOffline"') +

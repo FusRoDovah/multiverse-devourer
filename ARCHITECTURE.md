@@ -53,6 +53,7 @@ data/between.js            the final realm The Space Between (original; secret, 
 data/akashic.js            realm Akashic Records of Bastard Magic Instructor (The Fool's World seal; scripts/akashic.js)
 data/shield.js             realm The Rising of the Shield Hero (Legendary Shield: 10% own damage, counters, party; scripts/shield.js)
 data/kaguya.js             secret realm Cosmic Princess Kaguya! (Going Live!: fans, hype, Encore, lunar envoys; scripts/kaguya.js)
+data/elderscrolls.js       secret realm The Elder Scrolls (House Rules: eleven zones, each a game with a rule of its own; texts and numbers in MD.data.tesConfig; scripts/elderscrolls.js)
 data/gintama.js            secret realm Gintama (Genre Shift: Comedy / Serious / Parody arcs; scripts/gintama.js)
 data/fma.js                realm Fullmetal Alchemist (Equivalent Exchange: skills paid in materials; scripts/alchemy.js)
 data/quartet.js            secret realm Isekai Quartet (Band Together!: home worlds in the loadout; scripts/quartet.js)
@@ -130,6 +131,7 @@ scripts/starrail.js        Honkai: Star Rail: Weakness Break (spawn Toughness, h
 scripts/between.js         The Space Between: Echo rules (realms.has sees them), mirrors, the Devourer (solo-damage copy, devour back, seal, behind, race), skills
 scripts/shield.js          Shield Hero: own hits ×0.1 (hitEnemy), −30% taken and counter blows (enemyAttack), Raphtalia/Filo (fightStep), stat shieldCounter
 scripts/kaguya.js          Cosmic Princess Kaguya!: show points per fight → fans (won or lost) and hype; fan rank mods, Encore, envoys, the quiet Moon, Happy Ending
+scripts/elderscrolls.js    The Elder Scrolls (MD.tes): which house rules a fight runs under and what they do, rules carried to other worlds, CHIM, the clerk (name, birth sign), names that mean something, Numidium's denials, Jyggalag's order, the Totem, the Wabbajack, the Elder Scroll's sight, the Dragon Break's hooks (MD.dungeons.own)
 scripts/gintama.js         Gintama: arcs every 12 zone wins; enemy changes at spawn, player mods, parody skill boost, censored telegraphs
 scripts/alchemy.js         Fullmetal Alchemist: Equivalent Exchange (combat.canCast/cast pay materials, +50%; Philosopher's Stone)
 scripts/quartet.js         Isekai Quartet: counts the four worlds among the loadout's home realms (MD.statistics.homeOf)
@@ -168,6 +170,7 @@ scripts/gameLoop.js        the one interval; fixed-step simulation, throttled re
 scripts/ui/core.js         the UI core: DOM helpers (morph, setText…), MD.ui (render loop, tabs, modals, toasts, tooltips, delegated input), the kit
 scripts/ui/actions.js      SUPPLY (Just-in-Time Synthesis), CAN / LACK (why a button is disabled), ACTIONS (data-action), CHANGES (data-change)
 scripts/ui/widgets.js      pieces several panels share: status/affinity chips, approx numbers, ability effects, MOD_LABELS/modText, cost text, item lists
+scripts/ui/elderscrolls.js The Elder Scrolls in the UI (K.tes): the rule strip of the Combat tab, the clerk's form, the Totem, the House Rules dialog; panels call it
 scripts/ui/panels/*.js     one file per panel (PANELS.combat … PANELS.settings; realms.js also PANELS.ciel, settings.js also PANELS.admin)
 scripts/main.js            boot sequence
 tests/mechanics.js         Node: data integrity, system rules, realm checklist, migrations (not loaded by the game)
@@ -260,6 +263,8 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   akashic:{ seals, sealedHits, fizzles }   // Fool's World counters (default-filled)
   shield:{ counters, best }   // Shield Hero (default-filled, kept on reincarnation)
   kaguya:{ fans, best, hype, encore, encores, comebacks, happy }   // Going Live! (default-filled; reincarnation resets fans, hype, encore; per fight: rt.fight.show)
+  tes:{ sign, crime, visits, streak, bestStreak, gate, gatePay, souls, dragons, mood, spire, energy:{ day, n }, totem:{ held, given:{ power: true }, ready }, releases, names:{ id: true },
+        alias:{ kind, until, back }|null, insist, finished:{ rule: true }, carry, chim, scroll, wabbajack:{ outcome: n }, job, waited }   // v1.116.0 The Elder Scrolls (default-filled; sanitised by MD.tes.sanitize; reincarnation (MD.tes.rebirth) resets sign, crime, streak, gatePay, souls, mood, spire and totem.held, counts releases + 1 and keeps the rest; per fight: rt.fight.tes = the rules in force)
   gintama:{ arc, left, episodes }   // Gintama: Genre Shift (default-filled, kept on reincarnation)
   alchemy:{ exchanges, stone, paid:{ itemId: n } }   // Fullmetal Alchemist (default-filled, kept on reincarnation)
   abyss:{ level, until, ascents, worst, deepest }   // Made in Abyss: the strain of ascending (default-filled, kept on reincarnation)
@@ -275,6 +280,8 @@ All planned systems are present; Phase 5 is polish. Content batch: one secret zo
   between:{ copies:{ stat: n }, devouredBack, bestDevour, allBack, raceWon, raceLost, echoesSeen:{ rule: true }, epilogue } · flags.betweenFound   // v1.83.0 (default-filled, kept)
   starrail:{ path, breaks, ice, cocoonAt, cocoons }   // v1.81.0 Honkai: Star Rail (default-filled, kept); v1.81.1 Castorice's Mooncocoon timer (play time) and count
 Requirement types `allRealms` (every other realm's last main boss, or `flags.betweenFound`) and `achievementsAll` (Hunger Itself). Requirement type `zoneCleared` { realm, zone } (zone kills ≥ killsToClear or its boss defeated).
+Requirement type `tes` { key } (`MD.tes.check`): a secret zone that opens to a name. An enemy with `noHunt` cannot be hunted; in a fight `en.called` is a name a rule gave this one (log lines use it), `en.noDevour` keeps Predator away.
+Gear `source: 'quest'` is a one-time gift by a rule (`MD.equipment.gain(id, 'quest')`, at least Fine).
 Raids may be `secret` (a ??? card with `secretHint` until unlocked; never Tower guardians).
 Abilities with `hiddenUntilOwned` show as ??? (`MD.abilities.hidden/shownName`) until owned.
 Raids with `duel: lordId` are Demon Lord duels: shown in the Walpurgis card, kept out of the raid list, the Tower, Ciel's raid farming and "every raid"; their `mult` is a getter (base × rankGrowth^wins).
@@ -379,11 +386,11 @@ between its neighbours; `MD.combat.rulesAt(point)` lists a point's rules. A file
 | Point | When | Rules (order) |
 |---|---|---|
 | `hit.start` | before the evasion roll | your own domain: sure hit (jujutsu 100) |
-| `hit.guard` | `C.stop`: true ends the hit at 0 | ULTRAKILL preHit (100) |
+| `hit.guard` | `C.stop`: true ends the hit at 0 | ULTRAKILL preHit (100), a duel or a miss (tes 200) |
 | `hit.basic` | basic attacks, on `h.mult` | Trash Beast ×0.5 (100), Mashle wand snap (200), Serious punch (codes 300) |
 | `hit.affinity` | on `h.aff` | SILVER-WOLF Exploit (styles 100) |
 | `hit.sureCrit` | may set `h.sureCrit`, on `h.dmg` | System Assassin (100), Lan's Arrow (simrun 200) |
-| `hit.critMult` | a crit, on `h.critMult` | crit armour (simrun 100) |
+| `hit.critMult` | a crit, on `h.critMult` | crit armour (simrun 100), Jyggalag's order (tes 200) |
 | `hit.crit` | a crit not by an ally | codes (100), statistics (200), Rare Finds (300), kaguya (400) |
 | `hit.boost` | before the damage roll | domain damage (jujutsu 100), Frieren's release (200), Black Flash (jujutsu 300) |
 | `hit.damage` | after analysis and insight | 100–1900: `MD.combat.rulesAt('hit.damage')` (tested in tests/mechanics.js) |
@@ -394,10 +401,10 @@ The points of `enemyAttack` (v1.114.5), with context `a = {en, s, f, mult, label
 | Point | When | Rules (order) |
 |---|---|---|
 | `attack.start` | before `hidden`/`unseen` | an enemy domain: sure hit (jujutsu 100) |
-| `attack.avoid` | `C.stop`: true, the attack misses | blind (100), signatures (200), Mirror Guard (between 300), Crime Ballet (fate 400), Feedbacker (ultrakill 500), evasion (600), Joseph (rareFinds 700), evade status (800), Foresight (900) |
+| `attack.avoid` | `C.stop`: true, the attack misses | blind (100), signatures (200), Mirror Guard (between 300), Crime Ballet (fate 400), Feedbacker (ultrakill 500), evasion (600), Joseph (rareFinds 700), evade status (800), Foresight (900), Morrowind's dice (tes 1000) |
 | `attack.raw` | on `a.raw`, before charge reduction | Twenty-First Finger (rareFinds 100), Preparation (realms 200), disarmed (300), domain (jujutsu 400), Frieren (realms 500) |
 | `attack.def` | on `a.defMult`, the player's DEF factor | Primes (ultrakill 100) |
-| `attack.damage` | on `a.dmg`, after the roll | 100–900: `MD.combat.rulesAt('attack.damage')` (tested) |
+| `attack.damage` | on `a.dmg`, after the roll | 100–1000: `MD.combat.rulesAt('attack.damage')` (tested) |
 | `attack.taken` | after `p.hp -= dmg`, before the log line | styles (100), Stellaron Core (200), Hard Damage (300), damage taken (400), Fate (450), drain (500), adaptation (600), the shield's counter (700) |
 | `attack.after` | after curse marks | Fear Erosion (herox 100) |
 
@@ -406,9 +413,9 @@ The points of `fightStep` (v1.114.6), with context `t = {en, s, p, f, dt, mult, 
 | Point | When | Rules (order) |
 |---|---|---|
 | `step.regen` | `t.mult` on regeneration | signatures (100), ULTRAKILL (200) |
-| `step.status` | before the potion | Melt Virus drain (fate 100), the Encore's clock and close calls (kaguya 200) |
+| `step.status` | before the potion | Melt Virus drain (fate 100), the Encore's clock and close calls (kaguya 200), Numidium's and Jyggalag's clocks (tes 300) |
 | `step.potion` | `t.mult` on a Full Potion | Meltlilith's numbness (fate 100) |
-| `step.allies` | after auto-cast; each rule checks `en.hp > 0` | Noble Phantasm (fate 100), Tempest (200), Raphtalia and Filo (shield 300), the Fool's World (akashic 400), pups (500), signatures (600), Shadow Army (700), the Space Between (800), ULTRAKILL (900) |
+| `step.allies` | after auto-cast; each rule checks `en.hp > 0` | Noble Phantasm (fate 100), Tempest (200), Raphtalia and Filo (shield 300), the Fool's World (akashic 400), pups (500), signatures (600), Shadow Army (700), the Space Between (800), a duel's touches and Sheogorath (tes 850), ULTRAKILL (900) |
 | `basic.landed` | a basic attack dealt damage | NP gauge (fate 100) |
 | `charge.block` | `C.stop`: true, no charged attack | the Fool's World (akashic 100), signatures (200) |
 | `charge.windup` | `t.mult` on the wind-up | ULTRAKILL MUST DIE (100) |
@@ -422,19 +429,19 @@ The points of spawn, victory, defeat and the helpers (v1.114.7):
 
 | Point | Context | Rules (order) |
 |---|---|---|
-| `spawn.pick` | `{id}`; `C.stop`: the first rule that sets `id` wins | fated Stand users (stands 100), Season's Cabbage (trade 200), lunar envoys (kaguya 300) |
+| `spawn.pick` | `{id}`; `C.stop`: the first rule that sets `id` wins | fated Stand users (stands 100), Season's Cabbage (trade 200), lunar envoys (kaguya 300), a flock, a second round, a mood, a dragon (tes 400) |
 | `spawn.mult` | `{mult}` on enemy HP and ATK | HARDCORE-SLIME (codes 100), Hell's difficulty (ultrakill 200) |
-| `spawn.start` | `{en, d}`, after `rt.fight` exists | between (100), fate (200, 400), starrail (300), the realm's modifiers (realms 500), Gintama (510), diaries (520), kaguya (530), codes (600), System (700), simrun (800), cabbage (900) |
+| `spawn.start` | `{en, d}`, after `rt.fight` exists | between (100), fate (200, 400), starrail (300), the realm's modifiers (realms 500), Gintama (510), diaries (520), kaguya (530), house rules (tes 540), codes (600), System (700), simrun (800), cabbage (900) |
 | `spawn.ready` | after `playerStatuses` reset | the Eminence in Shadow's ambush (realms 100) |
-| `spawn.after` | after Named Monsters, before `sig.start` | Rare Finds (100), Being X (200) |
-| `victory.start` | `v = {en, d, s, mult}` | signatures (100), Chainsaw Man's Blood (realms 200), kill heal (300), ULTRAKILL's style meter (400) |
+| `spawn.after` | after Named Monsters, before `sig.start` | Rare Finds (100), Being X (200), raid lines and the second of February (tes 300) |
+| `victory.start` | `v = {en, d, s, mult}` | signatures (100), Chainsaw Man's Blood (realms 200), kill heal (300), ULTRAKILL's style meter (400), a fight that pays twice (tes 500) |
 | `victory.xp` | `v.mult` on XP | Solo Leveling's System (shadows 100) |
 | `victory.kill` | after drops and Named Monsters | 100–1000: `MD.combat.rulesAt('victory.kill')` (tested) |
-| `defeat.start` | `{en, reason}` | codes (100), the Analysis Report (styles 200), Zenkai (realms 300), Insight (400), Rare Finds (500), fans for a lost fight (kaguya 600) |
+| `defeat.start` | `{en, reason}` | codes (100), the Analysis Report (styles 200), Zenkai (realms 300), Insight (400), Rare Finds (500), fans for a lost fight (kaguya 600), streak and tower level (tes 700) |
 | `insight.gain` | `{en, n}` | Subaru's Tracksuit (rareFinds 100) |
 | `player.cc` | `{god, numb}`, for `disabled()` | God Mode (starrail 100), Meltlilith's numbness (fate 200) |
-| `charge.visible` | `{en, v}`; `C.stop`: `v` is the answer | NO-SAGE (codes 100), Stopped Clock (200), Made in Abyss (abyss 300), the Parody Arc (gintama 400) |
-| `deal.after` | `{en, dmg, source, meter}` | DPS-METER (codes 100), styles (200) |
+| `charge.visible` | `{en, v}`; `C.stop`: `v` is the answer | NO-SAGE (codes 100), Stopped Clock (200), Made in Abyss (abyss 300), the Parody Arc (gintama 400), order announces everything (tes 500) |
+| `deal.after` | `{en, dmg, source, meter}` | DPS-METER (codes 100), styles (200), your typical hit (tes 300), Jyggalag's ten parts (tes 310) |
 | `heal.block`, `heal.amount` | `{v}` | No Mercy (beingx 100); Overgrowth (simrun 100) |
 
 The points of casting (v1.114.8). `canCast`/`cast` pass `c = {id, d | info, manual}`; `applyAbility` passes
@@ -443,21 +450,21 @@ The points of casting (v1.114.8). `canCast`/`cast` pass `c = {id, d | info, manu
 | Point | When | Rules (order) |
 |---|---|---|
 | `cast.sealed` | `C.stop`, before phase and cooldown | ONE-PUNCH (codes 100) |
-| `cast.block` | `C.stop`, after crowd control | the Fool's World (akashic 100), the Devourer (between 200), One Prayer (beingx 300), arms (ultrakill 400) |
+| `cast.block` | `C.stop`, after crowd control | the Fool's World (akashic 100), the Devourer (between 200), One Prayer (beingx 300), arms (ultrakill 400), a duel or not your turn (tes 500) |
 | `cast.start` | before paying | mental pollution (codes 100), Gluttonous Form (200) |
 | `cast.paid` | after the cooldown starts | Saiki (100) |
 | `cast.blocked` | `C.stop`: the cast is spent, no effect | NICE TRY! (ultrakill 100), Serious Punch on a Calmed Nokotan (realms 200) |
-| `cast.before`, `cast.after` | around `applyAbility` | ULTRAKILL's style and coin (100); Fate (after 200); Going Live! (after: kaguya 300) |
+| `cast.before`, `cast.after` | around `applyAbility` | ULTRAKILL's style and coin (100); Fate (after 200); Going Live! (after: kaguya 300), the next one's turn (after: tes 400) |
 | `ability.scale` | `a.mult`; `breaksBarrier` runs it too | the Parody Arc (gintama 100) |
 | `ability.mult` | `a.mult`, before the hits | the Fool's World (akashic 100), Noble Phantasm conditions (fate 200–600) |
 | `ability.after` | after the hits (`a.dealt`), by tag | devour (between 100), retaliate (fate 200), lastShot (fate 300), implant (starrail 400), steal (500), death (600), flatten (herox 700), recoil (800), erase eases the Melt Virus (fate 900) |
 | `stun.interrupt`, `stun.interrupted` | a stun interrupts a charge: before the log, after the tempo refund | the Melt Virus (fate 100); ULTRAKILL (100), kaguya (200) |
 | `ability.selfStatus` | each self status (`a.sx`) | domain clash (jujutsu 100) |
 | `focus` | Focus Analysis | the Space Between (100) |
-| `autocast.decide` | `C.stop`: `c.v` is the decision | ULTRAKILL (100) |
+| `autocast.decide` | `C.stop`: `c.v` is the decision | ULTRAKILL (100), Jyggalag's order (tes 200) |
 | `charge.offer` | `C.stop`: calmed instead of charging | the Deer Cracker (realms 100) |
-| `deal.guard` | `C.stop`: the damage is refused | Noko Shikanoko (realms 100) |
-| `step.resolve` | before death checks | Noko Shikanoko's HP floor (realms 100) |
+| `deal.guard` | `C.stop`: the damage is refused | Noko Shikanoko (realms 100), a duel and Numidium's denials (tes 200) |
+| `step.resolve` | before death checks | Noko Shikanoko's HP floor (realms 100), the same for Numidium and Jyggalag, and the shout (tes 200) |
 
 A realm's own combat functions live in its module: the Deer Cracker in `MD.realms.nokotan` (realms.js), X's Flattened in
 `MD.heroX.flatten`/`flatNeed` (`MD.combat.flatStacks` only reads the status).
@@ -465,6 +472,9 @@ A realm's own combat functions live in its module: the Deer Cracker in `MD.realm
 The last points (v1.114.9): `cast.cost` (`MD.combat.manaCost(id, cost)`: Equivalent Exchange, alchemy 100), `cast.pay`
 (`C.stop`: paid in materials, alchemy 100), `ability.boost` (before `ability.scale`: the exchange's +50%, alchemy 100),
 `zone.moved` (`{from}`: Made in Abyss's ascent, abyss 100) and `attack.erased` (the fog empties the NP gauge, fate 100).
+Two for a zone's own pace (v1.116.0): `victory.rest` (`{en, t}`: the pause before the next enemy, 1 s) and `zone.rates`
+(`{z, realmId, power, rest, pay}`: the same rule as an average for offline progress, duplicates and calibration, which never
+fight: the pause in seconds and what a win pays); both are used by House Rules (tes 100).
 
 **Activities.** Dungeons (100), the Infinite Tower (200), the Holy Grail War (300) and the Simulated Run (400) register with
 `MD.combat.activity({ id, order, flag, absorb, fall, active, spawnPending, onVictory(en), fail(en) })`; at most one runs at a
@@ -473,12 +483,26 @@ comes from it, a victory or defeat hands over to it (`absorb`: Predator absorbs 
 and `combat:defeat`; `fall`: the defeat line), and zone choice, bosses, healing between fights, calibration and the Hunt
 stay off while it runs. Raids are not an activity: `rt.raid` and `MD.raids` stay core.
 
+**A dungeon's own rules (v1.116.0).** `MD.dungeons.own(id, hooks)`, registered by the realm's script; every hook is optional and
+listed in the header of dungeons.js: `enter`, `room` (add to a freshly rolled room), `spawned`, `again` (true: the room is not
+over), `loot`, `after` (may ask a question: `run.ask = {id, options}`), `answer`, `question` and `lines` (what the panel shows),
+`event` (its own events: `dungeon: id` in `MD.data.dungeonEvents`) and `pick` (Raphael's and Ciel's answer). `bosses: [enemyId]` in
+the dungeon's data replaces the realm's zone bosses as guardians. `MD.dungeons.sight()` says how many floors are read ahead
+(`run.ahead`, rolled early and kept); without it nothing is rolled early, so nobody else's dice change.
+
+**House Rules (v1.116.0).** A zone of The Elder Scrolls names its rule (`house`), a rule's numbers and texts are in
+`MD.data.tesConfig`, and `MD.tes` fixes the rules of a fight when it starts (`rt.fight.tes`): the zone's own; the one you carry,
+in zones of other realms; in the Dragon Break the room's (`room.rules`, two games, deeper down up to six), minus the timeline you
+did not follow (`run.tl.off`) or plus both (`run.tl.both`). `TES.on(rule)` asks, `TES.mild(rule)` says whether CHIM has removed its
+bad half. Zone and raid bosses run under no house rule. Two clocks make the raids last for strong builds, whose first hit would
+otherwise end them: a denial of Numidium breaks only to a source it has not met, and Jyggalag loses at most a tenth per half second.
+
 **Adding a realm's combat rule.** Find the point in the tables (or add one where the engine has none: `C.run`/`C.stop` at
 the spot, a context object, a line in the table), pick an order between the neighbours, and register it at the end of the
 realm's script (`realms.js` for a realm without one). Read other modules at call time (`MD.x.fn()`), so tests can stub
 them. A rule must not change numbers already in the fight recording unless the change is on purpose (CLAUDE.md, Tests).
 What still names realms in combat.js: `estimate` (Great Sage's odds model has one rough term per realm, which only makes
-sense next to the others: teach it a new realm's rule there), `learning()` and `zenkaiHere()` (a raid's realm), and
+sense next to the others: teach it a new realm's rule there; `estimate(d, mult, power, { room })` knows the dungeon room it is about), `learning()` and `zenkaiHere()` (a raid's realm), and
 `DEER_LOGIC` (read by `estimate`).
 
 **Zones are saved by ID (v6).** Zones can be appended, inserted or reordered without breaking saves; runtime code

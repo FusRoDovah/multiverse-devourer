@@ -56,6 +56,7 @@
       alchemy: { exchanges: 0, stone: 0, paid: {}, pick: '', locked: {} },   // Fullmetal Alchemist: Equivalent Exchange record (default-filled)
       gintama: { arc: 'comedy', left: 12, episodes: 0 },                     // Gintama: Genre Shift (default-filled)
       kaguya: { fans: 0, best: 0, hype: 0, encore: 0, encores: 0, comebacks: 0, happy: false }, // Cosmic Princess Kaguya!: Going Live! (default-filled)
+      tes: { sign: null, crime: 0, visits: 0, streak: 0, bestStreak: 0, gate: 0, gatePay: 1, souls: 0, dragons: 0, mood: 0, spire: 0, energy: { day: 0, n: 0 }, totem: { held: null, given: {}, ready: 0 }, releases: 1, names: {}, alias: null, insist: 0, finished: {}, carry: null, chim: null, scroll: true, wabbajack: {}, job: false, waited: false }, // The Elder Scrolls: House Rules (default-filled; scripts/elderscrolls.js)
       shield: { counters: 0, best: 0 },                                       // Shield Hero: shield counters (default-filled)
       diaries: { wins: {} },                                                  // The Slime Diaries: wins per season (default-filled)
       challenge: { bosses: {}, raids: {} },                                   // challenge codes: bosses/raid bosses defeated while each was on
@@ -182,7 +183,11 @@
         run.satchel = run.satchel && typeof run.satchel === 'object' ? run.satchel : { essence: 0, fragments: 0, items: {} };
         run.satchel.items = run.satchel.items || {}; for (const k in run.satchel.items) if (!MD.data.items[k]) delete run.satchel.items[k];
         if (!Array.isArray(run.choices)) run.choices = [];
-        run.choices = run.choices.filter(c => c && c.type && (!c.enemy || MD.data.enemies[c.enemy]));
+        const roomOk = c => c && c.type && (!c.enemy || MD.data.enemies[c.enemy]) && (!c.event || MD.data.dungeonEvents[c.event]);
+        run.choices = run.choices.filter(roomOk);
+        if (run.ahead) { const ah = run.ahead; delete run.ahead; // floors read in advance
+          if (typeof ah === 'object') for (const k in ah) if (+k > run.floor && Array.isArray(ah[k]) && ah[k].length && ah[k].every(roomOk)) (run.ahead = run.ahead || {})[k] = ah[k]; }
+        if (run.ask && !(typeof run.ask.id === 'string' && Array.isArray(run.ask.options) && run.ask.options.length && run.ask.options.every(o => typeof o === 'string'))) delete run.ask; // a dungeon's own question
         if (run.room && (!run.room.enemy || !MD.data.enemies[run.room.enemy])) run.room = null;
         if (run.boonChoice && !Array.isArray(run.boonChoice)) run.boonChoice = null;
         if (run.event && !MD.data.dungeonEvents[run.event]) run.event = null;
@@ -251,6 +256,7 @@
     { const c = st.settings.cloud; if (!c || typeof c !== 'object') st.settings.cloud = { auto: false, last: 0, email: '' };
       else { c.auto = !!c.auto; c.last = Math.max(0, +c.last || 0); c.email = typeof c.email === 'string' ? c.email.slice(0, 200) : ''; } }
     { const k = st.kaguya, cf = MD.data.kaguyaConfig, pos = v => Math.max(0, +v || 0); for (const f of ['fans', 'best', 'encores', 'comebacks']) k[f] = Math.floor(pos(k[f])); k.best = Math.max(k.best, k.fans); k.hype = Math.min(pos(k.hype), cf.hypeMax); k.encore = Math.min(pos(k.encore), cf.encore.time); k.happy = k.happy === true; }
+    if (MD.tes) MD.tes.sanitize(st); // v1.116.0 The Elder Scrolls
     { const t = st.trust, mx = MD.data.trustConfig.max; t.value = MD.num.clamp(+t.value || 0, 0, mx); t.best = MD.num.clamp(Math.max(+t.best || 0, t.value), 0, mx); t.gained = Math.max(0, +t.gained || 0);
       if (st.hero && !(st.abilities[st.hero] && MD.data.abilities[st.hero] && MD.data.abilities[st.hero].hero)) st.hero = null; }
     if (st.arm && !(st.abilities[st.arm] && MD.data.abilities[st.arm] && MD.data.abilities[st.arm].arm)) st.arm = null;

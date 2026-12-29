@@ -81,6 +81,7 @@ function step(env, R, k) {
   const dg = MD.dungeons.active() && MD.dungeons.run();
   if (dg) {
     if (dg.boonChoice) MD.dungeons.takeBoon(dg.boonChoice[k % dg.boonChoice.length]);
+    else if (dg.ask) MD.dungeons.answer(dg.ask.options[k % dg.ask.options.length]);
     else if (dg.event) { const o = MD.data.dungeonEvents[dg.event].options; MD.dungeons.resolveEvent(o[k % o.length].id); }
     else if (MD.dungeons.canChoose() && dg.choices.length) MD.dungeons.choose(k % dg.choices.length);
   }

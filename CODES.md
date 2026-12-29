@@ -57,13 +57,13 @@ switch) and unlock a secret achievement with a title. Active challenges show in 
 
 ## Lore codes
 
-Twenty more codes are **hidden in the game's own texts** — item, skill, enemy and achievement descriptions. They are written in
+Twenty-one more codes are **hidden in the game's own texts** — item, skill, enemy and achievement descriptions. They are written in
 CAPITALS inside the text. Redeeming one is permanent: it earns a **secret achievement with a title** (5 points each), and finding
 all of them earns *Lorekeeper* (25 points; if you earned it when there were ten, you keep it). They change nothing else. Settings → Code counts how many you have found.
 
 The codes are not listed here — finding them is the point. They hide in texts from KonoSuba (two), Jura, Overlord,
 Re:Zero, JoJo, Fate, Dragon Ball (two), Mashle (two), Frieren, Mushoku Tensei, Jujutsu Kaisen, The Eminence in Shadow,
-Youjo Senki, Saiki K., My Deer Friend Nokotan, Chainsaw Man and Delicious in Dungeon.
+Youjo Senki, Saiki K., My Deer Friend Nokotan, Chainsaw Man, Delicious in Dungeon and The Elder Scrolls.
 
 ## Awakening codes
 

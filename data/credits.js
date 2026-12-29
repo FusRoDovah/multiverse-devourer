@@ -37,6 +37,7 @@
     shield: { title: 'The Rising of the Shield Hero', by: 'Aneko Yusagi (story), Seira Minami (illustrations); manga by Aiya Kyū' },
     starrail: { title: 'Honkai: Star Rail', by: 'HoYoverse (miHoYo)' },
     kaguya: { title: 'Cosmic Princess Kaguya!', by: 'Shingo Yamashita (director, screenplay), Saeri Natsuo (screenplay); Studio Colorido and Studio Chromato; Netflix' },
+    elderscrolls: { title: 'The Elder Scrolls', by: 'Created by Julian LeFay, Vijay Lakshman and Ted Peterson; Bethesda Softworks and Bethesda Game Studios (Todd Howard); The Elder Scrolls Online by ZeniMax Online Studios' },
     between: { title: 'The Space Between', by: 'An original world made for this game — no series; the final realm' },
     akashic: { title: 'Akashic Records of Bastard Magic Instructor', by: 'Tarō Hitsuji (story), Kurone Mishima (illustrations); manga by Aosa Tsunemi; anime by Liden Films' },
     quartet: { title: 'Isekai Quartet', by: 'Studio Puyukai and Kadokawa, with the works of Natsume Akatsuki, Kugane Maruyama, Tappei Nagatsuki and Carlo Zen' }

@@ -498,7 +498,7 @@
     toggleAutoKeys: () => { MD.state.automation.autoKeys = MD.state.automation.autoKeys === false; U.markDirty('raids'); },
     deployDup: d => { if (!MD.expeditions.deploy(d.realm, +d.zone)) U.toast('Cannot deploy there right now.', 'warn'); },
     recallDup: d => MD.expeditions.recall(+d.i),
-    travelRealm: d => { MD.realms.travel(d.id); U.setTab('combat'); },
+    travelRealm: d => { MD.realms.travel(d.id); U.setTab('combat'); if (MD.tes.clerkWaits() && !MD.state.tes.visits) ACTIONS.tesClerk(); }, // the very first arrival: he would like a word
     pierce: d => {
       const i = +d.i, t = MD.data.arrowConfig.resolve[i], req = MD.arrow.requiemReady(i);
       const go = () => {
@@ -645,6 +645,7 @@
     dgEnter: d => { if (MD.dungeons.enter(d.id)) U.markDirty('*'); else U.toast('You cannot enter right now (finish your raid first).', 'warn'); },
     dgChoose: d => { MD.dungeons.choose(+d.i); const r = MD.dungeons.run(); if (r && r.room) U.setTab('combat'); },
     dgBoon: d => MD.dungeons.takeBoon(d.id),
+    dgAnswer: d => MD.dungeons.answer(d.opt),
     cielToggle: d => MD.ciel.set(d.path, !(d.path === 'rooms' ? MD.state.ciel.rooms : MD.state.ciel[d.path.split('.')[0]].on)),
     dgEvent: d => MD.dungeons.resolveEvent(d.opt),
     dgLeave: () => U.modal({ title: 'Leave the dungeon?', html: '<p>You keep <b>everything</b> in your satchel. The run ends; your deepest floor is recorded.</p>',
@@ -839,7 +840,7 @@
     tpPost: (v, el) => MD.tempest.post(el.dataset.b, v || null),
     cielSet: (v, el) => MD.ciel.set(el.dataset.path, v),
     adm: (v, t) => { if (MD.adminUI) MD.adminUI.change(v, t); },
-    playerName: v => { MD.state.player.name = String(v).trim().slice(0, 24) || 'Nameless Slime';
+    playerName: v => { const r = MD.tes.nameTyped(v); MD.state.player.name = r.name; if (r.line) U.toast(esc(r.line), 'level'); U.markDirty('settings', 'overview', 'combat');
       if (MD.achievements.captain.name(v) === 'corrected') { MD.state.player.name = 'Captain Jack Sparrow'; U.toast('🏴 ' + esc(MD.achievements.captain.sage()) + ': «…<em>Captain</em> Jack Sparrow, Master.» (name corrected)', 'level'); U.markDirty('settings', 'achievements', 'overview', 'combat'); } }
   };
   Object.assign(K, { jit, jitMark, CAN, ACTIONS, realmSelect, realmPass, CHANGES });

@@ -995,3 +995,50 @@ body.retro #main { padding-bottom: 190px; }
 /* Utility skills card (Inventory › Materials, v1.111.0) */
 .util-card h3 { margin: 0; font-size: 14px; }
 .util-card hr.soft { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+
+/* The Elder Scrolls (v1.116.0): the house rule you are standing in, one colour per game; the clerk's form; ten minutes of order */
+.tes-strip, .tes-rule, .tes-zone, .tes-chip { --tes: 201, 168, 106; }
+[data-rule="daggerfall"] { --tes: 150, 132, 224; } [data-rule="morrowind"] { --tes: 214, 126, 66; } [data-rule="oblivion"] { --tes: 255, 98, 66; }
+[data-rule="skyrim"] { --tes: 150, 208, 232; } [data-rule="online"] { --tes: 84, 200, 166; } [data-rule="isles"] { --tes: 247, 178, 64; }
+[data-rule="isles"].dementia { --tes: 146, 122, 190; } [data-rule="battlespire"] { --tes: 186, 116, 255; } [data-rule="redguard"] { --tes: 72, 190, 208; }
+[data-rule="retired"] { --tes: 148, 158, 180; } [data-rule="sentinel"] { --tes: 222, 184, 112; } [data-rule="order"] { --tes: 206, 210, 222; } [data-rule="break"] { --tes: 242, 201, 76; }
+.event-strip.tes-strip { border-color: rgba(var(--tes), .5); background: linear-gradient(90deg, rgba(var(--tes), .15), rgba(var(--tes), .04)); align-items: flex-start; gap: 10px; }
+.tes-strip.carried, .tes-strip[data-rule="break"] { align-items: center; }
+.tes-ic { font-size: 20px; line-height: 1.25; flex: none; }
+.tes-text { flex: 1 1 300px; min-width: 0; }
+.tes-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .tes-head .tes-meter { margin-left: 0; }
+.tes-state { font-size: 12px; color: rgb(var(--tes)); }
+.tes-meter { display: inline-block; vertical-align: middle; margin-left: 8px; width: 90px; height: 5px; border-radius: 3px; background: rgba(var(--tes), .18); overflow: hidden; }
+.tes-meter i { display: block; height: 100%; border-radius: 3px; background: rgb(var(--tes)); transition: width .25s; }
+.tes-words { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.tes-words > span { margin-right: 6px; }
+.tes-good::before { content: '▲ '; color: var(--good); font-size: 10px; } .tes-bad::before { content: '▼ '; color: var(--danger); font-size: 10px; }
+.tes-bad.gone { text-decoration: line-through; opacity: .55; } .tes-chim { color: var(--essence); }
+.tes-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+.tes-chip { border-color: rgba(var(--tes), .55); color: rgb(var(--tes)); } .tes-chip.gone { text-decoration: line-through; opacity: .5; }
+.tes-totem .chip.gone { opacity: .35; filter: grayscale(1); }
+.tes-zone { font-size: 12.5px; padding: 3px 0 3px 8px; border-left: 3px solid rgb(var(--tes)); }
+.tes-rule { display: flex; gap: 10px; align-items: flex-start; padding: 10px; margin-top: 8px; border-radius: 10px; border: 1px solid rgba(var(--tes), .35); background: rgba(var(--tes), .06); }
+.tes-rule .tes-btns { flex-direction: column; align-items: stretch; flex: none; }
+.modal.wide { width: min(760px, 100%); }
+.tes-form { display: flex; flex-direction: column; gap: 10px; }
+.tes-form p { margin: 0; }
+.tes-say { font-size: 14.5px; line-height: 1.55; color: var(--text); }
+.tes-field { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1px dashed var(--line-2); }
+.tes-field > span:first-child { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); }
+.modal .tes-field input[type=text] { font: inherit; font-size: 15px; color: var(--text); padding: 7px 10px; }
+.tes-black { justify-self: start; background: #000; color: #000; border-radius: 2px; padding: 1px 10px; }
+.tes-black::selection { background: var(--essence); color: #000; }
+.tes-signs, .tes-powers { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 6px; }
+.tes-sign { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--panel); color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.tes-sign b { font-size: 13px; } .tes-sign i { color: var(--dim); }
+.tes-sign:hover { border-color: var(--accent); } .tes-sign.on { border-color: var(--essence); box-shadow: 0 0 0 2px rgba(242, 195, 91, .3); background: rgba(242, 195, 91, .08); }
+.tes-sign:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tes-sign[data-id="serpent"] { grid-column: 1 / -1; } /* the thirteenth sign belongs to no month and to no row */
+.tes-pin { font-size: 12.5px; color: var(--dim); }
+.tes-stamp { align-self: flex-end; transform: rotate(-6deg); transform-origin: 100% 50%; padding: 5px 14px; border: 3px double #ff7a66; border-radius: 6px; color: #ff7a66; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; animation: tesStamp .28s ease-out; }
+@keyframes tesStamp { from { transform: rotate(-6deg) scale(2.2); opacity: 0; } to { transform: rotate(-6deg) scale(1); opacity: 1; } }
+body.reduce-motion .tes-stamp { animation: none; }
+@media (max-width: 760px) { .tes-rule { flex-wrap: wrap; } .tes-rule .tes-btns { flex-direction: row; } .tes-strip .tes-btns { justify-content: flex-start; } }
+html.in-order { filter: grayscale(1) contrast(1.05); }
+html.in-order body *, html.in-order body *::before, html.in-order body *::after { border-radius: 0 !important; animation: none !important; transition: none !important; }

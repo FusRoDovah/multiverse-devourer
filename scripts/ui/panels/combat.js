@@ -127,6 +127,7 @@
         (MD.between.inRealm() ? '<div class="event-strip finale" role="note">🔊 <b>Echoes</b> — every enemy here brings a rule from its world. <span data-k="betweenState"></span></div>' : '') +
         (MD.kaguya.active() ? '<div class="event-strip" role="note">' + (MD.kaguya.quiet() ? '🌕 <b>No signal</b> — nobody watches on the Moon: no fan bonus, +50% Essence and XP.'
           : '🎤 <b>Going Live!</b> <span class="mono" data-k="kaguyaState"></span> — mix skills, crit, interrupt: a good show earns fans, won or lost.') + '</div>' : '') +
+        K.tes.strip() +
         (MD.gintama.active() && !MD.combat.rt.raid ? '<div class="event-strip" role="note">' + MD.gintama.def().icon + ' <b>' + esc(MD.gintama.def().name) + '</b> — ' + esc(MD.gintama.def().desc) + '</div>' : '') +
         (MD.abyss.level() ? '<div class="event-strip abyss-strip" role="note">🩸 <b>Strain of ascending</b> (layer ' + MD.abyss.level() + ': ' + esc(MD.data.abyssConfig.layers[MD.abyss.level()]) + ') — −' + MD.fmtPct(MD.abyss.power()) + ' damage and max HP' + (MD.abyss.numb() ? ', no telegraphs' : '') + ' · <span class="mono" data-until="' + MD.state.abyss.until + '">' + MD.fmtTime(MD.abyss.left()) + '</span> left</div>' : '') +
         '<div class="zone-bar"' + (MD.combat.rt.raid || MD.dungeons.active() || MD.tower.active() || MD.grailWar.active() || MD.simrun.active() ? ' style="display:none"' : '') + '><select data-change="zone" aria-label="Zone">' + opts + '</select>' +
@@ -158,7 +159,7 @@
         (routine ? toggle(st.combat.autoAdvance, 'toggleAutoAdvance', 'Auto-advance zones') + toggle(st.combat.autoBoss, 'toggleAutoBoss', 'Auto-challenge bosses') : '<span class="dim" style="font-size:12.5px" data-tip="Research Combat Routine: Auto-Advance to automate zone progression.">Zone automation: not yet researched</span>') +
         '</div></div>' +
         (MD.codes.on('dpsMeter') ? '<div class="card"><div class="card-head"><h2>📊 DPS meter</h2><span class="dim" style="font-size:12px">last ' + MD.codes.WINDOW + ' s of game time</span></div><div data-k="dps"></div></div>' : '') +
-        '<div class="card"><div class="card-head"><h2>Combat Log</h2><span class="dim" style="font-size:12px">newest first</span></div><ul class="log" data-k="clog"></ul></div>' +
+        '<div class="card"><div class="card-head"><h2>Combat Log</h2><span class="dim" style="font-size:12px">' + (MD.tes.order() ? 'in alphabetical order' : 'newest first') + '</span></div><ul class="log" data-k="clog"></ul></div>' +
         '</div>' +
         '<div class="stack"><div data-k="style"></div><div class="card sage-card"><div class="card-head"><h2>' + esc(MD.evolution.uniqueName('greatSage')) + ' · Analysis</h2><span class="kicker" data-k="sagelvl"></span></div><div data-k="sagebody"></div></div></div>' +
         '</div>';
@@ -179,9 +180,9 @@
       // Enemy side
       const f = rt.fight;
       if (rt.phase === 'fighting' && f) {
-        const en = f.enemy, tier = tierOf(en.id), key = en.id + '|' + en.boss + '|' + tier + '|' + (en.named ? en.name : '');
-        if (k.ebody._key !== key) {
-          k.ebody._key = key;
+        const en = f.enemy, tier = tierOf(en.id), key = en.id + '|' + en.boss + '|' + tier + '|' + en.name;
+        if (k.ebody._key !== key || k.ebody._f !== f) { // a new fight can bring the same enemy with other numbers, without a pause in between
+          k.ebody._key = key; k.ebody._f = f;
           k.ebody.innerHTML = '<div class="who"><div class="avatar">' + MD.codes.icon(en.def) + '</div><div><div class="nm">' + (en.boss ? '★ ' : '') + esc(en.name) + '</div><div class="sub">' + esc(en.def.kind) + ' · ' + MD.threat.text(Math.sqrt(en.maxHp * en.atk) * MD.threat.EP_K, true) + ' · ' + (tier >= 1 ? 'ATK ' + approx(en.atk, tier) + ' · DEF ' + approx(en.armor, tier) : 'stats unknown') + '</div></div></div>' +
             '<div><div class="bar-label"><span>HP</span><b data-e="hp"></b></div><div class="bar hp thick"><i data-e="hpb"></i></div></div>' +
             '<div class="dim" style="font-size:12.5px" data-e="tm"></div><div data-e="tele"></div><div class="statuses" data-e="st"></div>';
@@ -213,6 +214,7 @@
         if (MD.shield.active()) bits.push('🛡 Legendary Shield: your hits 10%; every hit you take is countered (×' + MD.shield.counterMult().toFixed(1) + ' ATK); Raphtalia and Filo strike');
         if (en.tough != null && MD.starrail.active()) { const els = Object.keys(en.def.affinity).filter(e => en.def.affinity[e] > 1); bits.push(MD.starrail.broken(en) ? '💥 Broken: +25% damage taken' : 'Toughness ' + Math.ceil(en.tough) + '/' + en.toughMax + ' · weak to ' + (MD.starrail.godMode() ? 'everything (God Mode)' : els.length ? els.map(e => MD.data.elements[e].icon).join('') : 'nothing')); }
         if (MD.kaguya.live()) bits.push(MD.kaguya.encoreOn() ? '🎶 ENCORE +40% (' + MD.state.kaguya.encore.toFixed(0) + 's)' : '🎤 Hype ' + Math.round(MD.state.kaguya.hype) + '%');
+        for (const x of K.tes.bits(en, f)) bits.push(x);
         if (MD.gintama.active()) { const d = MD.gintama.def(); bits.push(d.icon + ' ' + d.name + ' · ' + MD.state.gintama.left + ' wins to the next episode'); }
         if (MD.alchemy.active()) { const ex = MD.alchemy.stone() ? 'the Philosopher\'s Stone' : MD.alchemy.material(); bits.push('⚗ Equivalent Exchange: ' + (ex ? 'casts paid with ' + esc(MD.data.items[ex] ? MD.data.items[ex].name + ' (' + fmt(MD.resources.itemCount(ex)) + ')' : ex) + ', +50% damage' : 'nothing to pay with — double mana')); }
         if (MD.quartet.active()) { const w = MD.quartet.worlds(); bits.push('🔴 Quartet ' + w.length + '/4 (' + (w.length ? '+' : '') + Math.round(100 * MD.data.quartetConfig.perWorld * (w.length - 1)) + '% damage)'); }
@@ -265,6 +267,7 @@
       if (k.trustc) setText(k.trustc, String(Math.floor(MD.state.trust.value)));
       if (k.betweenState) setHTML(k.betweenState, U.betweenState());
       if (k.kaguyaState) { const K = MD.kaguya, S = MD.state.kaguya; setText(k.kaguyaState, K.rank().name + ' · ' + fmt(S.fans) + ' fans · ' + (K.encoreOn() ? 'ENCORE +40% (' + S.encore.toFixed(0) + 's)' : 'hype ' + Math.round(S.hype) + '%')); }
+      K.tes.update(k);
       if (k.foolState) setText(k.foolState, !MD.combat.rt.fight ? '' : MD.fool.sealed() ? '· SEALED ' + MD.fool.left().toFixed(0) + 's' : '· seal in ' + MD.fool.left().toFixed(0) + 's');
       if (k.cabbageLeft) { const left = MD.cabbage.endsAt() - Date.now(); if (left <= 0 || !MD.cabbage.active()) U.markDirty('combat'); else setText(k.cabbageLeft, MD.fmtTime(left / 1000)); }
       else if (MD.cabbage.active() && MD.cabbage.unlocked() && !MD.combat.rt.raid && U._cabbageOn !== true) { U._cabbageOn = true; U.markDirty('combat'); }
@@ -323,7 +326,8 @@
           (run.room ? '<button class="btn sm danger" data-action="dgGiveUp">Give up</button>' : '<button class="btn sm primary" data-action="tab" data-tab="dungeons">Choose next room</button>') + '</div>');
       } else setHTML(k.raidbar, '');
       // Log
-      setHTML(k.clog, rt.clog.slice().reverse().map(l => '<li class="' + l.type + '">' + esc(l.text) + '</li>').join(''));
+      const lines = rt.clog.slice().reverse(); if (MD.tes.order()) lines.sort((a, b) => a.text < b.text ? -1 : a.text > b.text ? 1 : 0); // ten minutes of order
+      setHTML(k.clog, lines.map(l => '<li class="' + l.type + '">' + esc(l.text) + '</li>').join(''));
 
       if (k.dps) { const D = MD.codes.dpsRows(), top = D.rows.slice(0, 10), mx = top.length ? top[0].dps : 1;
         setHTML(k.dps, !top.length ? '<p class="dim" style="margin:0">No damage dealt yet.</p>' : '<div class="dps-total">Total <b>' + fmt(D.total, 1) + '</b> /s</div>' +
@@ -337,9 +341,9 @@
     sageHTML() {
       const rt = MD.combat.rt, f = rt.fight;
       if (MD.codes.silent()) return '<p class="sage-voice">🔇 “…”</p><p class="dim" style="font-size:12.5px">Great Sage is silent (NO-SAGE challenge). It still analyses in the background — it just will not tell you anything.</p>';
-      if (!f) return '<p class="sage-voice">“Report: no hostile presence. Proceeding to next encounter.”</p>';
+      if (!f) return '<p class="sage-voice">“' + (MD.tes.order() ? 'Report: everything is in order. Question: can it stay that way?' : 'Report: no hostile presence. Proceeding to next encounter.') + '”</p>';
       const en = f.enemy, e = en.def, a = MD.sage.analysis(e.id), t = tierOf(e.id), st = MD.state;
-      let h = '<div class="bar-label"><span' + (t >= 1 ? ' data-tip="' + esc(e.desc) + '"' : '') + '>' + esc(e.name) + (t >= 1 ? ' <span class="dim">ⓘ</span>' : '') + ' · ' + MD.sage.TIER_TEXT[t] + '</span><b>' + a.toFixed(0) + '%</b></div><div class="bar research"><i style="width:' + a.toFixed(1) + '%"></i></div>';
+      let h = (MD.tes.order() ? '<p class="sage-voice">“Report: everything is in order. Question: can it stay that way?”</p>' : '') + '<div class="bar-label"><span' + (t >= 1 ? ' data-tip="' + esc(e.desc) + '"' : '') + '>' + esc(e.name) + (t >= 1 ? ' <span class="dim">ⓘ</span>' : '') + ' · ' + MD.sage.TIER_TEXT[t] + '</span><b>' + a.toFixed(0) + '%</b></div><div class="bar research"><i style="width:' + a.toFixed(1) + '%"></i></div>';
       if (t < 1) h += '<p class="muted" style="margin-top:8px;font-size:13px"><span class="unknown">Unidentified ' + esc(e.kind) + '.</span></p>'; // the description: tooltip on the name (v1.98.0)
       h += '<dl class="kv">' +
         '<dt>Health</dt><dd>' + approx(en.maxHp, t) + '</dd><dt>Attack</dt><dd>' + approx(en.atk, t) + '</dd><dt>Defence</dt><dd>' + approx(en.armor, t) + '</dd>' +

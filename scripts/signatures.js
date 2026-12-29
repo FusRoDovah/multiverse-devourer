@@ -715,6 +715,35 @@
     oneMoreSong: {
       text: c => ['Encore: every other skill you have on cooldown comes back 3 s sooner', 'The song never ends: 5 s sooner, and you heal 10% of your max HP'][Math.min(1, c.stage)],
       after(c) { const cd = rt().cooldowns; for (const k in cd) if (k !== 'oneMoreSong') cd[k] = Math.max(0, cd[k] - (c.stage ? 5 : 3)); if (c.stage) MD.combat.healPlayer(c.s.maxHp * 0.1); } },
+    // ---- The Elder Scrolls (the count of the staff's pieces and the third word survive between fights)
+    staffOfChaos: { text: 'Eight pieces: every cast finds one (+12% damage each). With the eighth the staff is whole and hits three times as hard; then it falls apart again',
+      castMult() { const n = rt().chaosN = (rt().chaosN || 0) % 8 + 1; if (n < 8) return 1 + 0.12 * n; log('🪄 The eighth piece. The Staff of Chaos is whole.', 'crit'); return 3; } },
+    necromancersMoon: { text: 'Under the moon: whatever you killed last gets up once more and strikes for you (3× ATK; a boss 6×)',
+      kill(c) { rt().moonDead = { name: c.en.name, boss: c.en.boss }; },
+      after(c) { const x = rt().moonDead; if (!x || c.en.hp <= 0) return; rt().moonDead = null; log('🌘 ' + x.name + ' gets up once more, on your side.', 'good'); MD.combat.dealEnemy(c.s.atk * (x.boss ? 6 : 3), 'poison', 'necromancersMoon'); } },
+    icarianFlight: { text: 'The jump hits 80% harder. The landing costs you 15% of your max HP, unless the target breaks your fall for good (it never kills you)',
+      castMult() { return 1.8; },
+      after(c) { if (c.en.hp <= 0) return; c.p.hp = Math.max(1, c.p.hp - c.s.maxHp * 0.15); log('🪂 Nobody told you about the landing.', 'hurt'); } },
+    oblivionGate: { text: 'The gate stays open for 8 s: every 2 s something comes out of it and hits for 2× ATK',
+      after(c) { c.sg.until = c.f.elapsed + 8; c.sg.t = 0; },
+      tick(c, dt) { if (!(c.sg.until > c.f.elapsed)) return; c.sg.t += dt; if (c.sg.t < 2) return; c.sg.t -= 2; MD.combat.dealEnemy(c.s.atk * 2, 'fire', 'oblivionGate'); log('🔥 Something steps out of the gate, looks around and joins in.', 'hit'); } },
+    unrelentingForce: { text: 'Three words, one per cast: 0.7×, 1.2× and 2.2× damage. The third one throws the target (3 s stun) and cancels its charge',
+      castMult() { const n = rt().thuum = (rt().thuum || 0) % 3 + 1; return [0.7, 1.2, 2.2][n - 1]; },
+      after(c) { if (rt().thuum !== 3 || c.en.hp <= 0 || c.en.def.traits.unstoppable) return; interrupt(c.en, '🗣 The third word'); MD.combat.addEnemyStatus('stun', 3, 0); log('🗣 The third word. ' + c.en.name + ' learns to fly.', 'crit'); } },
+    stealthArcher: {
+      text: c => ['Unseen: your first arrow of every fight hits three times as hard', 'You were going to be a mage: the first arrow of a fight hits four times as hard, and every other skill you cast since the last arrow adds 15% (up to +75%)'][Math.min(1, c.stage)],
+      castMult(c) { const first = !c.sg.shot; c.sg.shot = true; let m = first ? (c.stage ? 4 : 3) : 1; if (c.stage) { m *= 1 + Math.min(0.75, 0.15 * (c.sg.spells || 0)); c.sg.spells = 0; } if (first) log('🏹 Nobody has seen you.', 'good'); return m; },
+      afterAny(c) { if (c.stage && c.id !== 'stealthArcher') c.sg.spells = (c.sg.spells || 0) + 1; } },
+    emptySoul: { text: 'There is nobody in there to kill: after a defeat you are back on your feet at once' },
+    refusal: { text: 'No: for the rest of the fight the target has no barrier, no charged attacks and no rage, and each of them that it had makes this hit 25% harder (once a fight; the unstoppable disagree)',
+      castMult(c) { const en = c.en, t = en.def.traits; if (t.unstoppable || c.sg.said) return 1; c.sg.said = true; let n = 0;
+        if (en.barrierUp) { n++; en.barrierUp = false; }
+        if (t.charge && !en.noCharge) { n++; en.noCharge = true; en.charging = null; }
+        if (t.enrage) { n++; en.enraged = false; en.def = Object.assign({}, en.def, { traits: Object.assign({}, t, { enrage: { below: -1, atkMult: 1, speedMult: 1 } }) }); }
+        if (n) log('🗿 You disagree with ' + en.name + '. ' + ['', 'One thing', 'Two things', 'Three things'][n] + ' about it simply stop' + (n === 1 ? 's' : '') + '.', 'crit'); return 1 + 0.25 * n; } },
+    wabbajack: { text: 'Nobody knows. One of eight things happens. So far there has been a piano, a cheese, a twin, a promotion, an apology, perfect health, a swap, and something in another cupboard',
+      castMult(c) { return MD.tes.wabbajack(c); } },
+    elderScroll: { text: c => ['Read it in a dungeon: you see the rooms of the next three floors before you get there. While it is open you cannot make out names or odds (Dungeons tab: open or roll it up)', 'Read it with open eyes: you see the next three floors, names and odds included, and you choose one of Tamriel\'s six house rules whose bad half does not count for you'][Math.min(1, c.stage)] },
     // ---- The Rising of the Shield Hero
     soulEaterShield: { text: 'It eats: every blow you take restores mana equal to 3% of its power',
       taken(c) { MD.resources.addMana(c.en.atk * (c.mult || 1) * 0.03); return 1; } },
@@ -821,6 +850,9 @@
       element(c) { const aff = c.en.def.affinity || {}; let best = 'physical', v = aff.physical == null ? 1 : aff.physical; for (const k in aff) if (aff[k] > v) { v = aff[k]; best = k; } return best; } },
     avalonUtopia: { text: 'Everdistant Utopia: once per fight, the first blow that would kill you never arrives — Avalon shuts out the world',
       incoming(c) { if (c.sg.used) return false; const raw = c.en.atk * (c.mult || 1); if (raw < c.p.hp) return false; c.sg.used = true; log('✨ Avalon: the blow cannot reach you.', 'good'); return true; } },
+    'eq:otherEnding': { text: 'Worn: both endings happen. The first damaging skill of every fight lands twice; if the first ending was enough, the next enemy gets the second one',
+      afterAny(c) { if (c.sg.used || !(c.dealt > 0)) return; c.sg.used = true; if (c.en.hp <= 0) { rt().otherEnding = c.dealt; return; } log('🚪 The other ending: ' + MD.fmt(c.dealt) + ' more.', 'crit'); MD.combat.dealEnemy(c.dealt, 'arcane', 'signature'); },
+      start(c) { const v = rt().otherEnding; if (!v) return; rt().otherEnding = 0; log('🚪 The other ending arrives a little late (' + MD.fmt(v) + ').', 'crit'); MD.combat.dealEnemy(v, 'arcane', 'signature'); } },
     'eq:keelePhylactery': { text: 'Worn: Drain Touch and Death Sentence cost no mana', cost(id) { return id === 'drainTouch' || id === 'deathSentence' ? 0 : 1; } }
   };
 

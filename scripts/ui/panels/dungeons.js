@@ -9,18 +9,26 @@
   const ROOM_NAME = { fight: 'Fight', elite: 'Elite', boss: 'Floor Guardian', treasure: 'Treasure', rest: 'Rest', event: 'Event' };
   PANELS.dungeons = {
     roomCard(r, i) {
+      const own = MD.dungeons.lines(r).map(l => '<div class="ds ' + (l.cls || 'dim') + '">' + esc(l.text) + '</div>').join(''), blind = MD.dungeons.sight().blind;
       let body = '';
-      if (r.enemy) {
+      if (r.enemy && blind) { // the Elder Scroll is open: what comes is known, what it is called is not
+        body = '<div class="ds">❔ ' + esc(blind) + '</div><div class="ds dim">' + (r.type === 'boss' ? 'Loot ×3, +3 Fragments, choose a boon' : r.type === 'elite' ? 'Loot ×2, +1 Fragment, choose a boon' : 'Loot to the satchel') + '</div>';
+      } else if (r.enemy) {
         const e = MD.data.enemies[r.enemy], known = MD.sage.analysis(e.id) > 0 || MD.state.stats.killsBy[e.id];
-        const o = MD.combat.estimate(e, r.mult);
+        const o = MD.combat.estimate(e, r.mult, null, { room: r });
         body = '<div class="ds">' + (known ? e.icon + ' ' + esc(e.name) : '❔ Unknown foe') + ' · ' + MD.threat.of(e, r.mult) + '</div>' +
           '<div class="ds ' + (o.win ? (o.margin > 2 ? 'c-good' : '') : 'c-bad') + '">Great Sage: ' + (o.win ? (o.margin > 2 ? 'a safe win' : 'winnable, but it will hurt') : 'you would probably lose') + '</div>' +
           '<div class="ds dim">' + (r.type === 'boss' ? 'Loot ×3, +3 Fragments, choose a boon' : r.type === 'elite' ? 'Loot ×2, +1 Fragment, choose a boon' : 'Loot to the satchel') + '</div>';
       } else if (r.type === 'treasure') body = '<div class="ds">Essence, materials and maybe a Realm Fragment — no fight.</div>';
       else if (r.type === 'rest') body = '<div class="ds">Recover 40% HP and all mana.</div>';
       else if (r.type === 'event') body = '<div class="ds">Something unusual. You choose what to do.</div>';
-      return '<div class="card dg-room ' + r.type + '"><div class="row between"><h3>' + ROOM_ICON[r.type] + ' ' + ROOM_NAME[r.type] + '</h3></div>' + body +
+      return '<div class="card dg-room ' + r.type + '"><div class="row between"><h3>' + ROOM_ICON[r.type] + ' ' + ROOM_NAME[r.type] + '</h3></div>' + body + own +
         '<button class="btn ' + (r.type === 'boss' ? 'primary' : '') + '" data-action="dgChoose" data-i="' + i + '" style="margin-top:8px">Enter</button></div>';
+    },
+    /** The floors read in advance (run.ahead): what kind of rooms they offer. */
+    ahead(run) {
+      const fl = Object.keys(run.ahead || {}).map(Number).sort((a, b) => a - b); if (!fl.length) return '';
+      return '<p class="dim dg-ahead" style="margin-top:14px">📜 It is written: ' + fl.map(f => '<b>F' + f + '</b> ' + run.ahead[f].map(r => ROOM_ICON[r.type] + ' ' + ROOM_NAME[r.type]).join(', ')).join(' · ') + '</p>';
     },
     build() {
       const st = MD.state, DG = MD.dungeons, R = MD.data.dungeonRules;
@@ -41,6 +49,10 @@
               (have ? '<p class="dim" style="margin:0 0 6px;font-size:12.5px">Total after taking it: <b>' + esc(bonusText(scaled(b, have + 1)).join(', ')) + '</b></p>' : '') +
               '<button class="btn primary" data-action="dgBoon" data-id="' + b + '">Take it</button></div>';
           }).join('') + '</div>';
+        } else if (run.ask) { // a dungeon's own question (MD.dungeons.own)
+          const q = DG.question();
+          main = '<div class="section-title"><h2>' + q.icon + ' ' + esc(q.title) + '</h2></div>' + (q.text ? '<p class="muted" style="margin-top:-4px">' + esc(q.text) + '</p>' : '') + '<div class="grid grid-cards">' + q.options.map(o =>
+            '<div class="card dg-room boon-card"><h3>' + esc(o.label) + '</h3><p class="boon-add">' + esc(o.text) + '</p><button class="btn primary" data-action="dgAnswer" data-opt="' + esc(o.id) + '">Choose</button></div>').join('') + '</div>';
         } else if (run.event) {
           const ev = MD.data.dungeonEvents[run.event];
           main = '<div class="card"><div class="card-head"><h2>' + ev.icon + ' ' + esc(ev.name) + '</h2></div><p class="muted">' + esc(ev.text) + '</p><div class="row">' + ev.options.map(o => '<button class="btn" data-action="dgEvent" data-opt="' + o.id + '">' + esc(o.label) + '</button>').join('') + '</div></div>';
@@ -48,7 +60,7 @@
           main = '<div class="card"><p>Fighting <b>' + esc(MD.data.enemies[run.room.enemy].name) + '</b> (' + ROOM_NAME[run.room.type] + ', ' + MD.threat.of(MD.data.enemies[run.room.enemy], run.room.mult) + ').</p><div class="row"><button class="btn primary" data-action="tab" data-tab="combat">Go to combat</button><button class="btn danger" data-action="dgGiveUp">Give up (keep half)</button></div></div>';
         } else {
           main = '<div class="section-title"><h2>Floor ' + run.floor + (DG.isBossFloor(run.floor) ? ' — guardian floor' : '') + '</h2><span class="dim">pick a room · HP does not regenerate between rooms</span></div>' +
-            '<div class="grid grid-cards">' + run.choices.map(PANELS.dungeons.roomCard).join('') + '</div>' +
+            '<div class="grid grid-cards">' + run.choices.map(PANELS.dungeons.roomCard).join('') + '</div>' + PANELS.dungeons.ahead(run) + K.tes.scroll() +
             '<div class="row" style="margin-top:12px"><button class="btn" data-action="dgLeave">Leave with the satchel</button><span class="dim" style="font-size:12.5px">Leaving between rooms keeps everything; dying keeps ' + Math.round(MD.dungeons.deathKeep() * 100) + '%.</span></div>';
         }
         const le = run.lastEvent;
